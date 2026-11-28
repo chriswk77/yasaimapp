@@ -756,9 +756,20 @@ function plotFrame(rows, W, H, font) {
        dicht" — in the corner it had sat right under the largest number);
        that line went, and the bottom strip with it. */
     // A strip above the data for the „68 %" (below), so no dot runs under it.
-    const left = 34 * k, right = 10 * k, top = 16 * k, bottom = 18 * k;
+    const right = 10 * k, top = 16 * k, bottom = 18 * k;
     const titleSize = font * .8;
     const Ls = rows.map(r => r.L), Bs = rows.map(r => r.B);
+    /* THE LEFT MARGIN IS AS WIDE AS THE BREADTH'S NUMBERS (28.11.2026:
+       „Warum ist denn eigentlich auf der linken Seite so viel Platz?").
+       It was a fixed 34 — room for „10,25" —, and the usual „5,7" and
+       „7,9" filled half of it: on a plate a fifth of the empty margin
+       stood before the numbers, a tenth of the whole box. Now the two
+       numbers are reckoned the way the plate's sans serif sets them — a
+       digit some .56 of the type, a comma .3 — with the gap to the axis
+       and a breath of air before them. Reckoned, not measured: plotFrame
+       runs where no canvas is asked (plotPxPerUm, plotEvenSize). */
+    const tickW = v => [...umText(v)].reduce((w, c) => w + (/[0-9]/.test(c) ? .56 : .3) * font, 0);
+    const left = Math.max(tickW(Math.min(...Bs)), tickW(Math.max(...Bs))) + 6 * k;
     // 12 % air each side; a single-valued axis still gets a span.
     const pad = (lo, hi) => {
         const d = (hi - lo) || hi * .1 || 1;

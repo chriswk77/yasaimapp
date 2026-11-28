@@ -934,7 +934,7 @@ export function plotEvenSize(block, rows, mm, { width = null, height = null } = 
         return s.x - s.y;
     };
     const known = width ?? height;
-    // The least size the frame's margins leave room in (plotSvg: 34 + 10 across, 16 + 18 up).
+    // At least the size the frame's margins leave room in (plotSvg: at most some 34 + 10 across, 16 + 18 up).
     let lo = width != null ? lineH + 34 * k + 1 : 44 * k + 1;
     let hi = 50 * known;
     const at = (v) => (width != null ? gap(width, v) : -gap(v, height));
