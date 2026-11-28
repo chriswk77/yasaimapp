@@ -13504,7 +13504,8 @@ export function mountPhotoWindow(host) {
                a single genus („Dann würde ich das eben nicht speziell für
                Konosybe machen"). */
             Pileozystiden: ['rect', 'cutout', 'line'],
-            Pleurozystiden: ['rect', 'cutout', 'line'],
+            // „Sondermessungen" as at the other hymenial cystidia (28.11.2026: „Pleurozystiden auch mit Sondermessungen").
+            Pleurozystiden: ['rect', 'cutout', 'cystid', 'line'],
             Velum: ['rect', 'cutout'],
             Asci: ['cutout', 'path'],
             Excipulum: ['rect', 'line'],   // the box for the size of its cells
