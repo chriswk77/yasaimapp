@@ -13496,7 +13496,14 @@ export function mountPhotoWindow(host) {
             Capillitium: ['line'],
             Cheilozystiden: ['rect', 'cutout', 'cystid', 'line'],
             Kaulozystiden: ['rect', 'cutout', 'cystid', 'line'],
-            Pileozystiden: ['cutout', 'line'],
+            /* The straight box too (28.11.2026: „Beim Messen bei
+               Pileocystidia brauche ich auf jeden Fall noch Länge mal
+               Breite"), but NOT „Sondermessungen" — head, neck and belly
+               belong to the hymenial cystidia; should a genus ever want
+               them here, they come as a general measure, not one made for
+               a single genus („Dann würde ich das eben nicht speziell für
+               Konosybe machen"). */
+            Pileozystiden: ['rect', 'cutout', 'line'],
             Pleurozystiden: ['rect', 'cutout', 'line'],
             Velum: ['rect', 'cutout'],
             Asci: ['cutout', 'path'],
