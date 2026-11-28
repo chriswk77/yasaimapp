@@ -6425,25 +6425,50 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
 .finds-fund-heading .finds-fund-title { min-width: 0; line-height: var(--symbol-size); }
 .finds-fund-owner { flex: none; color: var(--text-quiet); font-size: .95rem; }
 .finds-fund-actions { margin-left: auto; display: flex; align-items: center; gap: .4rem; }
-/* FUND · MIKROSKOP · SCHLÜSSEL (pages/finds.php, finds.js: the areas;
+/* FUND · MIKROSKOP · BESTIMMUNG (pages/finds.php, finds.js: the areas;
    24.11.2026). The row is the same in the find's bar and in the
-   microscope window's head: three quiet buttons, the area in sight on the
-   stronger surface and bold — the dress of the page's own header buttons
-   (.app-tab), because it is the same kind of choice one level down.
-   „Mikroskopieren", „Schlüsseln" and „Zurück zum Schlüssel" stand in the
-   bar unseen: they keep deciding what this find offers, and the row
-   mirrors them. !important because pointwindow.css gives them a display of
-   its own. */
-.area-switch { display: flex; align-items: center; gap: .35rem; }
-.area-switch .button.is-active {
-    background: color-mix(in srgb, var(--text) 20%, transparent);
-    color: var(--text);
-    font-weight: 600;
+   microscope window's head. „Mikroskopieren", „Schlüsseln" and „Zurück zum
+   Schlüssel" stand in the bar unseen: they keep deciding what this find
+   offers, and the row mirrors them. !important because pointwindow.css
+   gives them a display of its own.
+
+   ONE BUTTON SPLIT IN THREE, THE AREA IN SIGHT IN THE ACCENT (28.11.2026:
+   „als einen Button mit Trennlinie, wie bei den Bildern den Umschalter
+   zwischen Messen und Bearbeiten … dass der Aktive mit Highlightfarbe
+   markiert wird. Und auch etwas breiter"). The dress of .photo-mode
+   (photowindow.css): a frame round all three, a hairline between them,
+   each part one and a half times as wide as tall at the normal height —
+   the same deliberate exception to „a button with nothing but a symbol is
+   square", because the parts are one control. Until then three loose
+   square buttons, the chosen one on the stronger surface and bold, the
+   dress of the page's header buttons. The parts keep their .button
+   classes (scripts and the other rows know them by those) and are
+   stripped of that dress here. A hidden part takes its hairline with it:
+   the first part, „Fund", is always there, so `+` never leaves a line at
+   the front. */
+.area-switch {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--text) 9%, transparent);
 }
-/* THREE SIGNS, NO WORDS (27.11.2026: first „Da ist das Symbol
-   eindeutig" for Mikroskop and Bestimmung, then „mach es Fund auch nur
-   als Symbol"): square at the small field height, the word in the tooltip. */
-.area-switch .button { height: var(--field-height-small); width: var(--field-height-small); padding: 0; justify-content: center; }
+.area-switch .button {
+    width: calc((var(--field-height) - 2px) * 1.5);
+    height: calc(var(--field-height) - 2px);
+    min-height: 0;
+    padding: 0;
+    justify-content: center;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--text);
+    font-size: 1rem;
+}
+.area-switch .button + .button { border-left: 1px solid var(--border); }
+.area-switch .button:not(.is-active):hover { background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--text); }
+.area-switch .button.is-active { background: var(--accent); color: var(--accent-text); cursor: default; }
 /* BEHIND THE SPECIES' NAME (27.11.2026: „setz es hinter den
    Artnamen"; for an hour it stood before it, but three signs no longer
    need a place of their own at the bar's start). At the desk the bar is a
@@ -6468,18 +6493,18 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
 .finds-fund-actions :is(#d-photo-microscope, #d-key, #d-key-back) { display: none !important; }
 /* THE CAMERA RUNS while the window stands aside (microscope.js, markLive):
    a dot on the row's „Mikroskop" — green, because it says „on", and it is
-   the way back to it. */
+   the way back to it. INSIDE the part's corner since the row became one
+   framed button: the frame clips whatever stands outside it. */
 .area-switch [data-area="microscope"] { position: relative; }
 body.is-microscope-live .area-switch [data-area="microscope"]::after {
     content: "";
     position: absolute;
-    top: -.2rem;
-    right: -.2rem;
-    width: .6rem;
-    height: .6rem;
+    top: .25rem;
+    right: .3rem;
+    width: .5rem;
+    height: .5rem;
     border-radius: 50%;
     background: var(--ok);
-    box-shadow: 0 0 0 2px var(--ground-2);
 }
 /* In the Fundbrowser the row leads back to the microscope, and outside a
    find no camera runs (finds.js); the bar at the bottom is for the map,
