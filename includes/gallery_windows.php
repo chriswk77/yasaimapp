@@ -333,33 +333,44 @@ function gallery_windows_render(): void
                          measuring). The statistic's button on top, because
                          the statistic stands at the top beside it. */ ?>
                     <svg class="microscope-measures" id="microscope-measures" aria-hidden="true"></svg>
-                    <?php /* THE TWO SWITCHES ON TOP — the statistic and the
-                         core area's circle (22.11.2026) both show or hide
-                         something —, then the tools, the bucket at the foot.
-                         data-needs-scale: what measures needs an objective
-                         with a scale; the circle does not, so without one
-                         the rail holds its button alone (microscope.js). */ ?>
-                    <div class="microscope-measure-rail" id="microscope-measure-rail" hidden>
-                        <button type="button" class="button subtle" data-quick="stats" data-needs-scale
-                                title="<?= h(t('Statistik zeigen')) ?>" aria-label="<?= h(t('Statistik zeigen')) ?>"><?= icon('info') ?></button>
+                    <?php /* TWO BLOCKS ON THE LEFT (28.11.2026: „die Messwerkzeuge
+                         … und eben das Ellipsentool und Zuschneidewerkzeug
+                         getrennt halten … oben die Messwerkzeuge in einem
+                         kleinen Block und dann einen extra Block drunter").
+                         On top what measures — the statistic, the two tools,
+                         the bucket at the foot —, below it the core area's
+                         circle and the cut that follows it: those mark and
+                         keep, they measure nothing. The measuring block needs
+                         an objective with a scale (data-needs-scale) and goes
+                         as a whole without one; the circle does not, and its
+                         block then moves up alone (microscope.js). The id
+                         stays on the frame round both: the script reads every
+                         click of either through it. */ ?>
+                    <div class="microscope-rails" id="microscope-measure-rail" hidden>
+                        <div class="microscope-measure-rail" data-needs-scale>
+                            <button type="button" class="button subtle" data-quick="stats"
+                                    title="<?= h(t('Statistik zeigen')) ?>" aria-label="<?= h(t('Statistik zeigen')) ?>"><?= icon('info') ?></button>
+                            <span class="microscope-measure-rail-line" aria-hidden="true"></span>
+                            <button type="button" class="button subtle" data-quick="line"
+                                    title="<?= h(t('Strecke')) ?>" aria-label="<?= h(t('Strecke')) ?>"><?= icon('measure-line') ?></button>
+                            <button type="button" class="button subtle" data-quick="rect"
+                                    title="<?= h(t('Länge × Breite')) ?>" aria-label="<?= h(t('Länge × Breite')) ?>"><?= icon('measure-rect') ?></button>
+                            <span class="microscope-measure-rail-line" aria-hidden="true"></span>
+                            <button type="button" class="button subtle is-clear" data-quick="clear"
+                                    title="<?= h(t('Messungen löschen')) ?>" aria-label="<?= h(t('Messungen löschen')) ?>"><?= icon('delete') ?></button>
+                        </div>
                         <?php /* THE CIRCLE MARKS, and on request the save cuts to it
                              (28.11.2026; microscope.js, the core area): the cut's
                              switch shows only while the circle does. Both words
                              stay the same in either state — aria-pressed says on. */ ?>
-                        <button type="button" class="button subtle" data-quick="zone" aria-pressed="false"
-                                title="<?= h(t('Kernbereich markieren — außen chromatische Aberration (Farbsäume)')) ?>"
-                                aria-label="<?= h(t('Kernbereich markieren — außen chromatische Aberration (Farbsäume)')) ?>"><?= icon('core-area') ?></button>
-                        <button type="button" class="button subtle" data-quick="zonecut" aria-pressed="false" hidden
-                                title="<?= h(t('Beim Speichern auf den Kernbereich zuschneiden')) ?>"
-                                aria-label="<?= h(t('Beim Speichern auf den Kernbereich zuschneiden')) ?>"><?= icon('crop') ?></button>
-                        <span class="microscope-measure-rail-line" data-needs-scale aria-hidden="true"></span>
-                        <button type="button" class="button subtle" data-quick="line" data-needs-scale
-                                title="<?= h(t('Strecke')) ?>" aria-label="<?= h(t('Strecke')) ?>"><?= icon('measure-line') ?></button>
-                        <button type="button" class="button subtle" data-quick="rect" data-needs-scale
-                                title="<?= h(t('Länge × Breite')) ?>" aria-label="<?= h(t('Länge × Breite')) ?>"><?= icon('measure-rect') ?></button>
-                        <span class="microscope-measure-rail-line" data-needs-scale aria-hidden="true"></span>
-                        <button type="button" class="button subtle is-clear" data-quick="clear" data-needs-scale
-                                title="<?= h(t('Messungen löschen')) ?>" aria-label="<?= h(t('Messungen löschen')) ?>"><?= icon('delete') ?></button>
+                        <div class="microscope-measure-rail">
+                            <button type="button" class="button subtle" data-quick="zone" aria-pressed="false"
+                                    title="<?= h(t('Kernbereich markieren — außen chromatische Aberration (Farbsäume)')) ?>"
+                                    aria-label="<?= h(t('Kernbereich markieren — außen chromatische Aberration (Farbsäume)')) ?>"><?= icon('core-area') ?></button>
+                            <button type="button" class="button subtle" data-quick="zonecut" aria-pressed="false" hidden
+                                    title="<?= h(t('Beim Speichern auf den Kernbereich zuschneiden')) ?>"
+                                    aria-label="<?= h(t('Beim Speichern auf den Kernbereich zuschneiden')) ?>"><?= icon('crop') ?></button>
+                        </div>
                     </div>
                     <div class="microscope-measure-stats" id="microscope-measure-stats" hidden></div>
                     <div class="microscope-cal-banner" id="microscope-measure-banner" hidden></div>

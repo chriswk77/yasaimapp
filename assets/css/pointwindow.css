@@ -1250,11 +1250,22 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     cursor: nwse-resize;
 }
 .microscope-zone.is-locked .microscope-zone-grab { pointer-events: none; }
-.microscope-measure-rail {
+/* Two blocks in one column: measuring on top, the circle beneath
+   (gallery_windows.php says why). The frame holds the place, each block
+   its own ground. */
+.microscope-rails {
     position: absolute;
     top: .6rem;
     left: .6rem;
     z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    /* The gap between the blocks is picture: a click there sets a point. */
+    pointer-events: none;
+}
+.microscope-measure-rail {
+    pointer-events: auto;
     display: flex;
     flex-direction: column;
     gap: .25rem;
