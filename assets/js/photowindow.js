@@ -9303,9 +9303,15 @@ export function mountPhotoWindow(host) {
        its sentence.
 
        IT LIES OVER THE PICTURE AND MOVES NO LAYOUT (the rule of 28.08.2026
-       above). The pill stands under it (--photo-help-drop) and glides
-       down while the sentence is unfolded — it carries buttons, and a
-       sentence laid over „Abbrechen" would hide the way out. */
+       above). THE PILL STANDS ON TOP, THE QUESTION MARK UNDER IT
+       (28.11.2026: „Das würde ich über das Fragezeichen setzen, denn diese
+       kurze Anzeige des vollen Textes und dann das Ausblenden … da springt
+       natürlich dann der Button für die Namensangabe"). For three days it
+       was the other way round: the pill glided down while the sentence
+       unfolded and back up when it folded, so the cutout's name buttons
+       moved away under the pointer just as one reached for them. Now the
+       pill keeps its place and the sentence unfolds downwards, over the
+       picture, where it covers no button (--photo-pill-drop). */
     function hintWords(text) {
         const span = document.createElement('span');
         span.className = 'photo-hint-words';
@@ -9327,11 +9333,13 @@ export function mountPhotoWindow(host) {
         document.getElementById('photo-help-sign').setAttribute('aria-expanded', String(on));
         helpDrop();
     }
-    /* The pill stands UNDER the question mark or its sentence, never behind. */
+    /* The question mark stands UNDER the pill, never behind it — as far
+       down as the pill is tall where it is drawn (a pill of sentences
+       alone is not, is-words-only), at the top where there is none. */
     function helpDrop() {
         const hint = document.getElementById('photo-frame-hint');
-        hint.parentElement.style.setProperty('--photo-help-drop', helpBox.hidden ? '0px'
-            : (helpBox.offsetHeight + 6) + 'px');
+        const tall = hint.hidden ? 0 : hint.offsetHeight;
+        hint.parentElement.style.setProperty('--photo-pill-drop', tall > 0 ? (tall + 6) + 'px' : '0px');
     }
     function helpSync() {
         if (helpBox === null) return;
@@ -9368,7 +9376,7 @@ export function mountPhotoWindow(host) {
         hint.classList.add('has-help');
         new MutationObserver(helpSync).observe(hint,
             { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
-        new ResizeObserver(helpDrop).observe(helpBox);
+        new ResizeObserver(helpDrop).observe(hint);
         // The press must not take the focus (and with it the keys) from the picture.
         let finger = false;
         helpBox.addEventListener('pointerdown', (e) => {
@@ -17007,6 +17015,17 @@ export function mountPhotoWindow(host) {
         };
         // A word just typed stands among them before anything carries it.
         const options = labelOptions(kind, statsLabel);
+        /* THE LAYER'S OWN NAME AS A SUGGESTION FOR A CUTOUT (28.11.2026:
+           „ein Vorschlagsname … der den gleichen Namen hat wie die
+           Messung, in der ich ihn starte"): cut on „Sporen", „Sporen" stands
+           first among the names to pick. Only on a structure's layer — on
+           „Ausschnitte", which gathers what belongs to none, and on
+           „Beschriftung" the layer's name would say nothing. A suggestion,
+           not a default: „ohne Namen" stays chosen until one picks it. */
+        if (kind === 'name' && layerTools(statsLabel) !== null && statsLabel !== CROP_LAYER
+            && statsLabel !== LABEL_LAYER && statsLabel !== MEASURE_FREE && !options.includes(statsLabel)) {
+            options.unshift(statsLabel);
+        }
         if (current !== '' && !options.includes(current)) options.push(current);
         for (const [value, words] of [['', k.none()], ...options.map(o => [o, vocab(o)])]) {
             const b = document.createElement('button');

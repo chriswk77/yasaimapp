@@ -1452,7 +1452,8 @@
    the ground alone is invisible. */
 .photo-help {
     position: absolute;
-    top: .8rem;
+    top: calc(.8rem + var(--photo-pill-drop, 0px));
+    transition: top .15s ease;
     left: 50%;
     transform: translateX(-50%);
     z-index: 1;
@@ -1484,17 +1485,17 @@
 .photo-help-words { padding: .3rem .8rem .3rem 0; }
 .photo-help:not(.is-open) .photo-help-words { display: none; }
 .photo-help.is-open { border-radius: var(--radius); }
-/* The pill stands under the question mark — helpSync says how far down
-   that is (zero where no help is up) — and glides when the sentence
-   unfolds. Where the question mark exists, the sentences it shows are not
-   drawn a second time in the pill; a pill that holds nothing else is not
-   drawn at all. `has-help` is set by the script, so a page still open
-   from before it keeps its sentences. */
-.photo-frame-hint { top: calc(.8rem + var(--photo-help-drop, 0px)); transition: top .15s ease; }
+/* The question mark stands under the pill — helpDrop says how far down
+   that is (zero where no pill is drawn) — and the pill keeps its place
+   when the sentence unfolds (28.11.2026; the other way round until then,
+   and the name buttons jumped). Where the question mark exists, the
+   sentences it shows are not drawn a second time in the pill; a pill that
+   holds nothing else is not drawn at all. `has-help` is set by the
+   script, so a page still open from before it keeps its sentences. */
 .photo-frame-hint.has-help .photo-hint-words,
 .photo-frame-hint.has-help.is-words-only { display: none; }
 @media (prefers-reduced-motion: reduce) {
-    .photo-frame-hint { transition: none; }
+    .photo-help { transition: none; }
 }
 /* A button that followed a sentence stands first now. */
 .photo-frame-hint.has-help > .photo-hint-words:first-child + button { margin-left: 0; }
