@@ -1214,7 +1214,20 @@ export function mountPlates(host) {
     let noteChosen = null;   // the chosen arrow (its measure object)
     function noteGrips(el, shapes, W, H) {
         const i = shapes.findIndex((sh) => sh.kind === 'arrow' && sh.ref === noteChosen);
-        if (i < 0) return;
+        if (i < 0) {
+            /* A CHOSEN TEXT OR BOX has no grips — it only moves whole — but
+               shows that it is chosen (movable's rule, 28.11.2026): a dashed
+               frame round what it draws, in the arrow's words' dress. */
+            const j = shapes.findIndex((sh) => sh.ref != null && sh.ref === noteChosen);
+            const r = j < 0 ? null : el.querySelector(`.plate-notes .plate-note-shape[data-i="${j}"]`)?.getBBox();
+            if (!r) return;
+            el.querySelector('.plate-notes').insertAdjacentHTML('afterend',
+                `<svg class="plate-note-grips" viewBox="0 0 ${W} ${H}" aria-hidden="true">`
+                + `<rect x="${r.x - 3}" y="${r.y - 3}" width="${r.width + 6}" height="${r.height + 6}" fill="none" stroke="#ffffff" stroke-width="2"/>`
+                + `<rect x="${r.x - 3}" y="${r.y - 3}" width="${r.width + 6}" height="${r.height + 6}" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="4 3"/>`
+                + '</svg>');
+            return;
+        }
         const a = shapes[i];
         const words = shapes.findIndex((sh) => sh.kind === 'text' && sh.ref === noteChosen && sh.words);
         const ink = '#000000', seam = '#ffffff';
@@ -1281,6 +1294,21 @@ export function mountPlates(host) {
         const el = hit?.closest('.plate-cell');
         const sh = el?.noteShapes?.[Number(hit.dataset.i)];
         if (!sh?.ref || e.button !== 0) return;
+        /* NOT CHOSEN, NOT TAKEN (28.11.2026, as words and insets, movable):
+           a press on writing that is not chosen is left to the stage, which
+           pans the page; a release without moving chooses it — an arrow
+           with its grips, a text or a box with a dashed frame (noteGrips). */
+        if (!grip && noteChosen !== sh.ref) {
+            const x0 = e.clientX, y0 = e.clientY;
+            const up = (ev) => {
+                window.removeEventListener('pointerup', up, true);
+                if (Math.hypot(ev.clientX - x0, ev.clientY - y0) >= 4) return;
+                noteChosen = sh.ref;
+                if (el.isConnected) layoutCell(el, el.noteCtx);
+            };
+            window.addEventListener('pointerup', up, true);
+            return;
+        }
         e.preventDefault();
         e.stopPropagation();
         const svg = hit.ownerSVGElement;
@@ -1334,14 +1362,8 @@ export function mountPlates(host) {
             window.removeEventListener('pointermove', move);
             window.removeEventListener('pointerup', up);
             window.removeEventListener('pointercancel', up);
-            /* A CLICK WITHOUT MOVING CHOOSES AN ARROW: its grips come (noteGrips). */
-            if (!moved) {
-                if (m.type === 'arrow' && noteChosen !== m) {
-                    noteChosen = m;
-                    if (el.isConnected) layoutCell(el, el.noteCtx);
-                }
-                return;
-            }
+            // A press without moving on what is chosen already leaves it so.
+            if (!moved) return;
             cancelAnimationFrame(frame);
             /* The page is drawn anew — at a zoom the stage keeps its place,
                or the writing just set would jump out of sight. */
@@ -2442,9 +2464,22 @@ export function mountPlates(host) {
     /** Drag an item over its picture; a click without moving selects it. */
     /** Drag words over their cell; a click without moving selects them.
      *  `pos` carries x/y, `item` is what gets selected (null: the cell's tile). */
+    /* FIRST CHOSEN, THEN MOVED (28.11.2026: „ich will quasi die Elemente
+       erstmal markieren und dann kann ich sie verschieben"). A press on
+       words or an inset that are not chosen takes nothing: it is left to
+       the stage, which pans the page (the plain drag below), and a click
+       without moving chooses the thing. Before, every press took what it
+       landed on, so on a page full of values and insets there was hardly a
+       place left from which the page itself could be moved. */
     function movable(node, pos, cell, item = pos) {
+        const chosen = () => selected !== null && selected.cell === cell && selected.item === item;
+        node.addEventListener('click', (e) => {
+            if (chosen()) return;
+            e.stopPropagation();
+            select(cell, item);
+        });
         node.addEventListener('pointerdown', (e) => {
-            if (node.isContentEditable) return;
+            if (node.isContentEditable || !chosen()) return;
             /* An inset whose cutout is open: the press pans the picture
                (panAndZoom). Its OWN cell — the picture beneath may have its
                cutout open while the inset is moved over it. */

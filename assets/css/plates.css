@@ -713,7 +713,9 @@
 .plate-inset-grip.is-s  { left: 50%; top: calc(100% + var(--grip-out)); cursor: ns-resize; }
 .plate-inset-grip.is-sw { left: calc(0px - var(--grip-out)); top: calc(100% + var(--grip-out)); cursor: nesw-resize; }
 .plate-inset-grip.is-w  { left: calc(0px - var(--grip-out)); top: 50%; cursor: ew-resize; }
-.plate-window:not(.is-reading) .plate-inset:hover > .plate-inset-grip,
+/* Only on the chosen one (28.11.2026: first chosen, then moved or sized —
+   plates.js, movable). They showed under the pointer too, and a press on
+   one sized an inset nobody had chosen. */
 .plate-window:not(.is-reading) .plate-inset.is-selected > .plate-inset-grip { display: block; }
 
 /* What the cell cuts to its edges — picture, words, bar. The tools stand
