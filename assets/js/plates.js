@@ -4791,7 +4791,14 @@ export function mountPlates(host) {
         slider.addEventListener('input', () => {
             d.softBlur = Number(slider.value);
             shown.textContent = `${slider.value} %`;
-            const el = cell && [...pageEl.querySelectorAll('.plate-cell')].find(e => e.cell === cell);
+            /* THE CELL BENEATH, NOT THE INSET'S OWN (28.11.2026: „So
+               richtig live geht der Schärfe-Stärke-Regler nicht"): an
+               inset's soft ground lies on the picture it stands on and is
+               drawn by that cell (layoutCell, the insets' loop) — laying
+               out only the inset's cell left it as it was until the next
+               whole drawing. */
+            const own = cell && [...pageEl.querySelectorAll('.plate-cell')].find(e => e.cell === cell);
+            const el = own?.parentElement?.closest('.plate-inset')?.closest('.plate-cell') ?? own;
             if (el) relayoutSoon(el, ctxNow());
             if (!cell && chosenDraft !== null) stripTileSync(chosenDraft);
             saveSync();
