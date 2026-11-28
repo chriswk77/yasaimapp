@@ -630,6 +630,16 @@
 }
 .plate-window.is-reading .plate-stage { padding-top: 1rem; }
 .plate-stage > .plate-page { flex: none; margin: auto; }
+/* ROOM BESIDE A ZOOMED PAGE (28.11.2026: „dem Verschieben in der Tafel
+   noch ein wenig mehr Platz nach rechts und links geben"). The stage's own
+   1rem at the sides let a zoomed page's edge go no further than the
+   stage's edge, so a cell at the page's left or right always stood at the
+   window's border. Zoomed, the page keeps a third of the stage's width
+   free on either side to move into; unzoomed it keeps none, because
+   there the page is sized to fit (pageHeight) and any margin would only
+   bring a scrollbar. A percentage of the stage, not rem, so the room
+   grows with the window. */
+.plate-stage.is-zoomed > .plate-page { margin-inline: 33%; }
 /* The hand that moves a zoomed page (plates.js, stage pan): the space bar
    held shows it everywhere, a drag shows it closed. */
 .plate-stage.is-hand, .plate-stage.is-hand * { cursor: grab !important; }

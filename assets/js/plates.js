@@ -1392,6 +1392,8 @@ export function mountPlates(host) {
         zoomSlider.value = String(percent);
         zoomValue.textContent = percent + ' %';
         zoomFit.hidden = view <= 1;
+        // Room beside a zoomed page to move it further out (plates.css, .plate-stage.is-zoomed).
+        stage.classList.toggle('is-zoomed', view > 1);
     }
     function zoomTo(next, anchorX, anchorY) {
         next = clamp(next, 1, 4);
