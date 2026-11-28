@@ -12274,6 +12274,7 @@ export function mountPhotoWindow(host) {
         Cheilozystiden: CYSTIDIUM_PARTS, Pleurozystiden: CYSTIDIUM_PARTS,
         Kaulozystiden: CYSTIDIUM_PARTS, Pileozystiden: CYSTIDIUM_PARTS,
         Excipulum: ['Ektalexcipulum', 'Medullarexcipulum'],
+        Paraphysen: ['Kopfbreite'],   // the head alone, without measuring the whole paraphysis (28.11.2026)
     };
     /* The mark the next measure gets, per layer — for the window's life,
        like the layer itself: a series of chrysocystidia comes out alike. */
@@ -13509,7 +13510,11 @@ export function mountPhotoWindow(host) {
             Velum: ['rect', 'cutout'],
             Asci: ['cutout', 'path'],
             Excipulum: ['rect', 'line'],   // the box for the size of its cells
-            Paraphysen: ['cutout', 'cystid', 'path'],   // „Sondermessungen" with the method „Paraphyse"
+            /* „Sondermessungen" with the method „Paraphyse" for the whole one,
+               and the straight line for the head alone (28.11.2026: „dass
+               ich auch mal einzeln nur Kopfbreite oder bei Paraphysen eben
+               genau einfach nur mal die Köpfchenbreite messen kann"). */
+            Paraphysen: ['cutout', 'cystid', 'path', 'line'],
             Randhaare: ['cutout', 'line', 'path'],
             'Hyphen hymenial': hyphae, 'Hyphen Hutdeckschicht': hyphae, 'Hyphen Stiel': hyphae,
             'Hyphen Kontext': hyphae, Myzel: hyphae,
