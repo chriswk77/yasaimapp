@@ -6437,7 +6437,7 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
    zwischen Messen und Bearbeiten … dass der Aktive mit Highlightfarbe
    markiert wird. Und auch etwas breiter"). The dress of .photo-mode
    (photowindow.css): a frame round all three, a hairline between them,
-   each part one and a half times as wide as tall at the normal height —
+   each part one and a half times as wide as tall —
    the same deliberate exception to „a button with nothing but a symbol is
    square", because the parts are one control. Until then three loose
    square buttons, the chosen one on the stronger surface and bold, the
@@ -6445,7 +6445,11 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
    classes (scripts and the other rows know them by those) and are
    stripped of that dress here. A hidden part takes its hairline with it:
    the first part, „Fund", is always there, so `+` never leaves a line at
-   the front. */
+   the front.
+   AT THE SMALL HEIGHT, the frame included (28.11.2026, the first draft
+   took the normal one: „etwas zu hoch … Waren die Buttons vorher etwas
+   kleiner?") — the row stands beside the species' name, not among the
+   bar's buttons as .photo-mode does, and the three squares were 31 px. */
 .area-switch {
     display: inline-flex;
     align-items: center;
@@ -6455,8 +6459,8 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
     background: color-mix(in srgb, var(--text) 9%, transparent);
 }
 .area-switch .button {
-    width: calc((var(--field-height) - 2px) * 1.5);
-    height: calc(var(--field-height) - 2px);
+    width: calc((var(--field-height-small) - 2px) * 1.5);
+    height: calc(var(--field-height-small) - 2px);
     min-height: 0;
     padding: 0;
     justify-content: center;
