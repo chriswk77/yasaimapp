@@ -849,6 +849,24 @@
 .plate-window .plate-inset.is-selected:has(.plate-cell.is-framing) { outline-color: var(--plate-edit); }
 .plate-window .plate-inset.is-selected .plate-cell.is-framing::after { display: none; }
 .plate-window .plate-cell:has(> .plate-clip > .plate-inset.is-selected .plate-cell.is-framing) > .plate-controls { outline-color: var(--plate-edit); }
+/* „Gleicher Maßstab für Länge und Breite" while a pull holds a
+   distribution at its even size (plates.js, evenMark): chrome over the
+   cell, in the editing colour, never printed. */
+.plate-even-mark {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 5;
+    transform: translate(-50%, -50%);
+    padding: .3rem .7rem;
+    border-radius: var(--radius);
+    background: var(--plate-edit);
+    color: var(--accent-text);
+    font-size: .85rem;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+}
 .plate-cell.is-framing .plate-picture { cursor: grab; }
 .plate-cell.is-panning .plate-picture { cursor: grabbing; }
 .plate-window:not(.is-reading) .plate-item { cursor: move; }

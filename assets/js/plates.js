@@ -1632,13 +1632,15 @@ export function mountPlates(host) {
                 const size = even?.(across ? { height: el.clientHeight } : { width: el.clientWidth });
                 if (size == null) return null;
                 const slotPx = (across ? slots[j].offsetWidth : slots[j].offsetHeight) + size - (across ? el.clientWidth : el.clientHeight);
-                return j === i - 1 ? slotPx / unit : sum - slotPx / unit;
-            }).filter((a) => a != null && a > .03 && a < sum - .03);
+                return { a: j === i - 1 ? slotPx / unit : sum - slotPx / unit, el };
+            }).filter((e) => e != null && e.a > .03 && e.a < sum - .03);
             const move = (ev) => {
                 let a = clamp(a0 + ((across ? ev.clientX : ev.clientY) - start) / total, .03, sum - .03);
                 // Two neighbours alike is what one usually wants — it snaps.
                 if (Math.abs(a - sum / 2) < .012) a = sum / 2;
-                for (const even of evenAt) if (Math.abs(a - even) * unit < SNAP_PX) a = even;
+                let caught = null;
+                for (const even of evenAt) if (Math.abs(a - even.a) * unit < SNAP_PX) { a = even.a; caught = even.el; }
+                for (const even of evenAt) evenMark(even.el, even.el === caught);
                 node.sizes[i - 1] = a;
                 node.sizes[i] = sum - a;
                 slots[i - 1].style.flexGrow = a;
@@ -1648,6 +1650,7 @@ export function mountPlates(host) {
             const up = () => {
                 d.removeEventListener('pointermove', move);
                 d.removeEventListener('pointerup', up);
+                for (const even of evenAt) evenMark(even.el, false);
                 saveSync();
             };
             d.addEventListener('pointermove', move);
@@ -2170,15 +2173,17 @@ export function mountPlates(host) {
             /* A distribution catches where its axes share one scale
                (plotEvenSnap): a side pulled sideways on its width, one
                pulled up or down — or a corner — on its height. */
+            let caught = false;
             if (even && !keep) {
                 if (sy === 0) {
                     const want = even({ height: h * H });
-                    if (want != null && Math.abs(want - w * W) < SNAP_PX) [w, h] = fit(want / W, h, false);
+                    if (want != null && Math.abs(want - w * W) < SNAP_PX) { [w, h] = fit(want / W, h, false); caught = true; }
                 } else {
                     const want = even({ width: w * W });
-                    if (want != null && Math.abs(want - h * H) < SNAP_PX) [w, h] = fit(w, want / H, false);
+                    if (want != null && Math.abs(want - h * H) < SNAP_PX) { [w, h] = fit(w, want / H, false); caught = true; }
                 }
             }
+            if (even) evenMark(wrap, caught);
             item.w = w;
             item.h = h;
             item.x = clamp(place(sx, start.bx, start.w, w), 0, 1 - w);
@@ -2188,6 +2193,7 @@ export function mountPlates(host) {
         const up = () => {
             grip.removeEventListener('pointermove', move);
             grip.removeEventListener('pointerup', up);
+            if (even) evenMark(wrap, false);
             saveSync();
         };
         grip.addEventListener('pointermove', move);
@@ -2466,6 +2472,24 @@ export function mountPlates(host) {
      * plotEvenSize); null for anything else. The rows are read once, when
      * the pull begins.
      */
+    /* THE CATCH SAYS SO (28.11.2026: „Was ich in der Tafel noch nicht
+       finden konnte, war das Einrasten" — measured that day, it worked: the
+       line stood still for some 12 px at the even size, and nothing told
+       anyone why). While a pull holds a distribution at its even size, a
+       label lies over it; it goes when the pull lets go of that size or
+       ends. Chrome on the element, never part of the page: the print
+       draws from the layout, not from these nodes. A switch that widened
+       the narrower axis at any size was offered and declined („auf jeden
+       Fall zu Weg A … statt eines einfachen Schalters"). */
+    function evenMark(el, on) {
+        let mark = el.querySelector(':scope > .plate-even-mark');
+        if (!on) { mark?.remove(); return; }
+        if (mark) return;
+        mark = document.createElement('div');
+        mark.className = 'plate-even-mark';
+        mark.textContent = t('Gleicher Maßstab für Länge und Breite');
+        el.append(mark);
+    }
     function plotEvenSnap(cell) {
         const block = cell?.block;
         if (block?.kind !== 'plot' || block.part) return null;

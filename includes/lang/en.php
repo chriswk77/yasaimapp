@@ -8591,6 +8591,8 @@ return [
     // Plates, step 3 — the measures' blocks (plates.js, plateparts.js; 06.10.2026)
     'Zu wenige Messungen für eine Verteilung'
         => 'Too few measures for a distribution',
+    'Gleicher Maßstab für Länge und Breite'
+        => 'Same scale for length and width',
     'Noch nichts gemessen'
         => 'Nothing measured yet',
     'Aus den Messungen'
