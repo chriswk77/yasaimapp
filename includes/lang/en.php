@@ -8561,8 +8561,10 @@ return [
         => 'General',
     'So kommt es auf die Tafel, wenn du es hineinziehst.'
         => 'This is how it lands on the plate when you drag it in.',
-    'Klicke auf der Seite auf ein Bild, einen Freitext, auf Werte, Fundangaben, eine Verteilung oder eine Reihe. Dann stellst du hier ein, wie sie aussehen.'
-        => 'Click a picture, a free text, values, find details, a distribution or a row on the page. Then you set here how it looks.',
+    'Klicke auf der Seite etwas an, zum Beispiel ein Bild oder die Werte. Hier stellst du dann ein, wie es aussieht.'
+        => 'Click something on the page, for example a picture or the values. Here you then set how it looks.',
+    'Bildausschnitt ändern: Doppelklicke auf das Bild. Mit dem Mausrad vergrößerst du es, mit gedrückter Maustaste verschiebst du es. Ein zweiter Doppelklick beendet das.'
+        => 'To change a picture\'s cutout, double-click the picture. The mouse wheel enlarges it, dragging with the mouse button held moves it. A second double click ends it.',
     // Writing on a plate's pictures (plates.js, plateannot.js; 08.10.2026)
     'Im Bildbetrachter öffnen'
         => 'Open in the viewer',

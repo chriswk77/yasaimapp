@@ -986,6 +986,7 @@
     padding: .8rem 1rem;
 }
 .plate-side-empty { margin: 0; font-size: .9rem; color: var(--text-quiet); }
+.plate-side-empty > p { margin: 0 0 .6rem; }
 .plate-side-title {
     margin: 1.1rem 0 .45rem;
     font-size: .74rem;

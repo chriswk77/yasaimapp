@@ -4008,7 +4008,7 @@ export function mountPlates(host) {
             const tools = insetPanel(item);
             if (!item.cell.block) {
                 handAt = { kind: 'pic', d: null, cell: item.cell };
-                selBox.append(measuresControl(item.cell), notesControl(item.cell), ...cornerControls(item.cell), tools);
+                selBox.append(cutoutHint(), measuresControl(item.cell), notesControl(item.cell), ...cornerControls(item.cell), tools);
                 return;
             }
             inset = tools;
@@ -4331,7 +4331,18 @@ export function mountPlates(host) {
         const title = document.createElement('h3');
         title.className = 'plate-side-title';
         title.textContent = vocab(pics.get(cell.pic)?.title) || t('Bild');
-        selBox.append(title, measuresControl(cell), notesControl(cell), ...cornerControls(cell), viewerButton(cell.pic));
+        selBox.append(title, cutoutHint(), measuresControl(cell), notesControl(cell), ...cornerControls(cell), viewerButton(cell.pic));
+    }
+    /* HOW A PICTURE'S CUTOUT IS SET (28.11.2026: „dieser Hinweis ist
+       noch nirgends in der Tafel vermerkt"): the double click, the wheel,
+       the drag — said under the picture's name, where one looks after
+       choosing it. The same sentence stands where nothing is chosen
+       (plate_window.php). */
+    function cutoutHint() {
+        const p = document.createElement('p');
+        p.className = 'hint-text small';
+        p.textContent = t('Bildausschnitt ändern: Doppelklicke auf das Bild. Mit dem Mausrad vergrößerst du es, mit gedrückter Maustaste verschiebst du es. Ein zweiter Doppelklick beendet das.');
+        return p;
     }
 
     function viewerButton(key) {

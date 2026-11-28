@@ -118,7 +118,17 @@ function plate_window_render(): void
                 </div>
                 <div class="plate-side-panel" id="plate-panel-cell" role="tabpanel" aria-labelledby="plate-tab-cell" hidden>
                     <section class="plate-selection" id="plate-selection" hidden></section>
-                    <p class="plate-side-empty" id="plate-selection-none"><?= h(t('Klicke auf der Seite auf ein Bild, einen Freitext, auf Werte, Fundangaben, eine Verteilung oder eine Reihe. Dann stellst du hier ein, wie sie aussehen.')) ?></p>
+                    <?php /* NOTHING CHOSEN — two plain sentences (28.11.2026:
+                         the list of six kinds „ist natürlich total wirr und
+                         versteht kein Mensch"), and the one way of working
+                         with a picture nothing else on the plate tells of: its
+                         cutout, opened with a double click. It stands here
+                         because this is what shows while that cutout is open
+                         — nothing is chosen then. */ ?>
+                    <div class="plate-side-empty" id="plate-selection-none">
+                        <p><?= h(t('Klicke auf der Seite etwas an, zum Beispiel ein Bild oder die Werte. Hier stellst du dann ein, wie es aussieht.')) ?></p>
+                        <p><?= h(t('Bildausschnitt ändern: Doppelklicke auf das Bild. Mit dem Mausrad vergrößerst du es, mit gedrückter Maustaste verschiebst du es. Ein zweiter Doppelklick beendet das.')) ?></p>
+                    </div>
                 </div>
                 <div class="plate-side-panel" id="plate-panel-general" role="tabpanel" aria-labelledby="plate-tab-general">
                     <h3 class="plate-side-title"><?= h(t('Die Tafel')) ?></h3>
