@@ -26,7 +26,7 @@ import {
     notePtOf, PT_MM, LINE_ITEM, LINE_TILE, BOX_PAD_X, BOX_PAD_Y, PAGE_FONT,
     loadForDone, developImage, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, rowMediaLabel, rowLabel, drawMedia, detailsRows,
     rowsFor, valuesRows, keyingRows, blockPlotInner, plotGroundRect, plotGroundOpacity, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, writeOnCanvas, rowWriting,
-    DETAIL_ICONS, EDGE_MM, softRect, softOnCanvas, plotSoft,
+    DETAIL_ICONS, EDGE_MM, softRect, softOnCanvas, plotSoft, softStrength,
 } from './plateparts.js';
 import { icon } from './icons.js';
 import { sporeImagePxPerUm } from './measurestats.js';
@@ -191,7 +191,7 @@ async function drawInsets(g, box, at) {
         let beneath = null;
         if (item.cell?.block?.kind === 'plot' && item.cell.block.ground === 'soft') {
             beneath = inkOnCanvas(g, inner.x, inner.y, inner.x + inner.w, inner.y + inner.h);
-            softOnCanvas(g, softRect(inner.x, inner.y, inner.w, inner.h, at.mm), at.mm);
+            softOnCanvas(g, softRect(inner.x, inner.y, inner.w, inner.h, at.mm), at.mm, softStrength(item.cell.block.softBlur));
         }
         if (!await drawCell(g, inner, { ...at, beneath })) ok = false;
     }
@@ -376,10 +376,13 @@ function drawRow(g, row, x, yMiddle, px) {
 function drawItem(g, item, { pics, values, style, mm }, box, inkFor) {
     const px = item.pt * PT_MM * mm;
     const lh = px * LINE_ITEM;
-    // No box round words on no ground or on a soft one (28.11.2026) — the blur reaches past them by itself.
-    const bare = item.ground === 'none' || item.ground === 'soft';
-    const padX = bare ? 0 : BOX_PAD_X * mm;
-    const padY = bare ? 0 : BOX_PAD_Y * mm;
+    /* A soft ground keeps the box a white or black one has (28.11.2026:
+       „unscharf ändert den Rand außenrum" — the words jumped when the
+       ground changed); only words on no ground stand bare. */
+    const padX = item.ground === 'none' ? 0 : BOX_PAD_X * mm;
+    const padY = item.ground === 'none' ? 0 : BOX_PAD_Y * mm;
+    // A width pulled by hand (plates.js, itemResize): the words wrap or stand within it.
+    const pulled = item.w > 0 ? item.w * box.w : null;
     // No free text since 09.11.2026 — the editor and the server let none through (plates.js, adopt).
     let rows = item.kind === 'info' ? detailsRows(item, values)
         : item.kind === 'values' ? valuesRows(item, rowsFor(pics, item, style), pics)
@@ -389,7 +392,7 @@ function drawItem(g, item, { pics, values, style, mm }, box, inkFor) {
        before the first of its wrapped lines. */
     if (item.kind === 'keying') {
         g.font = `400 ${px}px ${PAGE_FONT}`;
-        const width = Math.max(40, (1 - item.x) * box.w - EDGE_MM * mm) - 2 * padX;
+        const width = (pulled ?? Math.max(40, (1 - item.x) * box.w - EDGE_MM * mm)) - 2 * padX;
         rows = rows.flatMap(row => wrap(g, row, px, width)
             .map((line, i) => (i === 0 && row.gap ? Object.assign(line, { gap: row.gap }) : line)));
     }
@@ -397,7 +400,12 @@ function drawItem(g, item, { pics, values, style, mm }, box, inkFor) {
     const x = box.x + item.x * box.w, y = box.y + item.y * box.h;
     // A values text's names stand as a column beside its rows (valuesRows, lead).
     const leadW = Math.max(0, ...rows.map(r => (r.lead ? rowWidth(g, [{ s: r.lead }], px) : 0)));
-    const w = leadW + Math.max(...rows.map(r => rowWidth(g, r, px))) + 2 * padX;
+    const own = leadW + Math.max(...rows.map(r => rowWidth(g, r, px))) + 2 * padX;
+    /* THE BOX AS WIDE AS IT WAS PULLED, never narrower than its words; the
+       words stand in it as a block, left, in the middle or right (item.align)
+       — a values text's columns stay one under the other. */
+    const w = Math.max(own, pulled ?? 0);
+    const shift = (w - own) * (item.align === 'center' ? .5 : item.align === 'right' ? 1 : 0);
     // A values text's rows may carry air before them (valuesRows: gap in lines).
     const tops = [];
     let used = 0;
@@ -408,10 +416,13 @@ function drawItem(g, item, { pics, values, style, mm }, box, inkFor) {
     }
     const h = used + 2 * padY;
     let ink;
-    if (bare) {
-        // The ink read off the bare picture, then a soft ground blurs it — as under a label (writeOnCanvas).
+    if (item.ground === 'none' || item.ground === 'soft') {
+        /* The ink read off the bare picture, then a soft ground blurs it —
+           as under a label (writeOnCanvas): around the box's inside, so it
+           reaches as far past the words as under a label, and across the
+           whole of a pulled width. */
         ink = inkFor(x, y, w, h);
-        if (item.ground === 'soft') softOnCanvas(g, softRect(x, y, w, h, mm), mm);
+        if (item.ground === 'soft') softOnCanvas(g, softRect(x + padX, y + padY, w - 2 * padX, h - 2 * padY, mm), mm, softStrength(item.softBlur));
     } else {
         // The ground may let the picture through (plates.js, opacityControl); the words keep their ink.
         g.save();
@@ -423,8 +434,8 @@ function drawItem(g, item, { pics, values, style, mm }, box, inkFor) {
     }
     g.fillStyle = ink;
     rows.forEach((row, i) => {
-        if (row.lead) drawRow(g, [{ s: row.lead }], x + padX, y + padY + tops[i] + lh / 2, px);
-        drawRow(g, row, x + padX + leadW, y + padY + tops[i] + lh / 2, px);
+        if (row.lead) drawRow(g, [{ s: row.lead }], x + padX + shift, y + padY + tops[i] + lh / 2, px);
+        drawRow(g, row, x + padX + shift + leadW, y + padY + tops[i] + lh / 2, px);
     });
 }
 

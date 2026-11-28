@@ -1269,6 +1269,15 @@ export const softWanted = (cell, key) => (key === 'bar' ? cell?.soft?.bar === tr
 /** The ink of one piece of writing: its own choice, else the one read off the picture. */
 export const inkFor = (choice, auto) => (choice === 'black' ? '#000' : choice === 'white' ? '#fff' : auto);
 /** The rectangle a soft ground covers around writing at x, y, w × h. */
+/* HOW STRONGLY IT BLURS (28.11.2026: „hätte ich gern einen Regler, der
+   sagt, wie viel unscharf gezeichnet wird … Überall"): a share of
+   SOFT_BLUR in per cent, 10 to 300 in steps of five, 100 where none was
+   set — so every plate drawn before stays as it was. Where it is kept:
+   softBlur on a text lying on a picture and on a distribution, and per
+   piece of writing ({bar, med, label}) on a cell. Only the blur grows; the
+   covered area and its fade stay, so a stronger ground hides no more of
+   the picture. */
+export const softStrength = (v) => Math.min(300, Math.max(10, Number(v) || 100)) / 100;
 export const softRect = (x, y, w, h, mm) => ({ x: x - SOFT_PAD * mm, y: y - SOFT_PAD_Y * mm, w: w + 2 * SOFT_PAD * mm, h: h + 2 * SOFT_PAD_Y * mm });
 /**
  * A soft ground into a canvas: the canvas beneath the rectangle blurred,
@@ -1277,7 +1286,7 @@ export const softRect = (x, y, w, h, mm) => ({ x: x - SOFT_PAD * mm, y: y - SOFT
  * page). Draw every soft ground of a cell BEFORE its writing, or a later
  * one blurs the words already there.
  */
-export function softOnCanvas(ctx, r, mm) {
+export function softOnCanvas(ctx, r, mm, strength = 1) {
     const t = ctx.getTransform();
     const dx = t.a * r.x + t.e, dy = t.d * r.y + t.f, dw = t.a * r.w, dh = t.d * r.h;
     const W = Math.max(1, Math.round(dw)), H = Math.max(1, Math.round(dh));
@@ -1285,7 +1294,7 @@ export function softOnCanvas(ctx, r, mm) {
     off.width = W;
     off.height = H;
     const o = off.getContext('2d');
-    o.filter = `blur(${Math.max(1, SOFT_BLUR * mm * t.a)}px)`;
+    o.filter = `blur(${Math.max(1, SOFT_BLUR * strength * mm * t.a)}px)`;
     o.drawImage(ctx.canvas, dx, dy, dw, dh, 0, 0, W, H);
     o.filter = 'none';
     // Feathered on all sides: two fades laid over each other keep only where both are solid.
@@ -1319,7 +1328,7 @@ export function softOnCanvas(ctx, r, mm) {
 export function writeOnCanvas(g, cell, mm, parts) {
     const inks = parts.map(p => inkFor(cell?.ink?.[p.key], p.auto()));
     for (const p of parts) {
-        if (p.soft !== false && softWanted(cell, p.key)) softOnCanvas(g, softRect(p.x, p.y, p.w, p.h, mm), mm);
+        if (p.soft !== false && softWanted(cell, p.key)) softOnCanvas(g, softRect(p.x, p.y, p.w, p.h, mm), mm, softStrength(cell?.softBlur?.[p.key]));
     }
     parts.forEach((p, i) => p.draw(inks[i]));
 }

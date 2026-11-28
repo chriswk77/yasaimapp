@@ -48,7 +48,7 @@ import {
     detailLabels, DETAIL_GAP, notePtOf, PT_MM, LINE_ITEM, LINE_TILE, BOX_PAD_X, BOX_PAD_Y, TILE_PAD, clamp, esc,
     load, loadFor, picView, pictureOf, measureBack, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, pictureMarks, rowMediaLabel, rowLabelSubs, rowLabel, drawMedia, detailsHtml,
     ROW_AIR_MIN_CROP, labelShortens, layersOf, partsOf, cropsOf, countsOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, keyingRows, blockPlotInner, plotEvenSize, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, ROW_PAD_THIN, EDGE_MM,
-    inkFor, softRect, softWanted, writeOnCanvas, rowWriting, SOFT_FEATHER, SOFT_FEATHER_Y, SOFT_BLUR,
+    inkFor, softRect, softWanted, softStrength, writeOnCanvas, rowWriting, SOFT_FEATHER, SOFT_FEATHER_Y, SOFT_BLUR,
 } from './plateparts.js';
 import { valueLines, lengthStraight } from './measurestats.js';
 import { mediaLabel } from './media.js';
@@ -131,8 +131,8 @@ function writingOf(v, keep) {
    the editor holds {}; the two never matched, and every answer of the
    server set off the next save, every few seconds (09.11.2026). */
 const bare = (layout) => JSON.parse(JSON.stringify(layout, (k, v) => (k === 'id' ? undefined
-    : (k === 'ink' || k === 'soft') && Array.isArray(v) ? {} : v)));
-const content = c => ({ pic: c.pic, z: c.z, cx: c.cx, cy: c.cy, bar: c.bar, barOver: !!c.barOver, med: c.med ?? 'off', medFull: !!c.medFull, medLine: !!c.medLine, labelLine: !!c.labelLine, labelShort: !!c.labelShort, label: c.label ?? 'off', labelMarks: c.labelMarks ?? [], ink: c.ink ?? {}, soft: c.soft ?? {}, info: c.info, block: c.block, items: c.items, notes: c.notes ?? [], measures: c.measures ?? [] });
+    : (k === 'ink' || k === 'soft' || k === 'softBlur') && Array.isArray(v) ? {} : v)));
+const content = c => ({ pic: c.pic, z: c.z, cx: c.cx, cy: c.cy, bar: c.bar, barOver: !!c.barOver, med: c.med ?? 'off', medFull: !!c.medFull, medLine: !!c.medLine, labelLine: !!c.labelLine, labelShort: !!c.labelShort, label: c.label ?? 'off', labelMarks: c.labelMarks ?? [], ink: c.ink ?? {}, soft: c.soft ?? {}, softBlur: c.softBlur ?? {}, info: c.info, block: c.block, items: c.items, notes: c.notes ?? [], measures: c.measures ?? [] });
 // All the lines a values text may show — and since 07.10.2026 all of them
 // when it is laid down, the average too („bei den Werten ist der
 // Durchschnitt initial nicht angehakt … dass der angehakt ist, jedenfalls
@@ -251,15 +251,15 @@ export function mountPlates(host) {
        HAND_KEYS names what each kind keeps. Untouched, nothing changes:
        the defaults stand until the first setting is made. */
     const HAND_KEYS = {
-        info: ['fields', 'labels', 'flow', 'ground', 'groundOpacity'],
-        values: ['lines', 'name', 'ground', 'groundOpacity'],
-        keying: ['show', 'label', 'ground', 'groundOpacity'],
+        info: ['fields', 'labels', 'flow', 'ground', 'groundOpacity', 'softBlur', 'align'],
+        values: ['lines', 'name', 'ground', 'groundOpacity', 'softBlur', 'align'],
+        keying: ['show', 'label', 'ground', 'groundOpacity', 'softBlur', 'align'],
         row: ['gap', 'gapColor', 'pad'],
         // The cell around a row, and a picture's cell: where its bar, medium and label stand.
-        rowCell: ['bar', 'barOver', 'med', 'medFull', 'medLine', 'label', 'labelLine', 'labelShort', 'labelSub', 'ink', 'soft'],
-        plot: ['ground', 'groundOpacity', 'spread'],
+        rowCell: ['bar', 'barOver', 'med', 'medFull', 'medLine', 'label', 'labelLine', 'labelShort', 'labelSub', 'ink', 'soft', 'softBlur'],
+        plot: ['ground', 'groundOpacity', 'spread', 'softBlur'],
         inset: ['frame'],
-        pic: ['med', 'medFull', 'label', 'labelShort', 'ink', 'soft'],
+        pic: ['med', 'medFull', 'label', 'labelShort', 'ink', 'soft', 'softBlur'],
     };
     const handOf = (kind) => ({ ...(plateStyle().hand?.[kind] ?? {}) });
     function handTake(kind, from) {
@@ -1880,14 +1880,38 @@ export function mountPlates(host) {
             node.style.lineHeight = LINE_ITEM;
             node.style.left = item.x * W + 'px';
             node.style.top = item.y * H + 'px';
-            // A keying way's long remark wraps where the cell ends, less the margin the bar keeps.
-            if (item.kind === 'keying') node.style.maxWidth = Math.max(40, (1 - item.x) * W - EDGE_MM * ctx.mm) + 'px';
+            node.style.width = '';
+            node.style.boxSizing = 'border-box';
+            /* A PULLED WIDTH (itemResize, 28.11.2026: „den Werteblock an
+               sich zum Beispiel auf die Breite einer Kachel ziehen"): the
+               box takes it, never narrower than its words, and the words
+               stand in it as one block — left, in the middle or right — by
+               the side padding, so a values text's columns stay one under
+               the other. The print does the same (plateprint.js, drawItem). */
+            const pulled = item.w > 0 ? item.w * W : null;
+            // A keying way's long remark wraps where the cell ends, less the margin the bar keeps — or at its pulled width.
+            if (item.kind === 'keying') node.style.maxWidth = (pulled ?? Math.max(40, (1 - item.x) * W - EDGE_MM * ctx.mm)) + 'px';
             groundStyle(node, item.ground, ctx, item.groundOpacity);
+            const padX = item.ground === 'none' ? 0 : BOX_PAD_X * ctx.mm;
+            node.own = node.offsetWidth;
+            if (pulled !== null && pulled > node.own) {
+                const shift = (pulled - node.own) * (item.align === 'center' ? .5 : item.align === 'right' ? 1 : 0);
+                node.style.width = pulled + 'px';
+                node.style.paddingLeft = padX + shift + 'px';
+                node.style.paddingRight = padX + (pulled - node.own - shift) + 'px';
+            }
             if (item.ground === 'none' || item.ground === 'soft') {
                 const x = item.x * W, y = item.y * H;
                 node.style.color = g ? inkAt(e, ...toFile(x, y), ...toFile(x + node.offsetWidth, y + node.offsetHeight)) : '#000';
-                // The soft ground under it, as under a label (softGround) — before it, so it blurs the picture and not the words.
-                if (item.ground === 'soft') box.insertBefore(softGround({ x, y, w: node.offsetWidth, h: node.offsetHeight }, ctx.mm), node);
+                /* The soft ground under it, as under a label (softGround):
+                   around the box's inside, as far past the words as under a
+                   label, and before the node, so it blurs the picture and
+                   not the words. */
+                if (item.ground === 'soft') {
+                    const padY = BOX_PAD_Y * ctx.mm;
+                    box.insertBefore(softGround({ x: x + padX, y: y + padY, w: node.offsetWidth - 2 * padX, h: node.offsetHeight - 2 * padY },
+                        ctx.mm, softStrength(item.softBlur)), node);
+                }
             }
         }
         // The insets: their boxes, their frame in the colour and width of
@@ -1908,7 +1932,7 @@ export function mountPlates(host) {
                 if (it.cell?.block?.kind === 'plot' && it.cell.block.ground === 'soft') {
                     const x = it.x * W, y = it.y * H, w = it.w * W, h = it.h * H;
                     inner.beneath = g ? inkAt(e, ...toFile(x, y), ...toFile(x + w, y + h)) : '#000';
-                    box.insertBefore(softGround({ x, y, w, h }, ctx.mm), node);
+                    box.insertBefore(softGround({ x, y, w, h }, ctx.mm, softStrength(it.cell.block.softBlur)), node);
                 }
                 layoutCell(inner, ctx);
             }
@@ -1946,7 +1970,7 @@ export function mountPlates(host) {
         ];
         const barInk = b ? inkOf('bar', b.x, b.y, b.len, b.boxH) : null;
         for (const r of [b && { key: 'bar', x: b.x, y: b.y, w: b.len, h: b.boxH }, ...words]) {
-            if (r && softWanted(cell, r.key)) box.append(softGround(r, ctx.mm));
+            if (r && softWanted(cell, r.key)) box.append(softGround(r, ctx.mm, softStrength(cell.softBlur?.[r.key])));
         }
         for (const w of words) {
             if (!w) continue;
@@ -1974,11 +1998,11 @@ export function mountPlates(host) {
        what lies beneath, faded out by a mask (plates.css, .plate-soft). No
        colour of its own: the picture, only unsharp. The same numbers as
        the print's softOnCanvas, so what one sets here is what the page gets. */
-    function softGround(r, mm) {
+    function softGround(r, mm, strength = 1) {
         const at = softRect(r.x, r.y, r.w, r.h, mm);
         const node = document.createElement('div');
         node.className = 'plate-soft';
-        const blur = `blur(${SOFT_BLUR * mm}px)`;
+        const blur = `blur(${SOFT_BLUR * strength * mm}px)`;
         Object.assign(node.style, {
             left: at.x + 'px', top: at.y + 'px', width: at.w + 'px', height: at.h + 'px',
             backdropFilter: blur, webkitBackdropFilter: blur,
@@ -1992,10 +2016,11 @@ export function mountPlates(host) {
         // The ground may let the picture through (opacityControl); the words keep their ink.
         const a = Math.min(100, Math.max(10, opacity ?? 100)) / 100;
         node.style.background = ground === 'white' ? `rgba(255,255,255,${a})` : ground === 'black' ? `rgba(0,0,0,${a})` : 'transparent';
-        // A soft ground is no box: the blur beneath reaches past the words by itself (layoutCell, softGround).
-        const bare = ground === 'none' || ground === 'soft';
-        node.style.padding = bare ? '0' : BOX_PAD_Y * ctx.mm + 'px ' + BOX_PAD_X * ctx.mm + 'px';
-        if (!bare) node.style.color = ground === 'black' ? '#fff' : '#000';
+        /* A soft ground keeps the box of a white or black one (28.11.2026:
+           „unscharf ändert den Rand außenrum" — the words jumped when the
+           ground changed); its ink is the picture's (layoutCell). */
+        node.style.padding = ground === 'none' ? '0' : BOX_PAD_Y * ctx.mm + 'px ' + BOX_PAD_X * ctx.mm + 'px';
+        if (ground === 'white' || ground === 'black') node.style.color = ground === 'black' ? '#fff' : '#000';
     }
 
     /* --- The measures' blocks ----------------------------------------------
@@ -2263,7 +2288,10 @@ export function mountPlates(host) {
                 return line;
             }));
         }
-        if (ctx.editable) movable(node, item, cell);
+        if (ctx.editable) {
+            movable(node, item, cell);
+            itemGrips(node, item);
+        }
         return node;
     }
 
@@ -2297,7 +2325,10 @@ export function mountPlates(host) {
             node.textContent = some ? t('Nichts angehakt') : t('Noch nichts gemessen');
             node.classList.add('is-empty');
         }
-        if (ctx.editable) movable(node, item, cell);
+        if (ctx.editable) {
+            movable(node, item, cell);
+            itemGrips(node, item);
+        }
         return node;
     }
 
@@ -2309,7 +2340,10 @@ export function mountPlates(host) {
         node.innerHTML = detailsHtml(d, ctx.details);
         if (!node.innerHTML && ctx.editable) node.innerHTML = `<span class="plate-details-none">${esc(t('Nichts angehakt'))}</span>`;
         if (item) {
-            if (ctx.editable) movable(node, item, cell);
+            if (ctx.editable) {
+                movable(node, item, cell);
+                itemGrips(node, item);
+            }
             return node;
         }
         // A TILE: its ground fills the cell, its words move on it like a box.
@@ -2321,6 +2355,62 @@ export function mountPlates(host) {
             tile.addEventListener('click', (e) => { e.stopPropagation(); select(cell, null); });
         }
         return tile;
+    }
+
+    /* TWO GRIPS ON WORDS LYING ON A PICTURE (28.11.2026: „ich kann nicht
+       den Textblock, den Werteblock an sich zum Beispiel auf die Breite
+       einer Kachel ziehen. Was oftmals schöner aussehen würde"): the middles
+       of the left and the right side, an inset's grips in dress and place
+       (they move into the controls' layer while it is chosen, removeMark).
+       Only the width — the height follows the words. A double click on one
+       gives the width back to the words. */
+    function itemGrips(node, item) {
+        for (const at of ['w', 'e']) {
+            const grip = document.createElement('span');
+            grip.className = 'plate-inset-grip is-' + at;
+            grip.title = t('Breite ziehen – Doppelklick passt sie wieder an den Text an');
+            grip.addEventListener('pointerdown', (e) => itemResize(e, node, item, at));
+            grip.addEventListener('dblclick', (e) => {
+                e.stopPropagation();
+                delete item.w;
+                render();
+            });
+            node.append(grip);
+        }
+    }
+    /** Pull one side of words lying on a picture; the other stays. Never
+     *  narrower than the words, never past the cell; the pulled side catches
+     *  at the cell's edges and at the margin the bar keeps from them. */
+    function itemResize(e, node, item, at) {
+        e.preventDefault();
+        e.stopPropagation();
+        const grip = e.currentTarget;
+        grip.setPointerCapture(e.pointerId);
+        const host = node.closest('.plate-cell');
+        const W = host.clientWidth;
+        const x0 = item.x * W, w0 = node.offsetWidth, least = node.own ?? w0, start = e.clientX;
+        const edge = EDGE_MM * ctxNow().mm;
+        const catchAt = (v, points) => points.find(p => Math.abs(v - p) < SNAP_PX) ?? v;
+        const move = (ev) => {
+            const dx = ev.clientX - start;
+            if (at === 'e') {
+                const right = catchAt(clamp(x0 + w0 + dx, x0 + least, W), [W, W - edge]);
+                item.w = (right - x0) / W;
+            } else {
+                const left = catchAt(clamp(x0 + dx, 0, x0 + w0 - least), [0, edge]);
+                item.x = left / W;
+                item.w = (x0 + w0 - left) / W;
+            }
+            layoutCell(host, ctxNow());
+        };
+        const up = () => {
+            grip.removeEventListener('pointermove', move);
+            grip.removeEventListener('pointerup', up);
+            saveSync();
+            panelSync();
+        };
+        grip.addEventListener('pointermove', move);
+        grip.addEventListener('pointerup', up);
     }
 
     /** Drag an item over its picture; a click without moving selects it. */
@@ -4050,7 +4140,7 @@ export function mountPlates(host) {
             if (inset) grounds.push(['soft', t('unscharf'), 'soft']);
             const ground = d.ground === 'black' || (inset && d.ground === 'soft') ? d.ground : 'white';
             selBox.append(choiceLine(t('Hintergrund'), grounds, ground, v => { d.ground = v; },
-                inset && ground !== 'soft' ? opacityControl(cell, d) : null));
+                !inset ? null : ground === 'soft' ? strengthControl(cell, d) : opacityControl(cell, d)));
             // The line under the cloud (plateparts.js, blockPlotInner) — a part's curve has none.
             if (!d.part) {
                 selBox.append(switchQuestion(t('Anzahl, Streuung und Ausreißer darunter'), d.spread !== false, on => { d.spread = on; }));
@@ -4154,7 +4244,16 @@ export function mountPlates(host) {
                 : [['white', t('weiß'), 'white'], ['black', t('schwarz'), 'black']];
             selBox.append(choiceLine(t('Hintergrund'), grounds,
                 free ? d.ground : (d.ground === 'black' ? 'black' : 'white'), v => { d.ground = v; },
-                free && d.ground !== 'none' && d.ground !== 'soft' ? opacityControl(cell, d) : null));
+                !free || d.ground === 'none' ? null : d.ground === 'soft' ? strengthControl(cell, d) : opacityControl(cell, d)));
+            /* WHERE THE WORDS STAND IN A PULLED WIDTH (itemGrips,
+               28.11.2026: „Wählbar") — only once it was pulled; before,
+               the box is as wide as its words and there is nothing to
+               choose. A word per answer, as every short choice here. */
+            if (item && item.w > 0) {
+                selBox.append(choiceLine(t('Ausrichtung'),
+                    [['left', t('links'), null], ['center', t('Mitte'), null], ['right', t('rechts'), null]],
+                    item.align ?? 'left', v => { item.align = v; }));
+            }
         }
 
         // A preset lies nowhere yet — there is nothing to take off the page.
@@ -4447,6 +4546,16 @@ export function mountPlates(host) {
         span.textContent = t('Untergrund weichzeichnen');
         l.append(tick, span);
         box.append(inks, l);
+        // How strongly, under the tick while it is on (strengthControl) — the default 100 % is not stored.
+        if (softWanted(cell, key)) {
+            box.append(strengthControl(cell, {
+                get softBlur() { return cell.softBlur?.[key]; },
+                set softBlur(v) {
+                    const { [key]: _, ...rest } = cell.softBlur ?? {};
+                    cell.softBlur = v === 100 ? rest : { ...rest, [key]: v };
+                },
+            }));
+        }
         return box;
     }
 
@@ -4654,6 +4763,42 @@ export function mountPlates(host) {
      * anyway. Only for words lying ON a picture: a tile is paper, there is
      * nothing behind it to show. The words keep their full ink.
      */
+    /**
+     * HOW STRONGLY A SOFT GROUND BLURS (28.11.2026: „hätte ich gern einen
+     * Regler, der sagt, wie viel unscharf gezeichnet wird. Momentan ist das
+     * ja ein fester Wert" — and „Überall"): at words and a distribution on
+     * a picture in the background's group, where the opacity stands for
+     * white and black; at a bar, a medium and a label under the tick. 100 %
+     * is the blur as it always was, 10 to 300 in fives (plateparts.js,
+     * softStrength). `d` is anything with a softBlur to read and write.
+     */
+    function strengthControl(cell, d) {
+        const line = document.createElement('div');
+        line.className = 'plate-slider plate-opacity';
+        const caption = document.createElement('span');
+        caption.textContent = t('Stärke');
+        line.append(caption);
+        const slider = document.createElement('input');
+        slider.type = 'range';
+        slider.min = '10';
+        slider.max = '300';
+        slider.step = '5';
+        slider.value = String(Math.round(softStrength(d.softBlur) * 100));
+        slider.setAttribute('aria-label', t('Stärke der Unschärfe'));
+        const shown = document.createElement('output');
+        shown.textContent = `${slider.value} %`;
+        line.append(slider, shown);
+        slider.addEventListener('input', () => {
+            d.softBlur = Number(slider.value);
+            shown.textContent = `${slider.value} %`;
+            const el = cell && [...pageEl.querySelectorAll('.plate-cell')].find(e => e.cell === cell);
+            if (el) relayoutSoon(el, ctxNow());
+            if (!cell && chosenDraft !== null) stripTileSync(chosenDraft);
+            saveSync();
+        });
+        return line;
+    }
+
     function opacityControl(cell, d) {
         // In the background's group (choiceLine): a quiet caption in the slider's line, no heading of its own.
         const line = document.createElement('div');

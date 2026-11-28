@@ -2042,7 +2042,13 @@ function plate_writing(mixed $v, string $what): array
         /* A soft ground is a choice for all three since 20.11.2026, each
            with its default (plateparts.js, softWanted): the bar's true and
            a medium's or label's false are what get stored. */
-        if ($what === 'ink' ? in_array($x, ['black', 'white'], true) : is_bool($x)) {
+        /* How strongly each one blurs (28.11.2026, plateparts.js,
+           softStrength): per cent, 10 to 300 in fives — only where set. */
+        if ($what === 'softBlur') {
+            if (is_numeric($x) && $x >= 10 && $x <= 300) {
+                $out[$key] = (int) (round($x / 5) * 5);
+            }
+        } elseif ($what === 'ink' ? in_array($x, ['black', 'white'], true) : is_bool($x)) {
             $out[$key] = $x;
         }
     }
@@ -2071,6 +2077,13 @@ function plate_hand_clean(mixed $h): array
         }
         if (is_numeric($k['groundOpacity'] ?? null) && $k['groundOpacity'] >= 10 && $k['groundOpacity'] <= 100) {
             $o['groundOpacity'] = (int) (round($k['groundOpacity'] / 5) * 5);
+        }
+        // The soft ground's strength and the place in a pulled width (28.11.2026).
+        if (is_numeric($k['softBlur'] ?? null) && $k['softBlur'] >= 10 && $k['softBlur'] <= 300) {
+            $o['softBlur'] = (int) (round($k['softBlur'] / 5) * 5);
+        }
+        if (in_array($k['align'] ?? null, ['left', 'center', 'right'], true)) {
+            $o['align'] = $k['align'];
         }
         return $o;
     };
@@ -2144,7 +2157,7 @@ function plate_hand_clean(mixed $h): array
             }
         }
         // Each piece's ink and soft ground (09.11.2026; plates.php, plate_writing).
-        foreach (['ink', 'soft'] as $key) {
+        foreach (['ink', 'soft', 'softBlur'] as $key) {
             // Only what was chosen — an empty one would go out as [] (plates.php, plate_node).
             $w = plate_writing($k[$key] ?? null, $key);
             if ($w !== []) {
@@ -2165,6 +2178,10 @@ function plate_hand_clean(mixed $h): array
     if (is_numeric($op) && $op >= 10 && $op <= 100) {
         $o['groundOpacity'] = (int) (round($op / 5) * 5);
     }
+    $sb = $h['plot']['softBlur'] ?? null;
+    if (is_numeric($sb) && $sb >= 10 && $sb <= 300) {
+        $o['softBlur'] = (int) (round($sb / 5) * 5);
+    }
     if ($o !== []) {
         $out['plot'] = $o;
     }
@@ -2184,7 +2201,7 @@ function plate_hand_clean(mixed $h): array
                 $o[$key] = $k[$key];
             }
         }
-        foreach (['ink', 'soft'] as $key) {
+        foreach (['ink', 'soft', 'softBlur'] as $key) {
             // Only what was chosen — an empty one would go out as [] (plates.php, plate_node).
             $w = plate_writing($k[$key] ?? null, $key);
             if ($w !== []) {

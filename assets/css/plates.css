@@ -1133,6 +1133,8 @@
 /* The opacity inside the background's group, right under its squares:
    a quiet caption in the slider's own line. */
 .plate-swatch-group > .plate-opacity { margin: .4rem 0 0 1.6rem; }
+/* The strength of a piece of writing's soft ground, under its tick (plates.js, writingControls). */
+.plate-writing > .plate-opacity { margin: .2rem 0 0 1.6rem; }
 .plate-opacity > span:first-child { color: var(--text-quiet); font-size: .85rem; }
 .plate-question { margin: 0 0 .3rem; font-size: 1rem; font-weight: 700; color: var(--text); }
 .plate-stepper { display: flex; align-items: center; gap: .4rem; margin-left: 1.6rem; }

@@ -195,6 +195,33 @@ function plate_ground_opacity(array $item): int
     return (int) (round(plate_number($item['groundOpacity'] ?? 100, 10, 100, 100, 0) / 5) * 5);
 }
 
+/** How strongly a soft ground blurs, in per cent of the plain one
+ *  (plateparts.js, softStrength): 10 to 300 in steps of five, 100 unset. */
+function plate_soft_blur(array $item): int
+{
+    return (int) (round(plate_number($item['softBlur'] ?? 100, 10, 300, 100, 0) / 5) * 5);
+}
+
+/** The width a text lying on a picture was pulled to, as a share of its
+ *  cell (plates.js, itemResize) — null where it follows its words. */
+function plate_item_width(array $item): ?float
+{
+    $w = $item['w'] ?? null;
+    return is_numeric($w) && is_finite((float) $w) ? round(min(1, max(.02, (float) $w)), 4) : null;
+}
+
+/** A text's place in its pulled width: left unless it asks otherwise. */
+function plate_item_align(array $item): string
+{
+    return in_array($item['align'] ?? '', ['center', 'right'], true) ? $item['align'] : 'left';
+}
+
+/** A text lying on a picture: its width, its place in it, its soft ground's strength (28.11.2026). */
+function plate_item_box(array $item): array
+{
+    return ['w' => plate_item_width($item), 'align' => plate_item_align($item), 'softBlur' => plate_soft_blur($item)];
+}
+
 /** A details field's settings; with $placed its position on the picture too. */
 function plate_details(mixed $d, bool $placed): array
 {
@@ -209,7 +236,7 @@ function plate_details(mixed $d, bool $placed): array
         'groundOpacity' => plate_ground_opacity($d),
     ];
     if ($placed) {
-        $out = ['kind' => 'info', 'x' => plate_number($d['x'] ?? 0, 0, 1, 0), 'y' => plate_number($d['y'] ?? 0, 0, 1, 0)] + $out;
+        $out = ['kind' => 'info', 'x' => plate_number($d['x'] ?? 0, 0, 1, 0), 'y' => plate_number($d['y'] ?? 0, 0, 1, 0)] + $out + plate_item_box($d);
     } else {
         // A tile's words: where they were moved to, or null — at the tile's padding.
         $out['x'] = is_numeric($d['x'] ?? null) ? plate_number($d['x'], 0, 1, 0) : null;
@@ -287,7 +314,7 @@ function plate_node(mixed $n, int $depth, array $pictures, int &$cells): array
                 'pt'     => (int) plate_number($item['pt'] ?? 9, 4, 72, 9, 0),
                 'ground' => in_array($item['ground'] ?? '', PLATE_GROUNDS, true) ? $item['ground'] : 'none',
                 'groundOpacity' => plate_ground_opacity($item),
-            ];
+            ] + plate_item_box($item);
             continue;
         }
         if (($item['kind'] ?? '') === 'values') {
@@ -307,7 +334,7 @@ function plate_node(mixed $n, int $depth, array $pictures, int &$cells): array
                 'groundOpacity' => plate_ground_opacity($item),
                 'straight' => is_bool($item['straight'] ?? null) ? $item['straight'] : null,
                 'mark'   => plate_mark($item['mark'] ?? null),
-            ];
+            ] + plate_item_box($item);
             continue;
         }
         /* NOTHING ELSE LIES ON A CELL — the free text went on 09.11.2026
@@ -347,6 +374,7 @@ function plate_node(mixed $n, int $depth, array $pictures, int &$cells): array
            (09.11.2026). */
         'ink'   => (object) plate_writing($n['ink'] ?? null, 'ink'),
         'soft'  => (object) plate_writing($n['soft'] ?? null, 'soft'),
+        'softBlur' => (object) plate_writing($n['softBlur'] ?? null, 'softBlur'),
         'notes' => $pic === null ? [] : plate_notes($n['notes'] ?? null),
         'measures' => $pic === null ? [] : plate_notes($n['measures'] ?? null),
         'info'  => $info,
@@ -400,6 +428,7 @@ function plate_inset(array $item, array $pictures): ?array
             'labelMarks' => $named ? plate_notes($inner['labelMarks'] ?? null) : [],
             'ink'   => (object) plate_writing($inner['ink'] ?? null, 'ink'),
             'soft'  => (object) plate_writing($inner['soft'] ?? null, 'soft'),
+            'softBlur' => (object) plate_writing($inner['softBlur'] ?? null, 'softBlur'),
             'notes' => $pic === null ? [] : plate_notes($inner['notes'] ?? null),
             'measures' => $pic === null ? [] : plate_notes($inner['measures'] ?? null),
             'info'  => null,
@@ -477,6 +506,8 @@ function plate_block(mixed $b): ?array
         $out['spread'] = ($b['spread'] ?? true) !== false;
         // How much its ground covers a picture beneath it, as an inset (plotGroundOpacity).
         $out['groundOpacity'] = plate_ground_opacity($b);
+        // How strongly its soft ground blurs (plateparts.js, softStrength; 28.11.2026).
+        $out['softBlur'] = plate_soft_blur($b);
     }
     if ($b['kind'] === 'row') {
         /* The row's look (plateparts.js, rowLook): its own air or none —

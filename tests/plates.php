@@ -149,6 +149,14 @@ check(plate_block(['kind' => 'plot', 'layer' => 'Sporen', 'ground' => 'soft'])['
       && plate_block(['kind' => 'plot', 'layer' => 'Sporen', 'ground' => 'pink'])['ground'] === 'white'
       && in_array('soft', PLATE_GROUNDS, true),
     'a distribution and words on a picture may stand on a soft ground');
+// A pulled width, its alignment and the soft ground's strength (28.11.2026).
+$box = plate_item_box(['w' => 1.7, 'align' => 'center', 'softBlur' => 212]);
+check($box === ['w' => 1.0, 'align' => 'center', 'softBlur' => 210]
+      && plate_item_box([]) === ['w' => null, 'align' => 'left', 'softBlur' => 100]
+      && plate_item_box(['w' => 'breit', 'align' => 'justify', 'softBlur' => 5])['softBlur'] === 10
+      && plate_block(['kind' => 'plot', 'layer' => 'Sporen', 'softBlur' => 400])['softBlur'] === 300
+      && plate_writing(['bar' => 150, 'med' => 'stark', 'label' => 1000], 'softBlur') === ['bar' => 150],
+    'a text\'s pulled width into the cell, its alignment left unless asked, every soft ground\'s strength 10–300 %');
 // Which of the layer's measures (07.10.2026): all, the unmarked, or one mark.
 check($blocks[0]['items'][0]['mark'] === null
       && plate_block(['kind' => 'row', 'layer' => 'Pleurozystiden', 'mark' => ' Chrysozystide '])['mark'] === 'Chrysozystide'
