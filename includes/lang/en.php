@@ -8532,6 +8532,8 @@ return [
         => 'one below the other',
     'weiß'
         => 'white',
+    'unscharf'
+        => 'blurred',
     // Plates on paper — PDF, picture, printer (plateprint.js; 06.10.2026)
     'Seite %d von %d, Kachel %d von %d …'
         => 'Page %d of %d, cell %d of %d …',

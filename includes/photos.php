@@ -2062,7 +2062,7 @@ function plate_hand_clean(mixed $h): array
     if (!is_array($h)) {
         return [];
     }
-    $grounds = ['none', 'white', 'black'];
+    $grounds = ['none', 'white', 'black', 'soft'];
     $corners = ['br', 'bl', 'tr', 'tl', 'off'];
     $words = static function (array $k) use ($grounds): array {
         $o = [];
@@ -2155,7 +2155,7 @@ function plate_hand_clean(mixed $h): array
     }
     // A distribution's ground and an inset's frame (09.11.2026).
     $o = [];
-    if (in_array($h['plot']['ground'] ?? null, ['white', 'black'], true)) {
+    if (in_array($h['plot']['ground'] ?? null, ['white', 'black', 'soft'], true)) {
         $o['ground'] = $h['plot']['ground'];
     }
     if (is_bool($h['plot']['spread'] ?? null)) {

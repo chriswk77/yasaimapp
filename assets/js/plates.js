@@ -1883,9 +1883,11 @@ export function mountPlates(host) {
             // A keying way's long remark wraps where the cell ends, less the margin the bar keeps.
             if (item.kind === 'keying') node.style.maxWidth = Math.max(40, (1 - item.x) * W - EDGE_MM * ctx.mm) + 'px';
             groundStyle(node, item.ground, ctx, item.groundOpacity);
-            if (item.ground === 'none') {
+            if (item.ground === 'none' || item.ground === 'soft') {
                 const x = item.x * W, y = item.y * H;
                 node.style.color = g ? inkAt(e, ...toFile(x, y), ...toFile(x + node.offsetWidth, y + node.offsetHeight)) : '#000';
+                // The soft ground under it, as under a label (softGround) — before it, so it blurs the picture and not the words.
+                if (item.ground === 'soft') box.insertBefore(softGround({ x, y, w: node.offsetWidth, h: node.offsetHeight }, ctx.mm), node);
             }
         }
         // The insets: their boxes, their frame in the colour and width of
@@ -1898,7 +1900,18 @@ export function mountPlates(host) {
                 boxShadow: frameW > 0 && it.frame !== false ? `0 0 0 ${frameW}px ${ctx.layout.gutterColor ?? '#ffffff'}` : 'none',
             });
             const inner = node.querySelector(':scope > .plate-cell');
-            if (inner) layoutCell(inner, ctx);
+            /* A distribution on a soft ground (plateparts.js, plotSoft): the
+               picture blurred under its box, its ink read off the picture —
+               handed to its cell, which draws it (layoutBlock). */
+            if (inner) {
+                inner.beneath = null;
+                if (it.cell?.block?.kind === 'plot' && it.cell.block.ground === 'soft') {
+                    const x = it.x * W, y = it.y * H, w = it.w * W, h = it.h * H;
+                    inner.beneath = g ? inkAt(e, ...toFile(x, y), ...toFile(x + w, y + h)) : '#000';
+                    box.insertBefore(softGround({ x, y, w, h }, ctx.mm), node);
+                }
+                layoutCell(inner, ctx);
+            }
         }
         // The chosen thing's controls follow it while it is moved or sized (removeMark).
         el.querySelectorAll(':scope > .plate-controls').forEach(controlsFit);
@@ -1979,8 +1992,10 @@ export function mountPlates(host) {
         // The ground may let the picture through (opacityControl); the words keep their ink.
         const a = Math.min(100, Math.max(10, opacity ?? 100)) / 100;
         node.style.background = ground === 'white' ? `rgba(255,255,255,${a})` : ground === 'black' ? `rgba(0,0,0,${a})` : 'transparent';
-        node.style.padding = ground === 'none' ? '0' : BOX_PAD_Y * ctx.mm + 'px ' + BOX_PAD_X * ctx.mm + 'px';
-        if (ground !== 'none') node.style.color = ground === 'black' ? '#fff' : '#000';
+        // A soft ground is no box: the blur beneath reaches past the words by itself (layoutCell, softGround).
+        const bare = ground === 'none' || ground === 'soft';
+        node.style.padding = bare ? '0' : BOX_PAD_Y * ctx.mm + 'px ' + BOX_PAD_X * ctx.mm + 'px';
+        if (!bare) node.style.color = ground === 'black' ? '#fff' : '#000';
     }
 
     /* --- The measures' blocks ----------------------------------------------
@@ -2001,11 +2016,13 @@ export function mountPlates(host) {
         const rows = rowsFor(ctx.byKey, cell.block, ctx.style);
         const empty = (words) => (ctx.editable ? words : '');
         if (cell.block.kind === 'plot') {
-            const drawn = blockPlotInner(cell.block, rows, W, H, ctx.mm);
+            // What its inset read off the picture beneath, where it lies on a soft ground (layoutCell).
+            const beneath = el.beneath ?? null;
+            const drawn = blockPlotInner(cell.block, rows, W, H, ctx.mm, beneath);
             node.setAttribute('viewBox', `0 0 ${W} ${H}`);
             node.setAttribute('width', String(W));
             node.setAttribute('height', String(H));
-            node.innerHTML = plotGroundRect(cell.block, W, H) + (drawn !== ''
+            node.innerHTML = plotGroundRect(cell.block, W, H, beneath) + (drawn !== ''
                 ? drawn
                 : `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="${3 * ctx.mm}" fill="#6f7674"
                      font-family="Arial, Helvetica, sans-serif">${esc(empty(t('Zu wenige Messungen für eine Verteilung')))}</text>`);
@@ -4026,10 +4043,14 @@ export function mountPlates(host) {
         }
         if (kind === 'plot') {
             /* See-through only as an inset: there a picture lies behind it.
-               A distribution filling its cell has nothing behind but paper. */
-            selBox.append(choiceLine(t('Hintergrund'),
-                [['white', t('weiß'), 'white'], ['black', t('schwarz'), 'black']], d.ground === 'black' ? 'black' : 'white', v => { d.ground = v; },
-                inset ? opacityControl(cell, d) : null));
+               A distribution filling its cell has nothing behind but paper.
+               SO IS THE SOFT GROUND (28.11.2026, plateparts.js, plotSoft) —
+               a blur of the picture beneath, no colour, so no opacity. */
+            const grounds = [['white', t('weiß'), 'white'], ['black', t('schwarz'), 'black']];
+            if (inset) grounds.push(['soft', t('unscharf'), 'soft']);
+            const ground = d.ground === 'black' || (inset && d.ground === 'soft') ? d.ground : 'white';
+            selBox.append(choiceLine(t('Hintergrund'), grounds, ground, v => { d.ground = v; },
+                inset && ground !== 'soft' ? opacityControl(cell, d) : null));
             // The line under the cloud (plateparts.js, blockPlotInner) — a part's curve has none.
             if (!d.part) {
                 selBox.append(switchQuestion(t('Anzahl, Streuung und Ausreißer darunter'), d.spread !== false, on => { d.spread = on; }));
@@ -4126,11 +4147,14 @@ export function mountPlates(host) {
                auch einen Einzeiler"): it was „Grund" with three radios.
                „keiner" is a square crossed out, and the opacity stands in
                the same group, under it. */
-            const grounds = free ? [['none', t('keiner'), 'none'], ['white', t('weiß'), 'white'], ['black', t('schwarz'), 'black']]
+            /* „UNSCHARF" (28.11.2026): no colour, the picture beneath
+               blurred exactly as under a picture's label (softOnCanvas) —
+               only where words lie on a picture, and without opacity. */
+            const grounds = free ? [['none', t('keiner'), 'none'], ['white', t('weiß'), 'white'], ['black', t('schwarz'), 'black'], ['soft', t('unscharf'), 'soft']]
                 : [['white', t('weiß'), 'white'], ['black', t('schwarz'), 'black']];
             selBox.append(choiceLine(t('Hintergrund'), grounds,
                 free ? d.ground : (d.ground === 'black' ? 'black' : 'white'), v => { d.ground = v; },
-                free && d.ground !== 'none' ? opacityControl(cell, d) : null));
+                free && d.ground !== 'none' && d.ground !== 'soft' ? opacityControl(cell, d) : null));
         }
 
         // A preset lies nowhere yet — there is nothing to take off the page.
@@ -4558,8 +4582,12 @@ export function mountPlates(host) {
     /**
      * The air around each spore of a row, as the photo window's slider
      * (100–300 %): it starts at the photo window's value for the layer on
-     * this find (styleNow) and moves this plate's alone; „Wie im
-     * Bildbetrachter" gives it back.
+     * this find (styleNow) and moves this plate's alone. NO WAY BACK TO
+     * THE PHOTO WINDOW'S VALUE since 28.11.2026 („Bildbetrachter, Größe
+     * und Tafelgröße hängen nicht zusammen"): a measured row's „Wie im
+     * Bildbetrachter" went — the plate is sized for itself. A cutout row
+     * keeps „Ohne Rand", a count „Zurücksetzen": those name a size of
+     * their own, not the window's.
      */
     function airControl(cell, d) {
         const box = document.createElement('div');
@@ -4597,13 +4625,14 @@ export function mountPlates(host) {
         const back = document.createElement('button');
         back.type = 'button';
         back.className = 'button subtle small';
-        // A cutout starts without margin; a spore at the photo window's.
-        back.textContent = cropRow ? t('Ohne Rand') : d.count === true ? t('Zurücksetzen') : t('Wie im Bildbetrachter');
-        back.hidden = d.air == null;
+        // A cutout starts without margin, a count at its own breath; a measured row has no way back.
+        const backs = cropRow || d.count === true;
+        back.textContent = cropRow ? t('Ohne Rand') : t('Zurücksetzen');
+        back.hidden = !backs || d.air == null;
         slider.addEventListener('input', () => {
             d.air = Number(slider.value);
             shown.textContent = say();
-            back.hidden = false;
+            back.hidden = !backs;
             const el = [...pageEl.querySelectorAll('.plate-cell')].find(e => e.cell === cell);
             if (el) relayoutSoon(el, ctxNow());
             // A preset's row is drawn in the strip.

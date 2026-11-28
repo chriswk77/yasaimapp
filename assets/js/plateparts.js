@@ -868,24 +868,35 @@ const PLOT_INK = { axis: '#666', quiet: '#555', accent: '#2a7a4b', dot: '#2a7a4b
    in the browser — the lifted green, white, mint, yellow, light blue,
    orange — he chose the light blue the same day. */
 const PLOT_INK_DARK = { axis: '#a8a8a8', quiet: '#b8b8b8', accent: '#8cc8ff', dot: '#8cc8ff' };
-/** A distribution's ground, white unless it asks for black. */
+/** A distribution's ground, white unless it asks for black — a soft one
+ *  where nothing lies beneath it (a cell of its own) is white too. */
 export const plotGround = (block) => (block?.ground === 'black' ? '#000' : '#fff');
 /* HOW MUCH THE GROUND COVERS, 10–100 % (09.11.2026: „von der
    Verteilungsstatistik die Hintergründe transparent machen … einen Regler
    für Transparenz") — offered where the distribution lies on a picture as
    an inset; the dots, rims and words keep their full ink. */
 export const plotGroundOpacity = (block) => Math.min(100, Math.max(10, Number(block?.groundOpacity) || 100)) / 100;
-/** The ground as an SVG rect W × H. */
-export const plotGroundRect = (block, W, H) =>
-    `<rect width="${W}" height="${H}" fill="${plotGround(block)}" fill-opacity="${plotGroundOpacity(block)}"/>`;
+/* A SOFT GROUND (28.11.2026: „für Werte und Verteilung … Kann ich da
+   noch unscharf bekommen, so wie es bei den Labels ist … genau so wie es
+   da gerechnet wird"): no colour of its own, the picture beneath blurred —
+   the soft ground of a picture's bar, medium and label (softRect,
+   softOnCanvas), laid by the caller under the distribution's box. Only
+   where a picture lies beneath, as an inset: the caller then passes
+   `beneath`, the ink read off that picture before it was blurred ('#fff'
+   over a dark one), and the distribution draws no rect and takes its ink
+   from it. Without it — a cell of its own — a soft ground is white. */
+export const plotSoft = (block, beneath) => block?.ground === 'soft' && beneath != null;
+/** The ground as an SVG rect W × H — none where it is soft. */
+export const plotGroundRect = (block, W, H, beneath = null) => (plotSoft(block, beneath) ? ''
+    : `<rect width="${W}" height="${H}" fill="${plotGround(block)}" fill-opacity="${plotGroundOpacity(block)}"/>`);
 
 /** A block's distribution for a cell W × H — a part's curve along one
  *  axis, a structure's length-against-breadth cloud; '' while there are
  *  too few to show. */
-export function blockPlotInner(block, rows, W, H, mm) {
+export function blockPlotInner(block, rows, W, H, mm, beneath = null) {
     if (block.part) {
         return rows.length >= 2
-            ? `<g font-family="${PAGE_FONT}">${curveSvg(rows, plotInk(block), { W, H, font: 2.6 * mm })}</g>` : '';
+            ? `<g font-family="${PAGE_FONT}">${curveSvg(rows, plotInk(block, beneath), { W, H, font: 2.6 * mm })}</g>` : '';
     }
     const dots = rows.filter(r => r.B != null);
     if (dots.length < 2) return '';
@@ -896,15 +907,17 @@ export function blockPlotInner(block, rows, W, H, mm) {
        gives up a line of its height for it. Its type is the plot's, made
        smaller only where the cell is too narrow for the line. */
     const line = block.spread !== false ? spreadText(dots, true, plateT) : '';
-    if (!line) return plotInner(dots, W, H, mm, plotInk(block));
-    const ink = plotInk(block);
+    if (!line) return plotInner(dots, W, H, mm, plotInk(block, beneath));
+    const ink = plotInk(block, beneath);
     const font = Math.min(2.6 * mm, .94 * W / (mediaCanvas().measureText(line).width / 100));
     const lineH = 2.6 * mm * 1.7;
     return plotInner(dots, W, H - lineH, mm, ink)
         + `<text x="${W / 2}" y="${H - lineH * .45}" font-size="${font}" fill="${ink.quiet}" text-anchor="middle"`
         + ` font-family="${PAGE_FONT}" dominant-baseline="middle">${esc(line)}</text>`;
 }
-const plotInk = (block) => (block?.ground === 'black' ? PLOT_INK_DARK : PLOT_INK);
+// On a soft ground the ink the picture beneath asks for: light over a dark one.
+const plotInk = (block, beneath = null) => ((plotSoft(block, beneath) ? beneath === '#fff' : block?.ground === 'black')
+    ? PLOT_INK_DARK : PLOT_INK);
 
 /**
  * THE SIZE AT WHICH BOTH AXES SHARE ONE SCALE (22.11.2026: „einen kurzen

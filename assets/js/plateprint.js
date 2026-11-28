@@ -26,7 +26,7 @@ import {
     notePtOf, PT_MM, LINE_ITEM, LINE_TILE, BOX_PAD_X, BOX_PAD_Y, PAGE_FONT,
     loadForDone, developImage, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, rowMediaLabel, rowLabel, drawMedia, detailsRows,
     rowsFor, valuesRows, keyingRows, blockPlotInner, plotGroundRect, plotGroundOpacity, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, writeOnCanvas, rowWriting,
-    DETAIL_ICONS, EDGE_MM,
+    DETAIL_ICONS, EDGE_MM, softRect, softOnCanvas, plotSoft,
 } from './plateparts.js';
 import { icon } from './icons.js';
 import { sporeImagePxPerUm } from './measurestats.js';
@@ -102,8 +102,8 @@ async function drawCell(g, box, at) {
     g.beginPath();
     g.rect(x, y, w, h);
     g.clip();
-    // Paper — except under a distribution whose own ground lets the picture through (plotGroundOpacity).
-    if (!(cell.block?.kind === 'plot' && plotGroundOpacity(cell.block) < 1)) {
+    // Paper — except under a distribution whose own ground lets the picture through (plotGroundOpacity, plotSoft).
+    if (!(cell.block?.kind === 'plot' && (plotGroundOpacity(cell.block) < 1 || plotSoft(cell.block, at.beneath)))) {
         g.fillStyle = '#fff';
         g.fillRect(x, y, w, h);
     }
@@ -185,7 +185,15 @@ async function drawInsets(g, box, at) {
             g.fillStyle = at.frame.color;
             g.fillRect(inner.x - at.frame.w, inner.y - at.frame.w, inner.w + 2 * at.frame.w, inner.h + 2 * at.frame.w);
         }
-        if (!await drawCell(g, inner, at)) ok = false;
+        /* A distribution on a soft ground (plateparts.js, plotSoft): its ink
+           read off the picture first, then the picture blurred under it as
+           under a bar — the box's own frame stays sharp around it. */
+        let beneath = null;
+        if (item.cell?.block?.kind === 'plot' && item.cell.block.ground === 'soft') {
+            beneath = inkOnCanvas(g, inner.x, inner.y, inner.x + inner.w, inner.y + inner.h);
+            softOnCanvas(g, softRect(inner.x, inner.y, inner.w, inner.h, at.mm), at.mm);
+        }
+        if (!await drawCell(g, inner, { ...at, beneath })) ok = false;
     }
     return ok;
 }
@@ -228,15 +236,15 @@ function loadOnce(src) {
  * the row with each picture as sharp as the row's scale asks — the
  * original only where the preview would be blown up, let go afterwards.
  */
-async function drawBlock(g, cell, box, { pics, style, mm }) {
+async function drawBlock(g, cell, box, { pics, style, mm, beneath = null }) {
     const { x, y, w, h } = box;
     const rows = rowsFor(pics, cell.block, style);
     if (cell.block.kind === 'plot') {
         // A structure's cloud, or a part's curve (blockPlotInner).
-        const drawn = blockPlotInner(cell.block, rows, w, h, mm);
+        const drawn = blockPlotInner(cell.block, rows, w, h, mm, beneath);
         if (drawn === '') return true;
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`
-            + `${plotGroundRect(cell.block, w, h)}${drawn}</svg>`;
+            + `${plotGroundRect(cell.block, w, h, beneath)}${drawn}</svg>`;
         const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
         try {
             const img = new Image();
@@ -368,8 +376,10 @@ function drawRow(g, row, x, yMiddle, px) {
 function drawItem(g, item, { pics, values, style, mm }, box, inkFor) {
     const px = item.pt * PT_MM * mm;
     const lh = px * LINE_ITEM;
-    const padX = item.ground === 'none' ? 0 : BOX_PAD_X * mm;
-    const padY = item.ground === 'none' ? 0 : BOX_PAD_Y * mm;
+    // No box round words on no ground or on a soft one (28.11.2026) — the blur reaches past them by itself.
+    const bare = item.ground === 'none' || item.ground === 'soft';
+    const padX = bare ? 0 : BOX_PAD_X * mm;
+    const padY = bare ? 0 : BOX_PAD_Y * mm;
     // No free text since 09.11.2026 — the editor and the server let none through (plates.js, adopt).
     let rows = item.kind === 'info' ? detailsRows(item, values)
         : item.kind === 'values' ? valuesRows(item, rowsFor(pics, item, style), pics)
@@ -398,8 +408,10 @@ function drawItem(g, item, { pics, values, style, mm }, box, inkFor) {
     }
     const h = used + 2 * padY;
     let ink;
-    if (item.ground === 'none') {
+    if (bare) {
+        // The ink read off the bare picture, then a soft ground blurs it — as under a label (writeOnCanvas).
         ink = inkFor(x, y, w, h);
+        if (item.ground === 'soft') softOnCanvas(g, softRect(x, y, w, h, mm), mm);
     } else {
         // The ground may let the picture through (plates.js, opacityControl); the words keep their ink.
         g.save();

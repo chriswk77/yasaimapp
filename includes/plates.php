@@ -117,7 +117,9 @@ const PLATE_DEPTH_MAX = 10;
 const PLATE_ITEMS_MAX = 12;    // details, values and insets per cell
 const PLATE_BYTES_MAX = 400000;
 const PLATE_CORNERS   = ['br', 'bl', 'tr', 'tl', 'off'];
-const PLATE_GROUNDS   = ['none', 'white', 'black'];
+/* 'soft' (28.11.2026): no colour, the picture beneath blurred as under a
+   picture's bar, medium and label (plateparts.js, softOnCanvas). */
+const PLATE_GROUNDS   = ['none', 'white', 'black', 'soft'];
 const PLATE_BLOCKS    = ['plot', 'row'];
 const PLATE_LINES     = ['range', 'qn', 'mean', 'spread'];
 const PLATE_SORTS     = ['L', 'B', 'Q'];
@@ -469,8 +471,8 @@ function plate_block(mixed $b): ?array
     if ($b['kind'] === 'plot') {
         // Its lengths along the bend or straight — the plate's own choice, or none.
         $out['straight'] = is_bool($b['straight'] ?? null) ? $b['straight'] : null;
-        // Its ground, white or black (plateparts.js, plotGround, 09.11.2026).
-        $out['ground'] = ($b['ground'] ?? '') === 'black' ? 'black' : 'white';
+        // Its ground, white or black (plateparts.js, plotGround, 09.11.2026) — or soft, as an inset (28.11.2026).
+        $out['ground'] = in_array($b['ground'] ?? '', ['black', 'soft'], true) ? $b['ground'] : 'white';
         // The line of count, spread and outliers under it — on unless switched off.
         $out['spread'] = ($b['spread'] ?? true) !== false;
         // How much its ground covers a picture beneath it, as an inset (plotGroundOpacity).

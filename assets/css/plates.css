@@ -1125,6 +1125,8 @@
 /* An answer in words (Länge, fein, schmal): the square grown to its word. */
 .plate-ink.plate-word { width: auto; min-width: var(--field-height-small); padding: 0 .4rem; font-size: .8rem; }
 .plate-swatch-question > .plate-question { margin: 0 .5rem 0 0; }
+/* „unscharf": a square that looks out of focus — light melting into dark. */
+.plate-ink.is-soft { background: radial-gradient(circle at 35% 35%, #fff 0, #b9b9b9 35%, #5a5a5a 75%, #2e2e2e 100%); }
 .plate-ink.is-none {
     background: linear-gradient(to top right, transparent calc(50% - .75px), var(--text-quiet) 50%, transparent calc(50% + .75px));
 }

@@ -144,6 +144,11 @@ check($blocks[0]['items'][0]['straight'] === null
       && plate_block(['kind' => 'plot', 'layer' => 'Sporen', 'straight' => 'ja'])['straight'] === null
       && !array_key_exists('straight', plate_block(['kind' => 'row', 'layer' => 'Sporen', 'straight' => true])),
     'a values text and a distribution keep their own length reading or none; a row has none to keep');
+// The soft ground (28.11.2026): kept for a distribution, white for anything unknown.
+check(plate_block(['kind' => 'plot', 'layer' => 'Sporen', 'ground' => 'soft'])['ground'] === 'soft'
+      && plate_block(['kind' => 'plot', 'layer' => 'Sporen', 'ground' => 'pink'])['ground'] === 'white'
+      && in_array('soft', PLATE_GROUNDS, true),
+    'a distribution and words on a picture may stand on a soft ground');
 // Which of the layer's measures (07.10.2026): all, the unmarked, or one mark.
 check($blocks[0]['items'][0]['mark'] === null
       && plate_block(['kind' => 'row', 'layer' => 'Pleurozystiden', 'mark' => ' Chrysozystide '])['mark'] === 'Chrysozystide'
