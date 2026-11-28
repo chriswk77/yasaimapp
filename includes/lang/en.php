@@ -8929,6 +8929,8 @@ return [
         => 'The archive is removed. Your folder in the cloud is unchanged.',
     'Das ist kein Freigabe-Link von pCloud. Er sieht so aus: https://e.pcloud.link/publink/show?code=…'
         => 'This is not a pCloud share link. It looks like this: https://e.pcloud.link/publink/show?code=…',
+    'Das ist der Ort des Ordners auf deinem Computer, kein Link zum Teilen. Öffne pcloud.com im Browser, klicke den Ordner an, dann „Teilen", „Link teilen" und „Link kopieren". Der Link beginnt mit https://'
+        => 'That is where the folder lies on your computer, not a link to share. Open pcloud.com in your browser, click the folder, then „Share", „Share link" and „Copy link". The link starts with https://',
     'Der Ordner liess sich nicht lesen: %s'
         => 'The folder could not be read: %s',
     'Der gespeicherte Link lässt sich nicht mehr lesen.'

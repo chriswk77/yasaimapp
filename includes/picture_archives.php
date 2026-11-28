@@ -781,6 +781,14 @@ function archive_scan(PDO $pdo, array $archive): array
 function archive_add(PDO $pdo, int $userId, string $raw): array
 {
     $link = archive_link_parse($raw);
+    /* A PATH IS NO LINK (28.11.2026): a finder with pCloud Drive on his Mac
+       copied the folder's place on his own disk — „/Users/…/pCloud
+       Drive/Pilzarchiv/…" — and the browser's own „Bitte gib eine URL
+       ein" told him nothing. The field is plain text now, so the sentence
+       that comes back is ours and says where the link is to be had. */
+    if ($link === null && preg_match('#^(?:/|~|[A-Za-z]:\\\\)|pCloud Drive#u', trim($raw))) {
+        throw new InvalidArgumentException(t('Das ist der Ort des Ordners auf deinem Computer, kein Link zum Teilen. Öffne pcloud.com im Browser, klicke den Ordner an, dann „Teilen", „Link teilen" und „Link kopieren". Der Link beginnt mit https://'));
+    }
     if ($link === null) {
         throw new InvalidArgumentException(t('Das ist kein Freigabe-Link von pCloud. Er sieht so aus: https://e.pcloud.link/publink/show?code=…'));
     }

@@ -132,7 +132,7 @@ function archives_render(PDO $pdo, int $userId, array $state): void
         <div class="field">
             <label for="archive-link"><?= h($archives === [] ? t('Freigabe-Link deines Ordners') : t('Noch einen Ordner anhängen')) ?></label>
             <div class="field-row">
-                <input type="url" id="archive-link" name="link" required autocomplete="off" spellcheck="false"
+                <input type="text" inputmode="url" id="archive-link" name="link" required autocomplete="off" spellcheck="false"
                        placeholder="https://e.pcloud.link/publink/show?code=…">
                 <button type="submit" class="button"><?= h(t('Anhängen')) ?></button>
             </div>
