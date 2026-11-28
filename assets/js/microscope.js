@@ -550,8 +550,8 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
                top of it. */
             if (info) {
                 b.setAttribute('aria-describedby', 'microscope-medium-info');
-                b.addEventListener('mouseenter', () => showMediumInfo(m, b));
-                b.addEventListener('focus', () => showMediumInfo(m, b));
+                b.addEventListener('mousemove', () => mediumHover(m, b));
+                b.addEventListener('focus', () => mediumFocus(m, b));
                 b.addEventListener('mouseleave', hideMediumInfo);
                 b.addEventListener('blur', hideMediumInfo);
             } else {
@@ -616,7 +616,60 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
     }
 
     function hideMediumInfo() {
+        clearTimeout(mediumTimer);
         mediumInfo.hidden = true;
+    }
+
+    /* THE PANEL WAITS FOR A HAND THAT RESTS, AND ONLY FOR A HAND
+       (28.11.2026: „wenn ich … ein Bild speichere, bleibt die Maus
+       meistens rechts stehen und dann bleibt sie auch oft auf einem Medium
+       stehen. Dann wird mir der Medium-Hinweis eingeblendet … etwas mehr
+       verzögert"). The save's window closes under a mouse that clicked
+       „Speichern" at the right, and the medium beneath it got a mouseenter
+       without anybody moving — the browser tells the new element under a
+       still pointer, and Chrome even sends a mousemove at the same spot.
+       So the panel starts from a move that MOVED (the window's own record
+       of the last position, below), and opens only after the pointer has
+       rested on the tick for MEDIUM_PATIENCE. Once it stands, the next
+       tick shows its own at once — one is reading them now. The keyboard
+       still gets it straight away on focus, but only a visible focus, and
+       not while a save is under way: the closing window hands its focus
+       back to whatever had it, and that is no request to read. */
+    const MEDIUM_PATIENCE = 800;
+    let mediumTimer = 0;
+    let mediumQuiet = false;
+    let pointerMoved = false;
+    {
+        let last = '';
+        window.addEventListener('mousemove', (e) => {
+            const at = e.clientX + ',' + e.clientY;
+            pointerMoved = at !== last;
+            last = at;
+        }, { capture: true, passive: true });
+    }
+    function mediumHover(m, anchor) {
+        if (!pointerMoved || mediumQuiet) return;
+        clearTimeout(mediumTimer);
+        if (!mediumInfo.hidden) {
+            showMediumInfo(m, anchor);
+            return;
+        }
+        mediumTimer = setTimeout(() => showMediumInfo(m, anchor), MEDIUM_PATIENCE);
+    }
+    function mediumFocus(m, anchor) {
+        if (mediumQuiet || !anchor.matches(':focus-visible')) return;
+        showMediumInfo(m, anchor);
+    }
+    /** A save with the panel quiet: closed before, deaf while the subject
+     *  window asks and gives its focus back. */
+    async function saveQuietly(...args) {
+        hideMediumInfo();
+        mediumQuiet = true;
+        try {
+            return await save(...args);
+        } finally {
+            setTimeout(() => { mediumQuiet = false; }, 400);
+        }
     }
 
     mediaToggle.addEventListener('click', () => {
@@ -1677,7 +1730,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         }
         report('');
         try {
-            await save(file, cutScale(scaleFor(preset), cut), report, currentMedia());
+            await saveQuietly(file, cutScale(scaleFor(preset), cut), report, currentMedia());
         } finally {
             if (session === s) take.disabled = false;
         }
@@ -1906,7 +1959,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
            the finished one, and the live picture returns once it is saved
            or discarded. */
         try {
-            await save(file, cutScale(scaleFor(p.preset), cut), report, currentMedia());
+            await saveQuietly(file, cutScale(scaleFor(p.preset), cut), report, currentMedia());
         } finally {
             endPreview(p);
             if (session === s) take.disabled = false;
