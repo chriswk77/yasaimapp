@@ -251,9 +251,9 @@ export function mountPlates(host) {
        HAND_KEYS names what each kind keeps. Untouched, nothing changes:
        the defaults stand until the first setting is made. */
     const HAND_KEYS = {
-        info: ['fields', 'labels', 'flow', 'ground', 'groundOpacity', 'softBlur', 'align'],
-        values: ['lines', 'name', 'ground', 'groundOpacity', 'softBlur', 'align'],
-        keying: ['show', 'label', 'ground', 'groundOpacity', 'softBlur', 'align'],
+        info: ['fields', 'labels', 'flow', 'ground', 'groundOpacity', 'softBlur', 'align', 'valign'],
+        values: ['lines', 'name', 'ground', 'groundOpacity', 'softBlur', 'align', 'valign'],
+        keying: ['show', 'label', 'ground', 'groundOpacity', 'softBlur', 'align', 'valign'],
         row: ['gap', 'gapColor', 'pad'],
         // The cell around a row, and a picture's cell: where its bar, medium and label stand.
         rowCell: ['bar', 'barOver', 'med', 'medFull', 'medLine', 'label', 'labelLine', 'labelShort', 'labelSub', 'ink', 'soft', 'softBlur'],
@@ -1880,7 +1880,7 @@ export function mountPlates(host) {
             node.style.lineHeight = LINE_ITEM;
             node.style.left = item.x * W + 'px';
             node.style.top = item.y * H + 'px';
-            node.style.width = '';
+            node.style.width = node.style.height = '';
             node.style.boxSizing = 'border-box';
             /* A PULLED WIDTH (itemResize, 28.11.2026: „den Werteblock an
                sich zum Beispiel auf die Breite einer Kachel ziehen"): the
@@ -1899,6 +1899,19 @@ export function mountPlates(host) {
                 node.style.width = pulled + 'px';
                 node.style.paddingLeft = padX + shift + 'px';
                 node.style.paddingRight = padX + (pulled - node.own - shift) + 'px';
+            }
+            /* AND THE HEIGHT (28.11.2026: „Änderung in der Höhe wäre
+               natürlich auch cool"), taken the same way: never lower than
+               the words at their width, the words at the top, in the middle
+               or at the bottom of it (item.valign). */
+            node.ownH = node.offsetHeight;
+            const pulledH = item.h > 0 ? item.h * H : null;
+            if (pulledH !== null && pulledH > node.ownH) {
+                const padY = item.ground === 'none' ? 0 : BOX_PAD_Y * ctx.mm;
+                const drop = (pulledH - node.ownH) * (item.valign === 'middle' ? .5 : item.valign === 'bottom' ? 1 : 0);
+                node.style.height = pulledH + 'px';
+                node.style.paddingTop = padY + drop + 'px';
+                node.style.paddingBottom = padY + (pulledH - node.ownH - drop) + 'px';
             }
             if (item.ground === 'none' || item.ground === 'soft') {
                 const x = item.x * W, y = item.y * H;
@@ -2357,49 +2370,60 @@ export function mountPlates(host) {
         return tile;
     }
 
-    /* TWO GRIPS ON WORDS LYING ON A PICTURE (28.11.2026: „ich kann nicht
-       den Textblock, den Werteblock an sich zum Beispiel auf die Breite
-       einer Kachel ziehen. Was oftmals schöner aussehen würde"): the middles
-       of the left and the right side, an inset's grips in dress and place
-       (they move into the controls' layer while it is chosen, removeMark).
-       Only the width — the height follows the words. A double click on one
-       gives the width back to the words. */
+    /* EIGHT GRIPS ON WORDS LYING ON A PICTURE (28.11.2026: „ich kann
+       nicht den Textblock, den Werteblock an sich zum Beispiel auf die
+       Breite einer Kachel ziehen" — first the two side middles, then „Änderung
+       in der Höhe wäre natürlich auch cool"): an inset's grips in dress and
+       place, the corners and the middles of the sides (they move into the
+       controls' layer while it is chosen, removeMark). A double click on
+       one gives width and height back to the words. */
     function itemGrips(node, item) {
-        for (const at of ['w', 'e']) {
+        for (const at of ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']) {
             const grip = document.createElement('span');
             grip.className = 'plate-inset-grip is-' + at;
-            grip.title = t('Breite ziehen – Doppelklick passt sie wieder an den Text an');
+            grip.title = t('Größe ziehen – Doppelklick passt sie wieder an den Text an');
             grip.addEventListener('pointerdown', (e) => itemResize(e, node, item, at));
             grip.addEventListener('dblclick', (e) => {
                 e.stopPropagation();
                 delete item.w;
+                delete item.h;
                 render();
             });
             node.append(grip);
         }
     }
-    /** Pull one side of words lying on a picture; the other stays. Never
-     *  narrower than the words, never past the cell; the pulled side catches
-     *  at the cell's edges and at the margin the bar keeps from them. */
+    /** Pull the sides a grip names; the opposite ones stay. Never smaller
+     *  than the words, never past the cell; a pulled side catches at the
+     *  cell's edges and at the margin the bar keeps from them. */
     function itemResize(e, node, item, at) {
         e.preventDefault();
         e.stopPropagation();
         const grip = e.currentTarget;
         grip.setPointerCapture(e.pointerId);
         const host = node.closest('.plate-cell');
-        const W = host.clientWidth;
-        const x0 = item.x * W, w0 = node.offsetWidth, least = node.own ?? w0, start = e.clientX;
+        const W = host.clientWidth, H = host.clientHeight;
+        const x0 = item.x * W, w0 = node.offsetWidth, y0 = item.y * H, h0 = node.offsetHeight;
+        const leastW = node.own ?? w0, leastH = node.ownH ?? h0;
+        const sx = e.clientX, sy = e.clientY;
         const edge = EDGE_MM * ctxNow().mm;
         const catchAt = (v, points) => points.find(p => Math.abs(v - p) < SNAP_PX) ?? v;
         const move = (ev) => {
-            const dx = ev.clientX - start;
-            if (at === 'e') {
-                const right = catchAt(clamp(x0 + w0 + dx, x0 + least, W), [W, W - edge]);
+            const dx = ev.clientX - sx, dy = ev.clientY - sy;
+            if (at.includes('e')) {
+                const right = catchAt(clamp(x0 + w0 + dx, x0 + leastW, W), [W, W - edge]);
                 item.w = (right - x0) / W;
-            } else {
-                const left = catchAt(clamp(x0 + dx, 0, x0 + w0 - least), [0, edge]);
+            } else if (at.includes('w')) {
+                const left = catchAt(clamp(x0 + dx, 0, x0 + w0 - leastW), [0, edge]);
                 item.x = left / W;
                 item.w = (x0 + w0 - left) / W;
+            }
+            if (at.includes('s')) {
+                const bottom = catchAt(clamp(y0 + h0 + dy, y0 + leastH, H), [H, H - edge]);
+                item.h = (bottom - y0) / H;
+            } else if (at.includes('n')) {
+                const top = catchAt(clamp(y0 + dy, 0, y0 + h0 - leastH), [0, edge]);
+                item.y = top / H;
+                item.h = (y0 + h0 - top) / H;
             }
             layoutCell(host, ctxNow());
         };
@@ -4245,15 +4269,14 @@ export function mountPlates(host) {
             selBox.append(choiceLine(t('Hintergrund'), grounds,
                 free ? d.ground : (d.ground === 'black' ? 'black' : 'white'), v => { d.ground = v; },
                 !free || d.ground === 'none' ? null : d.ground === 'soft' ? strengthControl(cell, d) : opacityControl(cell, d)));
-            /* WHERE THE WORDS STAND IN A PULLED WIDTH (itemGrips,
-               28.11.2026: „Wählbar") — only once it was pulled; before,
-               the box is as wide as its words and there is nothing to
-               choose. A word per answer, as every short choice here. */
-            if (item && item.w > 0) {
-                selBox.append(choiceLine(t('Ausrichtung'),
-                    [['left', t('links'), null], ['center', t('Mitte'), null], ['right', t('rechts'), null]],
-                    item.align ?? 'left', v => { item.align = v; }));
-            }
+            /* WHERE THE WORDS STAND IN A PULLED BOX (itemGrips,
+               28.11.2026: „Wählbar", then „ähnlich wie bei den Labels der
+               Bilder, also quasi mit Pfeilen … in der Ecke") — only once it
+               was pulled; before, the box is the size of its words and
+               there is nothing to choose. The label's arrows into the four
+               corners, and since the middle was chosen first, the middles
+               of the sides and the middle too: nine places in a 3 × 3. */
+            if (item && (item.w > 0 || item.h > 0)) selBox.append(itemPlaceControl(item));
         }
 
         // A preset lies nowhere yet — there is nothing to take off the page.
@@ -4763,6 +4786,34 @@ export function mountPlates(host) {
      * anyway. Only for words lying ON a picture: a tile is paper, there is
      * nothing behind it to show. The words keep their full ink.
      */
+    function itemPlaceControl(item) {
+        const box = document.createElement('div');
+        box.className = 'field question plate-inline';
+        box.innerHTML = `<p class="plate-question">${esc(t('Ausrichtung'))}</p>`;
+        const grid = document.createElement('div');
+        grid.className = 'plate-corners is-nine';
+        const now = (item.valign ?? 'top') + ' ' + (item.align ?? 'left');
+        for (const [v, h, iconName, name] of [
+            ['top', 'left', 'arrow-up-left', t('oben links')], ['top', 'center', 'arrow-up', t('oben Mitte')], ['top', 'right', 'arrow-up-right', t('oben rechts')],
+            ['middle', 'left', 'arrow-left', t('Mitte links')], ['middle', 'center', 'center-dot', t('Mitte')], ['middle', 'right', 'arrow-right', t('Mitte rechts')],
+            ['bottom', 'left', 'arrow-down-left', t('unten links')], ['bottom', 'center', 'arrow-down', t('unten Mitte')], ['bottom', 'right', 'arrow-down-right', t('unten rechts')],
+        ]) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'button subtle small';
+            const on = now === v + ' ' + h;
+            b.classList.toggle('is-active', on);
+            b.title = name;
+            b.setAttribute('aria-label', name);
+            b.setAttribute('aria-pressed', String(on));
+            b.innerHTML = iconHtml(iconName);
+            b.addEventListener('click', () => { item.valign = v; item.align = h; render(); });
+            grid.append(b);
+        }
+        box.append(grid);
+        return box;
+    }
+
     /**
      * HOW STRONGLY A SOFT GROUND BLURS (28.11.2026: „hätte ich gern einen
      * Regler, der sagt, wie viel unscharf gezeichnet wird. Momentan ist das

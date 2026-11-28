@@ -339,6 +339,14 @@ function icon_stock_all(): array
             'stroke' => 2,
         ],
 
+        /* The middle of a box — the ninth place beside the eight arrows
+           where words stand in a pulled box on a plate (plates.js,
+           itemPlaceControl; 28.11.2026). */
+        'center-dot' => [
+            'path'   => '<circle cx="12" cy="12" r="3.5"/>',
+            'stroke' => 2,
+        ],
+
         /* Four corners — „the whole thing into the frame". The photo
            window's „Einpassen" (04.10.2026: „hierzu gibt es ja
            auch ein Symbol"): the sign every viewer uses for fitting. */

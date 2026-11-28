@@ -151,8 +151,10 @@ check(plate_block(['kind' => 'plot', 'layer' => 'Sporen', 'ground' => 'soft'])['
     'a distribution and words on a picture may stand on a soft ground');
 // A pulled width, its alignment and the soft ground's strength (28.11.2026).
 $box = plate_item_box(['w' => 1.7, 'align' => 'center', 'softBlur' => 212]);
-check($box === ['w' => 1.0, 'align' => 'center', 'softBlur' => 210]
-      && plate_item_box([]) === ['w' => null, 'align' => 'left', 'softBlur' => 100]
+check($box === ['w' => 1.0, 'h' => null, 'align' => 'center', 'valign' => 'top', 'softBlur' => 210]
+      && plate_item_box([]) === ['w' => null, 'h' => null, 'align' => 'left', 'valign' => 'top', 'softBlur' => 100]
+      && plate_item_box(['h' => .25, 'valign' => 'bottom'])['h'] === .25
+      && plate_item_box(['h' => .25, 'valign' => 'bottom'])['valign'] === 'bottom'
       && plate_item_box(['w' => 'breit', 'align' => 'justify', 'softBlur' => 5])['softBlur'] === 10
       && plate_block(['kind' => 'plot', 'layer' => 'Sporen', 'softBlur' => 400])['softBlur'] === 300
       && plate_writing(['bar' => 150, 'med' => 'stark', 'label' => 1000], 'softBlur') === ['bar' => 150],

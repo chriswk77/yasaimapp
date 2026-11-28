@@ -216,10 +216,24 @@ function plate_item_align(array $item): string
     return in_array($item['align'] ?? '', ['center', 'right'], true) ? $item['align'] : 'left';
 }
 
-/** A text lying on a picture: its width, its place in it, its soft ground's strength (28.11.2026). */
+/** The height a text was pulled to, as a share of its cell — null where it follows its words. */
+function plate_item_height(array $item): ?float
+{
+    $h = $item['h'] ?? null;
+    return is_numeric($h) && is_finite((float) $h) ? round(min(1, max(.02, (float) $h)), 4) : null;
+}
+
+/** A text's place in its pulled height: at the top unless it asks otherwise. */
+function plate_item_valign(array $item): string
+{
+    return in_array($item['valign'] ?? '', ['middle', 'bottom'], true) ? $item['valign'] : 'top';
+}
+
+/** A text lying on a picture: its width and height, its place in them, its soft ground's strength (28.11.2026). */
 function plate_item_box(array $item): array
 {
-    return ['w' => plate_item_width($item), 'align' => plate_item_align($item), 'softBlur' => plate_soft_blur($item)];
+    return ['w' => plate_item_width($item), 'h' => plate_item_height($item), 'align' => plate_item_align($item),
+        'valign' => plate_item_valign($item), 'softBlur' => plate_soft_blur($item)];
 }
 
 /** A details field's settings; with $placed its position on the picture too. */

@@ -2085,6 +2085,9 @@ function plate_hand_clean(mixed $h): array
         if (in_array($k['align'] ?? null, ['left', 'center', 'right'], true)) {
             $o['align'] = $k['align'];
         }
+        if (in_array($k['valign'] ?? null, ['top', 'middle', 'bottom'], true)) {
+            $o['valign'] = $k['valign'];
+        }
         return $o;
     };
     $out = [];

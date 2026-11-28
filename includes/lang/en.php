@@ -8153,12 +8153,8 @@ return [
         => 'Strength of the blur',
     'Ausrichtung'
         => 'Alignment',
-    'links'
-        => 'left',
-    'rechts'
-        => 'right',
-    'Breite ziehen – Doppelklick passt sie wieder an den Text an'
-        => 'Pull the width – a double click fits it to the text again',
+    'Größe ziehen – Doppelklick passt sie wieder an den Text an'
+        => 'Pull the size – a double click fits it to the text again',
     'Größer'
         => 'Larger',
     'Inhalt entfernen'

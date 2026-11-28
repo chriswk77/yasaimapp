@@ -1026,6 +1026,8 @@
     justify-content: center;
 }
 .plate-corners .button.is-active { border-color: var(--accent); color: var(--accent-light); }
+/* Nine places of words in a pulled box (plates.js, itemPlaceControl): the same squares, three by three. */
+.plate-corners.is-nine { grid-template-columns: repeat(3, var(--field-height-small)); }
 /* What goes with the switch — the medium's short or long form, the marks
    behind a label — indented as every answer, under the heading whose
    tick it belongs to (plates.js, headTick). */

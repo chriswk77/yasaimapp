@@ -414,7 +414,12 @@ function drawItem(g, item, { pics, values, style, mm }, box, inkFor) {
         tops.push(used);
         used += lh;
     }
-    const h = used + 2 * padY;
+    /* THE HEIGHT AS IT WAS PULLED (28.11.2026), never lower than the
+       words; they stand in it at the top, in the middle or at the bottom
+       (item.valign), as in the editor (plates.js, layoutCell). */
+    const ownH = used + 2 * padY;
+    const h = Math.max(ownH, item.h > 0 ? item.h * box.h : 0);
+    const drop = (h - ownH) * (item.valign === 'middle' ? .5 : item.valign === 'bottom' ? 1 : 0);
     let ink;
     if (item.ground === 'none' || item.ground === 'soft') {
         /* The ink read off the bare picture, then a soft ground blurs it —
@@ -434,8 +439,8 @@ function drawItem(g, item, { pics, values, style, mm }, box, inkFor) {
     }
     g.fillStyle = ink;
     rows.forEach((row, i) => {
-        if (row.lead) drawRow(g, [{ s: row.lead }], x + padX + shift, y + padY + tops[i] + lh / 2, px);
-        drawRow(g, row, x + padX + shift + leadW, y + padY + tops[i] + lh / 2, px);
+        if (row.lead) drawRow(g, [{ s: row.lead }], x + padX + shift, y + padY + drop + tops[i] + lh / 2, px);
+        drawRow(g, row, x + padX + shift + leadW, y + padY + drop + tops[i] + lh / 2, px);
     });
 }
 
