@@ -4943,8 +4943,8 @@ return [
         => 'for bent things, along the midline',
     'Länge × Breite, gebogen'
         => 'Length × breadth, bent',
-    'Kernbereich zeigen' => 'Show core area',
-    'Kernbereich ausblenden' => 'Hide core area',
+    'Kernbereich markieren — außen chromatische Aberration (Farbsäume)' => 'Mark the core area — chromatic aberration (colour fringes) outside',
+    'Beim Speichern auf den Kernbereich zuschneiden' => 'Crop to the core area when saving',
     'Statistik zeigen'
         => 'Show statistics',
     'Statistik ausblenden'

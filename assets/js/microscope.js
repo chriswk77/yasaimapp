@@ -1549,15 +1549,19 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
      * frame of the largest mode it runs in, the one grid it always has
      * (openWebcam).
      */
-    async function takeStill(s) {
+    async function takeStill(s, cutting = false) {
         let blob = null;
+        let cut = null;
         if (s.stream) {
             if (!(video.videoWidth > 0)) return null;
             // On the processor, not the graphics card (cpucanvas.js — an old iMac's drew black).
-            const { canvas, g } = cpuCanvas(video.videoWidth, video.videoHeight);
-            drawOriented(g, video, canvas.width, canvas.height);
+            const whole = cpuCanvas(video.videoWidth, video.videoHeight);
+            drawOriented(whole.g, video, whole.canvas.width, whole.canvas.height);
+            cut = cutting ? zoneCut(whole.canvas.width, whole.canvas.height) : null;
+            const { canvas } = cut ? cutCanvas(whole.canvas, cut) : whole;
             blob = await canvasJpeg(canvas, 0.92);
             if (blob) blob = await stamped(s, blob, { captured: true, to: { w: canvas.width, h: canvas.height } });
+            whole.canvas.width = whole.canvas.height = 0;
             canvas.width = canvas.height = 0;
         } else {
             /* Its own abort: closing the window ends it, and so does a
@@ -1578,14 +1582,37 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
             }
         }
         if (!blob || session !== s) return null;
-        const file = stillFile(blob, t('Mikroskop %s', moment()));
+        let file = stillFile(blob, t('Mikroskop %s', moment()));
         /* MicroCam's still names its camera itself (Make, Model) — the most
            exact name there is, so the stacks after it take it over. */
         if (!s.stream) {
             const named = await readCamera(file);
             if (named.model) s.camera = { make: named.make, model: named.model };
+            /* CUT AFTER THE NAME WAS READ: the canvas writes a bare JPEG,
+               so the cut is stamped like a webcam's still — camera and
+               moment, not MicroCam's own exposure notes. */
+            if (cutting) {
+                try {
+                    const bitmap = await createImageBitmap(blob);
+                    cut = zoneCut(bitmap.width, bitmap.height);
+                    if (cut) {
+                        const { canvas } = cutCanvas(bitmap, cut);
+                        let cutBlob = await canvasJpeg(canvas, 0.92);
+                        if (cutBlob) cutBlob = await stamped(s, cutBlob, { captured: true, to: { w: canvas.width, h: canvas.height } });
+                        canvas.width = canvas.height = 0;
+                        if (cutBlob) file = stillFile(cutBlob, t('Mikroskop %s', moment()));
+                        else cut = null;
+                    }
+                    bitmap.close();
+                } catch (e) {
+                    // The whole picture rather than none.
+                    console.warn('Core area not cut:', e);
+                    cut = null;
+                }
+                if (session !== s) return null;
+            }
         }
-        return file;
+        return cutting ? { file, cut } : file;
     }
 
     /* EVERY MICROGRAPH NAMES ITS CAMERA (13.11.2026: „Das
@@ -1640,7 +1667,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         take.disabled = true;
         report(t('Foto wird aufgenommen …'));
         const preset = currentPreset();
-        const file = await takeStill(s);
+        const { file, cut } = await takeStill(s, true) ?? {};
         if (!file) {
             if (session === s) {
                 report(t('Das Foto kam nicht von der Kamera.'));
@@ -1650,7 +1677,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         }
         report('');
         try {
-            await save(file, scaleFor(preset), report, currentMedia());
+            await save(file, cutScale(scaleFor(preset), cut), report, currentMedia());
         } finally {
             if (session === s) take.disabled = false;
         }
@@ -1837,13 +1864,16 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         take.disabled = true;
         badge.textContent = t('Stapel aus %d Bildern wird gerechnet …', count);
         let file = null;
+        let cut = null;
         try {
             const picture = await p.stack.finish();
             // The big picture becomes the finished stack — see below.
             p.view?.putImageData(picture, 0, 0);
             // On the processor, as every picture that is stored (cpucanvas.js).
-            const { canvas, g } = cpuCanvas(picture.width, picture.height);
-            g.putImageData(picture, 0, 0);
+            // Cut to the core area when that is asked (zoneCut) — the series below stays whole.
+            cut = zoneCut(picture.width, picture.height);
+            const { canvas, g } = cpuCanvas(cut?.w ?? picture.width, cut?.h ?? picture.height);
+            g.putImageData(picture, -(cut?.x ?? 0), -(cut?.y ?? 0));
             let blob = await canvasJpeg(canvas, 0.92);
             if (blob) blob = await stamped(s, blob, { layers: count, to: { w: canvas.width, h: canvas.height } });
             canvas.width = canvas.height = 0;
@@ -1876,7 +1906,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
            the finished one, and the live picture returns once it is saved
            or discarded. */
         try {
-            await save(file, scaleFor(p.preset), report, currentMedia());
+            await save(file, cutScale(scaleFor(p.preset), cut), report, currentMedia());
         } finally {
             endPreview(p);
             if (session === s) take.disabled = false;
@@ -2555,8 +2585,24 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
        other draw cleanly in the middle only; the circle marks that middle,
        so a spore is brought INTO it before it is photographed or measured.
 
-       A MARK FOR THE EYE, NOTHING ELSE: it is in no photo, crops nothing,
-       and no measure asks it. It lies on the page over the picture.
+       A MARK FOR THE EYE — and on request the picture's edge. It is in
+       no photo and no measure asks it; it lies on the page over the
+       picture. MARKED, NOT HIDDEN (28.11.2026: „Kernbereich ausblenden.
+       Das ist natürlich totaler Quatsch … Den blenden wir nicht aus. Das
+       ist das Wichtige"): the button says what the circle does, one word
+       in both states, and is-active / aria-pressed tell whether it is on —
+       a „hide" on the switch read as hiding the area itself.
+
+       CUT TO IT ON SAVING, AS AN OPTION (the same day: „außenrum ist
+       alles Müll, was wir aufnehmen … als extra Option anbieten"). A
+       second switch beside it, there only while the circle shows: on, a
+       photo and a stack are saved as the square around the circle,
+       clipped at the picture's edge (zoneCut). A circle, not a square,
+       would have to fill its corners with something — black is not
+       nothing in a micrograph, it would sit in every plate. Only while
+       the circle SHOWS: a cut one cannot see coming is a lost edge.
+       The calibration's still is never cut, nor a stack's raw series —
+       those are the camera's whole field by their nature.
 
        IN FRACTIONS OF THE PICTURE — the centre of its width and height,
        the radius of its width — because the fault is the optics' and sits
@@ -2593,6 +2639,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
     function zoneKeep(z = null) {
         zoneKept = {
             on: zoneShown,
+            cut: zoneKept.cut === true,
             last: z ?? zoneKept.last ?? null,
             by: z ? { ...(zoneKept.by ?? {}), [zoneKey()]: z } : (zoneKept.by ?? {}),
         };
@@ -2601,9 +2648,11 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
     function zoneDraw(frame) {
         const button = quickButton('zone');
         button.classList.toggle('is-active', zoneShown);
-        const word = zoneShown ? t('Kernbereich ausblenden') : t('Kernbereich zeigen');
-        button.title = word;
-        button.setAttribute('aria-label', word);
+        button.setAttribute('aria-pressed', String(zoneShown));
+        const cutButton = quickButton('zonecut');
+        cutButton.hidden = !zoneShown;
+        cutButton.classList.toggle('is-active', zoneKept.cut === true);
+        cutButton.setAttribute('aria-pressed', String(zoneKept.cut === true));
         zoneLayer.classList.toggle('is-locked', quickTool !== null);
         if (!frame || !zoneShown) {
             zoneLayer.innerHTML = '';
@@ -2674,6 +2723,39 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         if (zoneReleased || e.target.closest?.('[data-zone]')) e.stopPropagation();
     }, true);
 
+    /** The part of a w × h picture a save keeps: the square around the
+     *  core area's circle, clipped at the edge — or null for the whole
+     *  picture (the circle hidden, the cut off, or nothing left to cut).
+     *  `from` is the width it was cut from, for cutScale. */
+    function zoneCut(w, h) {
+        if (!zoneShown || zoneKept.cut !== true || !(w > 0 && h > 0)) return null;
+        const z = zoneNow();
+        const cx = z.x * w, cy = z.y * h, r = z.r * w;
+        const x0 = Math.max(0, Math.floor(cx - r)), y0 = Math.max(0, Math.floor(cy - r));
+        const x1 = Math.min(w, Math.ceil(cx + r)), y1 = Math.min(h, Math.ceil(cy + r));
+        if (x1 - x0 < 16 || y1 - y0 < 16) return null;
+        if (x0 === 0 && y0 === 0 && x1 === w && y1 === h) return null;
+        return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, from: w };
+    }
+    /* THE SCALE IN THE CUT PICTURE'S OWN PIXELS. A pixel stays the same
+       size when the edge goes — but measuring converts by the ratio of the
+       reference width to the picture's width (measurestats.js,
+       measureUmPerPx), and the cut picture is narrower than the field the
+       preset's width means. So the reference becomes the cut width itself
+       and the length carries the field's factor: exact, and the width
+       stays a whole number as photos.php keeps it. A scale without a
+       width means the picture's own pixels already — it stays. */
+    function cutScale(scale, cut) {
+        if (!scale || !cut || !scale.width) return scale;
+        return { ...scale, um: scale.um * scale.width / cut.from, width: cut.w };
+    }
+    /** A canvas holding only the cut of `source` (a canvas or a bitmap). */
+    function cutCanvas(source, cut) {
+        const out = cpuCanvas(cut.w, cut.h);
+        out.g.drawImage(source, -cut.x, -cut.y);
+        return out;
+    }
+
     /** The statistic in the upper left corner: the lines' span and mean,
      *  length × breadth as the photo window states it (valueLines). */
     function quickStatsDraw(there) {
@@ -2728,6 +2810,10 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
             quickDraw();
         } else if (name === 'zone') {
             zoneShown = !zoneShown;
+            zoneKeep();
+            quickDraw();
+        } else if (name === 'zonecut') {
+            zoneKept.cut = zoneKept.cut !== true;
             zoneKeep();
             quickDraw();
         } else if (name === 'line' || name === 'rect') {

@@ -342,8 +342,16 @@ function gallery_windows_render(): void
                     <div class="microscope-measure-rail" id="microscope-measure-rail" hidden>
                         <button type="button" class="button subtle" data-quick="stats" data-needs-scale
                                 title="<?= h(t('Statistik zeigen')) ?>" aria-label="<?= h(t('Statistik zeigen')) ?>"><?= icon('info') ?></button>
-                        <button type="button" class="button subtle" data-quick="zone"
-                                title="<?= h(t('Kernbereich zeigen')) ?>" aria-label="<?= h(t('Kernbereich zeigen')) ?>"><?= icon('core-area') ?></button>
+                        <?php /* THE CIRCLE MARKS, and on request the save cuts to it
+                             (28.11.2026; microscope.js, the core area): the cut's
+                             switch shows only while the circle does. Both words
+                             stay the same in either state — aria-pressed says on. */ ?>
+                        <button type="button" class="button subtle" data-quick="zone" aria-pressed="false"
+                                title="<?= h(t('Kernbereich markieren — außen chromatische Aberration (Farbsäume)')) ?>"
+                                aria-label="<?= h(t('Kernbereich markieren — außen chromatische Aberration (Farbsäume)')) ?>"><?= icon('core-area') ?></button>
+                        <button type="button" class="button subtle" data-quick="zonecut" aria-pressed="false" hidden
+                                title="<?= h(t('Beim Speichern auf den Kernbereich zuschneiden')) ?>"
+                                aria-label="<?= h(t('Beim Speichern auf den Kernbereich zuschneiden')) ?>"><?= icon('crop') ?></button>
                         <span class="microscope-measure-rail-line" data-needs-scale aria-hidden="true"></span>
                         <button type="button" class="button subtle" data-quick="line" data-needs-scale
                                 title="<?= h(t('Strecke')) ?>" aria-label="<?= h(t('Strecke')) ?>"><?= icon('measure-line') ?></button>
