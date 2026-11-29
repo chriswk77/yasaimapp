@@ -19,10 +19,17 @@
 import { t } from './i18n.js';
 import { boxLabel } from './measuredraw.js';
 
+/** The layer every picture cutout lives in, whatever its own label says
+ *  (cropName). */
+export const CROP_LAYER = 'Ausschnitte';
+/** The layer of words and arrows; cutouts lay there before „Ausschnitte". */
+const LABEL_LAYER = 'Beschriftung';
+
 /** A measure's label. Absent means „Sporen" — stage two measured
- *  nothing else, and the rows from before the labels are exactly that. */
+ *  nothing else, and the rows from before the labels are exactly that.
+ *  A picture cutout's is always „Ausschnitte" (cropName says why). */
 export function measureLabel(m) {
-    return m.label ?? 'Sporen';
+    return m.type === 'crop' ? CROP_LAYER : m.label ?? 'Sporen';
 }
 
 /**
@@ -297,10 +304,44 @@ export function partRows(sources, label) {
 
 /* --- Picture cutouts: no measures, a row of pictures ------------------------ */
 
-/** A cutout's name — '' for one without; null for anything that is no
- *  cutout (07.10.2026, photos.php says what a cutout is). */
+/**
+ * A cutout's name — '' for one without; null for anything that is no
+ * cutout (07.10.2026, photos.php says what a cutout is).
+ *
+ * CUTOUTS ARE A THING OF THEIR OWN, NOT A PART OF A MEASURING LAYER
+ * (29.11.2026: „es wird zu kompliziert, wenn man das Bild Cheilocystidia
+ * nennt, die Messung Cheilocystidia und den Ausschnitt Cheilocystidia …
+ * dass der Ausschnitt komplett getrennt von der Messebene gespeichert
+ * wird"). From 22.11.2026 every structure's layer cut too, and its cutouts
+ * stood under it — two sortings, layer and name, where the name alone does
+ * it. Now every cutout belongs to „Ausschnitte" (measureLabel) and its
+ * NAME is all that sorts it, in the photo window and on the plate.
+ *
+ * READ SO, NOT REWRITTEN: the label stored on an older cutout stays in the
+ * data, and plates keep their {layer, crop} blocks (cropBlock). A cutout
+ * cut on a structure's layer without a name takes that layer's name as its
+ * name — „Asci" —, so nothing that had its own row loses it; one on
+ * „Ausschnitte" or „Beschriftung" stays without. Cutouts of the same name
+ * from two layers now stand in one row (decided 29.11.2026).
+ */
 export function measureCrop(m) {
-    return m.type === 'crop' ? (typeof m.name === 'string' ? m.name : '') : null;
+    if (m.type !== 'crop') return null;
+    if (typeof m.name === 'string' && m.name !== '') return m.name;
+    return cropNameOfLayer(m.label);
+}
+
+/** The name an unnamed cutout takes from the layer it was cut on: a
+ *  structure's name, nothing for the two layers that name nothing. */
+function cropNameOfLayer(layer) {
+    return typeof layer === 'string' && layer !== CROP_LAYER && layer !== LABEL_LAYER ? layer : '';
+}
+
+/** A plate's row of cutouts as it reads today — {layer: „Ausschnitte",
+ *  crop: its name} — from a block laid down when cutouts still sat on a
+ *  structure's layer (measureCrop says why). The block in the layout is
+ *  left alone; whoever draws, names or compares a row asks here. */
+export function cropBlock(d) {
+    return { ...d, layer: CROP_LAYER, crop: d.crop !== '' ? d.crop : cropNameOfLayer(d.layer) };
 }
 
 /** The names the cutouts of a layer carry, in the order first met. */

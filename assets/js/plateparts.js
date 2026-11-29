@@ -17,7 +17,7 @@ import { iconHtml } from './icons.js';
 import { developEmpty, developRenderer, geoSet, geoView, aiPatchesFor } from './develop.js';
 import {
     measureLabel, measurePart, measureRows, rowsMarked, valueLines, spreadText, plotSvg, plotPxPerUm, sporeDraw, sporeOrder, sporeAir, lengthStraight,
-    partRows, partLines, curveSvg, lineDraw, partAir, partDirection, cropNames, cropRows, countRows, countLines, countDraw,
+    partRows, partLines, curveSvg, lineDraw, partAir, partDirection, cropNames, cropRows, cropBlock, CROP_LAYER, countRows, countLines, countDraw,
 } from './measurestats.js';
 
 /* THE DETAILS A FIELD CAN SHOW, in the order they stand — the twin of
@@ -686,14 +686,14 @@ export function cropsOf(pics, layer) {
 }
 
 /** A block's or a text's name: its layer, and its part where it has one —
- *  „Sporen · Keimporus"; a row of cutouts by their own name, or „Asci ·
- *  Ausschnitte" where they have none. */
+ *  „Sporen · Keimporus"; a row of cutouts by its own name, or
+ *  „Ausschnitte" where they have none (cropBlock reads an older row). */
 /* SHOWN ONLY, never compared — the words international (vocabulary.js). */
 /* The plate's own label passes its English (plateT, plateWord); the
    editor's tiles and titles keep the app's words. */
 export const blockName = (d, tr = t, word = vocab) => (d.count === true ? `${word(d.layer)} · ${tr('Zählungen')}`
     : typeof d.crop === 'string'
-    ? (d.crop !== '' ? word(d.crop) : `${word(d.layer)} · ${tr('Ausschnitte')}`)
+    ? (cropBlock(d).crop !== '' ? word(cropBlock(d).crop) : tr('Ausschnitte'))
     : d.part ? `${word(d.layer)} · ${word(d.part)}` : word(d.layer));
 
 /** One layer's measured structures over all the find's pictures — their
@@ -719,7 +719,7 @@ export function straightOf(d, style) {
  */
 export function rowsFor(pics, d, style) {
     // A row of picture cutouts (07.10.2026): their rows, in the order cut.
-    if (typeof d.crop === 'string') return cropRows(sourcesOf(pics), d.layer, d.crop);
+    if (typeof d.crop === 'string') return cropRows(sourcesOf(pics), CROP_LAYER, cropBlock(d).crop);
     // A row of counts (18.11.2026): each frame and sector as photographed, in the order set.
     if (d.count === true) return countRows(sourcesOf(pics), d.layer);
     /* A PART'S BLOCK (07.10.2026) shows that part's lines, shaped like the

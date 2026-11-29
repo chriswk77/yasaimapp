@@ -682,8 +682,9 @@ function plate_save(PDO $pdo, int $userId, int $pointId, ?int $id, mixed $layout
 /**
  * A NAME OF PICTURE CUTOUTS RENAMED (22.11.2026: „Ausschnitte
  * nachträglich umbenennen … auch natürlich schon vergebene Namen"). A row
- * of cutouts on a plate knows its cutouts by their layer and their name
- * ({kind: 'row', layer, crop}), so when the photo window gives every cutout
+ * of cutouts on a plate knows its cutouts by their name
+ * ({kind: 'row', layer: 'Ausschnitte', crop}; plate_crop_name reads an
+ * older row), so when the photo window gives every cutout
  * of a name a new one, every plate of the find has to follow — or its row
  * would stand there empty. EVERY plate, not only the renamer's: the name is
  * the find's data, not a maker's hand, and a co-owner's row of the same
@@ -732,6 +733,24 @@ function plates_crop_rename(PDO $pdo, int $userId, int $pointId, string $layer, 
     return $changed;
 }
 
+/**
+ * A row of cutouts BY ITS NAME ALONE (29.11.2026, the twin of cropBlock()
+ * in assets/js/measurestats.js): every cutout lives in „Ausschnitte" now,
+ * and a row laid down when cutouts still sat on a structure's layer is
+ * known by its name — or, without one, by that layer's name, as an unnamed
+ * cutout of the layer is read. Matched so, the rename finds the old rows
+ * too and writes them in today's shape.
+ */
+function plate_crop_name(object $block): string
+{
+    $crop = (string) $block->crop;
+    $layer = $block->layer ?? null;
+    if ($crop !== '' || !is_string($layer) || in_array($layer, ['Ausschnitte', 'Beschriftung'], true)) {
+        return $crop;
+    }
+    return $layer;
+}
+
 /** One node of a page, its kids and the cells lying on it as insets — true where a row was renamed. */
 function plate_crop_rename_node(object $n, string $layer, string $from, string $to): bool
 {
@@ -745,7 +764,8 @@ function plate_crop_rename_node(object $n, string $layer, string $from, string $
         return $hit;
     }
     $block = $n->block ?? null;
-    if (is_object($block) && ($block->layer ?? null) === $layer && ($block->crop ?? null) === $from) {
+    if (is_object($block) && is_string($block->crop ?? null) && plate_crop_name($block) === $from) {
+        $block->layer = $layer;
         $block->crop = $to;
         $hit = true;
     }

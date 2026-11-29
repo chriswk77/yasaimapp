@@ -85,7 +85,7 @@ import { vocab, vocabPhrase, vocabStored } from './vocabulary.js';
 import {
     measureLabel, measureMark, measurePart, measureRows, partRows, partLines, rowsMarked, valueLines, plotSvg, spreadText,
     sporeAir, sporeDraw, sporeOrder, lengthStraight, partValueLines, curveSvg, lineDraw, partAir, partAirKey,
-    partDirection, measureCrop, cropNames, cropRows, scaleBarLength, scaleLabel, CYSTID_PROFILES, measureUmPerPx,
+    partDirection, measureCrop, cropNames, cropRows, CROP_LAYER, scaleBarLength, scaleLabel, CYSTID_PROFILES, measureUmPerPx,
     SECTOR_KINDS, sectorShape, sectorArc, sectorInside, sectorSlicePath, sectorSummary, boxLine, sectorStemOf, sectorRimT, sectorWhole,
     sectorRimArc, sectorRimPath,
 } from './measurestats.js';
@@ -10733,6 +10733,29 @@ export function mountPhotoWindow(host) {
         calibrationHint('');
         toolChoiceSync();
         drawOverlay();
+        cropBack();
+    }
+
+    /**
+     * CUTTING GOES OVER TO „AUSSCHNITTE" AND COMES BACK (29.11.2026,
+     * with cutouts kept apart from the measuring layers — measurestats.js,
+     * measureCrop). One starts cutting where one measures, so the tool stays
+     * in every structure's layer; armed there, the window switches to
+     * „Ausschnitte", where the cutouts, their names' tabs and their row
+     * live, and what one cuts stays in sight. Laid down — Escape, „Auswählen",
+     * another tool — it returns to the layer it came from. A layer picked by
+     * hand in between ends the way back (layerApply).
+     */
+    function cropGo() {
+        if (statsLabel === MEASURE_FREE || statsLabel === CROP_LAYER || layerTools(statsLabel) === null) return;
+        cutReturn = statsLabel;
+        layerApply(CROP_LAYER, true);
+    }
+    function cropBack() {
+        if (cutReturn === null) return;
+        const back = cutReturn;
+        cutReturn = null;
+        if (statsLabel === CROP_LAYER) layerApply(back);
     }
 
     /** Close the polyline in progress — from a second click on its last
@@ -11025,6 +11048,7 @@ export function mountPhotoWindow(host) {
      *  finished measure — spores come in series, and re-pressing a button
      *  between every one of thirty would be the tool nobody uses. */
     function measureStart(mode) {
+        if (mode === 'crop') cropGo(); else cropBack();
         arrowJustSet = null;
         /* THE FLAP GOES AWAY FIRST. On the phone the tools live in it, and
            whoever has just chosen one is about to aim at the picture — with
@@ -12328,10 +12352,15 @@ export function mountPhotoWindow(host) {
        cutouts got a layer of their own, always offered, with the one tool,
        and „Beschriftung" keeps text and arrow. Cutouts already lying on
        „Beschriftung" stay there — listed from the data, editable with
-       „Auswählen", and the plates that show them unchanged. A cutout that
-       belongs to a structure is cut on that structure's layer instead
-       (layerTools). */
-    const CROP_LAYER = 'Ausschnitte';
+       „Auswählen", and the plates that show them unchanged.
+       SINCE 29.11.2026 EVERY CUTOUT LIVES HERE (measurestats.js, measureCrop,
+       says why), the old ones on „Beschriftung" and on a structure's layer
+       too: CROP_LAYER comes from there. The tool still stands in every
+       structure's layer, because one starts cutting where one measures — it
+       goes over to „Ausschnitte" while it is armed (cropGo). */
+    /* The layer cutting was started from while the cutout tool is armed in
+       „Ausschnitte" — null when one is there by choice (cropGo). */
+    let cutReturn = null;
     const LABEL_LAYER_NEW = '__new_label__';
     const NOTE_KINDS = ['text', 'arrow', 'box'];
     const ownLabelLayers = new Set();
@@ -12505,7 +12534,7 @@ export function mountPhotoWindow(host) {
         const measured = new Set();
         for (const s of statsSources()) {
             for (const m of (s.obj.measures ?? [])) {
-                if (m.type === 'rect' || m.type === 'crop') names.add(measureLabel(m));
+                if (m.type === 'rect') names.add(measureLabel(m));
                 if (NOTE_KINDS.includes(m.type)) labels.add(measureLabel(m));
                 else measured.add(measureLabel(m));
             }
@@ -12668,7 +12697,9 @@ export function mountPhotoWindow(host) {
     }
 
     /** Switch the layer — from the chooser or a quick switch. */
-    function layerApply(name) {
+    function layerApply(name, cutting = false) {
+        // A layer picked by hand ends the cutting's way back (cropGo).
+        if (!cutting) cutReturn = null;
         statsLabel = name;
         statsLabelSelect.value = name;
         layerChosen = true;
@@ -13530,11 +13561,14 @@ export function mountPhotoWindow(host) {
         /* EVERY STRUCTURE CUTS AGAIN (22.11.2026, „mach beides"): the
            cutout was made for „ein paar angefärbte Ascusspitzen" on the asci
            (07.10.2026), and the table above took it from them by leaving it
-           out — so cutouts went to „Beschriftung". Now each structure layer
-           carries it, and its row on the plate says what it shows
-           („Asci · Ausschnitte"); „Ausschnitte" holds what belongs to none. */
+           out — so cutouts went to „Beschriftung". Each structure layer
+           carries the tool; since 29.11.2026 what it cuts is kept in
+           „Ausschnitte", by its name alone (cropGo). */
         if (table[name]) return [...table[name], 'crop'];
-        if (name === CROP_LAYER) return ['crop'];
+        /* Cutting from a structure's layer, „Ausschnitte" keeps that layer's
+           tools in the rail: the rail does not jump under the hand, and any
+           other tool takes one straight back (cropGo). */
+        if (name === CROP_LAYER) return cutReturn !== null ? layerTools(cutReturn) ?? ['crop'] : ['crop'];
         const group = [...statsLabelSelect.options].find((o) => o.value === name)?.closest('optgroup');
         if (group?.dataset.writing || name === LABEL_LAYER) return ['text', 'arrow'];
         return null;
@@ -13860,6 +13894,8 @@ export function mountPhotoWindow(host) {
             for (const m of ms) {
                 if (to === '') delete m.name;
                 else m.name = to;
+                // Written in today's place, or an older one left without a name would take its layer's again (measureCrop).
+                m.label = CROP_LAYER;
             }
         }
         const pid = statsPointId();
@@ -15174,7 +15210,7 @@ export function mountPhotoWindow(host) {
             } else {
                 // The chooser's label rides on the measure — it is what the
                 // statistics groups by, across all pictures of the find.
-                done.label = statsLabel;
+                done.label = done.type === 'crop' ? CROP_LAYER : statsLabel;
                 // The mark chosen over the picture rides along (markHintSync).
                 const stamp = markStamps.get(statsLabel);
                 if (stamp && done.type === 'rect') done.mark = stamp;
@@ -17020,6 +17056,8 @@ export function mountPhotoWindow(host) {
             if (m) {
                 if (word === '') delete m[k.key];
                 else m[k.key] = word;
+                // A cutout named is written in today's place (measureCrop), as in the rename.
+                if (kind === 'name') m.label = CROP_LAYER;
                 if (!chosen.free) {
                     measureSaveQueue();
                     statsRefresh();
@@ -17037,17 +17075,16 @@ export function mountPhotoWindow(host) {
         };
         // A word just typed stands among them before anything carries it.
         const options = labelOptions(kind, statsLabel);
-        /* THE LAYER'S OWN NAME AS A SUGGESTION FOR A CUTOUT (28.11.2026:
-           „ein Vorschlagsname … der den gleichen Namen hat wie die
-           Messung, in der ich ihn starte"): cut on „Sporen", „Sporen" stands
-           first among the names to pick. Only on a structure's layer — on
-           „Ausschnitte", which gathers what belongs to none, and on
-           „Beschriftung" the layer's name would say nothing. A suggestion,
-           not a default: „ohne Namen" stays chosen until one picks it. */
-        if (kind === 'name' && layerTools(statsLabel) !== null && statsLabel !== CROP_LAYER
-            && statsLabel !== LABEL_LAYER && statsLabel !== MEASURE_FREE && !options.includes(statsLabel)) {
-            options.unshift(statsLabel);
-        }
+        /* THE PICTURE'S MOTIVNAME AS A SUGGESTION FOR A CUTOUT (29.11.2026:
+           „den Motivnamen … nur vorschlagen. Weil genau da so ähnlich wird
+           der erste Ausschnitt auch heißen, den man in dem Bild dann
+           generiert"). It stands first among the names to pick. From
+           28.11.2026 the measuring layer's name stood there; with cutouts
+           apart from the layers it would tie them back together. A
+           suggestion, not a default: „ohne Namen" stays chosen until one
+           picks it. */
+        const motif = String(measureSubject()?.title ?? '').trim();
+        if (kind === 'name' && motif !== '' && !options.includes(motif)) options.unshift(motif);
         if (current !== '' && !options.includes(current)) options.push(current);
         for (const [value, words] of [['', k.none()], ...options.map(o => [o, vocab(o)])]) {
             const b = document.createElement('button');

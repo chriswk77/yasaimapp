@@ -159,6 +159,16 @@ check($box === ['w' => 1.0, 'h' => null, 'align' => 'center', 'valign' => 'top',
       && plate_block(['kind' => 'plot', 'layer' => 'Sporen', 'softBlur' => 400])['softBlur'] === 300
       && plate_writing(['bar' => 150, 'med' => 'stark', 'label' => 1000], 'softBlur') === ['bar' => 150],
     'a text\'s pulled width into the cell, its alignment left unless asked, every soft ground\'s strength 10–300 %');
+// A row of cutouts by its name alone (29.11.2026), an older row read as its layer's cutouts are.
+$cropNode = (object) ['t' => 'cell', 'block' => (object) ['kind' => 'row', 'layer' => 'Asci', 'crop' => '']];
+check(plate_crop_name((object) ['layer' => 'Asci', 'crop' => 'Spitzen']) === 'Spitzen'
+      && plate_crop_name((object) ['layer' => 'Asci', 'crop' => '']) === 'Asci'
+      && plate_crop_name((object) ['layer' => 'Ausschnitte', 'crop' => '']) === ''
+      && plate_crop_name((object) ['layer' => 'Beschriftung', 'crop' => '']) === ''
+      && plate_crop_rename_node($cropNode, 'Ausschnitte', 'Asci', 'Ascusspitzen')
+      && $cropNode->block->layer === 'Ausschnitte' && $cropNode->block->crop === 'Ascusspitzen'
+      && !plate_crop_rename_node($cropNode, 'Ausschnitte', 'Asci', 'X'),
+    'a cutout row is known by its name; an unnamed old one by its layer, renamed into „Ausschnitte"');
 // Which of the layer's measures (07.10.2026): all, the unmarked, or one mark.
 check($blocks[0]['items'][0]['mark'] === null
       && plate_block(['kind' => 'row', 'layer' => 'Pleurozystiden', 'mark' => ' Chrysozystide '])['mark'] === 'Chrysozystide'

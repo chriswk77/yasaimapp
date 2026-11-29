@@ -50,7 +50,7 @@ import {
     ROW_AIR_MIN_CROP, labelShortens, layersOf, partsOf, cropsOf, countsOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, keyingRows, blockPlotInner, plotEvenSize, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, ROW_PAD_THIN, EDGE_MM,
     inkFor, softRect, softWanted, softStrength, writeOnCanvas, rowWriting, SOFT_FEATHER, SOFT_FEATHER_Y, SOFT_BLUR,
 } from './plateparts.js';
-import { valueLines, lengthStraight } from './measurestats.js';
+import { valueLines, lengthStraight, CROP_LAYER, cropBlock } from './measurestats.js';
 import { mediaLabel } from './media.js';
 import { developThumb } from './develop.js';
 import { renderPage, jpegBytes, pdfBlob, fileBase } from './plateprint.js';
@@ -490,7 +490,11 @@ export function mountPlates(host) {
         const rename = (node) => {
             if (!node) return;
             if (node.t === 'split') { (node.kids ?? []).forEach(rename); return; }
-            if (node.block?.layer === layer && node.block.crop === from) node.block.crop = to;
+            // By the name alone, as the row reads it (cropBlock): an older row still names a structure's layer.
+            if (typeof node.block?.crop === 'string' && cropBlock(node.block).crop === from) {
+                node.block.layer = layer;
+                node.block.crop = to;
+            }
             for (const item of node.items ?? []) if (item.kind === 'inset') rename(item.cell);
         };
         plates = now;
@@ -3564,21 +3568,27 @@ export function mountPlates(host) {
             dragFrom(tile, data, kind);
             into.append(tile);
         };
-        /* WHICH: 'numbers' — what is reckoned from the measures —, or
-           'crops', the rows of picture cutouts, which reckon nothing. */
-        const measureTiles = (layer, which) => {
-            if (which === 'crops') {
-                /* EACH NAME OF PICTURE CUTOUTS ITS ROW (07.10.2026:
-                   „ein paar angefärbte Ascusspitzen … eine Bildausschnittreihe,
-                   ohne Messen") — cut in the photo window, standing as they
-                   were cut there, base down and tip up. */
-                for (const name of cropsOf(pics, layer)) {
-                    const d = { layer, crop: name };
-                    measureTile('crop:' + layer + '\n' + name, 'block',
-                        t('%s in Reihe (%d)', blockName(d), rowsFor(pics, d, styleNow()).length));
-                }
-                return;
+        /* EACH NAME OF PICTURE CUTOUTS ITS ROW (07.10.2026:
+           „ein paar angefärbte Ascusspitzen … eine Bildausschnittreihe,
+           ohne Messen") — cut in the photo window, standing as they were cut
+           there, base down and tip up. By the NAME alone since 29.11.2026:
+           every cutout lives in „Ausschnitte" (measurestats.js, measureCrop). */
+        const cropTiles = (names) => {
+            for (const name of names) {
+                const d = { layer: CROP_LAYER, crop: name };
+                measureTile('crop:' + CROP_LAYER + '\n' + name, 'block',
+                    t('%s in Reihe (%d)', blockName(d), rowsFor(pics, d, styleNow()).length));
             }
+        };
+        const cropGroup = (title, menuText, sub, names) => {
+            if (names.length === 0) return;
+            group(title, menuText, sub, 'crop');
+            cropTiles(names);
+        };
+        const crops = cropsOf(pics, CROP_LAYER);
+        const cropsPlaced = new Set();
+        // What is reckoned from a layer's measures; the cutouts reckon nothing (cropTiles).
+        const measureTiles = (layer) => {
             const rows = rowsOf(pics, layer, lengthStraight(host.style(), layer));
             const parts = partsOf(pics, layer);
             /* EACH TILE NAMES ITS LAYER (07.10.2026: „wenn man
@@ -3616,11 +3626,11 @@ export function mountPlates(host) {
            Statistiksymbol. Hier würde ich ein Ausschnittsymbol bevorzugen").
            They stood under „Auswertung" and its bars — but a row of cutouts
            reckons nothing, it is pictures. Now „Ausschnitte" beside it, with
-           the cutout tool's own corners; a group that yields no tile goes
-           again. */
-        const subGroup = (title, menuText, sub, symbol, layersHere, which) => {
+           the cutout tool's own corners (cropGroup); a group that yields no
+           tile goes again. */
+        const subGroup = (title, menuText, sub, symbol, layersHere) => {
             const g = group(title, menuText, sub, symbol);
-            for (const layer of layersHere) measureTiles(layer, which);
+            for (const layer of layersHere) measureTiles(layer);
             if (!g.section.querySelector('.plate-strip-tile')) { g.section.remove(); g.item.remove(); }
         };
         for (const { name, items } of subjectGroups(entries, host.photoTitles())) {
@@ -3670,18 +3680,26 @@ export function mountPlates(host) {
                    Messungen"): „Auswertung", indented under the pictures' name
                    in the menu, „Sporen · Auswertung" over its tiles in the
                    list. Gone again where the layer yields no tile. */
-                subGroup(`${name.trim()} · ${t('Auswertung')}`, t('Auswertung'), true, 'bars', [layer], 'numbers');
-                subGroup(`${name.trim()} · ${t('Ausschnitte')}`, t('Ausschnitte'), true, 'crop', [layer], 'crops');
+                subGroup(`${name.trim()} · ${t('Auswertung')}`, t('Auswertung'), true, 'bars', [layer]);
                 placed.add(layer);
+            }
+            /* THE CUTOUTS THAT BEAR THE PICTURES' NAME stand under them
+               (29.11.2026): the photo window offers the Motivname as a
+               cutout's name, so „Cheilozystiden" cut from the cheilocystidia
+               pictures comes home to them. Any other name goes below. */
+            if (name !== null) {
+                const mine = crops.filter(c => c !== '' && c.toLowerCase() === name.trim().toLowerCase());
+                mine.forEach(c => cropsPlaced.add(c));
+                cropGroup(`${name.trim()} · ${t('Ausschnitte')}`, t('Ausschnitte'), true, mine);
             }
         }
         // Layers whose pictures carry another name — or none — keep a group of their own.
         const rest = layers.filter(l => !placed.has(l));
         if (rest.length > 0) {
             // No name over each layer any more: its tiles say it themselves.
-            subGroup(t('Aus den Messungen'), t('Aus den Messungen'), false, 'ruler', rest, 'numbers');
-            subGroup(t('Ausschnitte'), t('Ausschnitte'), false, 'crop', rest, 'crops');
+            subGroup(t('Aus den Messungen'), t('Aus den Messungen'), false, 'ruler', rest);
         }
+        cropGroup(t('Ausschnitte'), t('Ausschnitte'), false, crops.filter(c => !cropsPlaced.has(c)));
 
         stripChosenSync();
         // The group chosen before stays chosen while the find has it.
@@ -3922,7 +3940,7 @@ export function mountPlates(host) {
        plate is asked for the same words — on any of its pages. */
     /** The strip tile a block was laid down from (its data-use). */
     const blockUse = (b) => (b.count === true ? `count:${b.layer}`
-        : typeof b.crop === 'string' ? `crop:${b.layer}\n${b.crop}`
+        : typeof b.crop === 'string' ? `crop:${CROP_LAYER}\n${cropBlock(b).crop}`
         : `${b.kind}:${b.layer}${b.part ? '\n' + b.part : ''}`);
     function stripUsed() {
         const cells = layout.pages.flatMap(p => cellsOf(p.root));
