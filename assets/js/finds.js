@@ -928,8 +928,8 @@ function drawSide() {
     /* THE ROWS COME FROM WHAT THE CHOSEN CULTURE HOLDS
        (18.10.2026: with „Aufsammlungen" chosen, years with none of them
        stood there at 0). A year or a person outside the chosen kind is not
-       an empty choice, it is no choice — while a typed word only greys a
-       row out, so the list does not jump under the typing. */
+       an empty choice, it is no choice. Since 29.11.2026 a row at 0 goes
+       as well, whatever made it 0 (row, below). */
     const pool = finds.filter((f) => inView(f) && passesKind(f));
     const byWho = pool.filter((f) => passesYear(f) && passesKind(f) && passesWord(f));
     const byYear = pool.filter((f) => passesWho(f) && passesKind(f) && passesWord(f));
@@ -964,12 +964,20 @@ function drawSide() {
         else years.set(f.year, years.get(f.year) + 1);
     }
 
-    const row = (group, value, label, n, depth = 0) =>
-        `<button type="button" class="finds-row${filter[group] === value ? ' is-active' : ''}${n === 0 ? ' is-empty' : ''}"
+    /* A ROW WITH NOTHING BEHIND IT IS LEFT OUT (29.11.2026: „warum ich
+       teilweise Jahre angezeigt bekomme mit 0 Treffern … Kann man die nicht
+       ausblenden? Und umgekehrt auch … oben auch die Namen ausblenden").
+       The two groups count each other — a person chosen, the years count
+       only his finds —, and every year and person stood on at 0, greyed,
+       so the list would not jump under the typing. Now a 0 goes; the
+       chosen row stays even at 0 (its choice would be invisible), and so
+       does „Alle", the way back. */
+    const row = (group, value, label, n, depth = 0) => (n === 0 && filter[group] !== value && value !== 'all' ? ''
+        : `<button type="button" class="finds-row${filter[group] === value ? ' is-active' : ''}${n === 0 ? ' is-empty' : ''}"
                  data-group="${group}" data-value="${esc(value)}" style="--depth:${depth}"
                  aria-pressed="${filter[group] === value}">
             <span class="finds-row-name">${esc(label)}</span><span class="finds-row-n">${n}</span>
-        </button>`;
+        </button>`);
 
     let html = `<div class="list-label">${esc(t('Funde'))}</div><div class="finds-rows">`;
     html += row('who', 'all', t('Alle'), byWho.length);

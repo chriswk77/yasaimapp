@@ -162,8 +162,10 @@ export function mountArchive({ box, base }) {
             const owners = new Map();
             for (const f of finds) if (f.owner !== null && !owners.has(whoOf(f))) owners.set(whoOf(f), f.owner);
             const years = new Set(finds.map(yearOf));
+            // A 0 goes, unless chosen or „Alle" — as on the finds' side (finds.js, drawSide).
             const row = (group, value, label, n, depth = 0) => {
                 const active = filter[group] === value;
+                if (n === 0 && !active && value !== 'all') return '';
                 return `<button type="button" class="finds-row${active ? ' is-active' : ''}${n === 0 ? ' is-empty' : ''}"
                          data-group="archive-${group}" data-value="${esc(value)}" style="--depth:${depth}" aria-pressed="${active}">
                     <span class="finds-row-name">${esc(label)}</span><span class="finds-row-n">${n}</span>
