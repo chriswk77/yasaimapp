@@ -219,10 +219,12 @@
        whoever misses the last tool does not land on it. Quiet until the
        pointer is on it, then red — like the delete buttons below. */
     .photo-tool-rail-clear { margin-top: auto; }
-    .photo-tool-rail-clear:hover {
-        background: var(--error);
-        border-color: var(--error);
-        color: #fff;
+    @media (hover: hover) {
+        .photo-tool-rail-clear:hover {
+            background: var(--error);
+            border-color: var(--error);
+            color: #fff;
+        }
     }
     /* THE WORDS UNFOLD AT ONCE beside the symbol under the pointer (or
        the keyboard's focus): name, and beneath it the example, the same
@@ -437,8 +439,10 @@
 }
 /* The words take at least the width of the widest entry (photowindow.js, pickWidth) — inline-block, or min-width does nothing. */
 .photo-pick-button .photo-pick-text { display: inline-block; text-align: left; }
-.photo-pick-button:hover,
 .photo-pick-button[aria-expanded="true"] { border-color: var(--accent); }
+@media (hover: hover) {
+    .photo-pick-button:hover { border-color: var(--accent); }
+}
 /* The triangle points down, as a select's arrow; open, it points up. */
 .photo-pick-button .photo-pick-arrow { font-size: .7em; color: var(--text-quiet); transform: rotate(90deg); transition: transform .12s; }
 .photo-pick-button[aria-expanded="true"] .photo-pick-arrow { transform: rotate(-90deg); }
@@ -449,8 +453,12 @@
    pencil comes up in the text's colour. */
 .photo-pick[data-click] .photo-pick-button { border-color: transparent; background: none; padding: 0 .25rem; }
 .photo-pick[data-click] .photo-pick-edit { color: var(--text-quiet); font-size: .9em; }
-.photo-pick[data-click] .photo-pick-button:is(:hover, [aria-expanded="true"]) { border-color: transparent; }
-.photo-pick[data-click] .photo-pick-button:is(:hover, [aria-expanded="true"]) .photo-pick-edit { color: var(--text); }
+@media (hover: hover) {
+    .photo-pick[data-click] .photo-pick-button:is(:hover, [aria-expanded="true"]) { border-color: transparent; }
+}
+@media (hover: hover) {
+    .photo-pick[data-click] .photo-pick-button:is(:hover, [aria-expanded="true"]) .photo-pick-edit { color: var(--text); }
+}
 /* The sign in front of Motivname and Maßstab, quiet, standing for the word. */
 .photo-pick-button .photo-pick-lead { color: var(--text-quiet); margin-right: -.2rem; }
 .photo-pick-menu {
@@ -484,10 +492,14 @@
     cursor: pointer;
 }
 /* Hover lays a veil of the text colour over the row's own ground. */
-.photo-pick-row:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+@media (hover: hover) {
+    .photo-pick-row:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+}
 .photo-pick-row.is-active { color: var(--accent-light); font-weight: 600; }
 .photo-pick-row:disabled { color: var(--text-quiet); cursor: default; }
-.photo-pick-row:disabled:hover { background: none; }
+@media (hover: hover) {
+    .photo-pick-row:disabled:hover { background: none; }
+}
 /* „Maßstab entfernen", „Namen entfernen": red, as every step that takes something away. */
 .photo-pick-row.is-danger { color: var(--error); }
 /* „Medium" in the head (photowindow.js, mediumPick): its list hangs from
@@ -543,7 +555,9 @@
     text-align: center;
     font-weight: 600;
 }
-.photo-pick-row.photo-pick-tile:hover { background: color-mix(in srgb, var(--text) 15%, transparent); }
+@media (hover: hover) {
+    .photo-pick-row.photo-pick-tile:hover { background: color-mix(in srgb, var(--text) 15%, transparent); }
+}
 .photo-pick-row.photo-pick-tile.is-active { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 /* A head that opens a ground needs no line above it: the ground is the division. */
 /* THE BLOCK'S HEAD A SHADE DEEPER (18.11.2026: „die
@@ -573,7 +587,9 @@
     color: var(--text-quiet);
     cursor: pointer;
 }
-.photo-pick-bin:hover { color: var(--error); background: color-mix(in srgb, var(--text) 7%, transparent); }
+@media (hover: hover) {
+    .photo-pick-bin:hover { color: var(--error); background: color-mix(in srgb, var(--text) 7%, transparent); }
+}
 /* The first head opens the list — no line above it. */
 .photo-pick-head:first-child { margin-top: 0; border-top: 0; padding-top: .3rem; }
 /* A head without words is the line before the closing rows. */
@@ -690,7 +706,6 @@
         cursor: col-resize;
         touch-action: none;
     }
-    .photo-strip-resize:hover::after,
     .photo-window-rail.is-resizing > .photo-strip-resize::after {
         content: '';
         position: absolute;
@@ -699,6 +714,17 @@
         left: 3px;
         width: 1px;
         background: var(--accent);
+    }
+    @media (hover: hover) {
+        .photo-strip-resize:hover::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 3px;
+            width: 1px;
+            background: var(--accent);
+        }
     }
     .photo-window-rail.is-collapsed > .photo-strip-resize { display: none; }
 
@@ -886,9 +912,11 @@
         box-shadow: none;
         font-size: 0;
     }
-    .photo-window-stats:not(.is-collapsed) .photo-stats-toggle:hover {
-        background: linear-gradient(var(--accent), var(--accent)) center / 1px 100% no-repeat;
-        box-shadow: none;
+    @media (hover: hover) {
+        .photo-window-stats:not(.is-collapsed) .photo-stats-toggle:hover {
+            background: linear-gradient(var(--accent), var(--accent)) center / 1px 100% no-repeat;
+            box-shadow: none;
+        }
     }
     .photo-window-stats.is-collapsed .photo-stats-toggle {
         display: grid;
@@ -898,7 +926,9 @@
         box-shadow: none;
         font-size: .6rem;
     }
-    .photo-window-stats.is-collapsed .photo-stats-toggle:hover { color: var(--text); background: var(--ground-3); box-shadow: none; }
+    @media (hover: hover) {
+        .photo-window-stats.is-collapsed .photo-stats-toggle:hover { color: var(--text); background: var(--ground-3); box-shadow: none; }
+    }
     .photo-stats-toggle .icon { transform: rotate(180deg); }
     .photo-stats-fold {
         position: absolute;
@@ -918,7 +948,9 @@
         font-size: .65rem;
         cursor: pointer;
     }
-    .photo-stats-fold:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 45%, transparent); }
+    @media (hover: hover) {
+        .photo-stats-fold:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 45%, transparent); }
+    }
     .photo-window-stats.is-collapsed .photo-stats-fold { display: none; }
     .photo-window-stats.is-collapsed.is-peek { margin-left: calc(-1 * min(var(--stats-width, 15rem), 70vw)); z-index: 20; box-shadow: -.5rem 0 1rem rgb(0 0 0 / .35); }
     .photo-window-stats.is-collapsed.is-peek .photo-stats-body { display: flex; }
@@ -1021,7 +1053,9 @@
     white-space: nowrap;
     cursor: pointer;
 }
-.photo-stats-tabs button:hover { color: var(--text); }
+@media (hover: hover) {
+    .photo-stats-tabs button:hover { color: var(--text); }
+}
 .photo-stats-tabs button.is-active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
 /* The part measures: a name in bold, its range after it — a line each. */
 .photo-stats-parts { margin: .8rem 0 .4rem; font-size: .9rem; }
@@ -1074,7 +1108,9 @@
     font-size: .75rem;
     cursor: pointer;
 }
-.photo-stats-flip:hover { color: var(--text); }
+@media (hover: hover) {
+    .photo-stats-flip:hover { color: var(--text); }
+}
 
 /* THE FRAME (04.10.2026: „der Kachel auch beim Überfahren oder
    beim Draufklicken noch einen Rahmen"): a quiet one under the pointer, the
@@ -1176,7 +1212,9 @@
     line-height: 1;
     cursor: pointer;
 }
-.photo-stats-remove:hover { color: var(--error); border-color: var(--error); }
+@media (hover: hover) {
+    .photo-stats-remove:hover { color: var(--error); border-color: var(--error); }
+}
 .photo-stats-values { font-size: .85rem; display: grid; gap: .2rem; }
 .photo-stats-values .hint-text { margin: 0; }
 /* THE GRIP UNDER THE DISTRIBUTION (photowindow.js, plotHeightApply): a
@@ -1201,9 +1239,11 @@
     transform: translate(-50%, -50%);
     background: color-mix(in srgb, var(--text) 25%, transparent);
 }
-.photo-stats-plot-grip:hover::before,
 .photo-stats-plot-grip:focus-visible::before,
 .photo-stats-plot-grip.is-dragging::before { background: var(--accent); }
+@media (hover: hover) {
+    .photo-stats-plot-grip:hover::before { background: var(--accent); }
+}
 .photo-stats-plot-grip:focus-visible { outline: none; }
 #photo-stats-plot[hidden] ~ .photo-stats-plot-grip { display: none; }
 /* Sized by the grip: as wide as its height allows, centred. */
@@ -1423,7 +1463,9 @@
     font-size: .78rem;
     cursor: pointer;
 }
-.photo-quality:hover:not(:disabled) { border-color: rgba(255, 255, 255, .55); }
+@media (hover: hover) {
+    .photo-quality:hover:not(:disabled) { border-color: rgba(255, 255, 255, .55); }
+}
 .photo-quality:disabled { cursor: default; opacity: 1; }
 
 /* The aiming hint, floating over the top of the image. Literal colors like
@@ -1524,7 +1566,9 @@
     font: inherit;
     cursor: pointer;
 }
-.photo-frame-hint button:hover { background: rgba(255, 255, 255, .18); }
+@media (hover: hover) {
+    .photo-frame-hint button:hover { background: rgba(255, 255, 255, .18); }
+}
 /* THE BOX'S SIZE FIELDS (photowindow.js boxPanelBuild) stand in the same
    line and wear its palette for the same reason: width × height, then
    the unit as two buttons, the chosen one filled. Short fields, a line
@@ -1572,7 +1616,9 @@
    one that waits its turn is pale. */
 .photo-develop-overlay .photo-expand-pick { pointer-events: all; cursor: pointer; }
 .photo-develop-overlay .photo-expand-pick text { pointer-events: none; user-select: none; }
-.photo-develop-overlay .photo-expand-pick:hover rect { stroke: #fff; }
+@media (hover: hover) {
+    .photo-develop-overlay .photo-expand-pick:hover rect { stroke: #fff; }
+}
 .photo-develop-overlay .photo-expand-pick.is-waiting { opacity: .45; }
 /* THE RING AND THE STATE WHILE A BORDER IS COMPUTED (photowindow.js,
    expandPlateSync): a plate in the middle of the picture's frame, in the
@@ -1983,7 +2029,9 @@
 #photo-external { width: var(--field-height); padding: 0; justify-content: center; }
 /* Deleting is quiet until the pointer is on it (photo_window.php says why);
    then it is what it does — the error colour, as the Fundbrowser's trash. */
-.photo-window .photo-delete-button:hover:not(:disabled) { background: var(--error); border-color: var(--error); color: #fff; }
+@media (hover: hover) {
+    .photo-window .photo-delete-button:hover:not(:disabled) { background: var(--error); border-color: var(--error); color: #fff; }
+}
 
 /* --- „Bearbeiten": the picture developed (migration 0190) -----------------
    photowindow.js, the development; assets/js/develop.js renders. The
@@ -2054,7 +2102,9 @@
     color: var(--text-quiet);
     cursor: pointer;
 }
-.photo-develop-tabs [role="tab"]:hover { color: var(--text); }
+@media (hover: hover) {
+    .photo-develop-tabs [role="tab"]:hover { color: var(--text); }
+}
 .photo-develop-tabs [role="tab"].is-active { color: var(--text); border-bottom-color: var(--accent); }
 /* THE DOT WHERE SOMETHING IS SET (11.11.2026: „einen Punkt in
    der Akzentfarbe rechts oben"; photowindow.js, developTabsMark): on a tab
@@ -2113,7 +2163,9 @@
     cursor: pointer;
 }
 .photo-mode button + button { border-left: 1px solid var(--border); }
-.photo-mode button:not(.is-active):hover { background: color-mix(in srgb, var(--text) 9%, transparent); }
+@media (hover: hover) {
+    .photo-mode button:not(.is-active):hover { background: color-mix(in srgb, var(--text) 9%, transparent); }
+}
 .photo-mode button.is-active { background: var(--accent); color: var(--accent-text); cursor: default; }
 /* WHILE DEVELOPING the measuring steps aside: its tools, its drawing, its
    statistics, its layer chooser. They come back with „Messen". Since
@@ -2174,7 +2226,9 @@
     font-size: .65rem;
     cursor: pointer;
 }
-.photo-develop-fold:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 45%, transparent); }
+@media (hover: hover) {
+    .photo-develop-fold:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 45%, transparent); }
+}
 .photo-window:not(.is-developing) .photo-develop-fold,
 .photo-window.is-develop-folded .photo-develop-fold { display: none; }
 /* THE SIDEBAR'S WIDTH IS DRAGGED AT ITS LEFT EDGE (12.11.2026:
@@ -2194,7 +2248,6 @@
     cursor: col-resize;
     touch-action: none;
 }
-.photo-develop-edge:hover::after,
 .photo-window.is-develop-resizing .photo-develop-edge::after {
     content: '';
     position: absolute;
@@ -2203,6 +2256,17 @@
     left: 3px;
     width: 1px;
     background: var(--accent);
+}
+@media (hover: hover) {
+    .photo-develop-edge:hover::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 3px;
+        width: 1px;
+        background: var(--accent);
+    }
 }
 .photo-window:not(.is-developing) .photo-develop-edge,
 .photo-window.is-develop-folded:not(.is-develop-resizing) .photo-develop-edge { display: none; }
@@ -2229,7 +2293,9 @@
     font-size: .6rem;
     cursor: pointer;
 }
-.photo-window.is-develop-folded .photo-develop-handle:hover { color: var(--text); }
+@media (hover: hover) {
+    .photo-window.is-develop-folded .photo-develop-handle:hover { color: var(--text); }
+}
 .photo-develop-handle .icon { transform: rotate(180deg); }
 /* Peeking, the bar stays at the right edge where the pointer found it —
    the sidebar opens to its left (as the statistics' does). */
@@ -2271,7 +2337,9 @@
     cursor: pointer;
 }
 .photo-versions-list button + button { border-left: 1px solid var(--border); }
-.photo-versions-list button:not(.is-active):hover { background: color-mix(in srgb, var(--text) 9%, transparent); }
+@media (hover: hover) {
+    .photo-versions-list button:not(.is-active):hover { background: color-mix(in srgb, var(--text) 9%, transparent); }
+}
 .photo-versions-list button.is-active { background: var(--accent); color: var(--accent-text); }
 .photo-versions-list button:disabled { opacity: .45; cursor: default; }
 .photo-versions-list .photo-versions-star { font-size: .8em; color: var(--accent); }
@@ -2371,7 +2439,9 @@
     font-size: .8rem;
     cursor: pointer;
 }
-.photo-histogram-head:hover { color: var(--text); }
+@media (hover: hover) {
+    .photo-histogram-head:hover { color: var(--text); }
+}
 .photo-histogram-head .icon { font-size: .6rem; transform: rotate(90deg); transition: transform .15s ease; }
 .photo-histogram.is-collapsed .photo-histogram-head .icon { transform: none; }
 .photo-histogram.is-collapsed .photo-histogram-canvas { display: none; }
@@ -2444,7 +2514,9 @@
     font-size: 1.15rem;
     cursor: pointer;
 }
-.photo-develop-rail-sign:hover { color: var(--text); background: color-mix(in srgb, var(--text) 6%, transparent); }
+@media (hover: hover) {
+    .photo-develop-rail-sign:hover { color: var(--text); background: color-mix(in srgb, var(--text) 6%, transparent); }
+}
 /* THE CHOSEN ONE IS A BUTTON WITH AN ACCENT FRAME (14.11.2026:
    „dass das Tool dann einfach wie ein Button aussieht und einen Rahmen in
    Akzentfarbe bekommt" — for every rail). Until then only a short accent
@@ -2707,7 +2779,9 @@
     background: color-mix(in srgb, var(--text) 6%, transparent);
     cursor: pointer;
 }
-.photo-mask-row:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
+@media (hover: hover) {
+    .photo-mask-row:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
+}
 .photo-mask-row.is-active { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 .photo-mask-row.is-active .photo-mask-name { font-weight: 700; }
 .photo-mask-row.is-off .photo-mask-thumb,
@@ -2812,7 +2886,9 @@
 .photo-develop-shapes { display: flex; flex-wrap: wrap; gap: .3rem; }
 /* „Bild exportieren" in the footer: quiet, the accent only under the pointer
    (07.11.2026) — the delete buttons beside it do the same in red. */
-.photo-window #photo-develop-export:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+@media (hover: hover) {
+    .photo-window #photo-develop-export:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+}
 
 /* The export window's quality (photo_window.php, photo-export-window): the
    question's words in the question's voice, the slider indented beneath
@@ -2857,7 +2933,9 @@
     cursor: pointer;
     vertical-align: middle;
 }
-.photo-author-edit:hover { color: var(--text); background: color-mix(in srgb, var(--text) 9%, transparent); }
+@media (hover: hover) {
+    .photo-author-edit:hover { color: var(--text); background: color-mix(in srgb, var(--text) 9%, transparent); }
+}
 
 /* THE INFO TAB (photowindow.js, infoPanel; 10.11.2026). The four
    values that make an exposure as tiles, large, as a camera's display shows
@@ -3009,7 +3087,9 @@
     cursor: pointer;
 }
 .blend-kind + .blend-kind { border-left: 1px solid var(--border); }
-.blend-kind:not(.is-active):hover { background: color-mix(in srgb, var(--text) 9%, transparent); }
+@media (hover: hover) {
+    .blend-kind:not(.is-active):hover { background: color-mix(in srgb, var(--text) 9%, transparent); }
+}
 .blend-kind.is-active { background: var(--accent); color: var(--accent-text); }
 .blend-kind:disabled { cursor: default; }
 .blend-kind:disabled:not(.is-active) { color: var(--text-quiet); }
@@ -3099,7 +3179,9 @@
     background: color-mix(in srgb, var(--text) 5%, transparent);
     cursor: pointer;
 }
-.blend-layer:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
+@media (hover: hover) {
+    .blend-layer:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
+}
 .blend-layer.is-active { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 .blend-layer.is-active .blend-layer-name { font-weight: 700; }
 .blend-layer.is-ground { cursor: default; }

@@ -225,7 +225,9 @@
     text-align: left;
     cursor: pointer;
 }
-.plate-strip-menu-item:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+@media (hover: hover) {
+    .plate-strip-menu-item:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+}
 .plate-strip-menu-item > .icon { width: 1.25rem; height: 1.25rem; }
 .plate-strip-menu-word { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* About to be chosen — the pointer rests on it, the guard is still
@@ -297,7 +299,6 @@
     cursor: col-resize;
     touch-action: none;
 }
-.plate-strip-edge:hover::after,
 .plate-main.is-resizing > .plate-strip-edge::after {
     content: '';
     position: absolute;
@@ -306,6 +307,17 @@
     left: 3px;
     width: 1px;
     background: var(--accent);
+}
+@media (hover: hover) {
+    .plate-strip-edge:hover::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 3px;
+        width: 1px;
+        background: var(--accent);
+    }
 }
 .plate-main.is-resizing { cursor: col-resize; user-select: none; }
 /* THE STRIP FOLDS (plates.js, stripFold; 09.11.2026), in the dress of the
@@ -337,7 +349,9 @@
     font-size: .65rem;
     cursor: pointer;
 }
-.plate-strip-fold:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 45%, transparent); }
+@media (hover: hover) {
+    .plate-strip-fold:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 45%, transparent); }
+}
 /* OUTSIDE THE STRIP, on the page's grey ground (09.11.2026:
    „Wenn wir das Handle da auf die Mitte legen, kommen wir oft ziemlich nah
    an die Kacheln der Sidebar. Hier würde ich es sogar andersrum bevorzugen.
@@ -369,7 +383,9 @@
     font-size: .6rem;
     cursor: pointer;
 }
-.plate-main.is-strip-folded > .plate-strip-handle:hover { color: var(--text); }
+@media (hover: hover) {
+    .plate-main.is-strip-folded > .plate-strip-handle:hover { color: var(--text); }
+}
 .plate-side-edge {
     position: absolute;
     top: 0;
@@ -380,14 +396,16 @@
     cursor: col-resize;
     touch-action: none;
 }
-.plate-side-edge:hover::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 3px;
-    width: 1px;
-    background: var(--accent);
+@media (hover: hover) {
+    .plate-side-edge:hover::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 3px;
+        width: 1px;
+        background: var(--accent);
+    }
 }
 .plate-main.is-side-folded { --plate-side: 1rem; }
 .plate-main.is-side-folded > .plate-side { visibility: hidden; }
@@ -410,7 +428,9 @@
     font-size: .65rem;
     cursor: pointer;
 }
-.plate-side-fold:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 45%, transparent); }
+@media (hover: hover) {
+    .plate-side-fold:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 45%, transparent); }
+}
 /* The settings' tab the same way: on the grey, its right edge on the rule. */
 .plate-side-fold {
     transform: translate(0, -50%);
@@ -436,7 +456,9 @@
     font-size: .6rem;
     cursor: pointer;
 }
-.plate-main.is-side-folded > .plate-side-handle:hover { color: var(--text); }
+@media (hover: hover) {
+    .plate-main.is-side-folded > .plate-side-handle:hover { color: var(--text); }
+}
 .plate-side-handle .icon { transform: rotate(180deg); }
 /* Peeking, the bar stays at the right edge and the panel opens to its left. */
 .plate-main.is-side-folded.is-side-peek > .plate-side {
@@ -831,7 +853,9 @@
 /* The details' list in the panel is sorted by its grips (plates.js, detailTicks). */
 .plate-ticks.is-sortable .choice-row { align-items: center; }
 .plate-grip { display: inline-flex; color: var(--text-quiet); cursor: grab; touch-action: none; }
-.plate-grip:hover { color: var(--text); }
+@media (hover: hover) {
+    .plate-grip:hover { color: var(--text); }
+}
 .plate-ticks .choice-row.is-lifted { opacity: .55; }
 /* A Leerzeile reads as a spacer, not as one more detail; the button that adds one stands under the list. */
 .plate-ticks .choice-row.is-gap > span:last-child { font-style: italic; color: var(--text-quiet); }
@@ -892,10 +916,14 @@
 .plate-window:not(.is-reading) .plate-split.is-col > .plate-divider { cursor: row-resize; }
 /* The line is fine to look at and too thin to hit — the grip is wider. */
 .plate-window:not(.is-reading) .plate-divider::after { content: ""; position: absolute; inset: -4px; }
-.plate-window:not(.is-reading) .plate-divider:hover::after {
-    background: color-mix(in srgb, var(--accent) 55%, transparent);
+@media (hover: hover) {
+    .plate-window:not(.is-reading) .plate-divider:hover::after {
+        background: color-mix(in srgb, var(--accent) 55%, transparent);
+    }
 }
-.plate-window .plate-item:hover { outline: 1px dashed currentColor; }
+@media (hover: hover) {
+    .plate-window .plate-item:hover { outline: 1px dashed currentColor; }
+}
 .plate-window .plate-item.is-selected,
 .plate-window .plate-details-tile.is-selected {
     outline: 2px solid var(--plate-mark);
@@ -982,7 +1010,9 @@
     font-size: .9rem;
     cursor: pointer;
 }
-.plate-side-tabs button:hover { color: var(--text); }
+@media (hover: hover) {
+    .plate-side-tabs button:hover { color: var(--text); }
+}
 .plate-side-tabs button.is-active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
 .plate-side-panel {
     flex: 1;
@@ -1108,7 +1138,9 @@
 }
 .plate-ink.is-black { background: #000; }
 .plate-ink.is-white { background: #fff; }
-.plate-ink:hover { border-color: var(--accent); }
+@media (hover: hover) {
+    .plate-ink:hover { border-color: var(--accent); }
+}
 /* The chosen one in the accent's 1-px frame, exactly as the chosen corner
    (20.11.2026: the doubled ring was „etwas zu breit und zu
    mächtig … anpassen an die Linienstärke der Position"). */
@@ -1175,10 +1207,12 @@
 .plate-note:empty { display: none; }
 /* „Tafel löschen": set apart from Export, red only under the pointer. */
 .plate-head .plate-delete { margin-left: .6rem; }
-.plate-head .plate-delete:hover:not(:disabled) {
-    background: var(--error);
-    border-color: var(--error);
-    color: #fff;
+@media (hover: hover) {
+    .plate-head .plate-delete:hover:not(:disabled) {
+        background: var(--error);
+        border-color: var(--error);
+        color: #fff;
+    }
 }
 
 /* --- Looking only: the page alone ------------------------------------------ */
@@ -1225,7 +1259,9 @@
     border-radius: 3px;
     cursor: pointer;
 }
-.plate-tile:hover { border-color: var(--accent); }
+@media (hover: hover) {
+    .plate-tile:hover { border-color: var(--accent); }
+}
 .plate-mini { pointer-events: none; }
 /* A page kept as a picture in the cloud (plate_images.php) — it IS the page, edge to edge. */
 .plate-mini-image { display: block; width: 100%; height: 100%; object-fit: contain; background: #fff; }
@@ -1362,4 +1398,6 @@
 }
 .plate-controls.is-inset > .plate-remove { top: -28px; right: -28px; }
 .plate-controls.is-inset > .plate-remove.is-inside { top: 10px; right: 10px; }
-.plate-remove:hover { background: color-mix(in srgb, var(--error) 18%, var(--ground)); }
+@media (hover: hover) {
+    .plate-remove:hover { background: color-mix(in srgb, var(--error) 18%, var(--ground)); }
+}

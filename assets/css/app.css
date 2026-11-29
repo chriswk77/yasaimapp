@@ -260,7 +260,9 @@
 /* The compensation for the double role (see above): the hover ground is
    darkened on light ground, and the fixed dark button text drowns on it.
    Applies to all three light themes equally. */
-:root:is([data-theme="warmlight"], [data-theme="slate"], [data-theme="taupe"]) .button:hover { color: #fff; }
+@media (hover: hover) {
+    :root:is([data-theme="warmlight"], [data-theme="slate"], [data-theme="taupe"]) .button:hover { color: #fff; }
+}
 
 /* --- The six accents ------------------------------------------------------
  *
@@ -419,7 +421,9 @@ body.page-full {
 }
 
 a { color: var(--accent-light); }
-a:hover { color: #a8dc8c; }
+@media (hover: hover) {
+    a:hover { color: #a8dc8c; }
+}
 
 h1 { font-size: 1.6rem; margin: 0 0 .3em; }
 h2 { font-size: 1.2rem; margin: 1.6em 0 .5em; }
@@ -475,7 +479,9 @@ h2 { font-size: 1.2rem; margin: 1.6em 0 .5em; }
 }
 
 .header-nav a { color: var(--text-quiet); text-decoration: none; }
-.header-nav a:hover { color: var(--text); }
+@media (hover: hover) {
+    .header-nav a:hover { color: var(--text); }
+}
 
 /* --- The application's ways: three buttons (09.10.2026) --------
    Karte · Fundbrowser · Verwaltung, in the map's bar and in the
@@ -509,14 +515,18 @@ h2 { font-size: 1.2rem; margin: 1.6em 0 .5em; }
     color: color-mix(in srgb, var(--text-quiet) 50%, var(--text));
 }
 .app-tabs .button.app-tab + .app-tab { border-left: 1px solid var(--border); }
-.app-tabs a.button.app-tab:not(.is-active):hover { background: var(--border); color: var(--text); }
+@media (hover: hover) {
+    .app-tabs a.button.app-tab:not(.is-active):hover { background: var(--border); color: var(--text); }
+}
 .app-tabs .button.app-tab.is-active {
     background: color-mix(in srgb, var(--text) 20%, transparent);
     color: var(--text);
     font-weight: 600;
 }
 .button.app-tab.is-disabled { opacity: .5; cursor: default; }
-.app-tabs span.button.app-tab.is-disabled:hover { background: none; color: color-mix(in srgb, var(--text-quiet) 50%, var(--text)); }
+@media (hover: hover) {
+    .app-tabs span.button.app-tab.is-disabled:hover { background: none; color: color-mix(in srgb, var(--text-quiet) 50%, var(--text)); }
+}
 @media (min-width: 861px) {
     .app-tabs {
         display: flex;
@@ -592,7 +602,9 @@ h2 { font-size: 1.2rem; margin: 1.6em 0 .5em; }
     color: var(--text-quiet);
     text-decoration: none;
 }
-.auth-forgot:hover { color: var(--text); text-decoration: underline; }
+@media (hover: hover) {
+    .auth-forgot:hover { color: var(--text); text-decoration: underline; }
+}
 .auth-go {
     display: flex;
     align-items: center;
@@ -634,7 +646,9 @@ h2 { font-size: 1.2rem; margin: 1.6em 0 .5em; }
 .auth-languages, .auth-legal { display: flex; gap: .8rem; }
 .auth-foot strong { font-weight: 600; color: var(--text); }
 .auth-foot a { color: var(--text-quiet); text-decoration: none; }
-.auth-foot a:hover { color: var(--text); text-decoration: underline; }
+@media (hover: hover) {
+    .auth-foot a:hover { color: var(--text); text-decoration: underline; }
+}
 
 .hint-text {
     /* NO WIDTH OF ITS OWN. I had capped this at 46rem, the page's old
@@ -806,8 +820,10 @@ h2 { font-size: 1.2rem; margin: 1.6em 0 .5em; }
     border-bottom: 1px solid var(--border);
 }
 .species-suggestions li:last-child { border-bottom: 0; }
-.species-suggestions li:hover,
 .species-suggestions li.is-active { background: var(--ground-2); }
+@media (hover: hover) {
+    .species-suggestions li:hover { background: var(--ground-2); }
+}
 /* A FAMILIAR ROW — one of the user's own species, lifted to the top
    (map.js, familiarSpecies): the accent as a bar down its left edge, the
    same statement the chosen point row makes in the sidebar — chosen is
@@ -958,7 +974,9 @@ input:focus, select:focus, textarea:focus {
     color: var(--text-quiet);
     cursor: pointer;
 }
-.field-clear:hover { color: var(--text); }
+@media (hover: hover) {
+    .field-clear:hover { color: var(--text); }
+}
 .field-clear:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 /* Quiet on purpose (22.08.2026: the X must step back): small,
    thin-stroked, in the quiet colour above. The stroke-width in CSS beats
@@ -1143,23 +1161,31 @@ input[type="checkbox"]:checked::after { visibility: visible; }
     text-decoration: none;
 }
 
-.button:hover { background: var(--accent-light); color: var(--accent-text-hover); }
+@media (hover: hover) {
+    .button:hover { background: var(--accent-light); color: var(--accent-text-hover); }
+}
 
 .button.subtle {
     background: var(--ground-3);
     color: var(--text);
     border-color: var(--border);
 }
-.button.subtle:hover { background: var(--border); color: var(--text); }
+@media (hover: hover) {
+    .button.subtle:hover { background: var(--border); color: var(--text); }
+}
 
 .button.danger { background: var(--error); color: #fff; }
-.button.danger:hover { background: #e4736f; color: #fff; }
+@media (hover: hover) {
+    .button.danger:hover { background: #e4736f; color: #fff; }
+}
 
 /* The border must go explicitly: .button sets it to 'transparent', but
    .subtle colors it in — and whoever catches both classes would otherwise
    get a gray line around a blue field. */
 .button.show { background: var(--show); color: #fff; border-color: transparent; }
-.button.show:hover { background: var(--show-light); color: #fff; }
+@media (hover: hover) {
+    .button.show:hover { background: var(--show-light); color: #fff; }
+}
 
 .button[disabled] { opacity: .5; cursor: not-allowed; }
 
@@ -1477,7 +1503,9 @@ code.code-badge {
     cursor: pointer;
     white-space: nowrap;
 }
-.tab-chooser:hover { background: var(--ground-3); }
+@media (hover: hover) {
+    .tab-chooser:hover { background: var(--ground-3); }
+}
 .tab-chooser[aria-expanded="true"] { border-color: var(--accent); }
 /* The sign points down and sits at the end, with a gap: it belongs to
    the button and not to the word. */
@@ -1535,7 +1563,9 @@ code.code-badge {
     border-radius: var(--radius);
 }
 .tab.is-menu [role="tab"]::after { display: none; }
-.tab.is-menu [role="tab"]:hover { background: var(--ground-3); }
+@media (hover: hover) {
+    .tab.is-menu [role="tab"]:hover { background: var(--ground-3); }
+}
 .tab.is-menu [role="tab"][aria-selected="true"] {
     background: var(--ground-3);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
@@ -1635,7 +1665,9 @@ code.code-badge {
 
 .tab [role="tab"] .icon { width: 1.15em; height: 1.15em; }
 
-.tab [role="tab"]:hover { color: var(--text); }
+@media (hover: hover) {
+    .tab [role="tab"]:hover { color: var(--text); }
+}
 
 .tab [role="tab"][aria-selected="true"] {
     color: var(--text);
@@ -1645,8 +1677,10 @@ code.code-badge {
 /* Something is pending — the same warn color as in the messages. It also
    applies to the selected tab, which is why the rule stands after it:
    pending migrations do not stop pending just because you look at them. */
-.tab [role="tab"].attention,
-.tab [role="tab"].attention:hover { color: var(--warn); }
+.tab [role="tab"].attention { color: var(--warn); }
+@media (hover: hover) {
+    .tab [role="tab"].attention:hover { color: var(--warn); }
+}
 
 .tab [role="tab"]:focus-visible {
     outline: 2px solid var(--accent);
@@ -1775,7 +1809,9 @@ details[open] > summary .collapse-triangle {
 }
 
 .section-fold:first-of-type > summary { margin-top: 0; }
-.section-fold > summary:hover { color: var(--accent-light); }
+@media (hover: hover) {
+    .section-fold > summary:hover { color: var(--accent-light); }
+}
 
 /* THE HEAD OF A PREVIEW. The file name is what one is looking at, so
    it sets like a heading; the format below it is a footnote. And the
@@ -2055,7 +2091,9 @@ details[open] > summary .collapse-triangle {
     margin-bottom: -2px;
     cursor: pointer;
 }
-.organize-pane-tab:hover { color: var(--text); }
+@media (hover: hover) {
+    .organize-pane-tab:hover { color: var(--text); }
+}
 .organize-pane-tab.is-active {
     color: var(--text);
     border-bottom-color: var(--accent);
@@ -2164,7 +2202,9 @@ details[open] > summary .collapse-triangle {
 .organize-tree-row.is-heading {
     background: color-mix(in srgb, var(--ground-3) 45%, var(--ground-2));
 }
-.organize-tree-row:hover { background: var(--ground-3); }
+@media (hover: hover) {
+    .organize-tree-row:hover { background: var(--ground-3); }
+}
 /* THE BOX SAYS „CHOSEN", THE ROW ONLY ECHOES IT (28.09.2026:
    „bei Organisieren ist noch das alte Markieren da, wo einfach ein Rahmen
    drum gezeichnet wird … können wir da auch die Hakenvariante machen?").
@@ -2177,8 +2217,10 @@ details[open] > summary .collapse-triangle {
 /* Choice and pointer beat the heading list — named expressly, because
    all three have the same weight and the order in the file would decide
    otherwise. */
-.organize-tree-row.is-heading.is-active,
-.organize-tree-row.is-heading:hover { background: var(--ground-3); }
+.organize-tree-row.is-heading.is-active { background: var(--ground-3); }
+@media (hover: hover) {
+    .organize-tree-row.is-heading:hover { background: var(--ground-3); }
+}
 
 /* The fold arrow — the sidebar's triangle, same drawing, same turn. A
    fixed-width column even where there is nothing to fold (.fold-space),
@@ -2297,10 +2339,12 @@ details[open] > summary .collapse-triangle {
    stood as width on the SVG. */
 .sort-button .icon { width: 15px; height: 15px; }
 
-.sort-button:hover {
-    color: var(--text);
-    background: var(--hover-fill);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--signal) 60%, var(--border));
+@media (hover: hover) {
+    .sort-button:hover {
+        color: var(--text);
+        background: var(--hover-fill);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--signal) 60%, var(--border));
+    }
 }
 
 /* The active one carries color, not just more brightness: with two icons
@@ -2459,7 +2503,9 @@ details[open] > summary .collapse-triangle {
     letter-spacing: .06em;
     color: var(--text);
 }
-.organize-tree-title.is-foldable:hover { background: var(--ground-3); }
+@media (hover: hover) {
+    .organize-tree-title.is-foldable:hover { background: var(--ground-3); }
+}
 .organize-tree-title.is-foldable .collapse-triangle { flex: none; width: .95rem; height: .95rem; transition: transform .15s ease; }
 .organize-tree-title.is-foldable .collapse-triangle.is-turned { transform: rotate(90deg); }
 /* Folded with something chosen inside the head stays as it is — the
@@ -2583,7 +2629,11 @@ details[open] > summary .collapse-triangle {
     height: var(--field-height-small);
 }
 .organize-sort::after { content: '↕'; }
-.organize-sort:hover, .organize-sort.is-asc, .organize-sort.is-desc { color: var(--text); }
+.organize-sort.is-asc,
+.organize-sort.is-desc { color: var(--text); }
+@media (hover: hover) {
+    .organize-sort:hover { color: var(--text); }
+}
 .organize-sort.is-asc::after  { content: '▲'; }
 .organize-sort.is-desc::after { content: '▼'; }
 
@@ -2619,7 +2669,9 @@ input.organize-column-search {
     cursor: pointer;
     line-height: 1;
 }
-.organize-column-move:hover { color: var(--text); background: var(--ground-3); }
+@media (hover: hover) {
+    .organize-column-move:hover { color: var(--text); background: var(--ground-3); }
+}
 
 /* justify-content:space-between instead of a button with margin-left:auto:
    if the selection display wraps (it becomes a sentence as soon as
@@ -2714,7 +2766,10 @@ form:has(input[name="consent"]:checked) .dgfm-after { display: block; }
    FOR EXPLANATIONS ONLY — what there is to choose stays in sight. */
 .info-fold { margin: .2rem 0 1rem; }
 .info-fold > summary { cursor: pointer; color: var(--text-quiet); display: inline-flex; align-items: center; gap: .45rem; }
-.info-fold > summary:hover, .info-fold[open] > summary { color: var(--text); }
+.info-fold[open] > summary { color: var(--text); }
+@media (hover: hover) {
+    .info-fold > summary:hover { color: var(--text); }
+}
 .info-fold > summary .icon { font-size: 1.15em; }
 .info-fold > :not(summary) { margin: .5rem 0 0 1.6rem; }
 .info-fold ul { padding-left: 1.2rem; }
@@ -2769,7 +2824,9 @@ form:has(input[name="consent"]:checked) .dgfm-after { display: block; }
     border-radius: var(--radius); font-size: .92rem;
 }
 label.organize-dialog-row { cursor: pointer; }
-label.organize-dialog-row:hover { background: var(--ground-3); }
+@media (hover: hover) {
+    label.organize-dialog-row:hover { background: var(--ground-3); }
+}
 .organize-dialog-row.is-heading { color: var(--text-quiet); font-size: .83rem; margin-top: .35rem; }
 .organize-dialog-count { margin-left: auto; padding-left: .5rem; color: var(--text-quiet); font-size: .78rem; }
 .organize-dialog-check {
@@ -2844,11 +2901,15 @@ input.organize-dialog-check.is-partial::after {
     border-radius: calc(var(--radius) - 4px);
     cursor: pointer;
 }
-.popup-menu-entry:hover { background: var(--ground-3); }
+@media (hover: hover) {
+    .popup-menu-entry:hover { background: var(--ground-3); }
+}
 /* Red only turns strong on hover — four red words in a small menu would
    be louder than the one danger at stake. */
 .popup-menu-entry.danger { color: var(--error); }
-.popup-menu-entry.danger:hover { background: var(--error); color: #fff; }
+@media (hover: hover) {
+    .popup-menu-entry.danger:hover { background: var(--error); color: #fff; }
+}
 
 /* --- The filter rows (assets/js/filter.js) -------------------------------
  *
@@ -2888,7 +2949,9 @@ input.organize-dialog-check.is-partial::after {
    the user's dress; in the amber theme it even looked like a warning. */
 .filter-row-type.is-yes   { color: var(--ok); }
 .filter-row-type.is-no { color: var(--error); }
-.filter-row-type:hover { background: var(--ground-3); }
+@media (hover: hover) {
+    .filter-row-type:hover { background: var(--ground-3); }
+}
 
 /* --- The filter area: sections with small headings ------------------------
  *
@@ -2982,7 +3045,9 @@ input.organize-dialog-check.is-partial::after {
 }
 .area-filter-size { flex: 1; color: var(--text-quiet); font-size: .8rem; }
 .area-filter-remove { color: var(--text-quiet); }
-.area-filter-remove:hover { color: var(--error); }
+@media (hover: hover) {
+    .area-filter-remove:hover { color: var(--error); }
+}
 .area-filter-draw { margin-top: .35rem; }
 /* The inner fold of the place group ("Region") — quieter than the group
    headings: it is furniture inside a group, not a group. */
@@ -2999,7 +3064,9 @@ input.organize-dialog-check.is-partial::after {
     font-size: .85rem;
     color: var(--text-quiet);
 }
-.place-fold:hover { color: var(--text); }
+@media (hover: hover) {
+    .place-fold:hover { color: var(--text); }
+}
 .place-fold .collapse-triangle { transition: transform .15s ease; }
 .place-fold .collapse-triangle.is-turned { transform: rotate(90deg); }
 /* Municipality and map-sheet fields: the small size, like the date
@@ -3068,7 +3135,9 @@ label.drop-area {
     border-radius: var(--radius);
     cursor: pointer;
 }
-.drop-area:hover { border-color: var(--accent); }
+@media (hover: hover) {
+    .drop-area:hover { border-color: var(--accent); }
+}
 /* The keyboard reaches the INPUT, not the label — so the ring has to be
    drawn here, or tabbing to it would show nothing at all. */
 .drop-area:has(+ .drop-area-input:focus-visible) { border-color: var(--accent); }
@@ -3412,7 +3481,10 @@ label.drop-area {
    the picture must not turn into a field of buttons — and says so under
    the pointer: it grows a little and loses nothing else. */
 a.help-mark { text-decoration: none; cursor: pointer; }
-a.help-mark:hover, a.help-mark:focus-visible { transform: translate(-50%, -50%) scale(1.25); }
+a.help-mark:focus-visible { transform: translate(-50%, -50%) scale(1.25); }
+@media (hover: hover) {
+    a.help-mark:hover { transform: translate(-50%, -50%) scale(1.25); }
+}
 
 /* The legend counts in the same red, so number and sentence belong
    together without a word saying so. */
@@ -3530,7 +3602,9 @@ body:has(.help-layout) { height: auto; min-height: 100%; }
 .help-toc-mantra { margin-bottom: .6rem; font-weight: 600; }
 .help-toc li { margin-bottom: .3rem; }
 .help-toc a { color: var(--text); text-decoration: none; }
-.help-toc a:hover { text-decoration: underline; }
+@media (hover: hover) {
+    .help-toc a:hover { text-decoration: underline; }
+}
 .help-toc a.is-active { color: var(--accent); font-weight: 600; }
 .help-toc a.is-active .help-number { color: var(--accent); }
 /* The return line under a heading one jumped to (help.js). */
@@ -3541,7 +3615,9 @@ body:has(.help-layout) { height: auto; min-height: 100%; }
     color: var(--accent);
     text-decoration: none;
 }
-.help-back:hover { text-decoration: underline; }
+@media (hover: hover) {
+    .help-back:hover { text-decoration: underline; }
+}
 /* THE WAY BACK IS WRITTEN (16.09.2026): a section that is
    jumped to opens with a line naming where the reader may have come from
    — quiet, first under the heading. */
@@ -3710,7 +3786,9 @@ h3 .help-number, h4 .help-number, h5 .help-number, h6 .help-number { font-weight
     cursor: pointer;
     white-space: nowrap;
 }
-.filter-chip:hover { color: var(--text); }
+@media (hover: hover) {
+    .filter-chip:hover { color: var(--text); }
+}
 /* THE WAY OUT OF THE FILTER (26.08.2026) — built by
    wireCollapsible in filter.js, so both surfaces have it from one place.
 
@@ -3735,7 +3813,9 @@ h3 .help-number, h4 .help-number, h5 .help-number, h6 .help-number { font-weight
    BOTH classes, deliberately: the map loads map.css after this file,
    and its plain .filter-chip colour would win a single-class tie. */
 .filter-chip.filter-clear { color: var(--error); }
-.filter-chip.filter-clear:hover { border-color: var(--error); }
+@media (hover: hover) {
+    .filter-chip.filter-clear:hover { border-color: var(--error); }
+}
 
 /* The fold button and its bin as ONE end of the header row — see
    wireCollapsible. Without this the bin would land in the middle of a
@@ -3793,7 +3873,9 @@ h3 .help-number, h4 .help-number, h5 .help-number, h6 .help-number { font-weight
     padding-inline: .45rem;
     color: var(--text-quiet);
 }
-.time-filter-clear:hover { color: var(--text); }
+@media (hover: hover) {
+    .time-filter-clear:hover { color: var(--text); }
+}
 /* The arrow between „von" and „bis" — as tall as the fields and on their
    line, not on the captions'; quiet until hovered, like the clear cross. */
 .time-filter-copy {
@@ -3803,7 +3885,9 @@ h3 .help-number, h4 .help-number, h5 .help-number, h6 .help-number { font-weight
     padding-inline: .35rem;
     color: var(--text-quiet);
 }
-.time-filter-copy:hover:not(:disabled) { color: var(--text); }
+@media (hover: hover) {
+    .time-filter-copy:hover:not(:disabled) { color: var(--text); }
+}
 .time-filter-copy:disabled { opacity: .4; cursor: default; }
 .time-filter-field {
     flex: 1;
@@ -4240,10 +4324,12 @@ h3 .help-number, h4 .help-number, h5 .help-number, h6 .help-number { font-weight
    Mixed OVER the resting surface and not in its place: that way the
    ground it took on is kept, and under the pointer the button does not
    fall back to a colour that knows nothing of where it stands. */
-.symbol-button:hover {
-    background: var(--hover-fill);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--signal) 60%, var(--border));
-    color: var(--text);
+@media (hover: hover) {
+    .symbol-button:hover {
+        background: var(--hover-fill);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--signal) 60%, var(--border));
+        color: var(--text);
+    }
 }
 /* WHERE THE ROW ALREADY SAYS IT ALL, THE BUTTON STAYS FLAT
    (09.09.2026: „die Stifte bei Organisieren … das sind so Sachen wie in
@@ -4270,12 +4356,14 @@ h3 .help-number, h4 .help-number, h5 .help-number, h6 .help-number { font-weight
     background: none;
     box-shadow: none;
 }
-.organize-tree-row .symbol-button:hover,
-.organize-row-edit .symbol-button:hover {
-    /* Without a frame, but with the same surface as everywhere — flat
-       does not mean colourless. */
-    background: var(--hover-fill);
-    box-shadow: none;
+@media (hover: hover) {
+    .organize-tree-row .symbol-button:hover,
+    .organize-row-edit .symbol-button:hover {
+        /* Without a frame, but with the same surface as everywhere — flat
+           does not mean colourless. */
+        background: var(--hover-fill);
+        box-shadow: none;
+    }
 }
 
 /* A placeholder is not a button. It carries the class only for the
@@ -4309,7 +4397,9 @@ h3 .help-number, h4 .help-number, h5 .help-number, h6 .help-number { font-weight
    above the threshold of 3 : 1 that holds for a sign carrying meaning.
    At 75 % it was 2.59 and 3.38, so still too little in the dark
    theme. */
-.symbol-button.delete:hover { color: color-mix(in srgb, var(--error) 60%, var(--text)); }
+@media (hover: hover) {
+    .symbol-button.delete:hover { color: color-mix(in srgb, var(--error) 60%, var(--text)); }
+}
 
 @media (max-width: 860px) {
     .symbol-button { font-size: 1.05rem; }
@@ -4745,7 +4835,9 @@ h3 .help-number, h4 .help-number, h5 .help-number, h6 .help-number { font-weight
    THE POINTER MOVES ALONG TO --ground-3. It sat on --ground-2 and thus on
    another surface than the choice; in the Organisieren tree both share
    one, and the accent line is what tells the choice from it. */
-.group-selection:hover { background: var(--ground-3); }
+@media (hover: hover) {
+    .group-selection:hover { background: var(--ground-3); }
+}
 .group-selection.is-active {
     background: var(--ground-3);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
@@ -4768,7 +4860,9 @@ h3 .help-number, h4 .help-number, h5 .help-number, h6 .help-number { font-weight
     cursor: pointer;
     overflow-wrap: anywhere;
 }
-.suggestion:hover:not(:disabled) { background: var(--ground-3); }
+@media (hover: hover) {
+    .suggestion:hover:not(:disabled) { background: var(--ground-3); }
+}
 .suggestion:disabled { color: var(--text-quiet); cursor: default; }
 .suggestion .item-data { display: block; }
 /* The list symbol in the mount window — same make as in the rows of the
@@ -5125,9 +5219,13 @@ h3 .help-number, h4 .help-number, h5 .help-number, h6 .help-number { font-weight
     outline: none;
     transition: fill .15s;
 }
-.states-map path:hover { fill: color-mix(in srgb, var(--text) 36%, transparent); }
+@media (hover: hover) {
+    .states-map path:hover { fill: color-mix(in srgb, var(--text) 36%, transparent); }
+}
 .states-map path.is-here { fill: var(--accent); }
-.states-map path.is-here:hover { fill: color-mix(in srgb, var(--accent) 75%, var(--text)); }
+@media (hover: hover) {
+    .states-map path.is-here:hover { fill: color-mix(in srgb, var(--accent) 75%, var(--text)); }
+}
 .states-map path.is-outdated { stroke: var(--warn); stroke-width: 2.5; paint-order: stroke; }
 .states-map path:focus-visible { stroke: var(--text); stroke-width: 2.5; }
 .states-map path.is-busy { animation: states-map-busy 1.2s ease-in-out infinite; cursor: progress; }
@@ -5987,7 +6085,9 @@ img.is-waiting {
     color: #fff; background: rgba(0, 0, 0, .45);
     border: 1px solid rgba(255, 255, 255, .25); box-shadow: none;
 }
-.keys-figure-window.is-photo .keys-figure-bar .button:hover:not(:disabled) { background: rgba(0, 0, 0, .7); border-color: rgba(255, 255, 255, .45); }
+@media (hover: hover) {
+    .keys-figure-window.is-photo .keys-figure-bar .button:hover:not(:disabled) { background: rgba(0, 0, 0, .7); border-color: rgba(255, 255, 255, .45); }
+}
 .keys-figure-window.is-photo .keys-figure-bar .button:disabled { opacity: .4; }
 /* The line about the picture between the bar's two ends, light on the black. */
 .keys-figure-window.is-photo .keys-figure-caption {
@@ -6013,7 +6113,9 @@ img.is-waiting {
     color: #fff; background: rgba(0, 0, 0, .45);
     border: 1px solid rgba(255, 255, 255, .25); border-radius: 50%;
 }
-.keys-figure-window.is-photo .keys-figure-arrow:hover { background: rgba(0, 0, 0, .7); }
+@media (hover: hover) {
+    .keys-figure-window.is-photo .keys-figure-arrow:hover { background: rgba(0, 0, 0, .7); }
+}
 .keys-figure-window.is-photo .keys-figure-arrow.is-prev { left: 1rem; }
 .keys-figure-window.is-photo .keys-figure-arrow.is-next { right: 1rem; }
 .keys-figure-window.is-photo.is-single .keys-figure-arrow { display: none; }
@@ -6141,12 +6243,16 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
    .app-tabs at the head of this file — instead of the find switch's veils
    of the text colour. */
 .area-switch.finds-mode { background: var(--ground-3); }
-.area-switch.finds-mode .button:not(.is-active):hover { background: var(--border); color: var(--text); }
+@media (hover: hover) {
+    .area-switch.finds-mode .button:not(.is-active):hover { background: var(--border); color: var(--text); }
+}
 /* The quiet switch for the empty tiles (pages/finds.php): square at the
    bar's height; pressed, the surface the header's chosen way wears. */
 .finds-bar > .finds-bare { --symbol-size: var(--field-height-small); flex: none; }
-.finds-bare.is-active,
-.finds-bare.is-active:hover { background: color-mix(in srgb, var(--text) 20%, transparent); color: var(--text); }
+.finds-bare.is-active { background: color-mix(in srgb, var(--text) 20%, transparent); color: var(--text); }
+@media (hover: hover) {
+    .finds-bare.is-active:hover { background: color-mix(in srgb, var(--text) 20%, transparent); color: var(--text); }
+}
 /* THE FOOT (pages/finds.php): the count on the left, the tiles' size on the
    right, a rule above as the bar has one below. */
 .finds-foot {
@@ -6204,7 +6310,9 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
         font-size: .65rem;
         cursor: pointer;
     }
-    .finds-side-fold:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 45%, transparent); }
+    @media (hover: hover) {
+        .finds-side-fold:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 45%, transparent); }
+    }
     .finds-side-fold .icon { transform: rotate(180deg); }
     .finds-body.is-side-closed > .finds-side-fold { display: none; }
     .finds-body.is-side-closed > .finds-side-handle {
@@ -6224,7 +6332,9 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
         font-size: .6rem;
         cursor: pointer;
     }
-    .finds-body.is-side-closed > .finds-side-handle:hover { color: var(--text); }
+    @media (hover: hover) {
+        .finds-body.is-side-closed > .finds-side-handle:hover { color: var(--text); }
+    }
     .finds-side-edge {
         display: block;
         position: absolute;
@@ -6236,7 +6346,6 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
         cursor: col-resize;
         touch-action: none;
     }
-    .finds-side-edge:hover::after,
     .finds-body.is-resizing > .finds-side-edge::after {
         content: '';
         position: absolute;
@@ -6245,6 +6354,17 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
         left: 3px;
         width: 1px;
         background: var(--accent);
+    }
+    @media (hover: hover) {
+        .finds-side-edge:hover::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 3px;
+            width: 1px;
+            background: var(--accent);
+        }
     }
     .finds-body.is-resizing { cursor: col-resize; user-select: none; }
 }
@@ -6270,7 +6390,9 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
     cursor: pointer;
 }
 .finds-row:nth-child(even of .finds-row) { background: color-mix(in srgb, var(--text) 7%, transparent); }
-.finds-row:hover { background: color-mix(in srgb, var(--text) 12%, transparent); }
+@media (hover: hover) {
+    .finds-row:hover { background: color-mix(in srgb, var(--text) 12%, transparent); }
+}
 .finds-row.is-active {
     background: color-mix(in srgb, var(--text) 14%, transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
@@ -6314,7 +6436,9 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
     content-visibility: auto;
     contain-intrinsic-size: auto calc(var(--tile, 180px) + 4.6rem);
 }
-.finds-tile:hover { background: color-mix(in srgb, var(--text) 9%, transparent); }
+@media (hover: hover) {
+    .finds-tile:hover { background: color-mix(in srgb, var(--text) 9%, transparent); }
+}
 .finds-tile.is-active {
     background: color-mix(in srgb, var(--text) 13%, transparent);
     border-color: color-mix(in srgb, var(--accent) 55%, transparent);
@@ -6420,7 +6544,9 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
     background: color-mix(in srgb, var(--text) 3%, transparent);
     cursor: pointer;
 }
-.finds-culture-head:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+@media (hover: hover) {
+    .finds-culture-head:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+}
 .finds-culture-head.is-active { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 /* The sample's own picture is the least of it — a thumb, cut to its square. */
 .finds-culture-thumb {
@@ -6472,7 +6598,9 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
     opacity: 0;
 }
 /* Under the pointer the map's colour, as „Zeigen" in the find's bar. */
-.finds-tile .finds-to-map:hover { background: var(--show); }
+@media (hover: hover) {
+    .finds-tile .finds-to-map:hover { background: var(--show); }
+}
 /* :has(:focus-visible), not :focus-within: the way back from a find
    focuses its tile, and a mouse user would find the map sign standing
    there as a „you were here" (28.11.2026, the frame's reason). */
@@ -6553,7 +6681,9 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
     contain-intrinsic-size: auto 3.2rem;
 }
 .finds-result:nth-child(even of .finds-result:not([hidden])) { background: color-mix(in srgb, var(--text) 7%, transparent); }
-.finds-result:hover { background: color-mix(in srgb, var(--text) 12%, transparent); }
+@media (hover: hover) {
+    .finds-result:hover { background: color-mix(in srgb, var(--text) 12%, transparent); }
+}
 .finds-result.is-active {
     background: color-mix(in srgb, var(--text) 14%, transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
@@ -6653,8 +6783,12 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
 .finds-publish-menu input[type="text"] { width: 100%; }
 .finds-publish-state { margin: 0; font-size: .85rem; color: var(--text-quiet); }
 .finds-publish-state:empty { display: none; }
-.finds-fund-actions #d-center:hover { background: var(--show); color: #fff; box-shadow: none; }
-.finds-fund-actions #d-delete:hover { background: var(--error); color: #fff; box-shadow: none; }
+@media (hover: hover) {
+    .finds-fund-actions #d-center:hover { background: var(--show); color: #fff; box-shadow: none; }
+}
+@media (hover: hover) {
+    .finds-fund-actions #d-delete:hover { background: var(--error); color: #fff; box-shadow: none; }
+}
 .finds-fund-where { color: var(--text-quiet); font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 /* The bar's heading is the point window's own name and facts line (finds.js
    moves them here), its right end the window's ⓘ and trash can. */
@@ -6709,7 +6843,9 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
     font-size: 1rem;
 }
 .area-switch .button + .button { border-left: 1px solid var(--border); }
-.area-switch .button:not(.is-active):hover { background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--text); }
+@media (hover: hover) {
+    .area-switch .button:not(.is-active):hover { background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--text); }
+}
 .area-switch .button.is-active { background: var(--accent); color: var(--accent-text); cursor: default; }
 /* BEHIND THE SPECIES' NAME (27.11.2026: „setz es hinter den
    Artnamen"; for an hour it stood before it, but three signs no longer
@@ -6859,7 +6995,9 @@ body.page-content:has(.finds-fund:not([hidden])) > main.content { padding-top: 0
     font-size: .65rem;
     cursor: pointer;
 }
-.finds-head-fold:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 45%, transparent); }
+@media (hover: hover) {
+    .finds-head-fold:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 45%, transparent); }
+}
 .finds-head-fold .icon { transform: rotate(-90deg); }
 .finds-head-handle { display: none; }
 .finds-fund.is-head-folded > .finds-head-handle {
@@ -6875,7 +7013,9 @@ body.page-content:has(.finds-fund:not([hidden])) > main.content { padding-top: 0
     font-size: .6rem;
     cursor: pointer;
 }
-.finds-fund.is-head-folded > .finds-head-handle:hover { color: var(--text); }
+@media (hover: hover) {
+    .finds-fund.is-head-folded > .finds-head-handle:hover { color: var(--text); }
+}
 .finds-head-handle .icon { transform: rotate(90deg); }
 .finds-fund.is-head-folded .finds-head-fold { display: none; }
 .finds-fund.is-head-folded:not(.is-head-peek) > .finds-fund-bar { display: none; }
@@ -6951,7 +7091,9 @@ body.page-content:has(.finds-fund:not([hidden])) > main.content { padding-top: 0
     font-size: .65rem;
     cursor: pointer;
 }
-.finds-rail-fold:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 45%, transparent); }
+@media (hover: hover) {
+    .finds-rail-fold:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 45%, transparent); }
+}
 /* SQUARE WHERE IT MEETS THE RULE, round inside the rail
    (09.11.2026: „die Seite, wo das Handle auf der Linie liegt, eckig machen
    und nur die Seiten, die innerhalb der Sidebar liegen, ausrunden"): a tab
@@ -6989,7 +7131,9 @@ body.page-content:has(.finds-fund:not([hidden])) > main.content { padding-top: 0
     font-size: .6rem;
     cursor: pointer;
 }
-.finds-pictures.is-rail-closed > .finds-rail-handle:hover { color: var(--text); }
+@media (hover: hover) {
+    .finds-pictures.is-rail-closed > .finds-rail-handle:hover { color: var(--text); }
+}
 /* Each in its own column for good: peeking, the rail leaves the grid
    (absolute), and the viewer would otherwise slide into the bar's column. */
 @media (min-width: 861px) {
@@ -7053,7 +7197,6 @@ body.page-content:has(.finds-fund:not([hidden])) > main.content { padding-top: 0
     cursor: col-resize;
     touch-action: none;
 }
-.finds-rail-edge:hover::after,
 .finds-pictures.is-resizing > .finds-rail-edge::after,
 .finds-pictures.is-rail-closed > .finds-rail-edge::after {
     content: '';
@@ -7063,6 +7206,17 @@ body.page-content:has(.finds-fund:not([hidden])) > main.content { padding-top: 0
     left: 3px;
     width: 1px;
     background: var(--accent);
+}
+@media (hover: hover) {
+    .finds-rail-edge:hover::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 3px;
+        width: 1px;
+        background: var(--accent);
+    }
 }
 /* Folded, the edge is the only sign the rail is there: a quiet line, the accent under the pointer. */
 .finds-pictures.is-rail-closed > .finds-rail-edge:not(:hover)::after { display: none; }   /* the bar is the sign now */
@@ -7555,7 +7709,9 @@ body.page-content:has(.finds-fund:not([hidden])) > main.content { padding-top: 0
     background: color-mix(in srgb, var(--text) 9%, transparent);
     color: var(--text-quiet); font: inherit; font-size: .9rem; cursor: pointer;
 }
-.finds-face-tab:hover { color: var(--text); }
+@media (hover: hover) {
+    .finds-face-tab:hover { color: var(--text); }
+}
 .finds-face-tab[aria-selected="true"] {
     color: var(--text); font-weight: 700;
     border-color: color-mix(in srgb, var(--accent) 55%, transparent);
@@ -7587,7 +7743,9 @@ body.page-content:has(.finds-fund:not([hidden])) > main.content { padding-top: 0
     background: none; border: 0; padding: 0; color: inherit; font: inherit;
 }
 button.finds-face-row-text { cursor: pointer; }
-button.finds-face-row-text:hover .finds-face-row-name { text-decoration: underline; }
+@media (hover: hover) {
+    button.finds-face-row-text:hover .finds-face-row-name { text-decoration: underline; }
+}
 .finds-face-row-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .finds-face-row-meta { color: var(--text-quiet); font-size: .8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -7672,7 +7830,9 @@ button.finds-face-row-text:hover .finds-face-row-name { text-decoration: underli
     color: var(--accent-text);
     box-shadow: none;
 }
-.chat-entry.has-unread:hover { background: var(--accent-light); color: var(--accent-text-hover); }
+@media (hover: hover) {
+    .chat-entry.has-unread:hover { background: var(--accent-light); color: var(--accent-text-hover); }
+}
 
 /* THE BUBBLE STAYS PRESSED WHILE ITS LIST IS OPEN (27.11.2026: „es gibt
    keinen Zusammenhang zwischen dem aufgeklappten Menü und der Sprechblase
@@ -7689,11 +7849,17 @@ button.finds-face-row-text:hover .finds-face-row-name { text-decoration: underli
    A TIP ON THE LIST POINTING AT THE BUBBLE was tried the same day and
    went: on the map the list hangs so close that the tip lay inside the
    bar, ground on the same ground — measured rgb(7,28,26) on both. */
-.symbol-button.chat-entry[aria-expanded="true"],
-.symbol-button.chat-entry[aria-expanded="true"]:hover {
+.symbol-button.chat-entry[aria-expanded="true"] {
     background: color-mix(in srgb, var(--text) 20%, var(--ground-2));
     color: var(--text);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+@media (hover: hover) {
+    .symbol-button.chat-entry[aria-expanded="true"]:hover {
+        background: color-mix(in srgb, var(--text) 20%, var(--ground-2));
+        color: var(--text);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+    }
 }
 
 /* The flyout under the bubbles: one row per friend. Fixed, and placed by
@@ -7731,8 +7897,10 @@ button.finds-face-row-text:hover .finds-face-row-name { text-decoration: underli
     text-align: left;
     cursor: pointer;
 }
-.chat-flyout-row:hover,
 .chat-flyout-row:focus-visible { background: var(--ground-3); }
+@media (hover: hover) {
+    .chat-flyout-row:hover { background: var(--ground-3); }
+}
 
 /* The symbol before the name: lines where a conversation exists, an empty
    bubble in the quiet colour where nothing was said yet. */
@@ -7759,8 +7927,10 @@ button.finds-face-row-text:hover .finds-face-row-name { text-decoration: underli
 /* „+ Chat beginnen" under the conversations that wait: a step away from
    them, in the quiet colour — it is the way on, not one of the names. */
 .chat-flyout-more { margin-top: .2rem; color: var(--text-quiet); }
-.chat-flyout-more:hover,
 .chat-flyout-more:focus-visible { color: var(--text); }
+@media (hover: hover) {
+    .chat-flyout-more:hover { color: var(--text); }
+}
 
 /* The green dot on a row where the other side has written — the same
    statement as on the bubble, at the row's right edge where it does not
@@ -7781,7 +7951,9 @@ button.finds-face-row-text:hover .finds-face-row-name { text-decoration: underli
 .header-chat { position: relative; display: flex; align-items: center; }
 .header-chat .chat-flyout { position: absolute; top: calc(100% + .45rem); left: auto; right: 0; }
 a.chat-flyout-row { color: var(--text); text-decoration: none; white-space: nowrap; }
-a.chat-flyout-row:hover { color: var(--text); }
+@media (hover: hover) {
+    a.chat-flyout-row:hover { color: var(--text); }
+}
 
 /* ONLY THE MAP'S OWN LINES WAIT (10.10.2026) — „Finn hat …
    geteilt", a change in a joint list: a quiet grey dot, where a line
@@ -7829,7 +8001,9 @@ a.chat-flyout-row:hover { color: var(--text); }
    size here. */
 .web-links-chip.is-multi { flex-wrap: wrap; row-gap: .1rem; border-radius: 1rem; }
 .web-links-chip.is-multi a { color: var(--accent); }
-a.web-links-chip:hover { border-color: var(--accent); }
+@media (hover: hover) {
+    a.web-links-chip:hover { border-color: var(--accent); }
+}
 
 /* --- Einstellungen → Fotos → Export (assets/js/exportsettings.js) ---------
    One tab per watermark template, „Neue Vorlage" at the row's end; beneath

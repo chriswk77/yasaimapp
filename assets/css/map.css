@@ -140,7 +140,9 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
     user-select: none;
     -webkit-user-select: none;
 }
-.sidebar-grip:hover { color: var(--text); background: var(--ground-3); }
+@media (hover: hover) {
+    .sidebar-grip:hover { color: var(--text); background: var(--ground-3); }
+}
 
 /* „SCHLIESSEN" IN THE FOOTER IS GONE AT THE DESK
    (09.09.2026): the grip does the same, is always visible and does not lie
@@ -304,7 +306,9 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
     color: var(--text-quiet);
     cursor: pointer;
 }
-.sidebar-tabs [role="tab"]:hover { color: var(--text); }
+@media (hover: hover) {
+    .sidebar-tabs [role="tab"]:hover { color: var(--text); }
+}
 
 /* The active line is a pseudo-element, no border-bottom anymore: the
    button fills half the sidebar, and its edge thus ran to the sidebar's
@@ -400,7 +404,9 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
     cursor: pointer;
 }
 .sidebar-switch [role="tab"] + [role="tab"] { border-left: 1px solid var(--border); }
-.sidebar-switch [role="tab"]:not([aria-selected="true"]):hover { background: var(--border); color: var(--text); }
+@media (hover: hover) {
+    .sidebar-switch [role="tab"]:not([aria-selected="true"]):hover { background: var(--border); color: var(--text); }
+}
 .sidebar-switch [role="tab"][aria-selected="true"] {
     background: color-mix(in srgb, var(--text) 20%, transparent);
     color: var(--text);
@@ -520,7 +526,9 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
    one, like the buttons' resting surfaces in app.css. The section heads
    and the buttons in a row take the same veil (below). */
 :root { --row-veil: color-mix(in srgb, var(--text) 5%, transparent); }
-.list-row:hover { background-image: linear-gradient(var(--row-veil), var(--row-veil)); }
+@media (hover: hover) {
+    .list-row:hover { background-image: linear-gradient(var(--row-veil), var(--row-veil)); }
+}
 
 /* TICKED IS SAID BY THE BOX NOW (tickBox in map.js, 24.09.2026) — the row
    only echoes it: a half step of lightness and the bold name.
@@ -707,7 +715,9 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
    row's, instead of the solid --ground-3 every symbol button takes: in a
    heading, which wears --ground-3 itself, that stood as a darker hole in
    the lit row. */
-.list-row .symbol-button:hover { background: color-mix(in srgb, var(--text) 9%, transparent); }
+@media (hover: hover) {
+    .list-row .symbol-button:hover { background: color-mix(in srgb, var(--text) 9%, transparent); }
+}
 
 /* THE OWNER CLOSES THE ROW, AS A BUTTON'S SQUARE (25.09.2026). Its .6rem of
    air existed to part it from the count; with the count gone it stands at
@@ -881,7 +891,9 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
 /* The veil of the rows (.list-row:hover), not --ground-3: the head stands
    on --border, one rung ABOVE --ground-3, so swapping that in under the
    pointer made it darker (25.09.2026: „die werden dunkler"). */
-.sidebar-subheading.is-collapsible:hover { background-image: linear-gradient(var(--row-veil), var(--row-veil)); }
+@media (hover: hover) {
+    .sidebar-subheading.is-collapsible:hover { background-image: linear-gradient(var(--row-veil), var(--row-veil)); }
+}
 
 /* Folded with something selected inside: light up like a selected row —
    the same language as .list-row.is-active. Unfolded the title stays
@@ -975,7 +987,9 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
     cursor: pointer;
 }
 
-.point-row:hover { background: var(--ground-3); color: var(--text); }
+@media (hover: hover) {
+    .point-row:hover { background: var(--ground-3); color: var(--text); }
+}
 
 /* THE OPEN POINT MUST DIFFER FROM THE ONE UNDER THE MOUSE. The surface
    alone was the same in both states, so the row you were reading and the
@@ -1051,7 +1065,9 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
     white-space: nowrap;
 }
 
-.filter-chip:hover { color: var(--text); }
+@media (hover: hover) {
+    .filter-chip:hover { color: var(--text); }
+}
 
 .filter-chip.is-active {
     color: var(--accent-text);
@@ -1074,7 +1090,9 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
     padding-inline: .45rem;
     color: var(--text-quiet);
 }
-.time-filter-clear:hover { color: var(--text); }
+@media (hover: hover) {
+    .time-filter-clear:hover { color: var(--text); }
+}
 
 /* Not growing along like the date fields: the button is as wide as its
    word, and the two calendars share the rest. The other way round, the
@@ -1130,7 +1148,9 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
     opacity: .55;
     cursor: pointer;
 }
-.time-filter-field input::-webkit-calendar-picker-indicator:hover { opacity: 1; }
+@media (hover: hover) {
+    .time-filter-field input::-webkit-calendar-picker-indicator:hover { opacity: 1; }
+}
 
 #time-filter-hint { margin: .4rem 0 0; }
 
@@ -1251,7 +1271,9 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
 }
 
 .point-group.is-open .collapse-triangle { transform: rotate(90deg); }
-.point-group:hover .collapse-triangle { color: var(--text); }
+@media (hover: hover) {
+    .point-group:hover .collapse-triangle { color: var(--text); }
+}
 
 /* The points of an unfolded group indent and get a line: without it a
    row of identical-looking lines floats under the group, and you do not
@@ -1320,7 +1342,9 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
     cursor: pointer;
 }
 
-.symbol-button:hover { background: var(--ground-3); box-shadow: none; color: var(--text); }
+@media (hover: hover) {
+    .symbol-button:hover { background: var(--ground-3); box-shadow: none; color: var(--text); }
+}
 /* AND THE BUCKET STAYS FULL RED HERE. In the administration it lightens
    under the pointer, because there the SURFACE takes on the signal colour
    and it would otherwise vanish in its own red (measured and reasoned
@@ -1328,7 +1352,9 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
    --ground-3 as ever —, so there is nothing to make up for here either.
    Same weight as the rule over there, but on the map this file comes
    last. */
-.symbol-button.delete:hover { color: var(--error); }
+@media (hover: hover) {
+    .symbol-button.delete:hover { color: var(--error); }
+}
 
 .symbol-button.small { width: 28px; height: 28px; font-size: .9rem; }
 
@@ -1440,18 +1466,24 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
     box-shadow: 0 4px 16px rgba(0, 0, 0, .35);
 }
 
-.tool:hover { background: var(--ground-3); }
+@media (hover: hover) {
+    .tool:hover { background: var(--ground-3); }
+}
 
 .tool.main {
     background: var(--accent);
     border-color: transparent;
     color: var(--accent-text);
 }
-.tool.main:hover { background: var(--accent-light); }
+@media (hover: hover) {
+    .tool.main:hover { background: var(--accent-light); }
+}
 /* Every light theme: the hover ground is darkened there (double role of
    --accent-light, see app.css) — the dark tool text then needs a light
    substitute, otherwise it drowns. */
-:root:is([data-theme="warmlight"], [data-theme="slate"], [data-theme="taupe"]) .tool.main:hover { color: #fff; }
+@media (hover: hover) {
+    :root:is([data-theme="warmlight"], [data-theme="slate"], [data-theme="taupe"]) .tool.main:hover { color: #fff; }
+}
 .tool.main.is-active { background: var(--warn); }
 
 /* --- The excursion guest (stage 4) ---------------------------------------
@@ -1699,10 +1731,12 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
    accent only under the pointer — as the pencil on the Fundbrowser's
    tiles (15.10.2026: „Nur beim Überfahren. So wie im
    Fotobrowser"). */
-.point-peek.is-desk #point-peek-open:hover {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-text);
+@media (hover: hover) {
+    .point-peek.is-desk #point-peek-open:hover {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-text);
+    }
 }
 .point-peek.is-desk.is-above::before {
     top: auto;
@@ -1734,7 +1768,9 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
     }
     .point-row:hover .point-row-edit,
     .point-row:focus-visible .point-row-edit { opacity: 1; }
-    .point-row-edit:hover { color: var(--text); background: color-mix(in srgb, var(--text) 9%, var(--ground-3)); }
+    @media (hover: hover) {
+        .point-row-edit:hover { color: var(--text); background: color-mix(in srgb, var(--text) 9%, var(--ground-3)); }
+    }
     /* The phone's pencil serves points the Fundbrowser cannot open. */
     .point-row-edit.is-phone-only { display: none; }
 }
@@ -2079,7 +2115,9 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
    request's, the cross in the text colour, not red: nothing here is
    refused. */
 .friend-badge.is-accepted .symbol-button { color: var(--text-quiet); }
-.friend-badge.is-accepted .symbol-button:hover { color: var(--text); }
+@media (hover: hover) {
+    .friend-badge.is-accepted .symbol-button:hover { color: var(--text); }
+}
 /* YES IN GREEN, NO IN RED (25.08.2026), and the red is a
    deliberate step aside from the general rule. CLAUDE.md keeps red for
    what cannot be undone alone, and declining is not that — the other
@@ -2174,7 +2212,9 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
     font-size: .9rem; font-weight: 400; color: var(--text); cursor: pointer;
     margin: 0;
 }
-.layer-selection label:hover { background: var(--ground-3); }
+@media (hover: hover) {
+    .layer-selection label:hover { background: var(--ground-3); }
+}
 .layer-selection .layer-selection-name { flex: 1; }
 .layer-selection .layer-selection-costs { font-size: .78rem; color: var(--text-quiet); font-variant-numeric: tabular-nums; }
 
@@ -2915,7 +2955,9 @@ body.detail-collapsed .app.detail-open .map-badges {
 }
 
 .leaflet-bar a { border-bottom-color: var(--border) !important; }
-.leaflet-bar a:hover { background: var(--ground-3) !important; }
+@media (hover: hover) {
+    .leaflet-bar a:hover { background: var(--ground-3) !important; }
+}
 
 /* EVERY BUTTON OVER THE MAP IS 44 × 44, A REM FROM THE EDGE
    (01.10.2026: „das Kompass-Symbol bitte an die Größe der anderen anpassen
@@ -3350,7 +3392,9 @@ body.detail-collapsed .app.detail-open .map-badges {
     cursor: pointer;
 }
 
-.legend-title:hover { color: var(--text); }
+@media (hover: hover) {
+    .legend-title:hover { color: var(--text); }
+}
 
 /* The color deliberately does not come from here but from the heading:
    only that way does the triangle brighten along on hover. */
@@ -3420,7 +3464,9 @@ body.detail-collapsed .app.detail-open .map-badges {
     cursor: pointer;
 }
 
-.legend-toggle:hover { background: rgba(255, 255, 255, .09); }
+@media (hover: hover) {
+    .legend-toggle:hover { background: rgba(255, 255, 255, .09); }
+}
 
 /* Deselected: color out, text pulled back — recognizably off, but still
    readable, so you know what can be switched on again. */
@@ -3719,7 +3765,9 @@ body.detail-collapsed .app.detail-open .map-badges {
     text-align: left;
     cursor: pointer;
 }
-.place-row:hover { background: var(--border); }
+@media (hover: hover) {
+    .place-row:hover { background: var(--border); }
+}
 
 .place-row-name { font-size: .9rem; color: var(--text); }
 

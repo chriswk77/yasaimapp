@@ -246,7 +246,9 @@
     white-space: nowrap;
 }
 button.chat-person { cursor: pointer; }
-button.chat-person:hover { background: var(--ground-3); color: var(--text); }
+@media (hover: hover) {
+    button.chat-person:hover { background: var(--ground-3); color: var(--text); }
+}
 
 /* Me among them, in the reading colour: in a list of names one looks for
    one's own first, and finding it as one of many costs a moment. */
@@ -267,7 +269,9 @@ button.chat-author {
     cursor: pointer;
     text-align: left;
 }
-button.chat-author:hover { color: var(--text); text-decoration: underline; }
+@media (hover: hover) {
+    button.chat-author:hover { color: var(--text); text-decoration: underline; }
+}
 
 /* --- The phone shapes of the chat -----------------------------------------
  *

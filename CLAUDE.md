@@ -524,6 +524,15 @@ looks like one is a promise the window cannot keep. Where an entry is
 possible as an exception, a deliberate step opens the field — the
 pencil beside the coordinate — and the frame comes with it.
 
+**A HOVER TINT STANDS IN `@media (hover: hover)`** (30.11.2026, after
+the statistics' grip stayed lit in the accent on the phone once it had
+folded the pane). A touch screen keeps `:hover` on whatever was tapped
+last until the next tap lands elsewhere, so a tint meant as „this can be
+taken" reads there as „switched on". All 163 tint rules were wrapped that
+day; a new one goes into such a block too. What hover REVEALS (a hidden
+button, the rail's words) is not wrapped blindly — on the phone it needs
+its own answer, usually a rule under `@media (hover: none)`.
+
 **Single-line fields get a fixed height.** It would follow from padding and
 line height on its own, but not identically for every field type: a date
 field in Chrome brings its own innards and otherwise ends up two pixels

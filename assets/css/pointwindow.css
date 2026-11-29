@@ -74,7 +74,9 @@
     cursor: pointer;
 }
 
-.detail-tabs [role="tab"]:hover { color: var(--text); }
+@media (hover: hover) {
+    .detail-tabs [role="tab"]:hover { color: var(--text); }
+}
 
 /* The active line is a pseudo-element, no border-bottom anymore: the
    button fills half the sidebar, and its edge thus ran to the sidebar's
@@ -216,7 +218,9 @@
     color: var(--text-quiet);
     background: var(--ground-2);
 }
-.species-footer:hover { background: var(--ground-2); }
+@media (hover: hover) {
+    .species-footer:hover { background: var(--ground-2); }
+}
 
 .detail {
     position: absolute;
@@ -264,7 +268,9 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     user-select: none;
     -webkit-user-select: none;
 }
-.detail-grip:hover { color: var(--text); background: var(--ground-3); }
+@media (hover: hover) {
+    .detail-grip:hover { color: var(--text); background: var(--ground-3); }
+}
 
 /* The content is the second column of the row. min-width: 0, otherwise
    a flex child refuses to shrink below its content — the classic trap
@@ -497,7 +503,9 @@ body.detail-collapsed .detail { width: var(--grip-width); }
         background: color-mix(in oklab, var(--photo-tint) 20%, var(--ground-3));
         border-color: color-mix(in oklab, var(--photo-tint) 45%, var(--border));
     }
-    #d-photo-take:hover { background: color-mix(in oklab, var(--photo-tint) 30%, var(--ground-3)); color: var(--text); }
+    @media (hover: hover) {
+        #d-photo-take:hover { background: color-mix(in oklab, var(--photo-tint) 30%, var(--ground-3)); color: var(--text); }
+    }
     #d-photo-take > .icon { color: color-mix(in oklab, var(--photo-tint) 65%, var(--text)); }
 }
 @media (min-width: 861px) {
@@ -638,7 +646,9 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     cursor: pointer;
 }
 .list-selection-arrow:empty { cursor: default; }
-.list-selection-arrow:hover:not(:empty) { color: var(--text); }
+@media (hover: hover) {
+    .list-selection-arrow:hover:not(:empty) { color: var(--text); }
+}
 
 .list-selection-name {
     flex: 1;
@@ -683,7 +693,9 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     margin: 0;
 }
 
-.list-selection label.list-selection-entry:hover { background: var(--border); }
+@media (hover: hover) {
+    .list-selection label.list-selection-entry:hover { background: var(--border); }
+}
 
 .list-selection-entry input {
     width: auto;
@@ -951,7 +963,9 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     cursor: pointer;
 }
 .photo-group-sign > .icon { width: 1.25rem; height: 1.25rem; }
-.photo-group-sign:hover { color: var(--text); background: color-mix(in srgb, var(--text) 5%, transparent); }
+@media (hover: hover) {
+    .photo-group-sign:hover { color: var(--text); background: color-mix(in srgb, var(--text) 5%, transparent); }
+}
 .photo-group-sign.is-active { color: var(--text); background: color-mix(in srgb, var(--text) 9%, transparent); }
 /* THE CHOSEN ONE WEARS A FRAME ALL ROUND, as every rail's does
    (plates.css, .plate-strip-menu-item.is-active; photowindow.css,
@@ -1165,7 +1179,9 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     color: var(--text-quiet);
     cursor: pointer;
 }
-.photo-subject-tabs [role="tab"]:hover { color: var(--text); }
+@media (hover: hover) {
+    .photo-subject-tabs [role="tab"]:hover { color: var(--text); }
+}
 .photo-subject-tabs [role="tab"].is-active { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
 #photo-subject-window.is-microscope .photo-subject-frame {
     grid-area: picture;
@@ -1237,7 +1253,9 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     font-size: 1.15rem;
     cursor: pointer;
 }
-.photo-subject-sign:hover { color: var(--text); background: color-mix(in srgb, var(--text) 6%, transparent); }
+@media (hover: hover) {
+    .photo-subject-sign:hover { color: var(--text); background: color-mix(in srgb, var(--text) 6%, transparent); }
+}
 /* The chosen group: a button with an accent frame, as on every rail. */
 .photo-subject-sign.is-active {
     color: var(--text);
@@ -1400,10 +1418,12 @@ body.detail-collapsed .detail { width: var(--grip-width); }
 }
 /* Emptying is the danger of the rail — red under the pointer, as the
    photo window's clearing is. */
-.microscope-measure-rail .is-clear:hover:not(:disabled) {
-    background: var(--error);
-    border-color: var(--error);
-    color: #fff;
+@media (hover: hover) {
+    .microscope-measure-rail .is-clear:hover:not(:disabled) {
+        background: var(--error);
+        border-color: var(--error);
+        color: #fff;
+    }
 }
 .microscope-measure-stats {
     position: absolute;
@@ -1772,7 +1792,9 @@ button.file-name { cursor: pointer; }
 .file-row .fold { flex: none; display: inline-flex; font-size: .7rem; color: var(--text-quiet); transition: transform .12s ease; }
 .file-row .fold.is-open { transform: rotate(90deg); }
 .file-actions { flex: none; display: flex; gap: .1rem; }
-.file-actions .file-delete:hover { color: var(--error); }
+@media (hover: hover) {
+    .file-actions .file-delete:hover { color: var(--error); }
+}
 .file-preview-text {
     margin: 0;
     font-family: ui-monospace, Menlo, Consolas, monospace;
@@ -1799,7 +1821,9 @@ button.file-name { cursor: pointer; }
 .detail-keying { display: flex; flex-direction: column; gap: .1rem; }
 .detail-keying-who { font-weight: 600; color: var(--text); }
 .detail-keying-way { color: inherit; text-decoration: none; overflow-wrap: anywhere; }
-a.detail-keying-way:hover { color: var(--text); text-decoration: underline; }
+@media (hover: hover) {
+    a.detail-keying-way:hover { color: var(--text); text-decoration: underline; }
+}
 .detail-keying-way.is-confirmed::before { content: '✓ '; color: var(--ok); }
 .detail-keying-book { font-weight: 600; color: var(--text); }
 .detail-keying-way i { color: var(--text); }
@@ -1909,7 +1933,9 @@ a.detail-keying-way:hover { color: var(--text); text-decoration: underline; }
     background: color-mix(in srgb, var(--text) 9%, transparent);
     color: var(--text); font: inherit; font-size: .9rem; cursor: pointer;
 }
-.trait-chip:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+@media (hover: hover) {
+    .trait-chip:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+}
 .trait-chip.is-active { border-color: color-mix(in srgb, var(--accent) 55%, transparent); font-weight: 700; }
 .spore-dot { width: .95em; height: .95em; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .3); }
 .spore-field { position: relative; width: 100%; }
@@ -1982,7 +2008,9 @@ a.detail-keying-way:hover { color: var(--text); text-decoration: underline; }
     padding: .35rem .5rem; border: 0; border-bottom: 2px solid transparent; background: none;
     color: var(--text-quiet); font: inherit; font-size: .85rem; cursor: pointer;
 }
-.trait-tab:hover { color: var(--text); }
+@media (hover: hover) {
+    .trait-tab:hover { color: var(--text); }
+}
 .trait-tab.is-active { color: var(--text); font-weight: 700; border-bottom-color: var(--accent); }
 .trait-tab.has-pick::after { content: ''; width: .45em; height: .45em; border-radius: 50%; background: var(--accent); }
 /* The terms as ticks in a flowing grid (findtraits.js, termsPanel). */
