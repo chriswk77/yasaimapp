@@ -9718,6 +9718,27 @@ return [
         => 'Show finds without pictures too',
     'von mir'
         => 'by me',
+    // Kultur in tiles (finds.js, showCulture; 29.11.2026)
+    'seit 1 Tag in Kultur'
+        => 'in culture for 1 day',
+    'seit %d Tagen in Kultur'
+        => 'in culture for %d days',
+    'Kultur nach %d Tagen beendet'
+        => 'culture ended after %d days',
+    '1 Art'
+        => '1 species',
+    '%d Arten'
+        => '%d species',
+    '1 Aufsammlung'
+        => '1 collection',
+    '%d Aufsammlungen'
+        => '%d collections',
+    'Noch keine Art aus dieser Aufsammlung.'
+        => 'No species from this collection yet.',
+    'nach 1 Tag'
+        => 'after 1 day',
+    'nach %d Tagen'
+        => 'after %d days',
     'Aufsammlung %s öffnen'
         => 'Open collection %s',
     'Zur Aufsammlung'
@@ -9733,8 +9754,6 @@ return [
         => '%s · 1 species',
     '%s · %d Arten'
         => '%s · %d species',
-    '%d Aufsammlungen · %d Arten'
-        => '%d collections · %d species',
     'In Kultur'
         => 'In culture',
     'Noch nicht in Kultur'

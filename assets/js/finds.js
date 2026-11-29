@@ -69,6 +69,7 @@ const side = document.getElementById('finds-side');
 const grid = document.getElementById('finds-grid');
 const empty = document.getElementById('finds-empty');
 const results = document.getElementById('finds-results');
+const cultureBox = document.getElementById('finds-culture');
 const resultRows = document.getElementById('finds-results-rows');
 const count = document.getElementById('finds-count');
 const search = document.getElementById('finds-search');
@@ -709,7 +710,7 @@ let word = '';
 let selected = null;             // the find id marked in the tiles or rows
 let opened = null;               // the find id standing open, or null
 let current = null;              // the find open
-let scrolled = { grid: 0, results: 0 };
+let scrolled = { grid: 0, results: 0, culture: 0 };
 let detail = null;               // what the cockpit asked of the open find: point, files, rights …
 let detailLoad = null;           // …and the promise of it, for whoever clicks before it is there
 let tools = null;                // the viewer and the plates, mounted at the first find opened
@@ -779,6 +780,7 @@ const hayOf = (f) => [f.title, f.number, f.place, f.tour, f.owner, dayOf(f), (f.
 function applySize(px) {
     grid.style.setProperty('--tile', px + 'px');
     archiveBox.style.setProperty('--tile', px + 'px');
+    cultureBox.style.setProperty('--tile', px + 'px');
 }
 size.value = String(settings.get('findsTileSize', 180));
 applySize(Number(size.value));
@@ -878,14 +880,14 @@ sideFoldBtn.addEventListener('click', () => sideFold(true));
 
 // --- Choosing -----------------------------------------------------------------
 
-/* THE ROWS STAND WHILE A WORD IS TYPED OR A KIND IS CHOSEN. An Aufsammlung
-   mostly has no picture of its own — the dung in its dish is rarely
-   photographed —, and its species are often still waiting for theirs: a
-   tile wall would show none of them, the rows show all. */
-const listing = () => word !== '' || filter.kind !== 'all';
+/* THE ROWS STAND WHILE A WORD IS TYPED among the finds. Not in Kultur any
+   more (29.11.2026): that view has tiles of its own, empty ones included,
+   and a word only thins them out (showCulture). */
+const listing = () => word !== '' && filter.kind === 'all';
+const inCulture = () => !inArchive() && filter.kind === 'collections';
 
-/** What the current view holds: the tiles' finds, or every find while the rows stand. */
-const inView = (f) => listing() || onWall(f);
+/** What the current view holds: the tiles' finds, every find while the rows stand, every Aufsammlung in Kultur. */
+const inView = (f) => listing() || inCulture() || onWall(f);
 
 /** Aufsammlungen (0174): the sample itself, or a species grown from one. */
 const isCultured = (f) => !f.is_collection && f.collection_id != null;
@@ -999,7 +1001,7 @@ modeBox.addEventListener('click', (e) => {
 /** The quiet switch for the empty tiles (onWall): on the wall of the finds only, where any find lacks a picture. */
 function bareSync() {
     const on = filter.pictures === 'all';
-    bareButton.hidden = inArchive() || listing() || (!on && !finds.some((f) => !f.is_collection && !withPictures(f)));
+    bareButton.hidden = inArchive() || inCulture() || listing() || (!on && !finds.some((f) => !f.is_collection && !withPictures(f)));
     bareButton.setAttribute('aria-pressed', String(on));
     bareButton.classList.toggle('is-active', on);
 }
@@ -1118,7 +1120,7 @@ search.addEventListener('keydown', (e) => {
         e.preventDefault();
     } else if (e.key === 'ArrowDown') {
         // From the field into what it found.
-        const first = (listing() ? resultRows : grid).querySelector('[data-id]:not([hidden])');
+        const first = (inCulture() ? cultureBox : listing() ? resultRows : grid).querySelector('[data-id]:not([hidden])');
         if (first) {
             first.focus();
             choose(Number(first.dataset.id));
@@ -1172,13 +1174,13 @@ function publishMark(f) {
     return `<span class="finds-tile-publish is-${f.publish}" title="${word}" role="img" aria-label="${word}">${iconHtml('globe')}</span>`;
 }
 
-function tileHtml(f) {
+function tileHtml(f, meta = null) {
     const cover = f.pictures[0];
     // A find without a picture (onWall): the quiet sign where its picture would be.
     const image = cover
         ? `<img src="${esc(cover.thumb)}" alt="" loading="lazy" decoding="async">`
         : '';
-    const meta = [numberBesideName(f), dayOf(f), cultureWord(f)].filter(Boolean).join(' · ');
+    meta ??= [numberBesideName(f), dayOf(f), cultureWord(f)].filter(Boolean).join(' · ');
     const count = f.pictures.length > 1
         ? '<span class="finds-tile-n">' + iconHtml('photo') + f.pictures.length + '</span>' : '';
     const name = publishMark(f) + (f.title ? esc(f.title) : quiet(t('ohne Namen')));
@@ -1204,7 +1206,7 @@ function tileHtml(f) {
 /** A tile's or row's cover as the picture is edited („Bearbeiten") — and marked, so an edit later reaches it. */
 function coverThumb(el, f) {
     const cover = f.pictures[0];
-    const img = el.querySelector('.finds-tile-image img, .finds-result-thumb img');
+    const img = el.querySelector('.finds-tile-image img, .finds-result-thumb img, .finds-culture-thumb img');
     // The key spelled out, not keyOf(): that one is declared further down, and tiles may be built first.
     if (cover && img) developThumb(img, cover.thumb, cover.develop, `${cover.kind === 'cloud' ? 'cloud' : 'photo'}:${cover.id}`);
 }
@@ -1265,63 +1267,140 @@ function buildRows() {
    provider makes no preview of — leaves the tile standing with a quiet
    sign instead of the browser's broken-image glyph. Errors do not bubble,
    hence the capture. */
-grid.addEventListener('error', (e) => {
-    if (e.target.tagName === 'IMG') e.target.closest('.finds-tile-image')?.classList.add('is-broken');
-}, true);
+for (const box of [grid, cultureBox]) {
+    box.addEventListener('error', (e) => {
+        if (e.target.tagName === 'IMG') e.target.closest('.finds-tile-image, .finds-culture-thumb')?.classList.add('is-broken');
+    }, true);
+}
 resultRows.addEventListener('error', (e) => {
     if (e.target.tagName === 'IMG') e.target.hidden = true;
 }, true);
 
-/* THE OVERVIEW OF THE AUFSAMMLUNGEN (15.10.2026: „läuft noch,
-   abgeschlossen … die und die Arten"). Not a page of its own: the kind
-   „Aufsammlungen" turns the rows into it. They stand in groups by the
-   culture's state — running first, it is what one works on —, and under
-   each Aufsammlung the species grown from it, indented, in the order they
-   were determined. The rows are the search's own rows MOVED into the
-   groups, not copies, so choosing, walking and the pencil work unchanged;
-   leaving the overview puts every row back in the page's order. */
-let groups = [];
-let arranged = false;
+/* KULTUR IN TILES (29.11.2026: „Ich mag die Tabellenansicht nicht so … die
+   Aufsammlung oder das Bild der Aufsammlung an sich ist ja meistens das
+   Uninteressanteste … die Funde darin sind eher das Spannende"). A BAND
+   per Aufsammlung: a slim head — its picture only as a small thumb, then
+   name, number, day, place, how long it has been in culture, how many
+   species — and under it the species grown from it as the wall's own
+   tiles, in the order they were determined, each saying after how many
+   days. A species still without a picture keeps an empty tile: there the
+   photo is missing, and that is worth seeing.
 
-function arrange(list) {
-    for (const g of groups) {
-        for (const r of g.querySelectorAll('.finds-result')) {
-            r.classList.remove('is-grown');
-            resultRows.append(r);
-        }
-        g.remove();
+   THE STATE IS A SIGN AT THE HEAD, NOT A HEADING (the same day: „einfach
+   nur als irgendeine Markierung, als ein Symbol bei der Kultur selber …
+   statt dort große Kategorien und Listenüberschriften"): a dish with
+   something growing while it runs, a clock while it waits, a tick when
+   it is over — its word on hover. The order keeps what the headings said:
+   running first, it is what one works on, then waiting, then ended.
+
+   Drawn anew at every show(): Aufsammlungen are dozens, not thousands,
+   and a saved find comes back through findRedraw → show(). A word typed
+   thins the bands out — an Aufsammlung that matches keeps all its
+   species, one found by a species keeps only those that match. */
+const CULTURE_ORDER = { running: 0, waiting: 1, ended: 2 };
+const CULTURE_SIGNS = {
+    running: ['culture', () => t('In Kultur')],
+    waiting: ['clock', () => t('Noch nicht in Kultur')],
+    ended: ['check', () => t('Kultur beendet')],
+};
+
+/** Whole days between two days („2026-11-15"), or null. */
+function daysFromTo(from, to) {
+    const a = Date.parse(String(from ?? '').slice(0, 10) + 'T00:00:00Z');
+    const b = Date.parse(String(to ?? '').slice(0, 10) + 'T00:00:00Z');
+    return Number.isFinite(a) && Number.isFinite(b) ? Math.round((b - a) / 86400000) : null;
+}
+
+/** How long the culture runs or ran, in the head's quiet line. */
+function cultureSince(c) {
+    if (c.culture === 'running') {
+        const days = daysFromTo(c.cultured_at, new Date().toISOString());
+        return days === null ? t('in Kultur') : days === 1 ? t('seit 1 Tag in Kultur') : t('seit %d Tagen in Kultur', days);
     }
-    groups = [];
-    if (list === null) {
-        if (arranged) resultRows.append(...finds.map((f) => rows.get(f.id)));
-        arranged = false;
-        return;
+    if (c.culture === 'ended') {
+        const days = daysFromTo(c.cultured_at, c.culture_ended_at);
+        return days === null ? t('Kultur beendet') : t('Kultur nach %d Tagen beendet', days);
     }
-    arranged = true;
-    const states = [
-        ['running', t('In Kultur')],
-        ['waiting', t('Noch nicht in Kultur')],
-        ['ended', t('Kultur beendet')],
-    ].filter(([state]) => list.some((f) => f.culture === state));
-    const fragment = document.createDocumentFragment();
-    for (const [state, label] of states) {
-        const g = document.createElement('div');
-        g.className = 'finds-results-group';
-        // A head only over more than one group — over a single one it names it twice.
-        if (states.length > 1) g.innerHTML = `<div class="list-label">${esc(label)}</div>`;
-        for (const f of list) {
-            if (f.culture !== state) continue;
-            g.append(rows.get(f.id));
-            for (const s of grownOf(f.id)) {
-                const r = rows.get(s.id);
-                r.classList.add('is-grown');
-                g.append(r);
-            }
-        }
-        groups.push(g);
-        fragment.append(g);
+    return t('noch nicht in Kultur');
+}
+
+function cultureBand(c, species) {
+    const band = document.createElement('section');
+    band.className = 'finds-culture-band is-' + c.culture;
+    const cover = c.pictures[0];
+    const [sign, word] = CULTURE_SIGNS[c.culture] ?? CULTURE_SIGNS.waiting;
+    const n = grownOf(c.id).length;
+    const meta = [dayOf(c), c.place, cultureSince(c), n === 1 ? t('1 Art') : t('%d Arten', n),
+        c.own ? '' : t('von %s', personName(c.owner) || t('Unbekannt'))].filter(Boolean).join(' · ');
+    const head = document.createElement('div');
+    head.className = 'finds-culture-head';
+    head.setAttribute('role', 'button');
+    head.tabIndex = 0;
+    head.dataset.id = String(c.id);
+    head.innerHTML = `<span class="finds-culture-thumb">${cover
+        ? `<img src="${esc(cover.thumb)}" alt="" loading="lazy" decoding="async">` : ''}${iconHtml('photo')}</span>
+        <span class="finds-culture-text">
+            <span class="finds-culture-name"><span class="finds-culture-state is-${esc(c.culture)}" title="${esc(word())}"
+                role="img" aria-label="${esc(word())}">${iconHtml(sign)}</span>${c.title ? esc(c.title) : quiet(t('ohne Namen'))}<span
+                class="finds-culture-number">${esc(c.number)}</span></span>
+            <span class="finds-culture-meta">${esc(meta)}</span>
+        </span>`;
+    if (cover) coverThumb(head, c);
+    band.append(head);
+    if (species.length === 0) {
+        const none = document.createElement('p');
+        none.className = 'finds-culture-none';
+        none.textContent = t('Noch keine Art aus dieser Aufsammlung.');
+        band.append(none);
+        return band;
     }
-    resultRows.prepend(fragment);
+    const wall = document.createElement('div');
+    wall.className = 'finds-culture-tiles';
+    for (const f of species) {
+        const tile = document.createElement('div');
+        tile.className = 'finds-tile' + (f.own ? '' : ' is-foreign');
+        tile.setAttribute('role', 'button');
+        tile.tabIndex = 0;
+        tile.dataset.id = String(f.id);
+        const days = daysToIdentified(f);
+        tile.innerHTML = tileHtml(f, [numberBesideName(f), days === null ? '' : days === 1 ? t('nach 1 Tag') : t('nach %d Tagen', days)]
+            .filter(Boolean).join(' · '));
+        coverThumb(tile, f);
+        wall.append(tile);
+    }
+    band.append(wall);
+    return band;
+}
+
+function showCulture() {
+    grid.hidden = true;
+    results.hidden = true;
+    cultureBox.hidden = false;
+    sizeLabel.hidden = false;
+    const list = shown().sort((a, b) => (CULTURE_ORDER[a.culture] ?? 1) - (CULTURE_ORDER[b.culture] ?? 1));
+    const keep = cultureBox.scrollTop;
+    cultureBox.textContent = '';
+    let species = 0;
+    let others = false;
+    for (const c of list) {
+        const grown = grownOf(c.id).filter((f) => passesWord(c) || passesWord(f));
+        species += grown.length;
+        others ||= !c.own || grown.some((f) => !f.own);
+        cultureBox.append(cultureBand(c, grown));
+    }
+    // „von mir" only beside others' tiles (tileHtml).
+    cultureBox.classList.toggle('has-others', others);
+    if (list.length === 0) {
+        const none = document.createElement('p');
+        none.className = 'finds-empty hint-text';
+        none.textContent = word !== '' ? t('Kein Fund passt zu „%s“.', search.value.trim()) : t('Kein Fund passt zu dieser Auswahl.');
+        cultureBox.append(none);
+    }
+    cultureBox.scrollTop = keep;
+    count.textContent = [list.length === 1 ? t('1 Aufsammlung') : t('%d Aufsammlungen', list.length),
+        species === 1 ? t('1 Art') : t('%d Arten', species)].join(' · ');
+    empty.hidden = true;
+    drawSide();
 }
 
 /* THE BILDARCHIV IN VIEW: its tiles instead of the finds' — tiles also
@@ -1330,6 +1409,7 @@ function arrange(list) {
 function showArchive() {
     grid.hidden = true;
     results.hidden = true;
+    cultureBox.hidden = true;
     archiveBox.hidden = false;
     sizeLabel.hidden = false;
     if (!archive.ready) {
@@ -1357,6 +1437,11 @@ function show() {
         return;
     }
     archiveBox.hidden = true;
+    if (inCulture()) {
+        showCulture();
+        return;
+    }
+    cultureBox.hidden = true;
     const list = shown();
     const searching = listing();
     grid.hidden = searching;
@@ -1365,18 +1450,10 @@ function show() {
     const keep = new Set(list.map((f) => f.id));
     grid.classList.toggle('has-others', list.some((f) => !f.own));
 
-    const overview = searching && filter.kind === 'collections';
     if (searching) {
         buildRows();
-        let species = 0;
-        if (overview) {
-            for (const f of list) for (const s of grownOf(f.id)) { keep.add(s.id); species++; }
-        }
-        arrange(overview ? list : null);
         for (const [id, r] of rows) r.hidden = !keep.has(id);
-        count.textContent = overview
-            ? t('%d Aufsammlungen · %d Arten', list.length, species)
-            : list.length === 1 ? t('1 Treffer') : t('%d Treffer', list.length);
+        count.textContent = list.length === 1 ? t('1 Treffer') : t('%d Treffer', list.length);
         resultsEmpty.hidden = list.length > 0;
         if (list.length === 0) {
             resultsEmpty.textContent = word !== ''
@@ -1385,7 +1462,6 @@ function show() {
         }
         empty.hidden = true;
     } else {
-        if (rowsBuilt) arrange(null);
         let pictures = 0;
         for (const [id, tile] of tiles) {
             tile.hidden = !keep.has(id);
@@ -1422,11 +1498,13 @@ function choose(id, mark = true) {
     if (selected !== null) {
         tiles.get(selected)?.classList.remove('is-active');
         rows.get(selected)?.classList.remove('is-active');
+        for (const el of cultureBox.querySelectorAll('[data-id].is-active')) el.classList.remove('is-active');
     }
     selected = id;
     if (!mark) return;
     tiles.get(id)?.classList.add('is-active');
     rows.get(id)?.classList.add('is-active');
+    cultureBox.querySelector(`[data-id="${id}"]`)?.classList.add('is-active');
 }
 
 function onClick(e) {
@@ -1455,9 +1533,10 @@ function onKey(e) {
         e.preventDefault();
         return;
     }
-    const tilesNow = item.classList.contains('finds-tile');
-    // From the list's root, not the row's parent: in the overview the rows stand in groups.
-    const visible = [...(tilesNow ? grid : resultRows).querySelectorAll('[data-id]:not([hidden])')];
+    // In Kultur the Aufsammlung's head walks with the tiles of its band.
+    const box = item.closest('#finds-culture');
+    const tilesNow = box !== null || item.classList.contains('finds-tile');
+    const visible = [...(box ?? (tilesNow ? grid : resultRows)).querySelectorAll('[data-id]:not([hidden])')];
     const at = visible.indexOf(item);
     let next = null;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -1484,7 +1563,7 @@ function onKey(e) {
     }
 }
 
-for (const list of [grid, resultRows]) {
+for (const list of [grid, resultRows, cultureBox]) {
     list.addEventListener('click', onClick);
     list.addEventListener('keydown', onKey);
 }
@@ -1502,7 +1581,7 @@ function showOnMap(id) {
 
 function open(id) {
     if (opened === id || !byId.has(id)) return;
-    scrolled = { grid: grid.scrollTop, results: results.scrollTop };
+    scrolled = { grid: grid.scrollTop, results: results.scrollTop, culture: cultureBox.scrollTop };
     history.pushState({ fund: id }, '', '#fund=' + id);
     route();
 }
@@ -1623,8 +1702,9 @@ function showBrowse() {
     else if (left) findRedraw(left);
     grid.scrollTop = scrolled.grid;
     results.scrollTop = scrolled.results;
+    cultureBox.scrollTop = scrolled.culture;
     if (selected !== null) {
-        const el = (listing() ? rows : tiles).get(selected);
+        const el = inCulture() ? cultureBox.querySelector(`[data-id="${selected}"]`) : (listing() ? rows : tiles).get(selected);
         if (el && !el.hidden) {
             el.focus({ preventScroll: true });
             el.scrollIntoView({ block: 'nearest' });

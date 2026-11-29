@@ -98,6 +98,10 @@ page_header(t('Fundbrowser'), [
                  a find. assets/js/findsarchive.js fills it. */ ?>
             <section class="finds-grid finds-archive" id="finds-archive" data-scroll-remember="finds:archive" aria-label="<?= h(t('Bildarchive')) ?>" hidden></section>
 
+            <?php /* KULTUR (29.11.2026): a band per Aufsammlung, the species grown
+                 from it as tiles under its head — finds.js, showCulture, fills it. */ ?>
+            <section class="finds-culture" id="finds-culture" data-scroll-remember="finds:culture" aria-label="<?= h(t('Kultur')) ?>" hidden></section>
+
             <?php /* THE SEARCH'S ANSWER: every find that matches — also those
                  without a picture —, newest find first, with day, place and
                  tour, so a find can be told apart by its text

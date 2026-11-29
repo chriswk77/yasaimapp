@@ -264,6 +264,9 @@ function finds_tile(array $p, bool $own, ?string $owner, int $ownerId): array
         'culture'          => !empty($p['is_collection'])
             ? (!empty($p['culture_ended_at']) ? 'ended' : (!empty($p['cultured_at']) ? 'running' : 'waiting'))
             : null,
+        // Since when it runs, when it ended — the head of its band in Kultur says how long (finds.js, cultureSince).
+        'cultured_at'      => !empty($p['cultured_at']) ? substr((string) $p['cultured_at'], 0, 10) : null,
+        'culture_ended_at' => !empty($p['culture_ended_at']) ? substr((string) $p['culture_ended_at'], 0, 10) : null,
         'identified_at'    => isset($p['identified_at']) ? substr((string) $p['identified_at'], 0, 10) : null,
         'pictures' => [],
         'sort_day' => $day ?? (string) ($p['created_at'] ?? ''),

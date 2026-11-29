@@ -6117,7 +6117,8 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
 .area-switch.finds-mode .button {
     width: auto;
     height: calc(var(--field-height-small) - 2px);
-    padding: 0 .75rem;
+    padding: 0;
+    padding-inline: .75rem;
     font-size: var(--button-font-small);
 }
 /* WITHOUT THE ACCENT (29.11.2026: „dezent halten, so wie wir es oben bei
@@ -6372,7 +6373,65 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
 .finds-tile-meta,
 .finds-tile-owner { color: var(--text-quiet); font-size: .78rem; }
 /* „von mir" only where others' tiles stand beside it (finds.js, tileHtml). */
-.finds-grid:not(.has-others) .finds-tile-owner.is-own { display: none; }
+.finds-grid:not(.has-others) .finds-tile-owner.is-own,
+.finds-culture:not(.has-others) .finds-tile-owner.is-own { display: none; }
+
+/* KULTUR (finds.js, showCulture): a band per Aufsammlung — a slim head,
+   the species as the wall's tiles under it. The box scrolls as the wall
+   does; positioned, so the arrows read every tile's place against it. */
+.finds-culture {
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    position: relative;
+    padding: .8rem;
+}
+.finds-culture-band + .finds-culture-band { margin-top: 1.4rem; }
+.finds-culture-head {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    margin-bottom: .55rem;
+    padding: .3rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    cursor: pointer;
+}
+.finds-culture-head:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+.finds-culture-head.is-active { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+/* The sample's own picture is the least of it — a thumb, cut to its square. */
+.finds-culture-thumb {
+    position: relative;
+    flex: none;
+    width: 2.6rem;
+    height: 2.6rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: calc(var(--radius) - 2px);
+    background: color-mix(in srgb, var(--text) 7%, var(--ground));
+    color: var(--text-quiet);
+}
+.finds-culture-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.finds-culture-thumb.is-broken img { visibility: hidden; }
+.finds-culture-thumb .icon { opacity: .5; }
+/* The sign only where no picture is, or it did not come. */
+.finds-culture-thumb:has(img):not(.is-broken) .icon { display: none; }
+.finds-culture-text { display: flex; flex-direction: column; min-width: 0; }
+.finds-culture-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.finds-culture-number { margin-left: .5rem; font-weight: 400; color: var(--text-quiet); font-size: .85rem; }
+.finds-culture-meta { color: var(--text-quiet); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* THE STATE AS A SIGN before the name: running in the text's colour, it is
+   what one works on; waiting and ended quiet. Its word on hover. */
+.finds-culture-state { display: inline-flex; margin-right: .4rem; vertical-align: -.12em; color: var(--text-quiet); }
+.finds-culture-state.is-running { color: var(--text); }
+.finds-culture-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--tile, 180px), 1fr));
+    gap: .6rem;
+}
+.finds-culture-none { margin: 0 0 0 3.6rem; color: var(--text-quiet); font-size: .85rem; }
 
 /* THE CROSSHAIR in the picture's top right corner as dark glass — it has
    to read on any photo. Shown where the pointer or the keyboard is, and on
@@ -6489,18 +6548,6 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
 .finds-result-name { display: flex; flex-direction: column; line-height: 1.25; }
 .finds-result-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .finds-result-name .finds-quiet { font-size: .78rem; }
-/* THE OVERVIEW OF THE AUFSAMMLUNGEN (finds.js, arrange): the rows in
-   groups by the culture's state, the species under their Aufsammlung. The
-   group's head is the usual surface; the first group needs no air above,
-   the sticky column head stands right over it. A species is indented by
-   its NAME and a smaller picture, not by the whole row — the day, place
-   and tour columns stay in one line with the Aufsammlung's. */
-.finds-results-group .list-label { margin: 1.1rem 0 0; }
-.finds-results-group:first-child .list-label { margin-top: 0; }
-.finds-result.is-grown { --depth: 1; }
-.finds-result.is-grown .finds-result-thumb { justify-self: end; width: 2.2rem; height: 1.8rem; }
-.finds-result.is-grown .finds-result-name { padding-left: calc(var(--depth) * 1rem); }
-.finds-result.is-grown .finds-result-title { font-weight: 400; }
 
 /* THE FIND OPENED — the cockpit. A bar with the way back, the name, where
    and when, and the walk to the next find; under it the pictures on the

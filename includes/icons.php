@@ -209,6 +209,9 @@ function icon_stock_all(): array
         // arrow with two strokes beside it is the generic icon for "sort"
         // and does not say BY WHAT. It also stands in a point's facts
         // row — the same icon, the same meaning.
+        /* A CULTURE RUNNING (finds.js, showCulture; 29.11.2026): a dish,
+           something growing out of it. */
+        'culture' => ['path' => '<path d="M3 15h18"/><path d="M4 15v2.5A1.5 1.5 0 0 0 5.5 19h13a1.5 1.5 0 0 0 1.5-1.5V15"/><path d="M8.5 10a3.5 3 0 0 1 7 0Z"/><path d="M12 10v5"/>'],
         'clock' => [
             'path' => '<circle cx="12" cy="12" r="8.2"/><path d="M12 7.4V12l3.4 2"/>',
         ],
