@@ -6088,6 +6088,12 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
     color: var(--text);
     font-weight: 600;
 }
+/* THE ONE NOT CHOSEN A TICK QUIETER (29.11.2026: „das Weiß da ist mir zu
+   viel"). Measured: the same colour and weight as the header's ways, but
+   16 px against their 13 — the larger word read brighter. Halfway to the
+   quiet text colour; under the pointer the full one. */
+.area-switch.finds-mode .button:not(.is-active) { color: color-mix(in srgb, var(--text-quiet) 50%, var(--text)); }
+.area-switch.finds-mode .button:not(.is-active):hover { color: var(--text); }
 .finds-search input { width: 100%; }
 .finds-count { margin-left: auto; color: var(--text-quiet); font-size: .88rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .finds-size { display: flex; align-items: center; gap: .45rem; color: var(--text-quiet); }
