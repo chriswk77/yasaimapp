@@ -835,11 +835,20 @@
     background: color-mix(in srgb, var(--text) 9%, transparent);
     box-shadow: inset 0 0 0 1px var(--border);
 }
-.photo-stats-toggle:hover,
-.photo-strip-toggle:hover {
-    color: var(--text);
-    background: var(--hover-fill);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--signal) 60%, var(--border));
+/* ONLY WHERE A POINTER CAN HOVER (29.11.2026, on the phone: „wenn ich dort
+   die Statistik im Handy einklappe, wird mir das Handle dann irgendwie aktiv
+   angezeigt in der Akzentfarbe"). A touch screen keeps :hover on whatever
+   was tapped last, until the next tap lands elsewhere — the grip one had
+   just folded the pane with stood lit in the accent as if it were switched
+   on. Under a mouse the tint says „this can be taken"; under a thumb it
+   said something that was not so. */
+@media (hover: hover) {
+    .photo-stats-toggle:hover,
+    .photo-strip-toggle:hover {
+        color: var(--text);
+        background: var(--hover-fill);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--signal) 60%, var(--border));
+    }
 }
 .photo-stats-body {
     /* The width is the user's — dragged at the toggle strip, kept per
