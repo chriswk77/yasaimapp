@@ -138,7 +138,22 @@
    weight with only a breath of surface. Inside the padded content the
    bar needs no air of its own to the edge, so line and baseline run
    flush with the fields below. */
-.detail-subtabs { margin: -.3rem 0 .9rem; }
+/* THE SUB-TABS STAND WHILE THE PICTURES SCROLL (29.11.2026: „beim
+   Scrollen scrollt mir die Tableiste Fotos, Sequenzen und Dateien mit nach
+   oben. Diese soll natürlich stehen bleiben"). Sticky at the content's very
+   top edge: the bar reaches up through the content's padding (margin and
+   padding of 1rem cancel, so it sits where it sat) and wears the window's
+   ground, so nothing scrolls visibly behind it. What sticks inside the
+   pictures — the chosen group's head and its symbols — stands below it
+   (--subtabs-stuck, set where the bar is shown). */
+.detail-subtabs {
+    position: sticky;
+    top: -1rem;
+    z-index: 3;
+    margin: -1rem 0 .9rem;
+    padding-top: .7rem;
+    background: var(--ground-2);
+}
 .detail-subtabs::after { left: 0; right: 0; }
 .detail-subtabs [role="tab"] {
     padding: .4rem .5rem;
@@ -496,6 +511,19 @@ body.detail-collapsed .detail { width: var(--grip-width); }
        mittig"). The hint takes a row of its own below. */
     #d-photo-buttons > .button { flex: 1 1 0; min-width: 0; justify-content: center; }
     #d-photo-buttons > .hint-text { flex: 1 0 100%; }
+    /* FOTOS | TAFELN (point_window.php, pointwindow.js photoSwitchSync):
+       the field says which of the two stands below the switch. The plates'
+       heading goes while the switch names them. */
+    .photo-switch { margin: 0 0 .1rem; }
+    /* Under the subpanel's id: the gallery's grid rule (.photo-groups:has(…))
+       weighs more than a class and an attribute. */
+    #d-subpanel-photos [data-shows="photos"] > #d-plates,
+    #d-subpanel-photos [data-shows="plates"] > #d-photo-buttons,
+    #d-subpanel-photos [data-shows="plates"] > .photo-groups,
+    #d-subpanel-photos [data-shows="plates"] > #d-plates > .photo-group-title { display: none; }
+}
+@media (min-width: 861px) {
+    .photo-switch { display: none; }
 }
 
 .list-selection {
@@ -884,7 +912,10 @@ body.detail-collapsed .detail { width: var(--grip-width); }
 .photo-group-now {
     grid-column: 1 / -1;
     position: sticky;
-    top: 0;
+    /* Under the sub-tabs, which stick above it since 29.11.2026 (their
+       height comes from pointwindow.js; the content's padding of 1rem is
+       already between). */
+    top: max(0px, calc(var(--subtabs-stuck, 0px) - 1rem));
     z-index: 1;
     display: flex;
     align-items: center;
@@ -896,7 +927,7 @@ body.detail-collapsed .detail { width: var(--grip-width); }
 .photo-group-now > .icon { width: 1.1rem; height: 1.1rem; flex: none; }
 .photo-group-menu:not([hidden]) {
     position: sticky;
-    top: 2.4rem;
+    top: calc(max(0px, calc(var(--subtabs-stuck, 0px) - 1rem)) + 2.4rem);
     display: flex;
     flex-direction: column;
     gap: .15rem;

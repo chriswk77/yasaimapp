@@ -9110,6 +9110,8 @@ return [
         => 'Plate or main subject',
     'Tafel oder Fotos'
         => 'Plate or photos',
+    'Fotos oder Tafeln'
+        => 'Photos or plates',
     'Übersicht, Tafeln, Fotos, Dateien, Sequenzen oder Fundpunkt'
         => 'Overview, plates, photos, files, sequences or find spot',
     'Fotos, Dateien und Sequenzen des Fundes'

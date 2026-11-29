@@ -385,6 +385,22 @@ function point_window_render(): void
                      several screens long, and then one hunted for the
                      shutter behind the vouchers. What one DOES belongs
                      before what is already there. */ ?>
+                <?php /* FOTOS | TAFELN (29.11.2026: „Unterhalb von Hochladen hätte
+                     ich gerne eine segmentierte Schaltfläche. Fotos, Tafeln.
+                     Falls Tafeln dabei sind, dass man umschalten kann"). The
+                     switch of the sidebar's „Listen | Punkte" in its dress
+                     (map.css, .sidebar-switch); on the phone only, and only
+                     where the find has a plate — then either the pictures or
+                     the plates stand below it (pointwindow.js, photoSwitchSync;
+                     pointwindow.css). ABOVE „Hochladen", which goes with the
+                     pictures („weil eigentlich gehört das ja nur zu Bilder")
+                     and stands only on their side. The Fundbrowser moves the plates' row
+                     into its own tab, and the switch stays away there. */ ?>
+                <div class="sidebar-switch photo-switch" id="d-photo-switch" role="tablist"
+                     aria-label="<?= h(t('Fotos oder Tafeln')) ?>" hidden>
+                    <button type="button" role="tab" data-shows="photos" aria-selected="true"><?= h(t('Fotos')) ?></button>
+                    <button type="button" role="tab" data-shows="plates" aria-selected="false" tabindex="-1"><?= h(t('Tafeln')) ?></button>
+                </div>
                 <div class="photo-buttons" id="d-photo-buttons">
                     <?php /* Two buttons, two sources, two signs
                          (24.08.2026): the camera takes a NEW picture right

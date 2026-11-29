@@ -148,6 +148,40 @@ export function mountPointWindow(host) {
         syncShared,
     } = host;
 
+    /* FOTOS | TAFELN under „Hochladen" (point_window.php says why). It
+       stands while the plates' row holds a plate and is still here — the
+       Fundbrowser moves the row into its own tab —, and says on the field
+       which of the two shows; the stylesheet does the rest, on the phone
+       (pointwindow.css). plates.js keeps the row's own `hidden`, so it is
+       watched, not driven. A new point starts on its pictures. */
+    const photoSwitch = document.getElementById('d-photo-switch');
+    const plateRowEl = document.getElementById('d-plates');
+    let photoShows = 'photos';
+    let photoShowsFor = null;
+    function photoSwitchSync() {
+        if (!photoSwitch || !plateRowEl) return;
+        const here = plateRowEl.parentElement === photoSwitch.parentElement;
+        const plates = here && !plateRowEl.hidden ? plateRowEl.querySelectorAll('.plate-tile').length : 0;
+        if (plates === 0) photoShows = 'photos';
+        photoSwitch.hidden = plates === 0;
+        photoSwitch.parentElement.dataset.shows = photoShows;
+        for (const b of photoSwitch.querySelectorAll('[role="tab"]')) {
+            const on = b.dataset.shows === photoShows;
+            b.setAttribute('aria-selected', String(on));
+            b.tabIndex = on ? 0 : -1;
+        }
+    }
+    photoSwitch?.addEventListener('click', (e) => {
+        const b = e.target.closest('[role="tab"]');
+        if (!b) return;
+        photoShows = b.dataset.shows;
+        photoSwitchSync();
+    });
+    if (plateRowEl) {
+        new MutationObserver(photoSwitchSync).observe(plateRowEl, { childList: true, attributes: true, attributeFilter: ['hidden'] });
+    }
+
+
     /* The point window's pieces of it (drawHintTile, drawHintReceived) — up here
        and not beside them, because fillDetail may run before the file gets there. */
     // Aufsammlungen (0174): the window's parts for a sample and its species.
@@ -3455,6 +3489,17 @@ export function mountPointWindow(host) {
     document.getElementById('d-center').addEventListener('click', centreAndMove);
     document.getElementById('d-move').addEventListener('click', centreAndMove);
 
+    /* THE STUCK SUB-TABS' HEIGHT for what sticks below them — the chosen
+       group's head and its symbols (pointwindow.css, --subtabs-stuck). Read
+       whenever the bar changes size or is hidden (a waypoint has no
+       sequences, and then no bar). */
+    const subtabsEl = document.getElementById('d-subtabs');
+    if (subtabsEl) {
+        new ResizeObserver(() => {
+            subtabsEl.closest('.detail-content')?.style.setProperty('--subtabs-stuck', subtabsEl.offsetHeight + 'px');
+        }).observe(subtabsEl);
+    }
+
     /* „FOTO" IN THE FOOTER presses Belege's own „Foto" — the same snapshot
        for Android's sake, the same camera, the same question for the
        Motivname — after turning to „Belege", so the new picture is seen
@@ -3871,6 +3916,11 @@ export function mountPointWindow(host) {
            (point_attach_scope). */
         const mayAttach = foreign === null || mayEditPointPhotos('attach_photos');
         document.getElementById('d-photo-buttons').hidden = !mayAttach;
+        if (photoShowsFor !== point.id) {
+            photoShowsFor = point.id;
+            photoShows = 'photos';
+            photoSwitchSync();
+        }
         // The footer's „Foto" where Belege's would stand (above, and photogallery.js for a guest or no 0031).
         document.getElementById('d-photo-take').hidden = !mayAttach || document.getElementById('d-photo-capture').hidden;
         // The sequences go through the same door (includes/sequences.php).
