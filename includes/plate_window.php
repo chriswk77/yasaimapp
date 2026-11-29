@@ -102,6 +102,18 @@ function plate_window_render(): void
             <div class="plate-stage" id="plate-stage">
                 <div class="plate-page" id="plate-page"></div>
             </div>
+            <?php /* ON THE PHONE THE PLATE IS A PICTURE (29.11.2026: „in der
+                 Handyansicht reicht die Tafel auch als Bild. Die wird hier
+                 komplett aufgebaut mit den Einzelbildern, das brauchen wir da
+                 nicht" — and one could not zoom into it). The page kept in
+                 the maker's cloud, in a frame of its own that two fingers
+                 zoom (imagezoom.js, as the picture viewer); drawn from the
+                 pictures only where no page is kept. Its own frame and not
+                 the stage: the stage's wheel, drag and Y belong to the desk's
+                 editor (plates.js, readDraw). */ ?>
+            <div class="plate-read" id="plate-read" hidden>
+                <div class="plate-page plate-read-page" id="plate-read-page"></div>
+            </div>
             <?php /* TWO TABS ON THE RIGHT (07.10.2026: „die
                  Einstellungsleiste rechts würde ich in zwei Tabs unterteilen.
                  Einmal für die aktuelle Kachel und einmal allgemeine
@@ -162,6 +174,18 @@ function plate_window_render(): void
                     </div>
                 </div>
             </aside>
+        </div>
+        <?php /* SCHLIESSEN AT THE FOOT, ON THE RIGHT, ON THE PHONE (29.11.2026:
+             „mach mir bei der Tafelansicht unten einen Schließen-Button,
+             unten rechts eine Fußzeile mit Schließen … Handybedienung,
+             immer rechte Hand, Daumen nah"). Over the map the phone had no
+             way out of the plate at all — the cross in the head is the
+             desk's (app.css hides it on the phone, as everywhere). The desk
+             keeps its cross and has no footer (30.10.2026, above); in the
+             Fundbrowser's tab the plate stands in the page and the tabs lead
+             out, so the footer is the modal window's alone (plates.css). */ ?>
+        <div class="dialog-footer plate-phone-foot">
+            <button type="button" class="button subtle small" id="plate-close-foot"><?= h(t('Schließen')) ?></button>
         </div>
     </dialog>
     <?php

@@ -61,6 +61,7 @@ import { edgePatch } from './edgefill.js';
 import { vocab, vocabPhrase } from './vocabulary.js';
 import { hoverPick } from './hoverpick.js';
 import { personName } from './names.js';
+import * as imageZoom from './imagezoom.js';
 
 // The place with land and state, as he always writes it (08.10.2026) —
 // the municipality alone stays a tick away.
@@ -564,6 +565,7 @@ export function mountPlates(host) {
         framing = null;
         view = 1;
         zoomSync();
+        readWhat = '';
         win.classList.toggle('is-reading', !editable);
         deleteBtn.hidden = !editable || plate.id === null;
         note.textContent = plate.may_edit ? '' : t('Tafel von %s — nur zum Ansehen.', personName(plate.maker));
@@ -650,6 +652,7 @@ export function mountPlates(host) {
         return true;
     }
     document.getElementById('plate-close-top').addEventListener('click', close);
+    document.getElementById('plate-close-foot').addEventListener('click', close);
     /* ESCAPE NEVER CLOSES THE PLATE (07.10.2026: „ein Escape zu
        viel würde den Bildbetrachter und das Tafelfenster ebenso schließen").
        The key's own default goes in the capture phase, so no close request
@@ -1172,6 +1175,15 @@ export function mountPlates(host) {
 
     function render() {
         if (!win.open) return;
+        // The phone looks at the page as a picture (readDraw); the editor's stage is the desk's.
+        const reading = !desk.matches;
+        readFrame.hidden = !reading;
+        stage.hidden = reading;
+        if (reading) {
+            readDraw();
+            pagesDraw();
+            return;
+        }
         if (framing && !cellsWithInsets(layout.pages[pageAt].root).includes(framing)) framing = null;
         const h = pageHeight();
         pageEl.style.width = h * 210 / 297 + 'px';
@@ -1195,6 +1207,66 @@ export function mountPlates(host) {
         saveSync();
     }
     window.addEventListener('resize', () => { if (win.open) render(); });
+
+    /* THE PHONE'S PLATE IS A PICTURE (29.11.2026: „in der Handyansicht
+       reicht die Tafel auch als Bild … und in die Tafel selbst kann ich
+       auch nicht reinzoomen"). Built from every picture, a page loaded a
+       row of large files on a phone, laid them out in cells and still
+       stood too small to read, with nothing to zoom it by. Now the page
+       kept in the maker's cloud (plate_images.php) is shown — its preview
+       at once, the large page from the cloud once it is whole, as the
+       find's face does (miniPage) — and two fingers zoom it, a double tap
+       fits it again (imagezoom.js, as in the picture viewer). Only where
+       no page is kept (a maker without a cloud, a page not yet laid
+       down) is it drawn from the pictures as before, zoomable all the
+       same. A kept page may lag a few seconds behind the last change at
+       the desk; the phone never draws one anew — that is the editor's.
+
+       A FRAME OF ITS OWN, not the stage: the stage's wheel, drag and the
+       Y key belong to the desk's editor, and a zoom bound there would
+       answer them too. This one only answers while it is the one shown. */
+    const readFrame = document.getElementById('plate-read');
+    const readPage = document.getElementById('plate-read-page');
+    const readZoom = imageZoom.bind(readFrame, readPage, { active: () => win.open && !desk.matches });
+    let readWhat = '';  // what the frame holds — the same page at the same size is not loaded again
+    function readDraw() {
+        const kept = plate?.id ? imagesOf(plate).find(x => x.page === pageAt + 1) : null;
+        // A hair of grey around it, so the paper's edge shows where it ends.
+        const h = Math.max(100, Math.min(readFrame.clientHeight - 16, (readFrame.clientWidth - 16) * 297 / 210));
+        const w = h * 210 / 297;
+        const what = `${plate?.id}/${pageAt}/${kept?.hash ?? '-'}/${Math.round(w)}`;
+        if (what === readWhat) return;
+        const samePage = readWhat.split('/').slice(0, 3).join('/') === what.split('/').slice(0, 3).join('/');
+        readWhat = what;
+        readPage.style.width = w + 'px';
+        readPage.style.height = h + 'px';
+        // A new page starts fitted; the same page grown with the window keeps its place.
+        if (!samePage) readZoom.reset();
+        if (kept && samePage && readPage.querySelector('.plate-read-image')) return;
+        readPage.textContent = '';
+        if (!kept) {
+            drawPageShown(readPage, { layout, page: layout.pages[pageAt], mm: h / 297, byKey: pics, details: values,
+                                      style: styleNow(), thumbs: false, editable: false }, w, h);
+            return;
+        }
+        const img = document.createElement('img');
+        img.className = 'plate-read-image';
+        img.alt = t('Tafel, Seite %d', pageAt + 1);
+        img.draggable = false;
+        const address = `${window.START_DATA.baseUrl}pages/plate_image.php?id=${plate.id}&page=${pageAt + 1}&v=${kept.hash}`;
+        // Where even the preview will not come, the page is drawn after all.
+        img.addEventListener('error', () => {
+            if (!img.isConnected) return;
+            readPage.textContent = '';
+            drawPageShown(readPage, { layout, page: layout.pages[pageAt], mm: h / 297, byKey: pics, details: values,
+                                      style: styleNow(), thumbs: false, editable: false }, w, h);
+        }, { once: true });
+        img.src = address;
+        readPage.append(img);
+        const large = new Image();
+        large.addEventListener('load', () => { if (img.isConnected) img.src = large.src; }, { once: true });
+        large.src = address + '&large=1';
+    }
 
     /*
      * AN ARROW IS SHAPED ON THE PLATE TOO (15.11.2026: „bei den

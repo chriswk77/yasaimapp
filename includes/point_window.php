@@ -123,19 +123,23 @@ function point_window_render(): void
              move for the same thing.
 
              The tabs read Text · Belege · Karte since the sequences came
-             (22.09.2026); „Fotos" was the second one's first name.
+             (22.09.2026); „Fotos" was the second one's first name. The
+             third reads „Fundpunkt" since 29.11.2026, as in the
+             Fundbrowser („In der Handyansicht kannst du den Reiter Karte
+             auch Fundpunkt nennen"): it holds where the find is and
+             where it is filed, not the map.
 
              THE NUMBER ON „BELEGE" is not decoration. Behind a tab one
              cannot see whether anything lies there — the same reasoning
              as for the number on the sidebar's points tab. */ ?>
         <div class="sidebar-tabs detail-tabs" role="tablist"
-             aria-label="<?= h(t('Text, Belege oder Karte')) ?>">
+             aria-label="<?= h(t('Text, Belege oder Fundpunkt')) ?>">
             <button type="button" role="tab" id="d-tab-text" aria-controls="d-panel-text"
                     aria-selected="true"><?= h(t('Text')) ?></button>
             <button type="button" role="tab" id="d-tab-photos" aria-controls="d-panel-photos"
                     aria-selected="false" tabindex="-1"><?= h(t('Belege')) ?> <span class="tab-count" id="d-photo-count" hidden>0</span></button>
             <button type="button" role="tab" id="d-tab-place" aria-controls="d-panel-place"
-                    aria-selected="false" tabindex="-1"><?= h(t('Karte')) ?></button>
+                    aria-selected="false" tabindex="-1"><?= h(t('Fundpunkt')) ?></button>
         </div>
 
         <div class="detail-content">

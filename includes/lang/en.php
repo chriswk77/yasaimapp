@@ -6394,8 +6394,8 @@ return [
     'hat %d Sequenzen an „%s" in „%s" gehängt (%s)' => 'hung %d sequences on "%s" in "%s" (%s)',
     '<strong>Sequenzen:</strong> der zweite Beleg — eine Gensequenz, als Text. „Sequenz hinzufügen" nimmt FASTA oder die nackten Basen, aus einer Datei oder eingefügt, dazu Marker (ITS, LSU …), Zugangsnummer, Probennummer, Labor und Primer; ein FASTA mit mehreren Einträgen ergibt mehrere Sequenzen. Was keine Basen sind, wird abgewiesen. Eine Sequenz gehört dem, der sie hochlädt, wie ein Bild dem Fotografen: an einem fremden Fund macht sie ihn zum Mitbesitzer, und nur er löscht sie wieder. Jede Zeile lässt sich als FASTA kopieren oder als Datei speichern, und der Fundbericht druckt sie mit.'
         => '<strong>Sequences:</strong> the second voucher — a DNA sequence, as text. "Sequenz hinzufügen" takes FASTA or the bare bases, from a file or pasted, plus marker (ITS, LSU …), accession number, sample number, lab and primers; a FASTA with several records gives several sequences. Whatever is not bases is refused. A sequence belongs to whoever uploads it, as a picture belongs to the photographer: on somebody else\'s find it makes them a co-owner, and only they delete it again. Every row can be copied as FASTA or saved as a file, and the find report prints them.',
-    'Text, Belege oder Karte'
-        => 'Text, Belege or Karte',
+    'Text, Belege oder Fundpunkt'
+        => 'Text, Belege or Fundpunkt',
     'Belege' => 'Vouchers',
     'Karte' => 'Map',
     'Koordinate eingeben — für eine Position von woanders' => 'Enter coordinate — for a position from elsewhere',
@@ -8443,6 +8443,8 @@ return [
         => 'Plate, %d pages',
     'Tafel, eine Seite'
         => 'Plate, one page',
+    'Tafel, Seite %d'
+        => 'Plate, page %d',
     'Tafeln brauchen die Migration 0155 — sie ist noch nicht eingespielt.'
         => 'Plates need migration 0155 — it has not been applied yet.',
     'Tafeln machen der Besitzer und die Mitbesitzer eines Funds.'
