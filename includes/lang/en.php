@@ -9783,6 +9783,10 @@ return [
         => 'From culture',
     'Aus Kultur gewachsen'
         => 'Grown in culture',
+    'Anzeigen'
+        => 'Show',
+    'Auch Funde ohne Bilder'
+        => 'Finds without pictures too',
     'Aufsammlung %s öffnen'
         => 'Open collection %s',
     'Zur Aufsammlung'

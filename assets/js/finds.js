@@ -695,12 +695,13 @@ const face = document.getElementById('finds-face');
 
 let finds = [];                  // every find, newest first (the server's order)
 const byId = new Map();
-const tiles = new Map();         // find id → its tile (finds with pictures only)
+const tiles = new Map();         // find id → its tile (finds on the wall, onWall)
 const rows = new Map();          // find id → its row in the search's answer
 let rowsBuilt = false;
 /* COPIES, NOT THE STORED OBJECTS — settings.get() hands out the live
    value, and one changed in place compares equal to itself in set(). */
-const filter = { who: 'all', year: 'all', kind: 'all', mode: 'finds', ...(structuredClone(settings.get('findsFilter', null)) ?? {}) };
+const filter = { who: 'all', year: 'all', kind: 'all', mode: 'finds', pictures: 'with', ...(structuredClone(settings.get('findsFilter', null)) ?? {}) };
+if (!['with', 'all'].includes(filter.pictures)) filter.pictures = 'with';
 let word = '';
 let selected = null;             // the find id marked in the tiles or rows
 let opened = null;               // the find id standing open, or null
@@ -751,7 +752,15 @@ const withPictures = (f) => f.pictures.length > 0;
    schon"). The dish of dung is no find to browse; the species grown from
    it are, and keep their tiles. Under „Aufsammlungen" and in a search the
    rows stand anyway (listing), and there it is. */
-const onWall = (f) => withPictures(f) && !f.is_collection;
+/* FINDS WITHOUT A PICTURE ON THE WALL TOO, WHEN ASKED (29.11.2026: „ob
+   wir im Fund-Browser nicht auch einfach mal alle einblenden können, aber
+   nur optional … dass wir dann leere Kacheln haben"). A find to which a
+   picture is to be added later stood nowhere here, and the way to it led
+   over the map — and back to the map when it was left. With „Auch Funde
+   ohne Bilder" (drawSide) they stand as empty tiles among the others, in
+   the same order, one click from their Bilder. Off by default: the wall is
+   for looking at pictures. */
+const onWall = (f) => (withPictures(f) || filter.pictures === 'all') && !f.is_collection;
 const dayOf = (f) => (f.found_at ? readableDate(f.found_at).split(' ')[0] : '');
 const nameOf = (f) => f.title || t('ohne Namen');
 /* What a word is searched in: name, number, place, tour, owner, the day
@@ -955,6 +964,16 @@ function drawSide() {
         html += row('kind', 'cultured', t('Aus Kultur gewachsen'), byKind.filter((f) => passesKind(f, 'cultured')).length);
         html += '</div>';
     }
+    /* „AUCH FUNDE OHNE BILDER" (onWall): one row that switches, as the
+       culture's do — a click puts the empty tiles on the wall, a second
+       takes them off. Its number is what would come. Not while the rows
+       stand: they hold every find anyway. */
+    const bare = finds.filter((f) => !f.is_collection && !withPictures(f) && passesWho(f) && passesYear(f) && passesWord(f));
+    if (!listing() && (bare.length > 0 || filter.pictures === 'all')) {
+        html += `<div class="list-label">${esc(t('Anzeigen'))}</div><div class="finds-rows">`;
+        html += row('pictures', 'all', t('Auch Funde ohne Bilder'), bare.length);
+        html += '</div>';
+    }
     side.innerHTML = html;
 }
 
@@ -965,6 +984,13 @@ side.addEventListener('click', (e) => {
     if (group.startsWith('archive-')) {
         archive.choose(group, value);
         show();
+        return;
+    }
+    // „Auch Funde ohne Bilder" switches: it changes which finds have a tile, so the wall is drawn anew.
+    if (group === 'pictures') {
+        filter.pictures = filter.pictures === 'all' ? 'with' : 'all';
+        settings.set('findsFilter', { ...filter });
+        listRedraw();
         return;
     }
     // A culture's row lets go on its second click — the group has no „Alle" (drawSide).
@@ -1045,14 +1071,18 @@ function publishMark(f) {
 
 function tileHtml(f) {
     const cover = f.pictures[0];
+    // A find without a picture (onWall): the quiet sign where its picture would be.
+    const image = cover
+        ? `<img src="${esc(cover.thumb)}" alt="" loading="lazy" decoding="async">`
+        : '';
     const meta = [numberBesideName(f), dayOf(f), cultureWord(f)].filter(Boolean).join(' · ');
     const count = f.pictures.length > 1
         ? '<span class="finds-tile-n">' + iconHtml('photo') + f.pictures.length + '</span>' : '';
     const name = publishMark(f) + (f.title ? esc(f.title) : quiet(t('ohne Namen')));
     const owner = f.own ? ''
         : '<span class="finds-tile-owner">' + esc(t('von %s', personName(f.owner) || t('Unbekannt'))) + '</span>';
-    return `<span class="finds-tile-image">
-            <img src="${esc(cover.thumb)}" alt="" loading="lazy" decoding="async">
+    return `<span class="finds-tile-image${cover ? '' : ' is-empty'}">
+            ${image}
             <span class="finds-tile-missing">${iconHtml('photo')}</span>
             ${count}
         </span>

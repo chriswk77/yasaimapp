@@ -6233,7 +6233,8 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
 .finds-tile-image.is-broken img { visibility: hidden; }
 /* In its place a quiet sign: the tile stands, the picture is only not reachable now. */
 .finds-tile-missing { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; color: var(--text-quiet); font-size: 2rem; opacity: .5; }
-.finds-tile-image.is-broken .finds-tile-missing { display: flex; }
+.finds-tile-image.is-broken .finds-tile-missing,
+.finds-tile-image.is-empty .finds-tile-missing { display: flex; }
 /* The number of pictures, over the picture's corner — dark glass on any photo. */
 .finds-tile-n {
     position: absolute;
