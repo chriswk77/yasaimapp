@@ -6100,10 +6100,26 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
     border-bottom: 1px solid var(--border);
 }
 .finds-search { flex: 0 1 24rem; }
-/* „Funde | Bildarchiv" (pages/finds.php): the find's area switch in words,
+/* THE BAR IN THE HEADER'S SIZE (29.11.2026: „die Suchzeile … ist höher …
+   Bitte gleich groß machen wie die Kopfzeile. Das ist eine angenehme
+   Größe"): the small field and the small button, as Karte · Fundbrowser ·
+   Verwaltung above. „input[type=search]" and not the bare input: the
+   global search-field rule would take the height back. */
+.finds-search input[type="search"] {
+    width: 100%;
+    height: var(--field-height-small);
+    padding: var(--field-padding-small);
+    font-size: var(--field-font-small);
+}
+/* „Funde | Bildarchive" (pages/finds.php): the find's area switch in words,
    as tall as the search field beside it — the frame's two pixels within. */
 .finds-bar > .finds-mode { flex: none; }
-.area-switch.finds-mode .button { width: auto; height: calc(var(--field-height) - 2px); padding: 0 .9rem; }
+.area-switch.finds-mode .button {
+    width: auto;
+    height: calc(var(--field-height-small) - 2px);
+    padding: 0 .75rem;
+    font-size: var(--button-font-small);
+}
 /* WITHOUT THE ACCENT (29.11.2026: „dezent halten, so wie wir es oben bei
    den Hauptumschaltern haben"): where one is, said as the header's
    .app-tab.is-active says it — a stronger surface of the text colour and
@@ -6115,11 +6131,10 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
 }
 /* THE ONE NOT CHOSEN A TICK QUIETER (29.11.2026: „das Weiß da ist mir zu
    viel"). Measured: the same colour and weight as the header's ways, but
-   16 px against their 13 — the larger word read brighter. Halfway to the
+   16 px against their 13 then — the larger word read brighter. Halfway to the
    quiet text colour; under the pointer the full one. */
 .area-switch.finds-mode .button:not(.is-active) { color: color-mix(in srgb, var(--text-quiet) 50%, var(--text)); }
 .area-switch.finds-mode .button:not(.is-active):hover { color: var(--text); }
-.finds-search input { width: 100%; }
 .finds-count { margin-left: auto; color: var(--text-quiet); font-size: .88rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .finds-size { display: flex; align-items: center; gap: .45rem; color: var(--text-quiet); }
 .finds-size input { width: 8rem; accent-color: var(--accent); }
