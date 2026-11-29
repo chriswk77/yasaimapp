@@ -150,8 +150,8 @@ function cloud_process(PDO $pdo, int $userId): array
                 $n = cloud_move_retry($pdo, $userId);
                 $state['message'] = match (true) {
                     $n === 0 => t('Der Umzug versucht es jetzt noch einmal.'),
-                    $n === 1 => t('Ein Bild wird noch einmal versucht.'),
-                    default  => t('%d Bilder werden noch einmal versucht.', $n),
+                    $n === 1 => t('Ein Foto wird noch einmal versucht.'),
+                    default  => t('%d Fotos werden noch einmal versucht.', $n),
                 };
                 break;
 
@@ -166,9 +166,9 @@ function cloud_process(PDO $pdo, int $userId): array
                 $left = cloud_move_close($pdo, $userId);
                 $state['message'] = $left === 0
                     ? ($files ? t('Umzug abgeschlossen. Alle Dateien liegen jetzt in %s.', cloud_move_name((string) $move['to_provider']))
-                              : t('Umzug abgeschlossen. Alle Bilder liegen jetzt in %s.', cloud_move_name((string) $move['to_provider'])))
+                              : t('Umzug abgeschlossen. Alle Fotos liegen jetzt in %s.', cloud_move_name((string) $move['to_provider'])))
                     : ($files ? t('Umzug abgeschlossen. %d Dateien sind in %s geblieben.', $left, cloud_move_name((string) $move['from_provider']))
-                              : t('Umzug abgeschlossen. %d Bilder sind in %s geblieben.', $left, cloud_move_name((string) $move['from_provider'])));
+                              : t('Umzug abgeschlossen. %d Fotos sind in %s geblieben.', $left, cloud_move_name((string) $move['from_provider'])));
                 break;
 
             // THE WHOLE SETUP THROUGH THE INTERFACE — no editing files over
@@ -238,7 +238,7 @@ function cloud_process(PDO $pdo, int $userId): array
                     s3_cors_allow($bundle, cloud_origin());
                 } catch (RuntimeException $e) {
                     error_log('s3_cors_allow (' . $userId . '): ' . $e->getMessage());
-                    $state['message'] .= ' ' . t('Für Bilder direkt aus dem Browser braucht der Eimer noch eine CORS-Regel für %s. Dein Schlüssel darf sie nicht anlegen. Lege sie bei deinem Anbieter an: Methoden PUT, GET und HEAD, alle Kopfzeilen.', cloud_origin());
+                    $state['message'] .= ' ' . t('Für Fotos direkt aus dem Browser braucht der Eimer noch eine CORS-Regel für %s. Dein Schlüssel darf sie nicht anlegen. Lege sie bei deinem Anbieter an: Methoden PUT, GET und HEAD, alle Kopfzeilen.', cloud_origin());
                 }
                 break;
 
@@ -434,11 +434,11 @@ function cloud_disconnect_question(string $name, array $held, bool $canMove): st
         return t('Die Verbindung zu %s wird gelöst. Deine Dateien dort bleiben unberührt — es geht nur der Zugang verloren, und du kannst ihn jederzeit neu herstellen.', $name);
     }
     $text = $count === 1
-        ? t('In %s liegt ein Bild von dir. Es bleibt dort liegen. Aber YASAIMAPP kann es nicht mehr zeigen, bis du %s wieder verbindest.', $name, $name)
+        ? t('In %s liegt ein Foto von dir. Es bleibt dort liegen. Aber YASAIMAPP kann es nicht mehr zeigen, bis du %s wieder verbindest.', $name, $name)
         : t('In %s liegen %s von dir. Sie bleiben dort liegen. Aber YASAIMAPP kann sie nicht mehr zeigen, bis du %s wieder verbindest.',
             $name, (string) cloud_pictures_list($held), $name);
     if ($canMove) {
-        $text .= "\n\n" . t('Willst du die Cloud wechseln? Dann nimm lieber „In andere Cloud umziehen …". So kommen deine Bilder mit.');
+        $text .= "\n\n" . t('Willst du die Cloud wechseln? Dann nimm lieber „In andere Cloud umziehen …". So kommen deine Fotos mit.');
     }
     return $text;
 }
@@ -459,13 +459,13 @@ function cloud_move_footnote(array $last): string
         return $files
             ? t('Am %s aus %s umgezogen: %d Dateien, %d sind dort geblieben. In %s liegt noch alles wie vorher. Den Ordner dort kannst du selbst löschen.',
                 $when, $from, $moved, $left, $from)
-            : t('Am %s aus %s umgezogen: %d Bilder, %d sind dort geblieben. In %s liegt noch alles wie vorher. Den Ordner dort kannst du selbst löschen.',
+            : t('Am %s aus %s umgezogen: %d Fotos, %d sind dort geblieben. In %s liegt noch alles wie vorher. Den Ordner dort kannst du selbst löschen.',
                 $when, $from, $moved, $left, $from);
     }
     return $files
         ? t('Am %s aus %s umgezogen: %d Dateien. In %s liegt noch alles wie vorher. Den Ordner dort kannst du selbst löschen.',
             $when, $from, $moved, $from)
-        : t('Am %s aus %s umgezogen: %d Bilder. In %s liegt noch alles wie vorher. Den Ordner dort kannst du selbst löschen.',
+        : t('Am %s aus %s umgezogen: %d Fotos. In %s liegt noch alles wie vorher. Den Ordner dort kannst du selbst löschen.',
             $when, $from, $moved, $from);
 }
 
@@ -478,8 +478,8 @@ function cloud_move_count_text(array $state): string
             ? t('%d von 1 Datei ist umgezogen', $state['moved'])
             : t('%d von %d Dateien sind umgezogen', $state['moved'], $state['total']))
         : ($state['total'] === 1
-            ? t('%d von 1 Bild ist umgezogen', $state['moved'])
-            : t('%d von %d Bildern sind umgezogen', $state['moved'], $state['total']));
+            ? t('%d von 1 Foto ist umgezogen', $state['moved'])
+            : t('%d von %d Fotos sind umgezogen', $state['moved'], $state['total']));
     if ($state['bytes'] > 0) {
         $line .= ' · ' . t('%s von %s', cloud_size($state['bytes_moved']), cloud_size($state['bytes']));
     }
@@ -522,22 +522,22 @@ function cloud_move_render(PDO $pdo, array $move, string $target): void
 
     <?php if ($mode === 'full'): ?>
         <?php notice('warning', t('%s ist voll. Der Umzug wartet. Mach dort Platz oder buch mehr Speicher dazu. Danach geht es von selbst weiter.', $to)); ?>
-        <p class="hint-text"><?= h(t('Bis dahin behält YASAIMAPP den Schlüssel zu %s. Deine Bilder bleiben zu sehen, egal wo sie gerade liegen. Neue Fotos warten so lange auf dem Server.', $from)) ?></p>
+        <p class="hint-text"><?= h(t('Bis dahin behält YASAIMAPP den Schlüssel zu %s. Deine Fotos bleiben zu sehen, egal wo sie gerade liegen. Neue Fotos warten so lange auf dem Server.', $from)) ?></p>
     <?php elseif ($mode === 'problem'): ?>
         <?php notice('warning', (string) $state['problem']); ?>
-        <p class="hint-text"><?= h(t('Bis dahin behält YASAIMAPP den Schlüssel zu %s. Deine Bilder bleiben zu sehen, egal wo sie gerade liegen.', $from)) ?></p>
+        <p class="hint-text"><?= h(t('Bis dahin behält YASAIMAPP den Schlüssel zu %s. Deine Fotos bleiben zu sehen, egal wo sie gerade liegen.', $from)) ?></p>
     <?php else: ?>
-        <p class="hint-text"><?= h(t('Der Umzug läuft von selbst weiter, auch wenn du YASAIMAPP schließt. Deine Bilder bleiben währenddessen zu sehen, egal wo sie gerade liegen.')) ?></p>
+        <p class="hint-text"><?= h(t('Der Umzug läuft von selbst weiter, auch wenn du YASAIMAPP schließt. Deine Fotos bleiben währenddessen zu sehen, egal wo sie gerade liegen.')) ?></p>
         <p class="hint-text"><?= h(t('Die Datensicherung legt in der ersten Nacht einmal alles in %s ab. Die alten Sicherungen bleiben in %s.', $to, $from)) ?></p>
     <?php endif; ?>
 
     <?php if ($stuck !== []): ?>
         <p class="hint-text"><?= h($state['stuck'] === 1
-            ? t('Dieses Bild ist noch nicht angekommen:')
-            : t('Diese %d Bilder sind noch nicht angekommen:', $state['stuck'])) ?></p>
+            ? t('Dieses Foto ist noch nicht angekommen:')
+            : t('Diese %d Fotos sind noch nicht angekommen:', $state['stuck'])) ?></p>
         <div class="table-frame">
             <table class="list">
-                <thead><tr><th><?= h(t('Bild')) ?></th><th><?= h(t('Warum')) ?></th></tr></thead>
+                <thead><tr><th><?= h(t('Foto')) ?></th><th><?= h(t('Warum')) ?></th></tr></thead>
                 <tbody>
                 <?php foreach ($stuck as $row): ?>
                     <tr>
@@ -555,8 +555,8 @@ function cloud_move_render(PDO $pdo, array $move, string $target): void
         <div class="button-row right">
             <form method="post" action="<?= h($target) ?>"
                   data-confirm="<?= h($left === 1
-                      ? t('Ein Bild bleibt dann in %s. YASAIMAPP löscht den Schlüssel zu %s und kann es danach nicht mehr zeigen.', $from, $from)
-                      : t('%d Bilder bleiben dann in %s. YASAIMAPP löscht den Schlüssel zu %s und kann sie danach nicht mehr zeigen.', $left, $from, $from)) ?>"
+                      ? t('Ein Foto bleibt dann in %s. YASAIMAPP löscht den Schlüssel zu %s und kann es danach nicht mehr zeigen.', $from, $from)
+                      : t('%d Fotos bleiben dann in %s. YASAIMAPP löscht den Schlüssel zu %s und kann sie danach nicht mehr zeigen.', $left, $from, $from)) ?>"
                   data-confirm-title="<?= h(t('Umzug so abschließen?')) ?>"
                   data-confirm-button="<?= h(t('Abschließen')) ?>"
                   data-confirm-danger>
@@ -605,7 +605,7 @@ function cloud_move_window_render(PDO $pdo, int $userId, string $from, string $t
             <?php /* Nothing to carry: then it is only the switch, said in two
                      sentences — the key's loan and the running move do
                      not happen at all. */ ?>
-            <p class="hint-text"><?= h(t('In %s liegen keine Bilder von YASAIMAPP. Du wechselst nur die Cloud.', $fromName)) ?></p>
+            <p class="hint-text"><?= h(t('In %s liegen keine Fotos von YASAIMAPP. Du wechselst nur die Cloud.', $fromName)) ?></p>
             <p class="hint-text"><?= h(t('Sobald du bei der neuen Cloud zugestimmt hast, ist sie deine Cloud. Neue Fotos und die Datensicherung gehen dann dorthin. %s ist danach nicht mehr verbunden. Was dort liegt, bleibt unberührt.', $fromName)) ?></p>
         <?php else: ?>
             <?php /* „ALLES", once the finds' other files go along — they are
@@ -615,17 +615,17 @@ function cloud_move_window_render(PDO $pdo, int $userId, string $from, string $t
                     ? t('Alles, was YASAIMAPP in %s abgelegt hat, zieht in die neue Cloud um: %s, zusammen %s.', $fromName, $list, cloud_size($held['bytes']))
                     : t('Alles, was YASAIMAPP in %s abgelegt hat, zieht in die neue Cloud um: %s.', $fromName, $list))
                 : ($held['bytes'] > 0
-                    ? t('Alle Bilder, die YASAIMAPP in %s abgelegt hat, ziehen in die neue Cloud um: %s, zusammen %s.', $fromName, $list, cloud_size($held['bytes']))
-                    : t('Alle Bilder, die YASAIMAPP in %s abgelegt hat, ziehen in die neue Cloud um: %s.', $fromName, $list))) ?></p>
+                    ? t('Alle Fotos, die YASAIMAPP in %s abgelegt hat, ziehen in die neue Cloud um: %s, zusammen %s.', $fromName, $list, cloud_size($held['bytes']))
+                    : t('Alle Fotos, die YASAIMAPP in %s abgelegt hat, ziehen in die neue Cloud um: %s.', $fromName, $list))) ?></p>
             <p class="hint-text"><?= h(t('Du wechselst dabei die Cloud. Sobald du bei der neuen zugestimmt hast, ist sie deine Cloud. Neue Fotos und die Datensicherung gehen dann dorthin.')) ?></p>
-            <p class="hint-text"><?= h(t('%s ist danach nicht mehr verbunden. YASAIMAPP behält nur den Schlüssel, bis das letzte Bild drüben ist, und löscht ihn dann. In %s selbst wird nichts gelöscht.', $fromName, $fromName)) ?></p>
-            <p class="hint-text"><?= h(t('Der Umzug läuft von selbst. Du kannst YASAIMAPP dabei schließen. Deine Bilder bleiben die ganze Zeit zu sehen.')) ?></p>
+            <p class="hint-text"><?= h(t('%s ist danach nicht mehr verbunden. YASAIMAPP behält nur den Schlüssel, bis das letzte Foto drüben ist, und löscht ihn dann. In %s selbst wird nichts gelöscht.', $fromName, $fromName)) ?></p>
+            <p class="hint-text"><?= h(t('Der Umzug läuft von selbst. Du kannst YASAIMAPP dabei schließen. Deine Fotos bleiben die ganze Zeit zu sehen.')) ?></p>
         <?php endif; ?>
         <?php if (count($targets) === 1): ?>
             <input type="hidden" name="provider" value="<?= h($targets[0]) ?>">
         <?php else: ?>
             <fieldset class="field question">
-                <legend><?= h(t('Wohin sollen deine Bilder?')) ?></legend>
+                <legend><?= h(t('Wohin sollen deine Fotos?')) ?></legend>
                 <?php foreach ($targets as $i => $key): ?>
                     <label class="choice-row"><input type="radio" name="provider" value="<?= h($key) ?>"
                            data-name="<?= h(cloud_move_name($key)) ?>"<?= $i === 0 ? ' checked' : '' ?>> <span><?= h(cloud_move_name($key)) ?></span></label>
@@ -693,20 +693,20 @@ function cloud_render(PDO $pdo, int $userId, array $state): void
          (cloudupload.js). */ ?>
 <p class="hint-text"><?= h(t('Hier verbindest du YASAIMAPP mit deiner eigenen Cloud, also deinem Speicher im Internet. Das ist freiwillig, bringt dir aber viel:')) ?></p>
 <ul class="hint-text">
-    <li><?= t('<strong>Deine großen Bilder in voller Größe:</strong> Fotos aus der Kamera, auch gestackte, und Bilder durchs Mikroskop. Am Fund lädst du sie unter „Anhänge" mit „Hochladen" hoch.') ?></li>
-    <li><?= t('<strong>Messen auf den Bildern,</strong> zum Beispiel Sporen unter dem Mikroskop.') ?></li>
-    <li><?= t('<strong>Alles ordentlich abgelegt:</strong> ein Ordner je Gattung und Art, darin einer je Fund mit Tag, Ort und Fundnummer. Jedes Bild trägt Art, Tag, Ort, seine Nummer und seinen Motivnamen im Dateinamen. So findest du deine Bilder auch ohne YASAIMAPP wieder.') ?></li>
+    <li><?= t('<strong>Deine großen Fotos in voller Größe:</strong> Fotos aus der Kamera, auch gestackte, und Fotos durchs Mikroskop. Am Fund lädst du sie unter „Anhänge" mit „Hochladen" hoch.') ?></li>
+    <li><?= t('<strong>Messen auf den Fotos,</strong> zum Beispiel Sporen unter dem Mikroskop.') ?></li>
+    <li><?= t('<strong>Alles ordentlich abgelegt:</strong> ein Ordner je Gattung und Art, darin einer je Fund mit Tag, Ort und Fundnummer. Jedes Foto trägt Art, Tag, Ort, seine Nummer und seinen Motivnamen im Dateinamen. So findest du deine Fotos auch ohne YASAIMAPP wieder.') ?></li>
     <li><?= t('<strong>Eine Sicherung deiner Funde,</strong> jede Nacht von selbst.') ?></li>
 </ul>
 <?php $pictureClouds = array_values(array_intersect(CLOUD_PICTURE_PROVIDERS, CLOUD_UPLOAD_PROVIDERS)); ?>
 <?php if (count($pictureClouds) < count(CLOUD_PROVIDERS)): ?>
-    <p class="hint-text"><?= h(t('Die Bilder gehen im Moment nur in %s. Die Sicherung geht bei jedem Anbieter unten.', cloud_names_or($pictureClouds))) ?></p>
+    <p class="hint-text"><?= h(t('Die Fotos gehen im Moment nur in %s. Die Sicherung geht bei jedem Anbieter unten.', cloud_names_or($pictureClouds))) ?></p>
 <?php endif; ?>
 <details class="info-fold">
     <summary><?= icon('help') ?><?= h(t('Und die Fotos, die ich am Fund mit „Foto" mache?')) ?></summary>
     <p class="hint-text"><?= h(t('Mit Netz gehen sie in voller Größe direkt in deine Cloud. Im WLAN immer, über mobile Daten nur, wenn du unten bei deiner Cloud den Haken setzt.')) ?></p>
     <p class="hint-text"><?= h(t('Sonst rechnet YASAIMAPP sie kleiner, damit dein Handy unterwegs nicht vollläuft: Ohne Empfang warten die Fotos auf dem Gerät, bis du wieder Netz hast. Ohne Cloud werden es immer 1000 Pixel an der langen Seite, mit Cloud 2048.')) ?></p>
-    <p class="hint-text"><?= h(t('Willst du ein Bild in voller Größe, nimm „Hochladen". Das lädt jedes Bild so hoch, wie es ist, auch ein Foto aus der Galerie deines Handys. „Hochladen" gibt es, sobald eine Cloud verbunden ist.')) ?></p>
+    <p class="hint-text"><?= h(t('Willst du ein Foto in voller Größe, nimm „Hochladen". Das lädt jedes Foto so hoch, wie es ist, auch ein Foto aus der Galerie deines Handys. „Hochladen" gibt es, sobald eine Cloud verbunden ist.')) ?></p>
 </details>
 
 <?php if (!cloud_ready($pdo)): ?>

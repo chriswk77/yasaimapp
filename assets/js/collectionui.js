@@ -211,7 +211,7 @@ export function mountCollection({ state, selectPoint, status, saveFirst = async 
         if (!point?.is_collection || !(point.id > 0)) return;
         const yes = await confirm({
             title: t('In Fund umwandeln?'),
-            text: t('Aus der Aufsammlung %s wird ein normaler Fund. Ort, Datum, Felder und Bilder bleiben. Die Nummer %s wird nicht noch einmal vergeben.',
+            text: t('Aus der Aufsammlung %s wird ein normaler Fund. Ort, Datum, Felder und Fotos bleiben. Die Nummer %s wird nicht noch einmal vergeben.',
                 point.collection_number ?? '', point.collection_number ?? ''),
             button: t('Umwandeln'),
         });

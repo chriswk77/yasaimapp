@@ -324,7 +324,7 @@ function consent(strong = false) {
             ? t('Das starke Modell füllt große Flächen besser: Es erfindet passende Strukturen, wo das schnelle Modell nur eine weiche Fläche liefert. Dafür lädt dieses Gerät einmalig rund %s herunter und hebt sie auf. Am besten im WLAN.', megabytes(total))
                 + '\n\n' + t('Eine Stelle braucht damit etwa eine halbe bis ganze Minute.')
             : t('„Entfernen“ arbeitet mit einer künstlichen Intelligenz. Dafür lädt dieses Gerät einmalig rund %s herunter und hebt sie auf. Am besten im WLAN.', megabytes(total)))
-            + '\n\n' + t('Die KI rechnet hier auf deinem Gerät. Deine Bilder schickt sie nirgendwohin.')
+            + '\n\n' + t('Die KI rechnet hier auf deinem Gerät. Deine Fotos schickt sie nirgendwohin.')
             + '\n\n' + t('Unter Verwaltung → Offline → Offline-Daten kannst du die Dateien jederzeit wieder löschen.');
 
         const progress = document.createElement('div');

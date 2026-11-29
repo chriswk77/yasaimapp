@@ -279,7 +279,7 @@ export const PLACEHOLDERS = [
     ['Datum', () => t('das Funddatum')],
     ['Ort', () => t('die Gemeinde des Fundorts')],
     ['Fundnummer', () => t('die Nummer des Funds')],
-    ['Motiv', () => t('der Motivname des Bildes')],
+    ['Motiv', () => t('der Motivname des Fotos')],
     ['Jahr', () => t('das Jahr des Exports')],
 ];
 

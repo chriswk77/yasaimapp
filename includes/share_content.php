@@ -268,7 +268,7 @@ function share_rights_readable(array $rights): string
         'delete'        => t('löschen'),
         'title'           => t('Titel'),
         'note'           => t('Notizen'),
-        'delete_photos' => t('Bilder löschen'),
+        'delete_photos' => t('Fotos löschen'),
     ];
     $parts  = [];
     $fieldCount = 0;

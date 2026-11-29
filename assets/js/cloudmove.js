@@ -50,8 +50,8 @@ function paint(panel, state) {
                 ? t('%d von 1 Datei ist umgezogen', state.moved)
                 : t('%d von %d Dateien sind umgezogen', state.moved, state.total))
             : (state.total === 1
-                ? t('%d von 1 Bild ist umgezogen', state.moved)
-                : t('%d von %d Bildern sind umgezogen', state.moved, state.total));
+                ? t('%d von 1 Foto ist umgezogen', state.moved)
+                : t('%d von %d Fotos sind umgezogen', state.moved, state.total));
         if (state.bytes > 0) text += ' · ' + t('%s von %s', size(state.bytes_moved), size(state.bytes));
         line.textContent = text;
     }

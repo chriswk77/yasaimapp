@@ -490,6 +490,12 @@ body.detail-collapsed .detail { width: var(--grip-width); }
    be used at all (pointwindow.js). */
 @media (max-width: 860px) {
     #d-photo-buttons > #d-photo-capture { display: none; }
+    /* „Hochladen" over the whole width, its word in the middle, as the
+       Fundbrowser's row has it (app.css, .finds-belege .photo-buttons;
+       29.11.2026: „wie im Fundbrowser auf die ganze Breite … den Text
+       mittig"). The hint takes a row of its own below. */
+    #d-photo-buttons > .button { flex: 1 1 0; min-width: 0; justify-content: center; }
+    #d-photo-buttons > .hint-text { flex: 1 0 100%; }
 }
 
 .list-selection {

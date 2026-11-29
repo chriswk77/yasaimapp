@@ -2986,7 +2986,7 @@ export async function developFile(img, d, { quality = .92, type = 'image/jpeg', 
     for (let tries = 0; tries < 3; tries++) {
         const canvas = document.createElement('canvas');
         const r = developRenderer(canvas, { edge });
-        if (!r) throw new Error(t('Dieser Browser kann das Bild nicht berechnen.'));
+        if (!r) throw new Error(t('Dieser Browser kann das Foto nicht berechnen.'));
         try {
             if (!r.setImage(img)) throw new Error(t('Das Original ließ sich nicht öffnen.'));
             if (!r.render(d)) {
@@ -3000,13 +3000,13 @@ export async function developFile(img, d, { quality = .92, type = 'image/jpeg', 
             const out = finish ? await finish(canvas) : canvas;
             const blob = await new Promise((resolve) => out.toBlob(resolve, type, quality));
             // A browser that cannot write the type hands back a PNG — not what was asked for.
-            if (!blob || blob.type !== type) throw new Error(t('Das Bild ließ sich nicht speichern.'));
+            if (!blob || blob.type !== type) throw new Error(t('Das Foto ließ sich nicht speichern.'));
             return { blob, width: out.width, height: out.height };
         } finally {
             r.free();
         }
     }
-    throw new Error(t('Das Bild ist für diesen Browser zu groß.'));
+    throw new Error(t('Das Foto ist für diesen Browser zu groß.'));
 }
 
 /* ---------------------------------------------------------------------------

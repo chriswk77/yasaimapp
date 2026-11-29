@@ -533,7 +533,7 @@ switch ($action) {
            the name — the edits of somebody else's recording are laid
            beside it (api/v1/picture_edits.php), never into it. */
         if ($hasDevelop && $actor !== $userId) {
-            json_error(t('Die Bearbeitungen eines Bildes ändert nur, wer es aufgenommen hat.'), 403);
+            json_error(t('Die Bearbeitungen eines Fotos ändert nur, wer es aufgenommen hat.'), 403);
         }
         /* The patches into the recording's cloud FIRST, and what the
            develop named before remembered — the same two moves as at the
@@ -547,7 +547,7 @@ switch ($action) {
         if ($patches !== [] && $prior !== null) {
             $patchCloud = develop_patches_cloud($pdo, 'cloud', $prior);
             if ($patchCloud === null) {
-                json_error(t('Die Cloud des Bildes ist gerade nicht erreichbar.'), 502);
+                json_error(t('Die Cloud des Fotos ist gerade nicht erreichbar.'), 502);
             }
             try {
                 develop_patches_store($patchCloud, (string) $prior['fileid'], $patches);

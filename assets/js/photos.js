@@ -288,7 +288,7 @@ async function draw(bitmap, target, quality) {
     g.imageSmoothingQuality = 'high';
     g.drawImage(bitmap, 0, 0, b, h);
     const blob = await canvasJpeg(canvas, quality);
-    if (!blob) throw new Error(t('Das Bild lässt sich nicht umwandeln.'));
+    if (!blob) throw new Error(t('Das Foto lässt sich nicht umwandeln.'));
     return blob;
 }
 
@@ -352,7 +352,7 @@ export async function capture(pointId, files, titles = [], { hold = false } = {}
             report({ type: 'captured', pointId });
         } catch (e) {
             console.warn('Photo cannot be prepared:', file?.name, e);
-            out.errors.push(file?.name || t('Unbenanntes Bild'));
+            out.errors.push(file?.name || t('Unbenanntes Foto'));
             out.ids.push(null);
         }
     }

@@ -218,7 +218,7 @@ async function toggle(who, recipients) {
         // through the gear.
         const yes = await confirm({
             title: t('Mit %s teilen?', who.name),
-            text: t('%s sieht dann die Punkte der Liste „%s" mit allen Bildern. Ändern darf %s nichts, bis du es am Zahnrad erlaubst.', who.name, listName, who.name),
+            text: t('%s sieht dann die Punkte der Liste „%s" mit allen Fotos. Ändern darf %s nichts, bis du es am Zahnrad erlaubst.', who.name, listName, who.name),
             button: t('Teilen'),
         });
         if (!yes) return;
@@ -260,9 +260,9 @@ function summary(r) {
     const words = [];
     const say = {
         title: t('Titel'), note: t('Notiz'), move: t('verschieben'),
-        attach_photos: t('Bilder anhängen'), delete_photos: t('Bilder löschen'),
+        attach_photos: t('Fotos anhängen'), delete_photos: t('Fotos löschen'),
         // „Bilder bearbeiten" is the edits' since 11.11.2026 (edit_photos); measuring says what it does.
-        measure: t('Bilder vermessen'), edit_photos: t('Bilder bearbeiten'), delete: t('Papierkorb'),
+        measure: t('Fotos vermessen'), edit_photos: t('Fotos bearbeiten'), delete: t('Papierkorb'),
     };
     for (const k of rights) {
         if (say[k]) words.push(say[k]);
@@ -294,14 +294,14 @@ function rightRows(who) {
         ['note', t('die Notiz ändern')],
         ...fields.map(f => ['field:' + f, t('das Feld „%s" ausfüllen', f)]),
         ['move', t('Punkte verschieben und ihren Umriss ändern')],
-        ['attach_photos', t('Bilder an Punkte hängen'),
-            t('Wer ein Bild an deinen Fund hängt, wird Mitbesitzer. Deine Bilder dieses Fundes kommen dann auch in die Cloud von %s und bleiben dort, auch wenn eure Freundschaft endet.', who.name)],
-        ['delete_photos', t('Bilder löschen, auch deine'), t('Die eigenen Bilder darf jeder immer löschen.')],
-        ['measure', t('deine Bilder vermessen: Maßstab, Messungen und Bildname'),
-            t('Ohne diesen Haken misst %s nur für sich. An deinen Bildern ändert sich dann nichts.', who.name)],
+        ['attach_photos', t('Fotos an Punkte hängen'),
+            t('Wer ein Foto an deinen Fund hängt, wird Mitbesitzer. Deine Fotos dieses Fundes kommen dann auch in die Cloud von %s und bleiben dort, auch wenn eure Freundschaft endet.', who.name)],
+        ['delete_photos', t('Fotos löschen, auch deine'), t('Die eigenen Fotos darf jeder immer löschen.')],
+        ['measure', t('deine Fotos vermessen: Maßstab, Messungen und Bildname'),
+            t('Ohne diesen Haken misst %s nur für sich. An deinen Fotos ändert sich dann nichts.', who.name)],
         /* „BILDER BEARBEITEN" (11.11.2026): edits of one's own
            beside the sharer's — includes/picture_edits.php. */
-        ['edit_photos', t('deine Bilder bearbeiten: eigene Bearbeitungen anlegen'),
+        ['edit_photos', t('deine Fotos bearbeiten: eigene Bearbeitungen anlegen'),
             t('%s legt eigene Bearbeitungen neben deine. Deine Bearbeitungen bleiben, wie sie sind. Gültig machen kannst nur du.', who.name)],
         ['delete', t('Punkte in deinen Papierkorb legen'), t('Nur du holst sie zurück.')],
         ['own_points', t('eigene Punkte in die Liste setzen'),
@@ -374,8 +374,8 @@ function drawRights() {
     const body = document.createElement('tbody');
 
     // „Sehen" is always on — without it there would be no share.
-    body.append(rightRow(t('die Punkte sehen, mit allen Bildern'),
-        t('Immer an. Messen kann man auf jedem Bild, das man sieht — aber nur für sich.'), 'on', null));
+    body.append(rightRow(t('die Punkte sehen, mit allen Fotos'),
+        t('Immer an. Messen kann man auf jedem Foto, das man sieht — aber nur für sich.'), 'on', null));
     for (const [key, label, note] of rightRows(editing.who)) {
         body.append(rightRow(label, note ?? null, has(editing.rights, key) ? 'on' : 'off', () => {
             if (has(editing.rights, key)) {

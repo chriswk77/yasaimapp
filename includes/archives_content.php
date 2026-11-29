@@ -91,9 +91,9 @@ function archive_own(PDO $pdo, int $userId, int $id): array
 /** „10.880 Bilder in 1.382 Arten gefunden. 40 Bilder warten auf einen Namen." */
 function archives_read_text(array $r): string
 {
-    $text = t('%s Bilder in %s Arten gefunden.', number_format(count($r['pictures']), 0, ',', '.'), number_format($r['species'], 0, ',', '.'));
+    $text = t('%s Fotos in %s Arten gefunden.', number_format(count($r['pictures']), 0, ',', '.'), number_format($r['species'], 0, ',', '.'));
     if ($r['unplaced'] > 0) {
-        $text .= ' ' . ($r['unplaced'] === 1 ? t('1 Bild wartet auf einen Namen.') : t('%d Bilder warten auf einen Namen.', $r['unplaced']));
+        $text .= ' ' . ($r['unplaced'] === 1 ? t('1 Foto wartet auf einen Namen.') : t('%d Fotos warten auf einen Namen.', $r['unplaced']));
     }
     return $text;
 }
@@ -109,7 +109,7 @@ function archives_render(PDO $pdo, int $userId, array $state): void
 <div class="archives">
     <?php /* No head of its own: the tab says „Bildarchive" already, and a
              heading over the whole tab would name it twice. */ ?>
-    <p><?= h(t('Hast du Pilzbilder aus der Zeit vor YASAIMAPP in einer Cloud? Dann häng den Ordner hier an. Du siehst die Bilder dann in der Bestimmung unter „Funde", und deine Freunde auch. Welche Freunde was sehen, legst du unter „Freunde" fest.')) ?></p>
+    <p><?= h(t('Hast du Pilzbilder aus der Zeit vor YASAIMAPP in einer Cloud? Dann häng den Ordner hier an. Du siehst die Fotos dann in der Bestimmung unter „Funde", und deine Freunde auch. Welche Freunde was sehen, legst du unter „Freunde" fest.')) ?></p>
     <details class="info-fold">
         <summary><?= icon('help') ?><?= h(t('Wie findet YASAIMAPP die Art?')) ?></summary>
         <p class="hint-text"><?= h(t('YASAIMAPP liest die Namen deiner Ordner und Dateien. Es versteht „Clitocybe odora", „C. odora" in einem Ordner „Clitocybe" und deutsche Namen wie „Steinpilz". Der Ordner zählt mehr als der Dateiname.')) ?></p>
@@ -182,7 +182,7 @@ function archives_render(PDO $pdo, int $userId, array $state): void
 function archives_friends(PDO $pdo, int $userId): void
 {
     if (!archive_viewers_ready($pdo)) {
-        notice('warning', t('Die Auswahl der Freunde braucht die Migration 0184 — sie ist noch nicht eingespielt. Bis dahin sehen alle deine Freunde die Bilder.'));
+        notice('warning', t('Die Auswahl der Freunde braucht die Migration 0184 — sie ist noch nicht eingespielt. Bis dahin sehen alle deine Freunde die Fotos.'));
         return;
     }
     $audience = archive_audience($pdo, $userId);
@@ -193,7 +193,7 @@ function archives_friends(PDO $pdo, int $userId): void
             data-hidden="<?= h(json_encode($a['hidden'], JSON_UNESCAPED_UNICODE)) ?>">
             <td><?= h($name) ?><?php if ($note !== ''): ?><br><span class="hint-text small"><?= h($note) ?></span><?php endif; ?></td>
             <td><label class="checkbox"><input type="checkbox" data-what="sees"<?= $a['sees'] ? ' checked' : '' ?>
-                       aria-label="<?= h(t('%s sieht die Bilder', $name)) ?>"></label></td>
+                       aria-label="<?= h(t('%s sieht die Fotos', $name)) ?>"></label></td>
             <td><label class="checkbox"><input type="checkbox" data-what="spots"<?= $a['spots'] ? ' checked' : '' ?><?= $a['sees'] ? '' : ' disabled' ?>
                        aria-label="<?= h(t('%s sieht die Fundorte', $name)) ?>"></label></td>
             <td class="archive-hidden-summary"><?= $hidden === [] ? '<span class="hint-text">' . h(t('nichts')) . '</span>' : h(implode(', ', $hidden)) ?></td>
@@ -205,12 +205,12 @@ function archives_friends(PDO $pdo, int $userId): void
         <?php
     };
     ?>
-    <p><?= h(t('Hier legst du fest, welche Freunde deine Bilder sehen. Das gilt für alle deine Ordner.')) ?></p>
-    <p><?= h(t('Ohne Haken bei „Fundorte" sieht der Freund keine Koordinaten: nicht im Dateinamen und nicht in den Bildern. Den Ortsnamen sieht er weiter, zum Beispiel „Wiesbaden, Nerotal".')) ?></p>
+    <p><?= h(t('Hier legst du fest, welche Freunde deine Fotos sehen. Das gilt für alle deine Ordner.')) ?></p>
+    <p><?= h(t('Ohne Haken bei „Fundorte" sieht der Freund keine Koordinaten: nicht im Dateinamen und nicht in den Fotos. Den Ortsnamen sieht er weiter, zum Beispiel „Wiesbaden, Nerotal".')) ?></p>
     <p><?= h(t('Mit „Filter" nimmst du Gattungen oder Arten aus, zum Beispiel solche, an denen du gerade schreibst. Die sieht der Freund dann gar nicht.')) ?></p>
     <div class="table-frame">
         <table class="list archive-friends">
-            <thead><tr><th><?= h(t('Freund')) ?></th><th><?= h(t('Sieht die Bilder')) ?></th><th><?= h(t('Fundorte')) ?></th><th><?= h(t('Nicht zu sehen')) ?></th><th></th></tr></thead>
+            <thead><tr><th><?= h(t('Freund')) ?></th><th><?= h(t('Sieht die Fotos')) ?></th><th><?= h(t('Fundorte')) ?></th><th><?= h(t('Nicht zu sehen')) ?></th><th></th></tr></thead>
             <tbody>
                 <?php $row(0, t('Neue Freunde'), t('Wer später dein Freund wird'), $audience['new']); ?>
             </tbody>
@@ -229,7 +229,7 @@ function archives_friends(PDO $pdo, int $userId): void
     <dialog class="dialog pinned-footer" id="archive-filter-window">
         <div class="archive-filter">
             <h2 class="dialog-title"></h2>
-            <p class="hint-text"><?= h(t('Bilder dieser Gattungen und Arten sieht er nicht. Alles andere sieht er wie bisher.')) ?></p>
+            <p class="hint-text"><?= h(t('Fotos dieser Gattungen und Arten sieht er nicht. Alles andere sieht er wie bisher.')) ?></p>
             <?php foreach (['genus' => [t('Gattungen'), t('Gattung, zum Beispiel „Inocybe"')], 'species' => [t('Arten'), t('Gattung und Art, zum Beispiel „Inocybe geophylla"')]] as $kind => [$label, $placeholder]): ?>
                 <p class="sub-label"><?= h($label) ?></p>
                 <div class="archive-filter-list" data-kind="<?= $kind ?>"></div>
@@ -257,7 +257,7 @@ function archives_folder(PDO $pdo, int $userId, array $a, string $target): void
             <thead><tr><th><?= h(t('Gefunden')) ?></th><th><?= h(t('Zuletzt gelesen')) ?></th><th></th></tr></thead>
             <tbody>
                 <tr>
-                    <td><?= h(t('%s Bilder in %s Arten', number_format((int) $a['pictures'], 0, ',', '.'), number_format((int) $a['species'], 0, ',', '.'))) ?>
+                    <td><?= h(t('%s Fotos in %s Arten', number_format((int) $a['pictures'], 0, ',', '.'), number_format((int) $a['species'], 0, ',', '.'))) ?>
                         <br><span class="hint-text small">pCloud</span>
                         <?php if ($a['status'] === 'failed'): ?>
                             <br><span class="hint-text small is-failed"><?= h((string) $a['error']) ?></span>
@@ -272,7 +272,7 @@ function archives_folder(PDO $pdo, int $userId, array $a, string $target): void
                             <button type="submit" class="button subtle small"><?= h(t('Neu einlesen')) ?></button>
                         </form>
                         <form method="post" action="<?= h($target) ?>"
-                              data-confirm="<?= h(t('YASAIMAPP vergisst dann, was es in diesem Ordner gelesen hat. Deine Freunde sehen die Bilder nicht mehr. Der Ordner in deiner Cloud bleibt, wie er ist.')) ?>"
+                              data-confirm="<?= h(t('YASAIMAPP vergisst dann, was es in diesem Ordner gelesen hat. Deine Freunde sehen die Fotos nicht mehr. Der Ordner in deiner Cloud bleibt, wie er ist.')) ?>"
                               data-confirm-title="<?= h(t('Archiv entfernen?')) ?>"
                               data-confirm-button="<?= h(t('Entfernen')) ?>"
                               data-confirm-danger>
@@ -338,7 +338,7 @@ function archives_names_form(PDO $pdo, int $userId, array $archive, string $targ
         <?php endif; ?>
         <div class="table-frame">
             <table class="list">
-                <thead><tr><th><?= h(t('Name im Ordner')) ?></th><th><?= h(t('Bilder')) ?></th><th><?= h(t('Gemeinte Art')) ?></th><th></th></tr></thead>
+                <thead><tr><th><?= h(t('Name im Ordner')) ?></th><th><?= h(t('Fotos')) ?></th><th><?= h(t('Gemeinte Art')) ?></th><th></th></tr></thead>
                 <?php if ($open !== []): ?>
                     <tbody>
                         <tr><th colspan="4" class="list-label"><?= h(t('Nicht erkannt')) ?></th></tr>

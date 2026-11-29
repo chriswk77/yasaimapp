@@ -548,7 +548,7 @@ function blendPictures() {
         const row = p.kind === 'cloud' ? detail.files.find((x) => x.id === p.id) : detail.point.photos.find((x) => x.id === p.id);
         return {
             // The name shown international (vocabulary.js); `file` below keeps the stored word, as before.
-            key: keyOf(p), n, name: title ? `${vocab(title)} ${n}` : t('Bild %d', n), thumb: p.thumb,
+            key: keyOf(p), n, name: title ? `${vocab(title)} ${n}` : t('Foto %d', n), thumb: p.thumb,
             original: p.kind === 'cloud' ? `${START.baseUrl}pages/cloud_thumb.php?id=${p.id}&original=1`
                 : `${START.baseUrl}pages/photo.php?id=${p.id}`,
             w: Number(row?.width) || 0, h: Number(row?.height) || 0,
@@ -1453,7 +1453,7 @@ function showArchive() {
         return;
     }
     const { n, pictures } = archive.show(word);
-    count.textContent = n === 1 ? t('1 Fund · %d Bilder', pictures) : t('%d Funde · %d Bilder', n, pictures);
+    count.textContent = n === 1 ? t('1 Fund · %d Fotos', pictures) : t('%d Funde · %d Fotos', n, pictures);
     archiveEmpty.hidden = n > 0;
     if (n === 0) {
         archiveEmpty.textContent = word !== ''
@@ -1500,14 +1500,14 @@ function show() {
             if (keep.has(id)) pictures += byId.get(id).pictures.length;
         }
         count.textContent = list.length === 1
-            ? t('1 Fund · %d Bilder', pictures)
-            : t('%d Funde · %d Bilder', list.length, pictures);
+            ? t('1 Fund · %d Fotos', pictures)
+            : t('%d Funde · %d Fotos', list.length, pictures);
         empty.hidden = list.length > 0;
         if (list.length === 0) {
             empty.textContent = finds.length === 0
                 ? t('Noch keine Funde.')
                 : !finds.some(onWall)
-                    ? t('Noch kein Fund mit Bildern. Such oben nach einem Namen, dann siehst du alle Funde.')
+                    ? t('Noch kein Fund mit Fotos. Such oben nach einem Namen, dann siehst du alle Funde.')
                     : t('Kein Fund passt zu dieser Auswahl.');
         }
     }
@@ -1852,7 +1852,7 @@ function syncPlateTab() {
     // Whether „Tafeln" stands at all — the plates have answered (syncTabs, tabsOffer).
     syncTabs();
     plateEmpty.textContent = f && f.pictures.length === 0 && plates.length === 0
-        ? t('Für eine Tafel braucht der Fund zuerst ein Bild. Lade es im Reiter Fotos hoch.')
+        ? t('Für eine Tafel braucht der Fund zuerst ein Foto. Lade es im Reiter Fotos hoch.')
         : plates.length === 0 ? t('Zu diesem Fund gibt es noch keine Tafel.') : '';
 
     plateSwitch.textContent = '';

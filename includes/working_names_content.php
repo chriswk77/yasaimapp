@@ -158,7 +158,7 @@ function working_names_render(PDO $pdo, int $userId): void
             <input type="hidden" name="id" value="">
             <h2 class="dialog-title"><?= h(t('Veröffentlicht als …')) ?></h2>
             <p class="dialog-text" data-publish-text
-               data-one="<?= h(t('„%1$s" bekommt seinen richtigen Namen. Dein Fund und die Funde der Kollegen, die ihn benutzen, heißen danach so. Die Bilder in der Cloud ziehen mit um. Die Kollegen bekommen eine Nachricht.')) ?>"></p>
+               data-one="<?= h(t('„%1$s" bekommt seinen richtigen Namen. Dein Fund und die Funde der Kollegen, die ihn benutzen, heißen danach so. Die Fotos in der Cloud ziehen mit um. Die Kollegen bekommen eine Nachricht.')) ?>"></p>
             <div class="field">
                 <label for="working-name-published"><?= h(t('Veröffentlichter Name')) ?></label>
                 <input type="text" id="working-name-published" name="published" required maxlength="200" autocomplete="off" spellcheck="false"

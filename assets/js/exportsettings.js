@@ -228,7 +228,7 @@ function setUp(section) {
        nur der Urhebername"); what shows on the picture is the template's
        notice. One sentence says so, where the fields stood. */
     const author = el('p', { class: 'hint-text',
-        text: t('Der Urheber kommt immer vom Bild: bei Belegfotos der, der sie aufgenommen hat, bei Cloud-Aufnahmen der, den du beim Hochladen angegeben hast. Sein Name steht in jedem exportierten Bild in der Datei. Den Fundort schreibt YASAIMAPP nie hinein.') });
+        text: t('Der Urheber kommt immer vom Foto: bei Belegfotos der, der sie aufgenommen hat, bei Cloud-Aufnahmen der, den du beim Hochladen angegeben hast. Sein Name steht in jedem exportierten Foto in der Datei. Den Fundort schreibt YASAIMAPP nie hinein.') });
     const placeholders = el('p', { class: 'hint-text small export-placeholders',
         text: t('Unter jedem Text setzen Knöpfe Angaben ein, die beim Export ausgefüllt werden. „+ Art“ zum Beispiel setzt die Art des Funds ein, „+ Urheber“ den Namen dessen, der das Foto gemacht hat. Was in geschweiften Klammern steht, wird beim Export ersetzt.') });
 
@@ -275,7 +275,7 @@ function setUp(section) {
     async function removeMark(m) {
         if (!await confirm({
             title: t('Vorlage löschen'),
-            text: t('Die Vorlage „%s“ wird gelöscht. Bilder, die du damit schon exportiert hast, bleiben, wie sie sind.', m.name),
+            text: t('Die Vorlage „%s“ wird gelöscht. Fotos, die du damit schon exportiert hast, bleiben, wie sie sind.', m.name),
             button: t('Löschen'),
             danger: true,
         })) return;
@@ -351,7 +351,7 @@ function setUp(section) {
         // The protective grid.
         const grid = el('fieldset', { class: 'export-part' + (mark.grid.on ? '' : ' is-off') },
             partHead(t('Schutzgitter'), mark.grid.on, (v) => { mark.grid.on = v; grid.classList.toggle('is-off', !v); changed(); drawPreview(); }),
-            el('p', { class: 'hint-text small', text: t('Ein fast durchsichtiger Text, schräg und immer wieder über das ganze Bild. So kann man das Bild ansehen, aber kaum weiterverwenden.') }),
+            el('p', { class: 'hint-text small', text: t('Ein fast durchsichtiger Text, schräg und immer wieder über das ganze Foto. So kann man das Foto ansehen, aber kaum weiterverwenden.') }),
             textField(t('Text'), mark.grid.text, on((v) => { mark.grid.text = v; }), t('leer: der Text des Hinweises'), { placeholders: true }),
             radios(t('Schrift'), `grid-font-${mark.id}`, fonts, mark.grid.font, on((v) => { mark.grid.font = v; })),
             slider(t('Winkel'), { min: -90, max: 90, unit: '°' }, mark.grid.angle, on((v) => { mark.grid.angle = v; })),

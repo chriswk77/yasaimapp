@@ -1755,7 +1755,7 @@ export function mountPhotoWindow(host) {
         const n = foreignNumber(e);
         if (!await confirm({
             title: t('Deine Bearbeitung %d löschen', n),
-            text: t('Die Einstellungen deiner Bearbeitung %d gehen verloren. Das Bild und die anderen Bearbeitungen bleiben.', n),
+            text: t('Die Einstellungen deiner Bearbeitung %d gehen verloren. Das Foto und die anderen Bearbeitungen bleiben.', n),
             button: t('Löschen'),
             danger: true,
         })) return;
@@ -1805,8 +1805,8 @@ export function mountPhotoWindow(host) {
         if (foreign?.key !== key) return;
         foreign.open = want;
         versionsDraw();
-        host.status(want ? t('Wer dieses Bild sehen darf, darf es jetzt auch bearbeiten.')
-            : t('Andere dürfen dieses Bild nicht mehr bearbeiten. Ihre Bearbeitungen bleiben.'));
+        host.status(want ? t('Wer dieses Foto sehen darf, darf es jetzt auch bearbeiten.')
+            : t('Andere dürfen dieses Foto nicht mehr bearbeiten. Ihre Bearbeitungen bleiben.'));
     }
 
     /**
@@ -1980,7 +1980,7 @@ export function mountPhotoWindow(host) {
         row(entries, editor
             ? plus(mine.length >= FOREIGN_MAX && t('Höchstens %d Bearbeitungen', FOREIGN_MAX), foreignAdd)
             // Before the first edit there is nothing to add beside: whatever is changed on the Original becomes edit 1 (versionFork).
-            : plus(n === 0 ? t('Ändere etwas am Bild — daraus wird Bearbeitung 1')
+            : plus(n === 0 ? t('Ändere etwas am Foto — daraus wird Bearbeitung 1')
                 : n >= VERSIONS_MAX && t('Höchstens %d Bearbeitungen', VERSIONS_MAX), (fresh) => versionAdd(false, fresh)));
         if (addMenu) versionsEl.append(addMenu);
         /* THE PHOTOGRAPHER'S SWITCH „Andere dürfen bearbeiten": everybody
@@ -1994,8 +1994,8 @@ export function mountPhotoWindow(host) {
             sw.append(icon('people'));
             sw.classList.toggle('is-active', foreign.open);
             sw.setAttribute('aria-pressed', String(foreign.open));
-            sw.title = foreign.open ? t('Andere dürfen dieses Bild bearbeiten — klicken schaltet es aus')
-                : t('Andere dürfen dieses Bild bearbeiten: aus — klicken schaltet es ein');
+            sw.title = foreign.open ? t('Andere dürfen dieses Foto bearbeiten — klicken schaltet es aus')
+                : t('Andere dürfen dieses Foto bearbeiten: aus — klicken schaltet es ein');
             sw.setAttribute('aria-label', t('Andere dürfen bearbeiten'));
             sw.addEventListener('click', foreignOpenToggle);
             versionsEl.append(sw);
@@ -2318,7 +2318,7 @@ export function mountPhotoWindow(host) {
         exportButton.hidden = !developMode || !exportMay();
         // Unchanged too: smaller, with a watermark and the author in it, a plain copy is worth a download.
         exportButton.disabled = exportBusy;
-        exportButton.title = t('Lädt das Bild so herunter, wie du es hier siehst. Das Original bleibt, wie es ist.');
+        exportButton.title = t('Lädt das Foto so herunter, wie du es hier siehst. Das Original bleibt, wie es ist.');
     }
 
     function exportSay(text) {
@@ -2475,10 +2475,10 @@ export function mountPhotoWindow(host) {
             host.status(t('„%s" wird heruntergeladen.', name));
         } catch (e) {
             console.warn('Bild exportieren:', e);
-            host.status(t('Das Bild ließ sich nicht exportieren: %s', e.message || ''), true);
+            host.status(t('Das Foto ließ sich nicht exportieren: %s', e.message || ''), true);
         } finally {
             exportBusy = false;
-            exportSay(t('Bild exportieren'));
+            exportSay(t('Foto exportieren'));
             exportSync();
         }
     }
@@ -2621,7 +2621,7 @@ export function mountPhotoWindow(host) {
             row.append(b);
             return b;
         };
-        button(t('Weißabgleich'), t('Aus den hellsten Stellen des Bildes, meist dem leeren Hellfeld'), () => {
+        button(t('Weißabgleich'), t('Aus den hellsten Stellen des Fotos, meist dem leeren Hellfeld'), () => {
             wbPickEnd();
             wbApply(wbFromPixels(wbPixels()?.data ?? [], true));
         }, false);
@@ -2789,7 +2789,7 @@ export function mountPhotoWindow(host) {
             return;
         }
         const sidebarSays = foreign?.role === 'editor' || foreignEdit();
-        note.textContent = t('Nur zum Anschauen: Dieses Bild darfst du nicht bearbeiten.');
+        note.textContent = t('Nur zum Anschauen: Dieses Foto darfst du nicht bearbeiten.');
         note.hidden = developMay() || Boolean(sidebarSays);
     }
 
@@ -3526,7 +3526,7 @@ export function mountPhotoWindow(host) {
         // Points of the pipette alone have never been measured: there the button measures beneath them for the first time.
         const measured = develop.cast && (develop.cast.base || !develop.cast.picks?.length);
         go.textContent = measured ? t('Neu messen') : develop.cast ? t('Messen') : t('Entfernen');
-        go.title = t('Sucht die grauen Stellen im Bild und nimmt ihnen den Farbstich.');
+        go.title = t('Sucht die grauen Stellen im Foto und nimmt ihnen den Farbstich.');
         go.disabled = !may;
         go.addEventListener('click', () => castMeasureNow());
         /* THE PIPETTE beside it (22.11.2026; develop.js castFromPicks):
@@ -3536,7 +3536,7 @@ export function mountPhotoWindow(host) {
         pick.type = 'button';
         pick.className = 'button subtle small square' + (castPicking ? ' is-active' : '');
         pick.innerHTML = iconHtml('eyedropper');
-        pick.title = t('Pipette: Klicke im Bild auf etwas, das weiß oder grau sein soll.');
+        pick.title = t('Pipette: Klicke im Foto auf etwas, das weiß oder grau sein soll.');
         pick.setAttribute('aria-label', pick.title);
         pick.setAttribute('aria-pressed', String(castPicking));
         pick.disabled = !may;
@@ -3988,11 +3988,11 @@ export function mountPhotoWindow(host) {
             g.drawImage(img, 0, 0, w, h);
             found = castMeasure(g.getImageData(0, 0, w, h).data, w, h);
         } catch {
-            host.status(t('Das Bild ließ sich nicht messen.'), true);
+            host.status(t('Das Foto ließ sich nicht messen.'), true);
             return;
         }
         if (!found) {
-            host.status(t('Im Bild ist zu wenig Graues, um einen Farbstich zu messen.'), true);
+            host.status(t('Im Foto ist zu wenig Graues, um einen Farbstich zu messen.'), true);
             return;
         }
         const was = develop.cast ?? {};
@@ -5440,7 +5440,7 @@ export function mountPhotoWindow(host) {
         pts = reach < Math.max(r * .3, screenUnits(4)) ? [pts[0]] : spotSimplify(pts, Math.max(.5, r * .15));
         const used = spotsList().reduce((n, s) => n + s.path.length, 0);
         if (spotsList().length >= SPOTS_MAX || used + pts.length > PATH_POINTS_MAX) {
-            host.status(t('Mehr Stellen lassen sich an diesem Bild nicht ausbessern.'), true);
+            host.status(t('Mehr Stellen lassen sich an diesem Foto nicht ausbessern.'), true);
             developHandles();
             return;
         }
@@ -5774,7 +5774,7 @@ export function mountPhotoWindow(host) {
             if (!strong) {
                 const used = before.reduce((n, x) => n + (x.pieces?.length ?? 0) + (x.other?.length ?? 0), 0);
                 if (used + boxes.length > AI_PIECES_MAX) {
-                    host.status(t('Mehr Stellen lassen sich an diesem Bild nicht entfernen.'), true);
+                    host.status(t('Mehr Stellen lassen sich an diesem Foto nicht entfernen.'), true);
                     return;
                 }
             }
@@ -6653,7 +6653,7 @@ export function mountPhotoWindow(host) {
             + (develop.brushes ?? []).reduce((n, br) => n + (br.strokes ?? []).reduce((m, st) => m + st.path.length, 0), 0);
         if (used > PATH_POINTS_MAX) {
             b.strokes.splice(b.strokes.indexOf(stroke), 1);
-            host.status(t('Mehr Pinselstriche passen an diesem Bild nicht mehr.'), true);
+            host.status(t('Mehr Pinselstriche passen an diesem Foto nicht mehr.'), true);
         }
         developSoon();
         developQueue();
@@ -6882,7 +6882,7 @@ export function mountPhotoWindow(host) {
 
     shortcutsProvide(() => {
         if (!viewing() || (developMode && developTab === 'layers')) return [];
-        const out = [{ title: t('Bild'), rows: [['Y', t('einpassen')], [t('Leertaste halten'), t('Bild verschieben')],
+        const out = [{ title: t('Foto'), rows: [['Y', t('einpassen')], [t('Leertaste halten'), t('Foto verschieben')],
             ['M', t('Zeichnungen aus- und einblenden')]] }];
         if (!developMode) {
             // Only the tools the layer offers (layerTools) — a key whose button is hidden does nothing.
@@ -7207,8 +7207,8 @@ export function mountPhotoWindow(host) {
             const say = document.createElement('p');
             say.className = 'hint-text small';
             say.textContent = {
-                level: t('Zieh eine Linie an etwas entlang, das waagrecht oder senkrecht stehen soll. Das Bild richtet sich danach aus.'),
-                crop: t('Zieh an den Kanten und Ecken. Innen verschiebst du den Rahmen, außerhalb drehst du das Bild. Mit gedrückter Umschalttaste bleiben die Form und die Mitte gleich.'),
+                level: t('Zieh eine Linie an etwas entlang, das waagrecht oder senkrecht stehen soll. Das Foto richtet sich danach aus.'),
+                crop: t('Zieh an den Kanten und Ecken. Innen verschiebst du den Rahmen, außerhalb drehst du das Foto. Mit gedrückter Umschalttaste bleiben die Form und die Mitte gleich.'),
             }[geoTool];
             const done = document.createElement('div');
             done.className = 'button-row';
@@ -7312,7 +7312,7 @@ export function mountPhotoWindow(host) {
            it was. */
         const wide = add(t('Erweitern'), () => cropExpandSet(!cropExpand), cropExpand);
         wide.classList.add('photo-crop-expand');
-        wide.title = t('Der Rahmen darf über das Bild hinausragen. Was außerhalb liegt, füllt die KI.');
+        wide.title = t('Der Rahmen darf über das Foto hinausragen. Was außerhalb liegt, füllt die KI.');
         wide.setAttribute('aria-pressed', String(cropExpand));
         /* „ABBRECHEN" BESIDE „FERTIG" (09.11.2026: „Falls man
            sich irgendwie vertan hat, zum Beispiel im Verhältnis verkleinern
@@ -8383,7 +8383,7 @@ export function mountPhotoWindow(host) {
                 const coarse = all(1), most = Math.max(0, ...(guess ?? []).map((stages) => stages.length));
                 for (const { b, value, hint } of levels) {
                     if (!coarse) b.title = hint;
-                    else if (value > most) b.title = hint + ' ' + t('Dieses Bild ist dafür zu klein: Es wird nicht feiner als bei der Stufe davor.');
+                    else if (value > most) b.title = hint + ' ' + t('Dieses Foto ist dafür zu klein: Es wird nicht feiner als bei der Stufe davor.');
                     else if (value === 1) b.title = hint + ' ' + t('Alle Flächen zusammen etwa %s.', expandLasts(coarse * expandPace()));
                     else {
                         const times = all(value) / coarse;
@@ -8396,7 +8396,7 @@ export function mountPhotoWindow(host) {
                 [1, t('Grob'), t('Eine Stufe: schnell, aber unscharf.')],
                 [2, t('Mittel'), t('Einmal in doppelter Größe nachgearbeitet.')],
                 [3, t('Fein'), t('Zweimal nachgearbeitet, jedes Mal in doppelter Größe.')],
-                [4, t('Sehr fein'), t('Bis zur vollen Größe des Bildes nachgearbeitet.')],
+                [4, t('Sehr fein'), t('Bis zur vollen Größe des Fotos nachgearbeitet.')],
             ]) {
                 const b = add(words, () => {
                     settings.set('expandLevel', value);
@@ -10718,7 +10718,7 @@ export function mountPhotoWindow(host) {
         { mode: 'sector', icon: 'measure-sector', group: 'measure', name: () => t('Lamellen zählen'),
           hint: () => t('Hut als Ellipse, dann den ganzen Hut oder ein Teilstück zählen') },
         { mode: 'text',   icon: 'annotate',       group: 'label',   name: () => t('Text'),
-          hint: () => t('direkt ins Bild schreiben') },
+          hint: () => t('direkt ins Foto schreiben') },
         { mode: 'arrow',  icon: 'annotate-arrow', group: 'label',   name: () => t('Pfeil'),
           hint: () => t('auf etwas zeigen') },
         /* A CUTOUT OF THE PICTURE, no measure (07.10.2026: „ein
@@ -11197,7 +11197,7 @@ export function mountPhotoWindow(host) {
         if (layerMeasures().length === 0) return;
         if (!await confirm({
             title: t('Messungen löschen?'),
-            text:  t('Alle Messungen der Ebene „%s" dieses Bildes werden entfernt — auch aus der Statistik. Das lässt sich nicht rückgängig machen. Einzelne wählt ein Tipp im Bild aus — das × daneben löscht sie.', vocab(statsLabel)),
+            text:  t('Alle Messungen der Ebene „%s" dieses Fotos werden entfernt — auch aus der Statistik. Das lässt sich nicht rückgängig machen. Einzelne wählt ein Tipp im Foto aus — das × daneben löscht sie.', vocab(statsLabel)),
             button: t('Löschen'),
             danger: true,
         })) return;
@@ -11224,7 +11224,7 @@ export function mountPhotoWindow(host) {
         calibrationHint(CALIBRATE_HINT());
         toolChoiceSync();
     }
-    const CALIBRATE_HINT = () => t('Klicke auf Anfang und Ende einer Strecke, deren echte Länge du kennst – zum Beispiel auf den Maßstab im Bild. Du kannst dabei vergrößern.');
+    const CALIBRATE_HINT = () => t('Klicke auf Anfang und Ende einer Strecke, deren echte Länge du kennst – zum Beispiel auf den Maßstab im Foto. Du kannst dabei vergrößern.');
 
     /* --- The measuring row ------------------------------------------------- */
 
@@ -11368,7 +11368,7 @@ export function mountPhotoWindow(host) {
                enabled it says the gesture (the aria-label's words), locked
                it says why. An empty title would leave a wordless button. */
             b.title = scale === null
-                ? t('Dafür braucht das Bild zuerst einen Maßstab.')
+                ? t('Dafür braucht das Foto zuerst einen Maßstab.')
                 : b.getAttribute('aria-label');
         }
         // On a picture one may only look at, only one's own measures are
@@ -11541,7 +11541,7 @@ export function mountPhotoWindow(host) {
                 const fit = presetFit(preset, imageWidth, imageHeight);
                 if (fit.kind === 'mixed' && !await confirm({
                     title: t('Bildgröße weicht ab'),
-                    text:  t('Das Eichbild von „%s" ist %d × %d px groß, dieses Bild %d × %d px. Es ist kleiner und anders beschnitten. YASAIMAPP rechnet so, als wäre es auf %d %% verkleinert. Das stimmt nur, wenn es mit derselben Kamera aufgenommen ist.',
+                    text:  t('Das Eichbild von „%s" ist %d × %d px groß, dieses Foto %d × %d px. Es ist kleiner und anders beschnitten. YASAIMAPP rechnet so, als wäre es auf %d %% verkleinert. Das stimmt nur, wenn es mit derselben Kamera aufgenommen ist.',
                         preset.name, preset.width, preset.height ?? 0, imageWidth, imageHeight, Math.round(fit.factor * 100)),
                     button: t('Trotzdem anwenden'),
                     danger: true,
@@ -11565,7 +11565,7 @@ export function mountPhotoWindow(host) {
                     device_id: preset.device_id ?? undefined,
                 });
                 if (fit.kind === 'shrunk') {
-                    host.status(t('Das Bild ist auf %d %% des Eichbilds verkleinert. Der Maßstab ist entsprechend umgerechnet.',
+                    host.status(t('Das Foto ist auf %d %% des Eichbilds verkleinert. Der Maßstab ist entsprechend umgerechnet.',
                         Math.round(fit.factor * 100)));
                 }
             }
@@ -12789,7 +12789,7 @@ export function mountPhotoWindow(host) {
         while (taken.has(`${LABEL_LAYER} ${n}`)) n++;
         const name = (await prompt({
             title: t('Neue Beschriftungsebene'),
-            text: t('Wie soll die Ebene heißen? Auf jeder Ebene liegen eigene Texte, Pfeile und Rahmen. In der Tafel wählst du später, welche Ebene ein Bild zeigt.'),
+            text: t('Wie soll die Ebene heißen? Auf jeder Ebene liegen eigene Texte, Pfeile und Rahmen. In der Tafel wählst du später, welche Ebene ein Foto zeigt.'),
             value: `${LABEL_LAYER} ${n}`,
             button: t('Anlegen'),
         }))?.trim();
@@ -13134,7 +13134,7 @@ export function mountPhotoWindow(host) {
                 e.stopPropagation();
                 if (!await confirm({
                     title: t('Motivnamen löschen'),
-                    text: t('„%s" steht dann nicht mehr in deinen Motivnamen. Bilder, die so heißen, behalten ihren Namen.', vocab(word)),
+                    text: t('„%s" steht dann nicht mehr in deinen Motivnamen. Fotos, die so heißen, behalten ihren Namen.', vocab(word)),
                     button: t('Löschen'),
                     danger: true,
                 })) return;
@@ -13200,7 +13200,7 @@ export function mountPhotoWindow(host) {
                     if (value.startsWith('word:')) return setTitle(value.slice(5));
                     const typed = (await prompt({
                         title: t('Motivname'),
-                        text: t('Was zeigt das Bild? Zum Beispiel „Hauptmotiv", „Sporen" oder „Schnittbild".'),
+                        text: t('Was zeigt das Foto? Zum Beispiel „Hauptmotiv", „Sporen" oder „Schnittbild".'),
                         value: vocab(field.value),
                         button: t('Übernehmen'),
                     }))?.trim().slice(0, 120);
@@ -13222,7 +13222,7 @@ export function mountPhotoWindow(host) {
                             text: t('„%s" kommt in deine Motivnamen. In welche Spalte gehört er?', vocab(word)),
                             options: [
                                 { value: 'macro', label: t('Makro'), hint: t('Ein Foto vom Pilz oder von seinen Teilen, ohne Mikroskop.') },
-                                { value: 'micro', label: t('Mikro'), hint: t('Ein Bild durch das Mikroskop.') },
+                                { value: 'micro', label: t('Mikro'), hint: t('Ein Foto durch das Mikroskop.') },
                             ],
                         });
                         if (!kind) return;
@@ -13750,7 +13750,7 @@ export function mountPhotoWindow(host) {
                 ? t('Die Ausschnitte stehen oben in ihren eigenen Reitern, einer für jeden Namen.')
                 : statsLabel === CROP_LAYER
                 ? t('Noch kein Ausschnitt. Wähle „Bildausschnitt" und setze vier Punkte.')
-                : t('Unter „%s" ist noch nichts gemessen. Miss mit „Länge × Breite". Gezählt werden alle Bilder dieses Fundes.', vocab(statsLabel));
+                : t('Unter „%s" ist noch nichts gemessen. Miss mit „Länge × Breite". Gezählt werden alle Fotos dieses Fundes.', vocab(statsLabel));
             box.append(p);
             return;
         }
@@ -13921,8 +13921,8 @@ export function mountPhotoWindow(host) {
         const answer = await prompt({
             title: t('Ausschnitte umbenennen'),
             text: others.length > 0
-                ? t('Wie sollen diese Ausschnitte heißen? Alle Ausschnitte mit diesem Namen bekommen den neuen Namen, auf allen Bildern des Funds und auf den Tafeln. Nimmst du einen Namen, den es schon gibt, stehen beide in einer Reihe.')
-                : t('Wie sollen diese Ausschnitte heißen? Alle Ausschnitte mit diesem Namen bekommen den neuen Namen, auf allen Bildern des Funds und auf den Tafeln.'),
+                ? t('Wie sollen diese Ausschnitte heißen? Alle Ausschnitte mit diesem Namen bekommen den neuen Namen, auf allen Fotos des Funds und auf den Tafeln. Nimmst du einen Namen, den es schon gibt, stehen beide in einer Reihe.')
+                : t('Wie sollen diese Ausschnitte heißen? Alle Ausschnitte mit diesem Namen bekommen den neuen Namen, auf allen Fotos des Funds und auf den Tafeln.'),
             value: vocab(from),
             button: t('Umbenennen'),
         });
@@ -13937,7 +13937,7 @@ export function mountPhotoWindow(host) {
             .filter(h => h.ms.length > 0);
         if (hits.length === 0) return;
         if (hits.some(h => !may(h.src))) {
-            host.status(t('Einige dieser Ausschnitte liegen auf Bildern, die du nicht ändern darfst. Deshalb wurde nichts umbenannt.'), true);
+            host.status(t('Einige dieser Ausschnitte liegen auf Fotos, die du nicht ändern darfst. Deshalb wurde nichts umbenannt.'), true);
             return;
         }
         for (const { ms } of hits) {
@@ -16259,7 +16259,7 @@ export function mountPhotoWindow(host) {
         const words = chosen !== null
             ? t('Klicke in den Rahmen, um zu zählen; ein Klick auf einen Punkt nimmt ihn zurück. Drehen am Kreis, verschieben durch Ziehen.')
             : photoUmPerPx() === null
-                ? t('Für den Rahmen braucht das Bild zuerst einen Maßstab.')
+                ? t('Für den Rahmen braucht das Foto zuerst einen Maßstab.')
                 : !scaleMayEdit() && statsLabel !== MEASURE_FREE
                     ? t('Ziehe den Rahmen auf. Er rastet in runden Maßen ein.') + ' ' + t('Das gilt nur für dich und wird nicht gespeichert.')
                     : t('Ziehe den Rahmen auf. Er rastet in runden Maßen ein.');
@@ -17786,7 +17786,7 @@ export function mountPhotoWindow(host) {
         // not free the quota would be none. So gone means gone.
         if (!await confirm({
             title: t('Foto löschen?'),
-            text:  t('Das Bild wird sofort entfernt. Es gibt dafür keinen Papierkorb.'),
+            text:  t('Das Foto wird sofort entfernt. Es gibt dafür keinen Papierkorb.'),
             button: t('Löschen'),
             danger: true,
         })) return;

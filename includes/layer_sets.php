@@ -333,7 +333,7 @@ function layer_set_save(PDO $pdo, int $userId, int $pointId, array $layers): arr
     $keys = array_column($layers, 'key');
     foreach ($keys as $key) {
         if (layer_picture($pdo, $userId, $pointId, $key) === null) {
-            throw new InvalidArgumentException(t('Ebenen gehen nur mit deinen eigenen Bildern an diesem Fund.'));
+            throw new InvalidArgumentException(t('Ebenen gehen nur mit deinen eigenen Fotos an diesem Fund.'));
         }
     }
     $sorted = $keys;
@@ -392,18 +392,18 @@ function layer_mask_store(PDO $pdo, int $userId, int $pointId, string $key, stri
 {
     $picture = layer_picture($pdo, $userId, $pointId, $key);
     if ($picture === null) {
-        throw new InvalidArgumentException(t('Ebenen gehen nur mit deinen eigenen Bildern an diesem Fund.'));
+        throw new InvalidArgumentException(t('Ebenen gehen nur mit deinen eigenen Fotos an diesem Fund.'));
     }
     if (!layer_mask_png($bytes)) {
         throw new InvalidArgumentException(t('Die Maske kam nicht als Bild an.'));
     }
     $fileid = develop_patches_fileid($picture['kind'], $picture['row']);
     if ($fileid === '') {
-        throw new InvalidArgumentException(t('Bearbeiten geht nur bei Bildern, die in einer Cloud liegen.'));
+        throw new InvalidArgumentException(t('Bearbeiten geht nur bei Fotos, die in einer Cloud liegen.'));
     }
     $s = develop_patches_cloud($pdo, $picture['kind'], $picture['row']);
     if ($s === null) {
-        throw new RuntimeException(t('Die Cloud des Bildes ist gerade nicht erreichbar.'));
+        throw new RuntimeException(t('Die Cloud des Fotos ist gerade nicht erreichbar.'));
     }
     layer_mask_put($s, $fileid, $bytes);
 }
@@ -436,7 +436,7 @@ function layer_mask_read(PDO $pdo, int $userId, int $setId, string $key): ?strin
         }
         $s = develop_patches_cloud($pdo, $picture['kind'], $picture['row']);
         if ($s === null) {
-            throw new RuntimeException(t('Die Cloud des Bildes ist gerade nicht erreichbar.'));
+            throw new RuntimeException(t('Die Cloud des Fotos ist gerade nicht erreichbar.'));
         }
         return layer_mask_get($s, $fileid);
     }

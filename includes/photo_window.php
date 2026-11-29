@@ -324,7 +324,7 @@ function photo_window_render(): void
                      Desktop-Version"). Drawn by photowindow.js
                      (layerChipsSync). */ ?>
                 <div class="photo-layer-chips" id="photo-layer-chips" role="group"
-                     aria-label="<?= h(t('Ebenen dieses Bildes')) ?>" hidden></div>
+                     aria-label="<?= h(t('Ebenen dieses Fotos')) ?>" hidden></div>
                 <?php /* „EINPASSEN" AND „1:1" ONLY (04.10.2026: „das
                      Plus und das Minus für Einzelvergrößern und Verkleinern
                      kann komplett weg"). The wheel, the touchpad and two
@@ -428,7 +428,7 @@ function photo_window_render(): void
             <textarea class="photo-text-input" id="photo-text-input" maxlength="200" rows="1"
                       autocomplete="off" spellcheck="false" tabindex="-1" hidden data-no-clear
                       data-autoheight="yes"
-                      aria-label="<?= h(t('Text auf dem Bild')) ?>"></textarea>
+                      aria-label="<?= h(t('Text auf dem Foto')) ?>"></textarea>
             <?php /* The scale bar. OUTSIDE the zoomed plane on purpose: it
                  rests in a corner of the PICTURE in sight (29.10.2026; the window's
                  corner left it in the black beside a 4:3 picture on a wide
@@ -636,7 +636,7 @@ function photo_window_render(): void
              ist, desto feiner können wir verstellen"). Wide, so a slider is
              long; filled by photowindow.js from develop.js's groups. */ ?>
         <aside class="photo-develop" id="photo-develop" data-scroll-remember="photo:develop" hidden>
-            <p class="hint-text small" id="photo-develop-readonly" hidden><?= h(t('Nur zum Anschauen: Dieses Bild darfst du nicht bearbeiten.')) ?></p>
+            <p class="hint-text small" id="photo-develop-readonly" hidden><?= h(t('Nur zum Anschauen: Dieses Foto darfst du nicht bearbeiten.')) ?></p>
             <?php /* FIVE TABS, AS SIGNS (07.11.2026; „Ausbessern" and
                  „Info" 10.11.2026: „mit den ausgeschriebenen Wörtern jetzt
                  langsam zu breit. Lightroom hat da auch eigene Symbole"): the
@@ -762,7 +762,7 @@ function photo_window_render(): void
                      Akzentfarbe"). It opens the export window below, and the
                      file is downloaded (photowindow.js, developExport). */ ?>
                 <button type="button" class="button subtle" id="photo-develop-export" hidden
-                        title="<?= h(t('Lädt das Bild so herunter, wie du es hier siehst. Das Original bleibt, wie es ist.')) ?>"><?= icon('import') ?><span><?= h(t('Bild exportieren')) ?></span></button>
+                        title="<?= h(t('Lädt das Foto so herunter, wie du es hier siehst. Das Original bleibt, wie es ist.')) ?>"><?= icon('import') ?><span><?= h(t('Foto exportieren')) ?></span></button>
                 <button type="button" class="button subtle photo-delete-button" id="photo-cloud-delete" hidden><?= h(t('Aufnahme löschen')) ?></button>
                 <button type="button" class="button subtle photo-delete-button" id="photo-delete"><?= h(t('Foto löschen')) ?></button>
 
@@ -836,7 +836,7 @@ function photo_window_render(): void
                      coin by its diameter as the European Central Bank gives
                      it; a press fills in the millimetres. The line is drawn
                      across the whole coin before this window opens. */ ?>
-                <p class="photo-scale-caption"><?= h(t('Euro-Münze im Bild – die Strecke quer über die ganze Münze ziehen:')) ?></p>
+                <p class="photo-scale-caption"><?= h(t('Euro-Münze im Foto – die Strecke quer über die ganze Münze ziehen:')) ?></p>
                 <div class="photo-scale-quick" role="group" aria-label="<?= h(t('Euro-Münzen')) ?>">
                     <?php foreach ([['1 ct', 16.25], ['2 ct', 18.75], ['5 ct', 21.25], ['10 ct', 19.75], ['20 ct', 22.25],
                                     ['50 ct', 24.25], ['1 €', 23.25], ['2 €', 25.75]] as [$coin, $mm]): ?>

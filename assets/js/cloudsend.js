@@ -242,7 +242,7 @@ export async function shrunk(bitmap, file, originalName = file.name) {
     let blob = await canvasJpeg(canvas, 0.9);
     if (!blob || await cameOutBlack(blob, bitmap)) {
         console.warn('The shrunk picture came out black — the whole one goes up instead:', file.name);
-        toast(t('Dieser Rechner hat das Bild beim Verkleinern schwarz gerechnet. Es geht deshalb in voller Größe hoch.'), 'warning');
+        toast(t('Dieser Rechner hat das Foto beim Verkleinern schwarz gerechnet. Es geht deshalb in voller Größe hoch.'), 'warning');
         return file;
     }
     try {

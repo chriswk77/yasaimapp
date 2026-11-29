@@ -69,7 +69,7 @@ function cloud_return_connected(PDO $pdo, int $userId, string $provider, string 
         $pdo->prepare('DELETE FROM map_cloud_accounts WHERE user_id = ? AND provider = ?')->execute([$userId, $provider]);
         cloud_return('error', t('Der Umzug ließ sich nicht beginnen: %s', error_for_user($e)), $target);
     }
-    cloud_return('success', t('%s ist jetzt deine Cloud. Deine Bilder ziehen jetzt aus %s um.',
+    cloud_return('success', t('%s ist jetzt deine Cloud. Deine Fotos ziehen jetzt aus %s um.',
         cloud_move_name($provider), cloud_move_name((string) $move['from'])), $target);
 }
 

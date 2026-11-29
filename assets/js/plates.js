@@ -971,7 +971,7 @@ export function mountPlates(host) {
         clearTimeout(autosaveTimer);
         const yes = await confirm({
             title: t('Tafel löschen?'),
-            text: t('Die Tafel ist dann weg. Die Bilder darin bleiben, wo sie sind.'),
+            text: t('Die Tafel ist dann weg. Die Fotos darin bleiben, wo sie sind.'),
             button: t('Löschen'), danger: true,
         });
         if (!yes) return;
@@ -1010,7 +1010,7 @@ export function mountPlates(host) {
         const used = cellsOf(layout.pages[pageAt].root).some(c => c.pic || c.info || c.items.length);
         if (used && !await confirm({
             title: t('Seite entfernen?'),
-            text: t('Die Seite %d und was auf ihr steht, gehen von der Tafel. Die Bilder selbst bleiben.', pageAt + 1),
+            text: t('Die Seite %d und was auf ihr steht, gehen von der Tafel. Die Fotos selbst bleiben.', pageAt + 1),
             button: t('Entfernen'), danger: true,
         })) return;
         layout.pages.splice(pageAt, 1);
@@ -1088,8 +1088,8 @@ export function mountPlates(host) {
         }
         if (missing > 0) {
             toast(missing === 1
-                ? t('Ein Bild ließ sich nicht laden — seine Kachel blieb weiß.')
-                : t('%d Bilder ließen sich nicht laden — ihre Kacheln blieben weiß.', missing), 'error');
+                ? t('Ein Foto ließ sich nicht laden — seine Kachel blieb weiß.')
+                : t('%d Fotos ließen sich nicht laden — ihre Kacheln blieben weiß.', missing), 'error');
         }
         return out;
     }
@@ -1831,12 +1831,12 @@ export function mountPlates(host) {
             if (ctx.editable && framing === cell) el.classList.add('is-framing');
         } else if (cell.pic) {
             // Named, but the find holds it no more (or not for this viewer).
-            clip.insertAdjacentHTML('beforeend', `<div class="plate-empty">${esc(t('Bild nicht verfügbar'))}</div>`);
+            clip.insertAdjacentHTML('beforeend', `<div class="plate-empty">${esc(t('Foto nicht verfügbar'))}</div>`);
         } else if (cell.items.length > 0) {
             // Words on paper — a cell of values or text is a page of its own.
             el.classList.add('is-filled', 'is-paper');
         } else if (ctx.editable) {
-            clip.insertAdjacentHTML('beforeend', `<div class="plate-empty">${esc(t('Bild hierher ziehen'))}</div>`);
+            clip.insertAdjacentHTML('beforeend', `<div class="plate-empty">${esc(t('Foto hierher ziehen'))}</div>`);
         }
         for (const item of cell.items) {
             // Each kind by name; one this page does not know (stored by a newer one) is passed over, not misread.
@@ -3123,7 +3123,7 @@ export function mountPlates(host) {
             ghost.append(canvas);
         } else {
             // A picture still on its way says what it is, at least.
-            ghost.textContent = node.querySelector('b')?.textContent || t('Bild');
+            ghost.textContent = node.querySelector('b')?.textContent || t('Foto');
         }
         win.append(ghost);
         e.dataTransfer.setDragImage(ghost, ghost.offsetWidth + 10, ghost.offsetHeight + 10);
@@ -4324,9 +4324,9 @@ export function mountPlates(host) {
         }
         if (kind === 'row') {
             if (d.count === true) {
-                hint(t('Jeder Rahmen und jede Ellipse so, wie das Foto ausgerichtet ist, mit den gezählten Punkten. Haben alle Bilder einen Maßstab, stehen sie im echten Größenverhältnis mit einem Balken.'));
+                hint(t('Jeder Rahmen und jede Ellipse so, wie das Foto ausgerichtet ist, mit den gezählten Punkten. Haben alle Fotos einen Maßstab, stehen sie im echten Größenverhältnis mit einem Balken.'));
             } else if (cropRow) {
-                hint(t('Die Ausschnitte stehen so, wie du sie im Bildbetrachter gesetzt hast: in dieser Reihenfolge, die Basis unten, die Spitze oben. Haben alle Bilder einen Maßstab, stehen sie im echten Größenverhältnis mit einem Balken, sonst alle gleich groß.'));
+                hint(t('Die Ausschnitte stehen so, wie du sie im Bildbetrachter gesetzt hast: in dieser Reihenfolge, die Basis unten, die Spitze oben. Haben alle Fotos einen Maßstab, stehen sie im echten Größenverhältnis mit einem Balken, sonst alle gleich groß.'));
             } else if (whole) {
                 hint(t('Alle in einem Maßstab, mit einem Balken für die ganze Kachel. Spiegeln geht im Bildbetrachter, an der einzelnen Messung.'));
                 selBox.append(choiceLine(t('Sortiert nach'),
@@ -4419,7 +4419,7 @@ export function mountPlates(host) {
     function picturePanel(cell) {
         const title = document.createElement('h3');
         title.className = 'plate-side-title';
-        title.textContent = vocab(pics.get(cell.pic)?.title) || t('Bild');
+        title.textContent = vocab(pics.get(cell.pic)?.title) || t('Foto');
         selBox.append(title, cutoutHint(), measuresControl(cell), notesControl(cell), ...cornerControls(cell), viewerButton(cell.pic));
     }
     /* HOW A PICTURE'S CUTOUT IS SET (28.11.2026: „dieser Hinweis ist
@@ -4430,7 +4430,7 @@ export function mountPlates(host) {
     function cutoutHint() {
         const p = document.createElement('p');
         p.className = 'hint-text small';
-        p.textContent = t('Bildausschnitt ändern: Doppelklicke auf das Bild. Mit dem Mausrad vergrößerst du es, mit gedrückter Maustaste verschiebst du es. Ein zweiter Doppelklick beendet das.');
+        p.textContent = t('Bildausschnitt ändern: Doppelklicke auf das Foto. Mit dem Mausrad vergrößerst du es, mit gedrückter Maustaste verschiebst du es. Ein zweiter Doppelklick beendet das.');
         return p;
     }
 
@@ -4456,7 +4456,7 @@ export function mountPlates(host) {
         if (layers.length === 0) {
             const p = document.createElement('p');
             p.className = 'hint-text small';
-            p.textContent = t('Dieses Bild hat noch keine Beschriftung. Text, Pfeil und Zählrechteck setzt du im Bildbetrachter, auf einer Messebene.');
+            p.textContent = t('Dieses Foto hat noch keine Beschriftung. Text, Pfeil und Zählrechteck setzt du im Bildbetrachter, auf einer Messebene.');
             return p;
         }
         const list = document.createElement('fieldset');
@@ -4825,7 +4825,7 @@ export function mountPlates(host) {
         title.textContent = inner.pic ? t('Einsatzbild') : t('Einsatz: %s', blockName(inner.block));
         const hint = document.createElement('p');
         hint.className = 'hint-text small';
-        hint.textContent = t('Ziehen verschiebt es. Die Punkte an den Ecken und Seiten ändern die Größe. Das rote Kreuz oben rechts entfernt es. Der Rahmen hat die Farbe und Stärke der Linien zwischen den Bildern.');
+        hint.textContent = t('Ziehen verschiebt es. Die Punkte an den Ecken und Seiten ändern die Größe. Das rote Kreuz oben rechts entfernt es. Der Rahmen hat die Farbe und Stärke der Linien zwischen den Fotos.');
         const tools = document.createElement('div');
         tools.className = 'button-row';
         const add = (iconName, words, fn) => {

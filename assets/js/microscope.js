@@ -1830,7 +1830,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
     }
 
     function stackCount(n) {
-        return n === 1 ? t('Stapel: 1 Bild') : t('Stapel: %d Bilder', n);
+        return n === 1 ? t('Stapel: 1 Foto') : t('Stapel: %d Fotos', n);
     }
 
     /* A frame into the stack — a NEW one: the picture is looked at more
@@ -1910,12 +1910,12 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
             stacking = false;
             /* SAID ON THE PICTURE, where the eye is — under the button it
                was read past, and letting go seemed to do nothing. */
-            badge.textContent = t('Zu wenige Bilder für einen Stapel. Halte länger und dreh dabei am Feintrieb.');
+            badge.textContent = t('Zu wenige Fotos für einen Stapel. Halte länger und dreh dabei am Feintrieb.');
             badgeTimer = setTimeout(() => { badge.hidden = true; }, 5000);
             return;
         }
         take.disabled = true;
-        badge.textContent = t('Stapel aus %d Bildern wird gerechnet …', count);
+        badge.textContent = t('Stapel aus %d Fotos wird gerechnet …', count);
         let file = null;
         let cut = null;
         try {
@@ -2090,7 +2090,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
     function calClickSay() {
         calBanner.hidden = calFile === null;
         calBanner.textContent = [
-            t('Klicke im Bild auf den Anfang einer Strecke der Skala.'),
+            t('Klicke im Foto auf den Anfang einer Strecke der Skala.'),
             t('Klicke jetzt auf das Ende der Strecke.'),
             t('Strecke gesetzt. Ein weiterer Klick fängt sie neu an.'),
         ][calPoints.length];
@@ -2099,7 +2099,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
     /** Ready to save: a line, a length, a name. Loud only then. */
     function calReadiness() {
         const px = calLinePx();
-        calPixels.textContent = px > 0 ? t('Strecke im Bild: %d Pixel', Math.round(px)) : '';
+        calPixels.textContent = px > 0 ? t('Strecke im Foto: %d Pixel', Math.round(px)) : '';
         const ready = calFile !== null && px >= 1 && calLength_um() !== null && calName.value.trim() !== ''
             && (calDevice !== 'new' || calNewDeviceName.value.trim() !== '');
         calSave.classList.toggle('subtle', !ready);
@@ -2180,7 +2180,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
             drawLine();
         };
         stillImg.src = calUrl;
-        calStep.textContent = t('Je länger die Strecke im Bild, desto genauer der Maßstab. Mit dem Mausrad vergrößerst du das Bild, mit gedrückter Maustaste verschiebst du es. Trage unten ein, wie lang die Strecke wirklich ist.');
+        calStep.textContent = t('Je länger die Strecke im Foto, desto genauer der Maßstab. Mit dem Mausrad vergrößerst du das Foto, mit gedrückter Maustaste verschiebst du es. Trage unten ein, wie lang die Strecke wirklich ist.');
         calShoot.hidden = true;
         calAgain.hidden = false;
         calFields.hidden = false;
@@ -2282,7 +2282,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         /* What is missing is said where the eye is — in this window, not
            as a toast behind it. */
         if (!calFile || px < 1) {
-            report(t('Klicke zuerst Anfang und Ende der Strecke im Bild an.'));
+            report(t('Klicke zuerst Anfang und Ende der Strecke im Foto an.'));
             return;
         }
         if (um === null) {

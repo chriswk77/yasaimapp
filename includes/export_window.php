@@ -36,8 +36,8 @@ function export_window_render(): void
          (photowindow.js, webpCan); otherwise the line says so. */ ?>
     <dialog class="form-window is-wide pinned-footer" id="photo-export-window">
         <form id="photo-export-form">
-            <h2><?= h(t('Bild exportieren')) ?></h2>
-            <p class="hint-text"><?= h(t('Das Bild wird so heruntergeladen, wie du es hier siehst. Das Original bleibt, wie es ist.')) ?></p>
+            <h2><?= h(t('Foto exportieren')) ?></h2>
+            <p class="hint-text"><?= h(t('Das Foto wird so heruntergeladen, wie du es hier siehst. Das Original bleibt, wie es ist.')) ?></p>
             <?php /* TWO COLUMNS AT THE DESK (08.11.2026: „Das Fenster
                  ist viel zu schmal … mit Scrollbalken versehen, obwohl rechts
                  und links mein Bildschirm genügend Platz hätte"): what the
@@ -100,7 +100,7 @@ function export_window_render(): void
                 <label class="choice-row"><input type="radio" name="photo-export-sharpen" value="none"><span><?= h(t('aus')) ?></span></label>
                 <label class="choice-row"><input type="radio" name="photo-export-sharpen" value="light"><span><?= h(t('leicht')) ?></span></label>
                 <label class="choice-row"><input type="radio" name="photo-export-sharpen" value="strong"><span><?= h(t('stark')) ?></span></label>
-                <p class="hint-text small"><?= h(t('Nur beim Verkleinern: Ein stark verkleinertes Bild wirkt sonst etwas weich.')) ?></p>
+                <p class="hint-text small"><?= h(t('Nur beim Verkleinern: Ein stark verkleinertes Foto wirkt sonst etwas weich.')) ?></p>
             </fieldset>
                 </div>
                 <div class="photo-export-column">

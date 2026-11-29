@@ -1041,7 +1041,7 @@ function drawOriginals() {
     if (!originalCacheUsable()) {
         const p = document.createElement('p');
         p.className = 'hint-text';
-        p.textContent = t('Auf diesem Gerät bleiben keine vollen Bilder liegen. Das geht nur am Computer.');
+        p.textContent = t('Auf diesem Gerät bleiben keine vollen Fotos liegen. Das geht nur am Computer.');
         originalsSection.replaceChildren(p);
         return;
     }
@@ -1054,12 +1054,12 @@ function drawOriginals() {
     left.className = 'item-text';
     const name = document.createElement('div');
     name.className = 'item-name';
-    name.textContent = t('Volle Bilder');
+    name.textContent = t('Volle Fotos');
     const line = document.createElement('div');
     line.className = state.bytes > 0 ? 'item-here' : 'item-data';
     line.textContent = state.bytes > 0
-        ? (state.count === 1 ? t('%s auf diesem Gerät · 1 Bild', bytesSaid(state.bytes))
-            : t('%s auf diesem Gerät · %d Bilder', bytesSaid(state.bytes), state.count))
+        ? (state.count === 1 ? t('%s auf diesem Gerät · 1 Foto', bytesSaid(state.bytes))
+            : t('%s auf diesem Gerät · %d Fotos', bytesSaid(state.bytes), state.count))
         : t('nichts auf diesem Gerät');
     left.append(name, line);
     const buttons = document.createElement('div');
@@ -1071,7 +1071,7 @@ function drawOriginals() {
         away.append(icon('device-remove'), document.createTextNode(t('Vom Gerät löschen')));
         away.addEventListener('click', async () => {
             await originalCacheClear();
-            toast(t('Die vollen Bilder sind von diesem Gerät gelöscht.'));
+            toast(t('Die vollen Fotos sind von diesem Gerät gelöscht.'));
             drawOriginals();
         });
         buttons.append(away);
@@ -1085,7 +1085,7 @@ function drawOriginals() {
     tick.type = 'checkbox';
     tick.checked = originalKeeping();
     const words = document.createElement('span');
-    words.textContent = t('Volle Bilder auf diesem Gerät behalten');
+    words.textContent = t('Volle Fotos auf diesem Gerät behalten');
     keep.append(tick, words);
     tick.addEventListener('change', async () => {
         await originalKeepingSet(tick.checked);

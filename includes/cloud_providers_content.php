@@ -81,8 +81,8 @@ function cloud_tidy_message(array $sum): string
     $out = $sum['done']
         ? ($sum['sidecars'] + $sum['folders'] === 0
             ? t('Alles war schon aufgeräumt.')
-            : t('Aufgeräumt: %d Messwert-Dateien ohne Bild und %d leere Ordner entfernt.', $sum['sidecars'], $sum['folders']))
-        : t('Bis hierher %d Messwert-Dateien ohne Bild und %d leere Ordner entfernt. Es ist noch nicht alles durch. Drück noch einmal auf „Aufräumen".',
+            : t('Aufgeräumt: %d Messwert-Dateien ohne Foto und %d leere Ordner entfernt.', $sum['sidecars'], $sum['folders']))
+        : t('Bis hierher %d Messwert-Dateien ohne Foto und %d leere Ordner entfernt. Es ist noch nicht alles durch. Drück noch einmal auf „Aufräumen".',
             $sum['sidecars'], $sum['folders']);
     if ($sum['failed'] === 1) {
         $out .= ' ' . t('Eine Cloud hat nicht geantwortet.');
@@ -290,8 +290,8 @@ function cloud_providers_render(PDO $pdo, array $state): void
 <div class="column-header">
     <h3><?= h(t('Aufräumen')) ?></h3>
 </div>
-<p class="hint-text"><?= h(t('Manchmal bleibt in einer Cloud etwas liegen, das zu nichts mehr gehört: leere Ordner und Messwert-Dateien ohne ihr Bild.')) ?></p>
-<p class="hint-text"><?= h(t('Dieser Knopf räumt das weg, in den Clouds aller Nutzer. Es geht nur, was leer ist oder zu keinem Bild mehr gehört, und es landet im Papierkorb der Cloud. Bei Google Drive bleiben leere Ordner stehen.')) ?></p>
+<p class="hint-text"><?= h(t('Manchmal bleibt in einer Cloud etwas liegen, das zu nichts mehr gehört: leere Ordner und Messwert-Dateien ohne ihr Foto.')) ?></p>
+<p class="hint-text"><?= h(t('Dieser Knopf räumt das weg, in den Clouds aller Nutzer. Es geht nur, was leer ist oder zu keinem Foto mehr gehört, und es landet im Papierkorb der Cloud. Bei Google Drive bleiben leere Ordner stehen.')) ?></p>
 <form method="post" action="<?= h(url('pages/administration.php') . '#cloud_providers') ?>" class="button-row right">
     <?= csrf_field() ?>
     <input type="hidden" name="section" value="cloud_providers">

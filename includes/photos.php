@@ -237,7 +237,7 @@ function photo_scale_write(array $d): array
         if (!is_numeric($x) || !is_numeric($y)
             || !is_finite((float) $x) || !is_finite((float) $y)
             || (float) $x < 0 || (float) $y < 0) {
-            throw new InvalidArgumentException(t('Die Eichlinie liegt nicht im Bild.'));
+            throw new InvalidArgumentException(t('Die Eichlinie liegt nicht im Foto.'));
         }
         // A tenth of a pixel is more precision than any hand has; rounding
         // here keeps the stored JSON short and its equality testable.
@@ -1080,7 +1080,7 @@ function measure_points_clean(string $type, mixed $points): array
         if (!is_numeric($x) || !is_numeric($y)
             || !is_finite((float) $x) || !is_finite((float) $y)
             || (float) $x < 0 || (float) $y < 0) {
-            throw new InvalidArgumentException(t('Ein Messpunkt liegt nicht im Bild.'));
+            throw new InvalidArgumentException(t('Ein Messpunkt liegt nicht im Foto.'));
         }
         $clean[] = [round((float) $x, 1), round((float) $y, 1)];
     }
@@ -1119,7 +1119,7 @@ function photo_measures_write(array $d): ?array
     // Thirty spores are a session, five hundred are a mistake — most
     // likely a client looping. The cap keeps the TEXT column honest.
     if (count($d) > 500) {
-        throw new InvalidArgumentException(t('Mehr als 500 Messungen an einem Bild — das kann nicht stimmen.'));
+        throw new InvalidArgumentException(t('Mehr als 500 Messungen an einem Foto — das kann nicht stimmen.'));
     }
     $out = [];
     foreach ($d as $m) {
@@ -3144,10 +3144,10 @@ function photo_create(PDO $pdo, int $userId, int $pointId, array $image, ?array 
     }
 
     if (($image['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($image['tmp_name'] ?? '')) {
-        throw new InvalidArgumentException(t('Es ist kein Bild angekommen.'));
+        throw new InvalidArgumentException(t('Es ist kein Foto angekommen.'));
     }
 
-    [$width, $height] = photo_image_check($image['tmp_name'], PHOTO_EDGE_MAX, PHOTO_BYTES_MAX, t('Das Bild'));
+    [$width, $height] = photo_image_check($image['tmp_name'], PHOTO_EDGE_MAX, PHOTO_BYTES_MAX, t('Das Foto'));
 
     $hasPreview = $preview !== null
         && ($preview['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK
@@ -3176,7 +3176,7 @@ function photo_create(PDO $pdo, int $userId, int $pointId, array $image, ?array 
     $fileName   = $stem . '.jpg';
 
     if (!move_uploaded_file($image['tmp_name'], $directory . '/' . $fileName)) {
-        throw new RuntimeException(t('Das Bild lässt sich nicht ablegen.'));
+        throw new RuntimeException(t('Das Foto lässt sich nicht ablegen.'));
     }
     if ($hasPreview && !move_uploaded_file($preview['tmp_name'], $directory . '/' . $stem . '_k.jpg')) {
         // No reason to abandon the whole thing: photo.php then simply

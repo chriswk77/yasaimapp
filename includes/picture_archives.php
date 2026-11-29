@@ -702,7 +702,7 @@ function archive_addresses(array $link, string $fileId, string $size): array
         throw new ProviderRefused(
             sprintf('pCloud gibt das Bild nicht heraus: %s',
                 is_array($d) ? (string) ($d['error'] ?? $d['result'] ?? '') : "HTTP $status"),
-            t('pCloud gibt das Bild nicht heraus (%s).', is_array($d) ? (string) ($d['result'] ?? '?') : "HTTP $status")
+            t('pCloud gibt das Foto nicht heraus (%s).', is_array($d) ? (string) ($d['result'] ?? '?') : "HTTP $status")
         );
     }
     $out = [];

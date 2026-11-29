@@ -175,7 +175,7 @@ function sizeSay() {
         kind, edge: Number(document.getElementById('photo-export-edge').value),
         share: Number(document.getElementById('photo-export-share').value),
     });
-    said.textContent = kind === 'full' ? '' : t('Das Bild wird %d × %d Pixel groß.', w, h);
+    said.textContent = kind === 'full' ? '' : t('Das Foto wird %d × %d Pixel groß.', w, h);
 }
 
 /** The name the pattern makes for this picture, under the field. */

@@ -61,9 +61,9 @@ if ($state['status'] === 'done') {
     $_SESSION['cloud_message'] = ['success', match ($state['moved']) {
         0       => t('Fertig. %s ist jetzt deine Cloud.', $state['to']),
         1       => $state['files'] > 0 ? t('Umzug fertig. Die Datei liegt jetzt in %s.', $state['to'])
-                                           : t('Umzug fertig. Das Bild liegt jetzt in %s.', $state['to']),
+                                           : t('Umzug fertig. Das Foto liegt jetzt in %s.', $state['to']),
         default => $state['files'] > 0 ? t('Umzug fertig. Alle %d Dateien liegen jetzt in %s.', $state['moved'], $state['to'])
-                                           : t('Umzug fertig. Alle %d Bilder liegen jetzt in %s.', $state['moved'], $state['to']),
+                                           : t('Umzug fertig. Alle %d Fotos liegen jetzt in %s.', $state['moved'], $state['to']),
     }];
 }
 

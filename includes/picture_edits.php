@@ -137,11 +137,11 @@ function picture_edit_patch_cloud(PDO $pdo, string $kind, int $id): array
     $row = $stmt->fetch();
     $fileid = $row === false ? '' : develop_patches_fileid($kind, $row);
     if ($fileid === '') {
-        throw new InvalidArgumentException(t('Bearbeiten geht nur bei Bildern, die in einer Cloud liegen.'));
+        throw new InvalidArgumentException(t('Bearbeiten geht nur bei Fotos, die in einer Cloud liegen.'));
     }
     $s = develop_patches_cloud($pdo, $kind, $row);
     if ($s === null) {
-        throw new RuntimeException(t('Die Cloud des Bildes ist gerade nicht erreichbar.'));
+        throw new RuntimeException(t('Die Cloud des Fotos ist gerade nicht erreichbar.'));
     }
     return [$row, $s, $fileid];
 }
@@ -213,7 +213,7 @@ function picture_edit_save(PDO $pdo, int $userId, string $kind, int $id, ?int $e
 {
     $scope = picture_edit_scope($pdo, $userId, $kind, $id);
     if ($scope === null || $scope['role'] !== 'editor' || !picture_edits_ready($pdo)) {
-        throw new InvalidArgumentException(t('Dieses Bild darfst du nicht bearbeiten.'));
+        throw new InvalidArgumentException(t('Dieses Foto darfst du nicht bearbeiten.'));
     }
     $d = picture_edit_clean($develop);
     $json = $d === null ? null : json_encode($d);
@@ -247,7 +247,7 @@ function picture_edit_save(PDO $pdo, int $userId, string $kind, int $id, ?int $e
     $stmt = $pdo->prepare('SELECT COUNT(*) FROM map_picture_edits WHERE user_id = ? AND picture_kind = ? AND picture_id = ?');
     $stmt->execute([$userId, $kind, $id]);
     if ((int) $stmt->fetchColumn() >= PICTURE_EDITS_PER_EDITOR) {
-        throw new InvalidArgumentException(t('Mehr als %d Bearbeitungen je Bild gehen nicht.', PICTURE_EDITS_PER_EDITOR));
+        throw new InvalidArgumentException(t('Mehr als %d Bearbeitungen je Foto gehen nicht.', PICTURE_EDITS_PER_EDITOR));
     }
     $pdo->prepare(
         'INSERT INTO map_picture_edits (picture_kind, picture_id, user_id, develop, created_at, updated_at)
@@ -317,7 +317,7 @@ function picture_edit_announce(PDO $pdo, int $editor, int $owner, int $pointId, 
         $stmt->execute([$room, $editor, $mark]);
         if ($stmt->fetchColumn() === false) {
             friend_chat_note($pdo, $editor, $owner,
-                t('hat eine eigene Bearbeitung von deinem Bild „%s" beim Fund „%s" angelegt. Du findest sie im Bildfenster unter „Bearbeiten". Deine Bearbeitungen bleiben, wie sie sind.',
+                t('hat eine eigene Bearbeitung von deinem Foto „%s" beim Fund „%s" angelegt. Du findest sie im Bildfenster unter „Bearbeiten". Deine Bearbeitungen bleiben, wie sie sind.',
                     $picture, $find),
                 $meta);
         }
@@ -344,7 +344,7 @@ function picture_edit_announce(PDO $pdo, int $editor, int $owner, int $pointId, 
         $stmt->execute([$c['id'], $editor, $mark]);
         if ($stmt->fetchColumn() === false) {
             chat_note($pdo, $editor, $c['id'],
-                t('hat eine eigene Bearbeitung zum Bild „%s" beim Fund „%s" angelegt. Die Bearbeitungen von %s bleiben, wie sie sind.',
+                t('hat eine eigene Bearbeitung zum Foto „%s" beim Fund „%s" angelegt. Die Bearbeitungen von %s bleiben, wie sie sind.',
                     $picture, $find, (string) $row['owner']),
                 $meta);
         }

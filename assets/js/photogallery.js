@@ -542,7 +542,7 @@ export function mountPhotoGallery(host) {
                 gap.title = t('Die Bilddatei liegt nicht auf diesem Server.');
                 const text = document.createElement('span');
                 text.className = 'cloud-file-name';
-                text.textContent = t('Bild fehlt');
+                text.textContent = t('Foto fehlt');
                 gap.append(text);
                 // The row is still there and keeps its place in the order — a
                 // gap without the id would drop to the end on the next drag.
@@ -732,7 +732,7 @@ export function mountPhotoGallery(host) {
             }
             if (cloudFilesShown.pointId === pointId) renumber(cloudFilesShown.files, 'cloud');
         } catch {
-            status(t('Die neue Reihenfolge der Bilder ließ sich nicht speichern.'), true);
+            status(t('Die neue Reihenfolge der Fotos ließ sich nicht speichern.'), true);
         }
         if (point && state.selectedId === pointId) drawPhotoGallery(point);
     }

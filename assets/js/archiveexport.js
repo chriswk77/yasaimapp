@@ -53,7 +53,7 @@ export function archiveExporter() {
 /** The picture's own name, cleaned as a file name — {Motiv}. */
 function motif(p) {
     return String(p.text ?? '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[\/\\:*?"<>|\x00-\x1f]+/g, ' ')
-        .replace(/\s+/g, ' ').trim().slice(0, 180) || t('Bild');
+        .replace(/\s+/g, ' ').trim().slice(0, 180) || t('Foto');
 }
 
 /** What the placeholders stand for. FOR THE FILE NAME the day as 2026-08-14, as every picture's name in the cloud writes it. */
@@ -124,7 +124,7 @@ async function make(p, { format, quality, size, sharpen, markId, pattern, carry 
             drawMark(out.getContext('2d'), out.width, out.height, mark, values(p, me, false), logo);
         }
         const blob = await new Promise((resolve) => out.toBlob(resolve, type, quality / 100));
-        if (!blob) throw new Error(t('Das Bild ließ sich nicht schreiben.'));
+        if (!blob) throw new Error(t('Das Foto ließ sich nicht schreiben.'));
 
         const name = exportName(pattern, values(p, me, true), webp ? 'webp' : 'jpg');
         const gps = carry.place && canPlace ? { lat: Number(p.lat), lon: Number(p.lon), alt: null } : null;
@@ -147,7 +147,7 @@ async function make(p, { format, quality, size, sharpen, markId, pattern, carry 
         toast(t('„%s" wird heruntergeladen.', name));
     } catch (e) {
         console.warn('Archivbild exportieren:', e);
-        toast(t('Das Bild ließ sich nicht exportieren: %s', e.message || ''), 'error');
+        toast(t('Das Foto ließ sich nicht exportieren: %s', e.message || ''), 'error');
     } finally {
         busy = false;
     }

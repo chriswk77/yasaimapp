@@ -1995,7 +1995,7 @@ function excursion_guest_photos_api(PDO $pdo, array $actor, string $method, arra
             // The same silent-failure guard as the logged-in path below in
             // photos.php: past post_max_size PHP drops the whole body.
             if ($_POST === [] && $_FILES === [] && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
-                json_error(t('Das Bild war zu gross für diesen Server (Grenze: %s).',
+                json_error(t('Das Foto war zu gross für diesen Server (Grenze: %s).',
                     (string) ini_get('post_max_size')), 413);
             }
             $pointId = (int) ($input['point_id'] ?? 0);

@@ -70,7 +70,7 @@ try {
             // an error message and a debugging session.
             if ($_POST === [] && $_FILES === [] && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
                 json_error(
-                    t('Das Bild war zu gross für diesen Server (Grenze: %s). Bitte beim Hoster anheben lassen.', (string) ini_get('post_max_size')),
+                    t('Das Foto war zu gross für diesen Server (Grenze: %s). Bitte beim Hoster anheben lassen.', (string) ini_get('post_max_size')),
                     413
                 );
             }
@@ -247,7 +247,7 @@ try {
                        the name — whoever may edit the picture lays his OWN
                        edits beside it (api/v1/picture_edits.php). */
                     if ($hasDevelop) {
-                        json_error(t('Die Bearbeitungen eines Bildes ändert nur, wer es aufgenommen hat.'), 403);
+                        json_error(t('Die Bearbeitungen eines Fotos ändert nur, wer es aufgenommen hat.'), 403);
                     }
                 }
             }
@@ -272,7 +272,7 @@ try {
                 $where = $pdo->prepare('SELECT cloud_fileid FROM map_photos WHERE id = ?');
                 $where->execute([$id]);
                 if ((string) $where->fetchColumn() === '') {
-                    json_error(t('Bearbeiten geht nur bei Bildern, die in einer Cloud liegen.'), 409);
+                    json_error(t('Bearbeiten geht nur bei Fotos, die in einer Cloud liegen.'), 409);
                 }
             }
             /* The patches into the picture's cloud FIRST: a stored develop
@@ -288,7 +288,7 @@ try {
             if ($patches !== [] && $prior !== null) {
                 $patchCloud = develop_patches_cloud($pdo, 'photo', $prior);
                 if ($patchCloud === null) {
-                    json_error(t('Die Cloud des Bildes ist gerade nicht erreichbar.'), 502);
+                    json_error(t('Die Cloud des Fotos ist gerade nicht erreichbar.'), 502);
                 }
                 try {
                     develop_patches_store($patchCloud, (string) $prior['cloud_fileid'], $patches);

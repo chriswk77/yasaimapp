@@ -76,7 +76,7 @@ page_header(t('Fundbrowser'), [
                  in the side list. The name on hover. Only on the wall of the
                  finds (finds.js, bareSync). */ ?>
             <button type="button" class="symbol-button finds-bare" id="finds-bare" aria-pressed="false" hidden
-                    title="<?= h(t('Auch Funde ohne Bilder zeigen')) ?>" aria-label="<?= h(t('Auch Funde ohne Bilder zeigen')) ?>"><?= icon('tiles-empty') ?></button>
+                    title="<?= h(t('Auch Funde ohne Fotos zeigen')) ?>" aria-label="<?= h(t('Auch Funde ohne Fotos zeigen')) ?>"><?= icon('tiles-empty') ?></button>
         </div>
 
         <div class="finds-body">
@@ -248,7 +248,7 @@ page_header(t('Fundbrowser'), [
                             <p class="hint-text small" id="finds-publish-licence"></p>
                         </fieldset>
                         <fieldset class="field question" id="finds-publish-others" hidden>
-                            <legend><?= h(t('Bilder von anderen auf dieser Tafel')) ?></legend>
+                            <legend><?= h(t('Fotos von anderen auf dieser Tafel')) ?></legend>
                             <div id="finds-publish-people"></div>
                             <p class="hint-text small"><?= h(t('Hake jeden an, der einverstanden ist. Vorher geht die Tafel nicht hinaus.')) ?></p>
                         </fieldset>
@@ -329,7 +329,7 @@ page_header(t('Fundbrowser'), [
             <div class="finds-pictures" id="finds-pictures">
                 <div class="finds-rail">
                     <div class="field finds-belege" id="finds-belege">
-                        <p class="finds-no-pictures hint-text" id="finds-no-pictures" hidden><?= h(t('Zu diesem Fund gibt es noch keine Bilder.')) ?></p>
+                        <p class="finds-no-pictures hint-text" id="finds-no-pictures" hidden><?= h(t('Zu diesem Fund gibt es noch keine Fotos.')) ?></p>
                     </div>
                 </div>
                 <?php /* The rail's width is dragged here, as the plates' strip's
@@ -337,7 +337,7 @@ page_header(t('Fundbrowser'), [
                      wie bei den Tafeln"). */ ?>
                 <span class="finds-rail-edge" id="finds-rail-edge" aria-hidden="true"></span>
                 <div class="finds-viewer" id="finds-viewer">
-                    <p class="finds-viewer-empty hint-text" id="finds-viewer-empty"><?= h(t('Klicke links auf ein Bild, dann steht es hier groß.')) ?></p>
+                    <p class="finds-viewer-empty hint-text" id="finds-viewer-empty"><?= h(t('Klicke links auf ein Foto, dann steht es hier groß.')) ?></p>
                 </div>
             </div>
             <?php /* TAFELN: the plates of the find (12.10.2026: „Sobald

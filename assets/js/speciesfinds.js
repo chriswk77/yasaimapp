@@ -98,7 +98,7 @@ const pictureLabel = (f) => f.label && !/\d/.test(f.label) ? f.label : '';
  */
 function olderPicturesHtml(older, species) {
     const day = (d) => d ? new Date(`${d}T12:00`).toLocaleDateString('de-DE') : t('ohne Datum');
-    return `<h4 class="list-label">${esc(t('Ältere Bilder'))}</h4>${older.map((find) => {
+    return `<h4 class="list-label">${esc(t('Ältere Fotos'))}</h4>${older.map((find) => {
         const where = [day(find.date), find.place].filter(Boolean).join(' · ');
         const at = (p, s) => new URL(`pages/old_picture.php?a=${find.archive}&f=${encodeURIComponent(p.id)}&s=${s}`, BASE).href;
         const pictures = find.pictures.map((p) => ({
@@ -106,7 +106,7 @@ function olderPicturesHtml(older, species) {
             owner: find.owner, date: find.date, place: find.place, lat: find.lat, lon: find.lon, species,
             photo: true,
         }));
-        const count = find.pictures.length === 1 ? t('1 Bild') : t('%d Bilder', find.pictures.length);
+        const count = find.pictures.length === 1 ? t('1 Foto') : t('%d Fotos', find.pictures.length);
         return `<div class="species-older-find">
             <p class="species-older-head"><strong>${esc(where)}</strong> <span class="hint-text">· ${esc(find.owner ? `${count} · ${t('von %s', personName(find.owner))}` : count)}</span></p>
             <div class="species-older-pics">${pictures.map((f) => `
@@ -130,8 +130,8 @@ function olderPicturesHtml(older, species) {
 export function speciesFindsHtml({ finds, older }, { name = '', embedded = false, current = 0 } = {}) {
     const tiles = finds.length ? `<div class="species-finds">${finds.map((f) => findTile(f, { embedded, current })).join('')}</div>` : '';
     return older.length
-        ? (tiles && `<h4 class="list-label">${esc(t('Funde mit Bild'))}</h4>${tiles}`) + olderPicturesHtml(older, name)
-        : tiles || `<p class="hint-text">${esc(t('Zu dieser Art gibt es noch keinen Fund mit Bild. Weder von dir noch von deinen Freunden.'))}</p>`;
+        ? (tiles && `<h4 class="list-label">${esc(t('Funde mit Foto'))}</h4>${tiles}`) + olderPicturesHtml(older, name)
+        : tiles || `<p class="hint-text">${esc(t('Zu dieser Art gibt es noch keinen Fund mit Foto. Weder von dir noch von deinen Freunden.'))}</p>`;
 }
 
 /** The line under an older picture in the picture window: its word, its file, whose archive. */

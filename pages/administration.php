@@ -395,7 +395,7 @@ page_header(t('Verwaltung'), [
 
         <h3 class="offline-block-head"><?= h(t('KI-Werkzeug')) ?></h3>
         <p class="hint-text">
-            <?= h(t('„Entfernen“ beim Bearbeiten eines Bildes arbeitet mit einer künstlichen Intelligenz. Sie rechnet hier auf deinem Gerät und braucht dafür eigene Dateien. Das Gerät lädt sie beim ersten Benutzen, nachdem du zugestimmt hast — oder hier.')) ?>
+            <?= h(t('„Entfernen“ beim Bearbeiten eines Fotos arbeitet mit einer künstlichen Intelligenz. Sie rechnet hier auf deinem Gerät und braucht dafür eigene Dateien. Das Gerät lädt sie beim ersten Benutzen, nachdem du zugestimmt hast — oder hier.')) ?>
         </p>
         <div id="inpaint-tool"<?= inpaint_strong_offered() ? ' data-strong="1"' : '' ?>><p class="hint-text"><?= h(t('wird nachgesehen …')) ?></p></div>
 
@@ -406,9 +406,9 @@ page_header(t('Verwaltung'), [
              and the one that fills itself — so here it is said what it is,
              how much lies there, and how to make it less or nothing.
              administration.js draws state and choices (originalcache.js). */ ?>
-        <h3 class="offline-block-head"><?= h(t('Volle Bilder')) ?></h3>
+        <h3 class="offline-block-head"><?= h(t('Volle Fotos')) ?></h3>
         <p class="hint-text">
-            <?= h(t('Öffnest du am Computer ein Bild, holt YASAIMAPP es in voller Größe. Damit es beim nächsten Öffnen nicht wieder über das Internet kommen muss, bleibt es auf diesem Gerät liegen. Wird der Platz knapp, fallen die Bilder heraus, die du am längsten nicht mehr geöffnet hast. Auf dem Handy bleibt nichts liegen.')) ?>
+            <?= h(t('Öffnest du am Computer ein Foto, holt YASAIMAPP es in voller Größe. Damit es beim nächsten Öffnen nicht wieder über das Internet kommen muss, bleibt es auf diesem Gerät liegen. Wird der Platz knapp, fallen die Fotos heraus, die du am längsten nicht mehr geöffnet hast. Auf dem Handy bleibt nichts liegen.')) ?>
         </p>
         <div id="originals-cache"><p class="hint-text"><?= h(t('wird nachgesehen …')) ?></p></div>
 

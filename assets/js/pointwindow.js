@@ -3637,7 +3637,7 @@ export function mountPointWindow(host) {
            list that has lost count. */
         const does = [];
         if (onPoints.length) does.push(t('Punkte %s', join(onPoints)));
-        if (pictures)        does.push(t('Bilder löschen'));
+        if (pictures)        does.push(t('Fotos löschen'));
 
         const halves = [];
         if (edit.length) halves.push(t('%s bearbeiten', join(edit)));
@@ -3657,10 +3657,10 @@ export function mountPointWindow(host) {
         const fields = [...list].filter(r => String(r).startsWith('field:')).map(r => r.slice(6));
         if (fields.length > 0) words.push(fields.length === 1 ? t('das Feld „%s" ausfüllen', fields[0]) : t('die Felder %s ausfüllen', fields.map(f => `„${f}"`).join(', ')));
         if (list.has('move')) words.push(t('Punkte verschieben'));
-        if (list.has('attach_photos')) words.push(t('Bilder anhängen'));
-        if (list.has('delete_photos')) words.push(t('Bilder löschen'));
-        if (list.has('measure')) words.push(t('Bilder vermessen'));
-        if (list.has('edit_photos')) words.push(t('Bilder bearbeiten'));
+        if (list.has('attach_photos')) words.push(t('Fotos anhängen'));
+        if (list.has('delete_photos')) words.push(t('Fotos löschen'));
+        if (list.has('measure')) words.push(t('Fotos vermessen'));
+        if (list.has('edit_photos')) words.push(t('Fotos bearbeiten'));
         if (list.has('delete')) words.push(t('Punkte in den Papierkorb legen'));
         return words.length === 0
             ? t('%s zeigt dir die Liste nur zum Ansehen.', shortNameOf(c.owner))

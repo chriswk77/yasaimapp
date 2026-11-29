@@ -96,7 +96,7 @@ function plate_window_render(): void
         </div>
 
         <div class="plate-main">
-            <aside class="plate-strip" id="plate-strip" aria-label="<?= h(t('Bilder des Funds')) ?>"></aside>
+            <aside class="plate-strip" id="plate-strip" aria-label="<?= h(t('Fotos des Funds')) ?>"></aside>
             <?php /* The strip's width is dragged here (plates.js, stripEdge). */ ?>
             <span class="plate-strip-edge" id="plate-strip-edge" aria-hidden="true"></span>
             <div class="plate-stage" id="plate-stage">
@@ -138,8 +138,8 @@ function plate_window_render(): void
                          because this is what shows while that cutout is open
                          — nothing is chosen then. */ ?>
                     <div class="plate-side-empty" id="plate-selection-none">
-                        <p><?= h(t('Klicke auf der Seite etwas an, zum Beispiel ein Bild oder die Werte. Hier stellst du dann ein, wie es aussieht.')) ?></p>
-                        <p><?= h(t('Bildausschnitt ändern: Doppelklicke auf das Bild. Mit dem Mausrad vergrößerst du es, mit gedrückter Maustaste verschiebst du es. Ein zweiter Doppelklick beendet das.')) ?></p>
+                        <p><?= h(t('Klicke auf der Seite etwas an, zum Beispiel ein Foto oder die Werte. Hier stellst du dann ein, wie es aussieht.')) ?></p>
+                        <p><?= h(t('Bildausschnitt ändern: Doppelklicke auf das Foto. Mit dem Mausrad vergrößerst du es, mit gedrückter Maustaste verschiebst du es. Ein zweiter Doppelklick beendet das.')) ?></p>
                     </div>
                 </div>
                 <div class="plate-side-panel" id="plate-panel-general" role="tabpanel" aria-labelledby="plate-tab-general">
@@ -150,7 +150,7 @@ function plate_window_render(): void
                          them, dressed as the panel's buttons: the radio
                          hidden in its label, the label the button. */ ?>
                     <fieldset class="field question plate-swatch-group plate-radio-line">
-                        <legend class="plate-question"><?= h(t('Linien zwischen den Bildern')) ?></legend>
+                        <legend class="plate-question"><?= h(t('Linien zwischen den Fotos')) ?></legend>
                         <span class="plate-choices">
                             <label class="plate-ink plate-word"><input type="radio" name="plate-gutter" value="0"><?= h(t('keine')) ?></label>
                             <label class="plate-ink plate-word"><input type="radio" name="plate-gutter" value="0.6"><?= h(t('fein')) ?></label>

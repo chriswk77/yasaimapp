@@ -272,7 +272,7 @@ function trash_render(PDO $pdo, int $userId, ?array $message): void
              pictures from my cloud and forgets me there. Same form, same
              two buttons; the processing tells the kinds apart. */ ?>
         <div class="column-header"><h3><?= h(t('Ausgestiegen')) ?></h3></div>
-        <p class="hint-text"><?= h(t('Diese Funde leben bei den anderen weiter. Zurückholen macht dich wieder zum Mitbesitzer; Endgültig entfernt deine Kopien ihrer Bilder aus deiner Cloud.')) ?></p>
+        <p class="hint-text"><?= h(t('Diese Funde leben bei den anderen weiter. Zurückholen macht dich wieder zum Mitbesitzer; Endgültig entfernt deine Kopien ihrer Fotos aus deiner Cloud.')) ?></p>
         <div class="table-frame">
             <table class="list trash">
                 <thead>
@@ -537,7 +537,7 @@ form.addEventListener('submit', async (e) => {
     const ok = await confirm({
         title: forget ? t('Für immer aussteigen?') : t('Endgültig entfernen?'),
         text: forget
-            ? t('Du wirst bei „%s" vergessen, und deine Kopien der Bilder der anderen verschwinden aus deiner Cloud. Der Fund selbst bleibt bei den anderen; deine eigenen Bilder bleiben daran.', title)
+            ? t('Du wirst bei „%s" vergessen, und deine Kopien der Fotos der anderen verschwinden aus deiner Cloud. Der Fund selbst bleibt bei den anderen; deine eigenen Fotos bleiben daran.', title)
             : (single
                 ? t('„%s" wird unwiderruflich gelöscht. Das lässt sich nicht rückgängig machen.', title)
                 : t('%s Punkte werden unwiderruflich gelöscht. Das lässt sich nicht rückgängig machen.', chosen)),

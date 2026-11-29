@@ -136,7 +136,7 @@ function gallery_windows_render(): void
                        placeholder="<?= h(t('Vor- und Nachname')) ?>">
                 <p class="hint-text small" id="photo-author-camera" hidden></p>
             </fieldset>
-            <p class="hint-text small"><?= h(t('Der Urheber steht später in jedem Bild, das du exportierst. Ändern kannst du ihn im Bildbetrachter.')) ?></p>
+            <p class="hint-text small"><?= h(t('Der Urheber steht später in jedem Foto, das du exportierst. Ändern kannst du ihn im Bildbetrachter.')) ?></p>
             <div class="dialog-footer">
                 <button type="button" class="button subtle" id="photo-author-cancel"><?= h(t('Abbrechen')) ?></button>
                 <button type="submit" class="button"><?= h(t('Weiter')) ?></button>
@@ -650,7 +650,7 @@ function gallery_windows_render(): void
     <dialog class="dialog" id="micro-shrink-warning">
         <form method="dialog">
             <h2 class="dialog-title"><?= h(t('Mikrofotos werden verkleinert')) ?></h2>
-            <p class="dialog-text"><?= h(t('Ein Mikrofoto geht auf 2048 Pixel verkleinert in die Cloud. Die volle Größe des hochgeladenen Bildes ist damit verloren, außer du hast noch eine Sicherheitskopie auf der Festplatte und behältst diese. YASAIMAPP speichert sie nicht.')) ?></p>
+            <p class="dialog-text"><?= h(t('Ein Mikrofoto geht auf 2048 Pixel verkleinert in die Cloud. Die volle Größe des hochgeladenen Fotos ist damit verloren, außer du hast noch eine Sicherheitskopie auf der Festplatte und behältst diese. YASAIMAPP speichert sie nicht.')) ?></p>
             <p class="dialog-text"><?= t('Abschalten kannst du das unter <b>Einstellungen → Fotos → Maßstab-Vorlagen</b>.') ?></p>
             <label class="checkbox">
                 <input type="checkbox" id="micro-shrink-warning-off">

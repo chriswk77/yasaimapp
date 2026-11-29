@@ -42,7 +42,7 @@ function thumbs_render(PDO $pdo, ?array $message): void
     ?>
 
 <p class="hint-text">
-    <?= h(t('Die kleinen Vorschaubilder liegen hier auf dem Server, damit Fundbrowser und Galerie schnell laden. Die Bilder selbst bleiben in der Cloud. Jedes Bild bekommt seine Vorschau beim ersten Anschauen, die übrigen legt der Server alle fünf Minuten nach.')) ?>
+    <?= h(t('Die kleinen Vorschaubilder liegen hier auf dem Server, damit Fundbrowser und Galerie schnell laden. Die Fotos selbst bleiben in der Cloud. Jedes Foto bekommt seine Vorschau beim ersten Anschauen, die übrigen legt der Server alle fünf Minuten nach.')) ?>
     <?= t('Unbeaufsichtigt erledigt das %s — hier geht es sofort, in Häppchen von %d Sekunden.', '<code>cronjobs/every_5_minutes.php</code>', THUMBS_SECONDS) ?>
 </p>
 

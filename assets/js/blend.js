@@ -755,7 +755,7 @@ export function mountBlend(host) {
     kindSwitch.setAttribute('role', 'tablist');
     kindRow.append(kindSwitch);
     const kindTabs = [['stack', t('Stacking'), t('Die Renderings eines Stapels zusammenrechnen — Helicons Methoden A, B, C')],
-        ['hdr', t('HDR'), t('Verschieden belichtete Bilder zusammenrechnen')]].map(([key, name, hint]) => {
+        ['hdr', t('HDR'), t('Verschieden belichtete Fotos zusammenrechnen')]].map(([key, name, hint]) => {
         const b = el('button', 'blend-kind', name);
         b.type = 'button';
         b.title = hint;
@@ -791,7 +791,7 @@ export function mountBlend(host) {
     pickStarted.hidden = true;
     const pickField = el('fieldset', 'field question');
     // Asked with the button's own word (11.11.2026: „Welche Bilder zeigen dasselbe?" was right but „dumm formuliert").
-    pickField.append(el('legend', '', t('Welche Bilder übereinanderlegen?')));
+    pickField.append(el('legend', '', t('Welche Fotos übereinanderlegen?')));
     const pickChosen = el('div', 'blend-chosen');
     const pickProblem = el('p', 'blend-problem');
     pickProblem.hidden = true;
@@ -956,7 +956,7 @@ export function mountBlend(host) {
             drop.addEventListener('click', async () => {
                 const yes = await confirm({
                     title: t('Arbeitsstand verwerfen?'),
-                    text: t('Was du bei „%s" eingemalt hast, geht verloren. Die Bilder selbst bleiben, wie sie sind.', names.join(', ')),
+                    text: t('Was du bei „%s" eingemalt hast, geht verloren. Die Fotos selbst bleiben, wie sie sind.', names.join(', ')),
                     button: t('Verwerfen'), danger: true,
                 });
                 if (!yes) return;
@@ -988,7 +988,7 @@ export function mountBlend(host) {
         startedDraw();
         const chosenPictures = pictures.filter((p) => picked.includes(p.key));
         pickChosen.textContent = '';
-        if (!chosenPictures.length) pickChosen.append(el('p', 'blend-chosen-none', t('Hake links zwei bis vier Bilder an.')));
+        if (!chosenPictures.length) pickChosen.append(el('p', 'blend-chosen-none', t('Hake links zwei bis vier Fotos an.')));
         for (const p of chosenPictures) {
             const line = el('div', 'blend-chosen-line');
             line.append(el('span', 'blend-chosen-name', p.name));
@@ -996,7 +996,7 @@ export function mountBlend(host) {
             pickChosen.append(line);
         }
         // Another size is another cut: aligned on opening (step 6), no longer a reason to refuse.
-        const problem = chosenPictures.length > LAYERS_MAX ? t('Mehr als vier Bilder lassen sich nicht übereinanderlegen.') : '';
+        const problem = chosenPictures.length > LAYERS_MAX ? t('Mehr als vier Fotos lassen sich nicht übereinanderlegen.') : '';
         pickProblem.textContent = problem;
         pickProblem.hidden = problem === '';
         pickProblem.classList.remove('is-quiet');
@@ -1064,7 +1064,7 @@ export function mountBlend(host) {
         try {
             const loaded = [];
             for (const [i, p] of pictures.entries()) {
-                pickSay(t('Bild %d von %d wird geladen …', i + 1, pictures.length));
+                pickSay(t('Foto %d von %d wird geladen …', i + 1, pictures.length));
                 const answer = await fetch(p.original, { credentials: 'same-origin' });
                 if (!answer.ok) throw new Error(t('„%s" ließ sich nicht laden.', p.name));
                 const blob = await answer.blob();
@@ -1100,14 +1100,14 @@ export function mountBlend(host) {
             const unaligned = sess.layers.filter((l) => l.alignPending);
             const failed = [];
             for (const [i, layer] of unaligned.entries()) {
-                pickSay(unaligned.length > 1 ? t('Bild %d von %d wird ausgerichtet …', i + 1, unaligned.length) : t('Die Bilder werden ausgerichtet …'));
+                pickSay(unaligned.length > 1 ? t('Foto %d von %d wird ausgerichtet …', i + 1, unaligned.length) : t('Die Fotos werden ausgerichtet …'));
                 if (!(await alignAuto(sess, layer))) failed.push(layer.name);
             }
             pickSay('');
             show('work');
             if (failed.length) mergeSay(t('„%s" ließ sich nicht von selbst ausrichten. Justiere es mit Punkten nach.', failed.join('", „')), true);
         } catch (error) {
-            failure = error.message || t('Die Bilder ließen sich nicht laden.');
+            failure = error.message || t('Die Fotos ließen sich nicht laden.');
         } finally {
             for (const b of bitmaps) b.close?.();
             loading = false;
@@ -1631,12 +1631,12 @@ export function mountBlend(host) {
             const ground = sess.layers[0];
             const profile = await mergeProfile(sess);
             const canvas = await mergeCompute(sess, say, profile !== null);
-            say(t('Das Bild wird gespeichert …'));
+            say(t('Das Foto wird gespeichert …'));
             const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', MERGE_QUALITY));
             // Its size — the common area's where it was cut (step 10).
             const size = { w: canvas.width, h: canvas.height };
             canvas.width = canvas.height = 0;
-            if (!blob) throw new Error(t('Das Bild ist für diesen Browser zu groß.'));
+            if (!blob) throw new Error(t('Das Foto ist für diesen Browser zu groß.'));
             // What the camera wrote — the ground's: all layers are the same shot.
             const camera = await readCamera(ground.blob).catch(() => ({}));
             const author = ground.takenBy ?? sess.layers.find((l) => l.takenBy)?.takenBy ?? null;
@@ -1651,7 +1651,7 @@ export function mountBlend(host) {
                 ...(profile ? { icc: profile } : {}),
             });
             const title = ground.title ?? sess.layers.find((l) => l.title)?.title ?? null;
-            const file = new File([bytes], `${title || t('Bild')} ${t('Ebenen')}.jpg`, { type: 'image/jpeg' });
+            const file = new File([bytes], `${title || t('Foto')} ${t('Ebenen')}.jpg`, { type: 'image/jpeg' });
             /* THE SAME SUBJECT NAME, AND THE SCALE OF WHICHEVER HAS ONE („das
                bekommt das gleiche Label … den Maßstab kannst du übernehmen,
                falls eines der drei Bilder schon einen hat. Sie zeigen ja alle
@@ -1663,13 +1663,13 @@ export function mountBlend(host) {
                     : t('Wird hochgeladen … %d %%', Math.round(progress * 100))),
                 [{ title, shrink: false, ...(scale ? { scale } : {}), ...(author ? { takenBy: author } : {}) }]);
             const fresh = (up.files ?? []).map((f) => `cloud:${f.id}`).find((key) => !before.has(key)) ?? null;
-            say(t('Das neue Bild liegt beim Fund.'));
+            say(t('Das neue Foto liegt beim Fund.'));
             await host.refresh?.(null);
 
             const names = sess.layers.map((l) => `„${l.name}"`).join(', ');
             const yes = await confirm({
                 title: t('Einzelbilder löschen?'),
-                text: t('Das neue Bild liegt jetzt beim Fund. Sollen die %d Einzelbilder gelöscht werden — %s? Das lässt sich hier nicht rückgängig machen. pCloud, Google Drive und OneDrive legen gelöschte Dateien in ihren Papierkorb.',
+                text: t('Das neue Foto liegt jetzt beim Fund. Sollen die %d Einzelbilder gelöscht werden — %s? Das lässt sich hier nicht rückgängig machen. pCloud, Google Drive und OneDrive legen gelöschte Dateien in ihren Papierkorb.',
                     sess.layers.length, names),
                 button: t('Einzelbilder löschen'),
                 cancel: t('Behalten'),
@@ -1706,7 +1706,7 @@ export function mountBlend(host) {
             if (failed.length) pickSay(t('Nicht gelöscht: %s. Lösche sie von Hand.', failed.join(', ')), true);
             await host.refresh?.(fresh);
         } catch (error) {
-            say(error.message || t('Das Bild ließ sich nicht verrechnen.'), true);
+            say(error.message || t('Das Foto ließ sich nicht verrechnen.'), true);
         } finally {
             merging = false;
             stage.classList.remove('is-busy');
@@ -2210,7 +2210,7 @@ export function mountBlend(host) {
         } catch {
             if (adjust === adj) {
                 adjustEnd(false);
-                mergeSay(t('Die Bilder ließen sich nicht zum Nachjustieren vorbereiten.'), true);
+                mergeSay(t('Die Fotos ließen sich nicht zum Nachjustieren vorbereiten.'), true);
             }
         } finally {
             fb?.close?.();
@@ -2707,8 +2707,8 @@ export function mountBlend(host) {
         [t('Option halten'), t('Malen und Radieren wechseln, solange gehalten')], [t('Shift + Mausrad'), t('Pinselgröße')],
         [t('Ctrl + Mausrad'), t('weiche Kante')], ['M', t('Maske zeigen')],
         ['1–4', t('eine Ebene allein, noch einmal: das Ergebnis')], ['Y', t('einpassen')],
-        [t('Leertaste halten'), t('Bild verschieben')], [t('Cmd + Z'), t('Rückgängig')],
-        ['Shift', t('beim Nachjustieren: das andere Bild zeigen')],
+        [t('Leertaste halten'), t('Foto verschieben')], [t('Cmd + Z'), t('Rückgängig')],
+        ['Shift', t('beim Nachjustieren: das andere Foto zeigen')],
     ] }] : []));
     stage.addEventListener('blur', () => {
         altSet(false);
@@ -2865,7 +2865,7 @@ export function mountBlend(host) {
     adjustButton.type = 'button';
     adjustButton.append(icon('crosshair'));
     adjustButton.setAttribute('aria-label', t('Nachjustieren'));
-    adjustButton.title = t('Nachjustieren: Stellen anklicken, die in beiden Bildern dieselben sind');
+    adjustButton.title = t('Nachjustieren: Stellen anklicken, die in beiden Fotos dieselben sind');
     layerActions.append(alignButton, adjustButton);
     /* „BELICHTUNG" — ONE SLIDER PER LAYER (step 8), the ground too: the
        ground is often the very rendering that wants lifting, and the
@@ -2956,14 +2956,14 @@ export function mountBlend(host) {
         const open = adjustOpen();
         const n = open ? pairs.length : pairs.length + 1;
         const shown = side === 'frame' ? frame : layer;
-        adjustSay.textContent = !ready ? t('Die Bilder werden vorbereitet …')
+        adjustSay.textContent = !ready ? t('Die Fotos werden vorbereitet …')
             : open ? t('Punkt %d: Klicke dieselbe Stelle in „%s" an.', n, shown.name)
             : t('Punkt %d: Klicke eine Stelle in „%s" an.', n, shown.name);
         adjustViews.textContent = '';
         for (const [key, l] of [['frame', frame], ['layer', layer]]) {
             const b = el('button', 'button subtle small' + (side === key ? ' is-active' : ''), l.name);
             b.type = 'button';
-            b.title = t('Dieses Bild zeigen (Shift wechselt)');
+            b.title = t('Dieses Foto zeigen (Shift wechselt)');
             b.setAttribute('aria-pressed', String(side === key));
             b.addEventListener('click', () => adjustSide(key));
             adjustViews.append(b);
@@ -3010,7 +3010,7 @@ export function mountBlend(host) {
        is painted: a picture „made of" the ground alone is the ground. */
     const mergeButton = el('button', 'button small');
     mergeButton.type = 'button';
-    mergeButton.setAttribute('aria-label', t('Zu einem Bild verrechnen'));
+    mergeButton.setAttribute('aria-label', t('Zu einem Foto verrechnen'));
     mergeButton.append(icon('stack'), el('span', '', t('Verrechnen')));
     sideButtons.append(dissolveButton, mergeButton);
     sideFooter.append(mergeNote, sideButtons);
@@ -3241,7 +3241,7 @@ export function mountBlend(host) {
         // The words may be hidden where the column is narrow: the tooltip keeps them.
         proposeButton.title = proposeWords.textContent;
         brightButton.title = proposing === 'bright' ? brightWords.textContent
-            : t('Vorschlag aus der Helligkeit: markiert, wo das Bild unter dieser Ebene fast ausgebrannt ist');
+            : t('Vorschlag aus der Helligkeit: markiert, wo das Foto unter dieser Ebene fast ausgebrannt ist');
         if (proposal) {
             for (const { key, input, out } of proposeParts) {
                 input.value = String(proposal[key]);
@@ -3275,7 +3275,7 @@ export function mountBlend(host) {
         const mergeable = layers.slice(1).some((l) => l.shown && l.share > 0);
         mergeButton.disabled = merging || !mergeable || proposal !== null || adjust !== null;
         mergeButton.classList.toggle('subtle', mergeButton.disabled);
-        mergeButton.title = mergeable ? t('Zu einem Bild verrechnen') : t('Erst wenn etwas eingemalt ist.');
+        mergeButton.title = mergeable ? t('Zu einem Foto verrechnen') : t('Erst wenn etwas eingemalt ist.');
         stage.classList.toggle('is-fill', tool === 'fill');
         stage.classList.toggle('is-adjust', adjust !== null);
         slidersSync();
@@ -3363,7 +3363,7 @@ export function mountBlend(host) {
         if (!sess || merging) return;
         const yes = await confirm({
             title: t('Ebenen auflösen?'),
-            text: t('Die Ebenen von %s werden aufgelöst. Was du eingemalt, ausgerichtet und eingestellt hast, geht verloren. Die Bilder selbst bleiben, wie sie sind.',
+            text: t('Die Ebenen von %s werden aufgelöst. Was du eingemalt, ausgerichtet und eingestellt hast, geht verloren. Die Fotos selbst bleiben, wie sie sind.',
                 sess.layers.map((l) => `„${l.name}"`).join(', ')),
             button: t('Ebenen auflösen'),
             danger: true,

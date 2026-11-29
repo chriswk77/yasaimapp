@@ -201,7 +201,7 @@ function backup_readme(): string
         t('WAS DRIN STEHT') . "\r\n"
             . $wrap(t('Deine eigenen Funde. Was dir über Freigaben oder Exkursionen nur angezeigt wird, gehört den anderen und wird in DEREN Cloud gesichert.')),
         t('WAS NICHT DRIN STEHT') . "\r\n"
-            . $wrap(t('Der Umriss einer Fläche — eine Zeile je Punkt kann nur einen Ort tragen, dann steht dort die Mitte. Und die Fotos: die liegen als Bilder in den Artordnern nebenan.')),
+            . $wrap(t('Der Umriss einer Fläche — eine Zeile je Punkt kann nur einen Ort tragen, dann steht dort die Mitte. Und die Fotos: die liegen als Dateien in den Artordnern nebenan.')),
         t('KEIN SCHUTZ VOR VERSEHENTLICHEM LÖSCHEN') . "\r\n"
             . $wrap(t('Diese Dateien spiegeln den Stand der Karte. Wer einen Fund löscht, findet ihn beim nächsten Durchgang auch hier nicht mehr. Dafür ist der Papierkorb in der Karte da, nicht dieser Ordner.')),
         $wrap(t('Der Ordner darf gelöscht werden. Er entsteht dann von selbst neu, und alle Monate werden einmal frisch geschrieben.')),

@@ -914,7 +914,7 @@ function list_share_picture_removed_note(PDO $pdo, int $userId, int $pointId, in
     }
     require_once __DIR__ . '/joint_lists.php';
     joint_note($pdo, $userId,
-        t('hat ein Bild von %s an „%s" gelöscht', joint_user_name($pdo, $photographer), joint_point_name($pdo, $pointId)),
+        t('hat ein Foto von %s an „%s" gelöscht', joint_user_name($pdo, $photographer), joint_point_name($pdo, $pointId)),
         $containers);
 }
 
@@ -937,9 +937,9 @@ function list_share_rights_readable(array $rights, array $fields = []): string
     }
     $say = [
         'title' => t('Titel'), 'note' => t('Notiz'), 'move' => t('verschieben'),
-        'attach_photos' => t('Bilder anhängen'), 'delete_photos' => t('Bilder löschen'),
+        'attach_photos' => t('Fotos anhängen'), 'delete_photos' => t('Fotos löschen'),
         // „Bilder bearbeiten" is the edits' since 11.11.2026; measuring says what it does.
-        'measure' => t('Bilder vermessen'), 'edit_photos' => t('Bilder bearbeiten'), 'delete' => t('Papierkorb'),
+        'measure' => t('Fotos vermessen'), 'edit_photos' => t('Fotos bearbeiten'), 'delete' => t('Papierkorb'),
     ];
     $words = [];
     foreach ($rights as $r) {

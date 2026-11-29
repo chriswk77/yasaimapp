@@ -464,8 +464,8 @@ function share_convert_rights_readable(array $rights): string
     }
     $words = [
         'title' => t('Titel'), 'note' => t('Notiz'), 'move' => t('verschieben'),
-        'attach_photos' => t('Bilder anhängen'), 'delete_photos' => t('Bilder löschen'),
-        'measure' => t('Bilder bearbeiten'), 'delete' => t('Papierkorb'),
+        'attach_photos' => t('Fotos anhängen'), 'delete_photos' => t('Fotos löschen'),
+        'measure' => t('Fotos bearbeiten'), 'delete' => t('Papierkorb'),
     ];
     $out = [];
     foreach ($rights as $r) {

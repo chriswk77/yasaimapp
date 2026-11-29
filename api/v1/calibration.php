@@ -129,10 +129,10 @@ switch ((string) ($_GET['action'] ?? $_POST['action'] ?? '')) {
             json_error(t('Die wahre Länge der Strecke fehlt, oder sie ist keine Zahl.'));
         }
         if (!is_finite($linePx) || $linePx < 1) {
-            json_error(t('Klicke zuerst Anfang und Ende der Strecke im Bild an.'));
+            json_error(t('Klicke zuerst Anfang und Ende der Strecke im Foto an.'));
         }
         if ($width <= 0 || $width > 100000 || $height <= 0 || $height > 100000) {
-            json_error(t('Die Größe des Bildes fehlt. Wähle das Bild bitte noch einmal.'));
+            json_error(t('Die Größe des Fotos fehlt. Wähle das Foto bitte noch einmal.'));
         }
         if ($fileid === '' || $fileid === '0' || mb_strlen($fileid) > 512) {
             json_error(t('Das Eichbild ist nicht in der Cloud angekommen. Die Vorlage ist nicht gespeichert.'));

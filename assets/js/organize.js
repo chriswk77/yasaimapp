@@ -2372,7 +2372,7 @@ function startOrganize({ lists, folders = [], points, shared = [], foreign_point
         try {
             records = await fetchPictures(p);
         } catch (error) {
-            toast(t('Die Bilder ließen sich nicht laden: %s', error.message), 'error');
+            toast(t('Die Fotos ließen sich nicht laden: %s', error.message), 'error');
             return;
         }
         inWindow.row = p;
@@ -2382,7 +2382,7 @@ function startOrganize({ lists, folders = [], points, shared = [], foreign_point
         const { cloud, id } = pictureOf(key);
         const picture = (cloud ? records.files : records.photos).find((f) => f.id === id);
         if (!picture) {
-            toast(t('Dieses Bild gibt es nicht mehr.'), 'error');
+            toast(t('Dieses Foto gibt es nicht mehr.'), 'error');
             refreshPictures(inWindow.point);
             return;
         }
@@ -2455,7 +2455,7 @@ function startOrganize({ lists, folders = [], points, shared = [], foreign_point
            cell, a click opens the viewer — the sorting-out place for ALL
            points with photos, guests' excursion finds included. Sorted
            and searched by the count; the drawing has its own renderer. */
-        { key: 'photos', label: t('Bilder'),
+        { key: 'photos', label: t('Fotos'),
           value: (p) => picturesOf(p).length > 0 ? String(picturesOf(p).length) : '',
           raw: (p) => picturesOf(p).length > 0 ? picturesOf(p).length : '',
           render: (p, td) => {

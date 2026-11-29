@@ -116,7 +116,7 @@ export function mountArchive({ box, base }) {
         try {
             answer = await request(`${api}?archive=${f.archive}&key=${encodeURIComponent(f.key)}&name=${encodeURIComponent(f.name)}`);
         } catch (e) {
-            toast(e.message || t('Die Bilder ließen sich nicht laden.'), 'error');
+            toast(e.message || t('Die Fotos ließen sich nicht laden.'), 'error');
             return;
         }
         figures.open((answer.pictures ?? []).map((p) => ({

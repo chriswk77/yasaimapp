@@ -414,7 +414,7 @@ function cloud_move_describe(PDO $pdo, string $kind, int $rowId): array
         'photo' => $title !== '' ? t('Belegfoto bei „%s"', $title) : t('Belegfoto bei einem Fund ohne Namen'),
         'cloud' => $title !== '' ? t('Aufnahme bei „%s"', $title) : t('Aufnahme bei einem Fund ohne Namen'),
         'file'  => $title !== '' ? t('Datei bei „%s"', $title) : t('Datei bei einem Fund ohne Namen'),
-        default => $title !== '' ? t('Kopie eines Bildes bei „%s"', $title) : t('Kopie eines Bildes bei einem Fund ohne Namen'),
+        default => $title !== '' ? t('Kopie eines Fotos bei „%s"', $title) : t('Kopie eines Fotos bei einem Fund ohne Namen'),
     };
     return [$name !== '' ? $name : t('ohne Namen'), $what];
 }
@@ -534,7 +534,7 @@ function cloud_move_one(PDO $pdo, array $move, array $item, callable $carry, cal
     if ($item['status'] === 'waiting' && (int) $item['attempts'] >= CLOUD_MOVES_MAX_ATTEMPTS) {
         $pdo->prepare('UPDATE map_cloud_move_items SET status = "stuck", error = ? WHERE id = ?')
             ->execute([$note((string) ($item['error'] ?? '') !== '' ? (string) $item['error']
-                : t('Beim Tragen dieses Bildes brach der Server ab — vielleicht ist es zu groß.')), $itemId]);
+                : t('Beim Tragen dieses Fotos brach der Server ab — vielleicht ist es zu groß.')), $itemId]);
         return 'stuck';
     }
 
@@ -816,7 +816,7 @@ function cloud_move_carry(PDO $pdo, array $move, array $item, array $row): array
         $stmt->execute([(int) ($row['point_id'] ?? 0)]);
         $point = $stmt->fetch();
         if ($point === false) {
-            throw new CloudMoveStuck(t('Der Fund zu diesem Bild ist nicht mehr da.'));
+            throw new CloudMoveStuck(t('Der Fund zu diesem Foto ist nicht mehr da.'));
         }
         $folder = cloud_target_folder($to, $home, $pdo, $userId, $point);
     }
@@ -883,7 +883,7 @@ function cloud_move_storages(PDO $pdo, array $move): array
         $userId = (int) $move['user_id'];
         $from = cloud_storage_for($pdo, $userId, (string) $move['from_provider']);
         if ($from === null) {
-            throw new CloudMoveBlocked(t('%s gibt deine Bilder gerade nicht heraus. Der Umzug versucht es von selbst wieder.',
+            throw new CloudMoveBlocked(t('%s gibt deine Fotos gerade nicht heraus. Der Umzug versucht es von selbst wieder.',
                 cloud_move_name((string) $move['from_provider'])));
         }
         $to = cloud_storage_for($pdo, $userId, (string) $move['to_provider']);
@@ -1032,7 +1032,7 @@ function cloud_move_close(PDO $pdo, int $userId): int
 function cloud_moves_summary(array $r): array
 {
     $parts = [];
-    if ($r['moved'])   $parts[] = t('%d Bilder umgezogen', $r['moved']);
+    if ($r['moved'])   $parts[] = t('%d Fotos umgezogen', $r['moved']);
     if ($r['failed'])  $parts[] = t('%d fehlgeschlagen (kommen beim nächsten Lauf wieder dran)', $r['failed']);
     if ($r['stuck'])   $parts[] = t('%d hängen', $r['stuck']);
     if ($r['waiting']) $parts[] = t('%d Umzüge warten auf Platz oder eine Antwort', $r['waiting']);

@@ -30,7 +30,7 @@ if ($method === 'GET') {
     $id = (int) ($_GET['id'] ?? 0);
     $scope = picture_edit_scope($pdo, $userId, $kind, $id);
     if ($scope === null) {
-        json_error(t('Bild nicht gefunden.'), 404);
+        json_error(t('Foto nicht gefunden.'), 404);
     }
     // The photographer's name heads his edits in the editor's bar (photowindow.js, versionsDraw).
     $stmt = $pdo->prepare('SELECT ' . sql_display_name() . ' FROM map_users u WHERE u.id = ?');
@@ -63,7 +63,7 @@ try {
             json_response(['deleted' => picture_edit_delete($pdo, $userId, (int) ($input['edit'] ?? 0))]);
         case 'open':
             if (!picture_edit_open_set($pdo, $userId, (string) ($input['kind'] ?? ''), (int) ($input['id'] ?? 0), !empty($input['open']))) {
-                json_error(t('Bild nicht gefunden.'), 404);
+                json_error(t('Foto nicht gefunden.'), 404);
             }
             json_response(['open' => !empty($input['open'])]);
         default:

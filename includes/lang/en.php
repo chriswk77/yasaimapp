@@ -520,7 +520,7 @@ return [
         => 'Please fill in all five fields.',
     'Alle Höhen'
         => 'All elevations',
-    'Alle Messungen der Ebene „%s" dieses Bildes werden entfernt — auch aus der Statistik. Das lässt sich nicht rückgängig machen. Einzelne wählt ein Tipp im Bild aus — das × daneben löscht sie.'
+    'Alle Messungen der Ebene „%s" dieses Fotos werden entfernt — auch aus der Statistik. Das lässt sich nicht rückgängig machen. Einzelne wählt ein Tipp im Foto aus — das × daneben löscht sie.'
         => 'All measurements of the layer "%s" of this image will be removed — from the statistics too. This cannot be undone. A tap in the image selects a single one — the × next to it deletes it.',
     'Alle Migrationen sind eingespielt.'
         => 'All migrations are applied.',
@@ -792,19 +792,19 @@ return [
         => 'Voucher photo',
     'Hier verbindest du YASAIMAPP mit deiner eigenen Cloud, also deinem Speicher im Internet. Das ist freiwillig, bringt dir aber viel:'
         => 'Here you connect YASAIMAPP to your own cloud, that is, your storage on the internet. It is optional, but it gives you a lot:',
-    '<strong>Deine großen Bilder in voller Größe:</strong> Fotos aus der Kamera, auch gestackte, und Bilder durchs Mikroskop. Am Fund lädst du sie unter „Anhänge" mit „Hochladen" hoch.'
+    '<strong>Deine großen Fotos in voller Größe:</strong> Fotos aus der Kamera, auch gestackte, und Fotos durchs Mikroskop. Am Fund lädst du sie unter „Anhänge" mit „Hochladen" hoch.'
         => '<strong>Your large pictures at full size:</strong> photos from the camera, stacked ones too, and pictures through the microscope. At the find you upload them under "Anhänge" with "Hochladen".',
-    '<strong>Messen auf den Bildern,</strong> zum Beispiel Sporen unter dem Mikroskop.'
+    '<strong>Messen auf den Fotos,</strong> zum Beispiel Sporen unter dem Mikroskop.'
         => '<strong>Measuring on the pictures,</strong> for example spores under the microscope.',
-    '<strong>Alles ordentlich abgelegt:</strong> ein Ordner je Gattung und Art, darin einer je Fund mit Tag, Ort und Fundnummer. Jedes Bild trägt Art, Tag, Ort, seine Nummer und seinen Motivnamen im Dateinamen. So findest du deine Bilder auch ohne YASAIMAPP wieder.'
+    '<strong>Alles ordentlich abgelegt:</strong> ein Ordner je Gattung und Art, darin einer je Fund mit Tag, Ort und Fundnummer. Jedes Foto trägt Art, Tag, Ort, seine Nummer und seinen Motivnamen im Dateinamen. So findest du deine Fotos auch ohne YASAIMAPP wieder.'
         => '<strong>Everything neatly filed:</strong> a folder per genus and species, in it one per find with day, place and find number. Every picture carries species, day, place, its number and its subject name in its file name. So you find your pictures again without YASAIMAPP too.',
     '<strong>Eine Sicherung deiner Funde,</strong> jede Nacht von selbst.'
         => '<strong>A backup of your finds,</strong> every night by itself.',
-    'Die Bilder gehen im Moment nur in %s. Die Sicherung geht bei jedem Anbieter unten.'
+    'Die Fotos gehen im Moment nur in %s. Die Sicherung geht bei jedem Anbieter unten.'
         => 'At the moment the pictures go only to %s. The backup works with every provider below.',
     'Und die Fotos, die ich am Fund mit „Foto" mache?'
         => 'And the photos I take at the find with "Photo"?',
-    'Willst du ein Bild in voller Größe, nimm „Hochladen". Das lädt jedes Bild so hoch, wie es ist, auch ein Foto aus der Galerie deines Handys. „Hochladen" gibt es, sobald eine Cloud verbunden ist.'
+    'Willst du ein Foto in voller Größe, nimm „Hochladen". Das lädt jedes Foto so hoch, wie es ist, auch ein Foto aus der Galerie deines Handys. „Hochladen" gibt es, sobald eine Cloud verbunden ist.'
         => 'If you want a picture at full size, take "Hochladen". It uploads every picture as it is, a photo from your phone\'s gallery too. "Hochladen" is there as soon as a cloud is connected.',
     'Benutzer'
         => 'User',
@@ -860,21 +860,19 @@ return [
         => 'Name of the field',
     'Bildgröße weicht ab'
         => 'Picture size differs',
-    'Das Eichbild von „%s" ist %d × %d px groß, dieses Bild %d × %d px. Es ist kleiner und anders beschnitten. YASAIMAPP rechnet so, als wäre es auf %d %% verkleinert. Das stimmt nur, wenn es mit derselben Kamera aufgenommen ist.'
+    'Das Eichbild von „%s" ist %d × %d px groß, dieses Foto %d × %d px. Es ist kleiner und anders beschnitten. YASAIMAPP rechnet so, als wäre es auf %d %% verkleinert. Das stimmt nur, wenn es mit derselben Kamera aufgenommen ist.'
         => 'The calibration image of “%s” is %d × %d px, this picture %d × %d px. It is smaller and cropped differently. YASAIMAPP calculates as if it were shrunk to %d %%. That is only right if it was taken with the same camera.',
-    'Das Bild ist auf %d %% des Eichbilds verkleinert. Der Maßstab ist entsprechend umgerechnet.'
+    'Das Foto ist auf %d %% des Eichbilds verkleinert. Der Maßstab ist entsprechend umgerechnet.'
         => 'The picture is shrunk to %d %% of the calibration image. The scale has been converted accordingly.',
     'Bildbreite weicht ab'
         => 'Image width differs',
-    'Bilder'
-        => 'Images',
     'Bild'
         => 'Picture',
     'Bildtitel-Vorschläge'
         => 'Picture-name suggestions',
-    'Bilder löschen'
+    'Fotos löschen'
         => 'delete photos',
-    'Bild fehlt'
+    'Foto fehlt'
         => 'Image missing',
     'bis'
         => 'to',
@@ -994,15 +992,17 @@ return [
         => 'Deployment does not touch this directory, so the files stay put.',
     'Das Bild'
         => 'The image',
-    'Das Bild lässt sich nicht ablegen.'
+    'Das Foto'
+        => 'The image',
+    'Das Foto lässt sich nicht ablegen.'
         => 'The image cannot be stored.',
-    'Das Bild lässt sich nicht umwandeln.'
+    'Das Foto lässt sich nicht umwandeln.'
         => 'The image cannot be converted.',
-    'Das Bild war zu gross für diesen Server (Grenze: %s).'
+    'Das Foto war zu gross für diesen Server (Grenze: %s).'
         => 'The image was too large for this server (limit: %s).',
-    'Das Bild war zu gross für diesen Server (Grenze: %s). Bitte beim Hoster anheben lassen.'
+    'Das Foto war zu gross für diesen Server (Grenze: %s). Bitte beim Hoster anheben lassen.'
         => 'The image was too large for this server (limit: %s). Please ask the hoster to raise it.',
-    'Das Bild wird sofort entfernt. Es gibt dafür keinen Papierkorb.'
+    'Das Foto wird sofort entfernt. Es gibt dafür keinen Papierkorb.'
         => 'The image is removed immediately. There is no trash for it.',
     'Das braucht die Migration 0091 — sie ist noch nicht eingespielt.'
         => 'This needs migration 0091 — it has not been applied yet.',
@@ -1020,7 +1020,7 @@ return [
         => 'This takes a while.',
     'Das Eichbild liegt in deiner Cloud im Ordner „Kalibrierung".'
         => 'The calibration image is in your cloud, in the folder "Kalibrierung".',
-    'Die Bilder ließen sich nicht laden: %s'
+    'Die Fotos ließen sich nicht laden: %s'
         => 'The pictures could not be loaded: %s',
     'Die Cloud nennt keine Dateikennung.'
         => 'The cloud names no file id.',
@@ -1032,7 +1032,7 @@ return [
         => 'The file name is missing.',
     'Die Aufnahme ist in der Cloud nicht angekommen.'
         => 'The recording did not arrive in the cloud.',
-    'Für Bilder direkt aus dem Browser braucht der Eimer noch eine CORS-Regel für %s. Dein Schlüssel darf sie nicht anlegen. Lege sie bei deinem Anbieter an: Methoden PUT, GET und HEAD, alle Kopfzeilen.'
+    'Für Fotos direkt aus dem Browser braucht der Eimer noch eine CORS-Regel für %s. Dein Schlüssel darf sie nicht anlegen. Lege sie bei deinem Anbieter an: Methoden PUT, GET und HEAD, alle Kopfzeilen.'
         => 'For pictures straight from the browser the bucket still needs a CORS rule for %s. Your key may not create it. Create it at your provider: methods PUT, GET and HEAD, all headers.',
     'Das Eichbild ließ sich nicht in der Cloud ablegen. Die Vorlage ist nicht gespeichert. Versuch es noch einmal.'
         => 'The calibration image could not be filed in the cloud. The preset is not saved. Please try again.',
@@ -1072,7 +1072,7 @@ return [
         => 'This is the founder account of this installation — it can be neither locked nor deleted.',
     'Das ist der letzte Admin — ohne ihn käme niemand mehr an die Serververwaltung. Erst jemand anderen zum Admin machen.'
         => 'This is the last admin — without them nobody could reach the server administration any more. Make somebody else an admin first.',
-    'Dieses Bild gibt es nicht mehr.'
+    'Dieses Foto gibt es nicht mehr.'
         => 'This picture no longer exists.',
     'Diesen Ordner kann ich gerade nicht öffnen. Die Aufnahme selbst ist davon nicht betroffen — du findest sie weiter bei deinem Fund.'
         => 'I cannot open this folder right now. The recording itself is not affected — you still find it at your find.',
@@ -1254,7 +1254,7 @@ return [
         => 'The title. In a species list it suggests scientific names.',
     'Der Titel lässt sich nicht leeren.'
         => 'The title cannot be cleared.',
-    'Der Umriss einer Fläche — eine Zeile je Punkt kann nur einen Ort tragen, dann steht dort die Mitte. Und die Fotos: die liegen als Bilder in den Artordnern nebenan.'
+    'Der Umriss einer Fläche — eine Zeile je Punkt kann nur einen Ort tragen, dann steht dort die Mitte. Und die Fotos: die liegen als Dateien in den Artordnern nebenan.'
         => 'The outline of an area — one line per point can carry only one place, so the centre stands there. And the photos: they lie as images in the species folders next door.',
     'Der Umriss taugt nicht.'
         => 'The outline is no good.',
@@ -1312,6 +1312,8 @@ return [
         => 'The image dimensions need migration 0095 — it has not been applied yet.',
     'Die Größe des Bildes fehlt. Wähle das Bild bitte noch einmal.'
         => 'The size of the image is missing. Please choose the image again.',
+    'Die Größe des Fotos fehlt. Wähle das Foto bitte noch einmal.'
+        => 'The size of the image is missing. Please choose the image again.',
     'Die Cloud-Tabelle fehlt noch — Migration 0053 einspielen.'
         => 'The cloud table is still missing — apply migration 0053.',
     'Die Cloud ist auf diesem Server noch nicht eingerichtet.'
@@ -1342,7 +1344,7 @@ return [
         => 'The calibration line needs exactly two points.',
     'Die Eichlinie hat keine Länge.'
         => 'The calibration line has no length.',
-    'Die Eichlinie liegt nicht im Bild.'
+    'Die Eichlinie liegt nicht im Foto.'
         => 'The calibration line is not within the image.',
     'Die eigene Admin-Rolle lässt sich hier nicht abgeben — sonst käme niemand mehr an die Serververwaltung.'
         => 'You cannot give up your own admin role here — otherwise nobody could reach the server administration any more.',
@@ -1442,7 +1444,7 @@ return [
         => 'Migration 0042 has not been applied yet.',
     'Die neue Eichung ist unbrauchbar.'
         => 'The new calibration is unusable.',
-    'Die neue Reihenfolge der Bilder ließ sich nicht speichern.'
+    'Die neue Reihenfolge der Fotos ließ sich nicht speichern.'
         => 'The new order of the pictures could not be saved.',
     'Die Notiz wird %s geleert — ein leerer Wert und Leeren sind hier dasselbe.'
         => 'The note is cleared %s — an empty value and clearing are the same thing here.',
@@ -2183,7 +2185,7 @@ return [
         => 'Unit',
     'Übliche Längen'
         => 'Usual lengths',
-    'Euro-Münze im Bild – die Strecke quer über die ganze Münze ziehen:'
+    'Euro-Münze im Foto – die Strecke quer über die ganze Münze ziehen:'
         => 'A euro coin in the picture – draw the line across the whole coin:',
     'Euro-Münzen'
         => 'Euro coins',
@@ -2233,7 +2235,7 @@ return [
         => 'Invitation code',
     'Einmal zurücksetzen, dann holt der Lauf oben sie mit.'
         => 'Reset once, then the run above picks them up.',
-    'Ein Messpunkt liegt nicht im Bild.'
+    'Ein Messpunkt liegt nicht im Foto.'
         => 'A measure point is not within the image.',
     'Einpassen'
         => 'Fit',
@@ -2323,6 +2325,8 @@ return [
         => 'Apply the migrations first.',
     'Klicke zuerst Anfang und Ende der Strecke im Bild an.'
         => 'First click the start and the end of the line in the image.',
+    'Klicke zuerst Anfang und Ende der Strecke im Foto an.'
+        => 'First click the start and the end of the line in the image.',
     'Wähle zuerst ein Eichbild und klicke darin Anfang und Ende der Strecke an.'
         => 'First choose a calibration image and click the start and the end of the line in it.',
     'Erste Unterliste unter „%s"?'
@@ -2337,7 +2341,7 @@ return [
         => 'load "Full size" first',
     'Es gibt keine Artenlisten — also auch keine Funde, für die das gälte.'
         => 'There are no species lists — hence no finds this would apply to.',
-    'Es ist kein Bild angekommen.'
+    'Es ist kein Foto angekommen.'
         => 'No image arrived.',
     'Es ist keine Datei angekommen.'
         => 'No file arrived.',
@@ -3253,7 +3257,7 @@ return [
         => 'More than %s positions — that is no longer a track.',
     'Mehr als 200 Bildtitel-Vorgaben — das kann nicht stimmen.'
         => 'More than 200 picture-name suggestions — that cannot be right.',
-    'Mehr als 500 Messungen an einem Bild — das kann nicht stimmen.'
+    'Mehr als 500 Messungen an einem Foto — das kann nicht stimmen.'
         => 'More than 500 measurements on one image — that cannot be right.',
     'Mehr als zwei Maße in einem Ausschnitt — das kann nicht stimmen.'
         => 'More than two measures in one cutout — that cannot be right.',
@@ -4261,7 +4265,7 @@ return [
         => 'Ticino',
     'Text'
         => 'Text',
-    'Text auf dem Bild'
+    'Text auf dem Foto'
         => 'Text on the picture',
     'Text schreiben'
         => 'Write text',
@@ -4376,7 +4380,7 @@ return [
         => 'Unknown right: %s',
     'Unbekannte Tabelle.'
         => 'Unknown table.',
-    'Unbenanntes Bild'
+    'Unbenanntes Foto'
         => 'Unnamed image',
     'unbestimmt'
         => 'undetermined',
@@ -4713,7 +4717,7 @@ return [
         => '+ New labelling layer …',
     'Neue Beschriftungsebene'
         => 'New labelling layer',
-    'Wie soll die Ebene heißen? Auf jeder Ebene liegen eigene Texte, Pfeile und Rahmen. In der Tafel wählst du später, welche Ebene ein Bild zeigt.'
+    'Wie soll die Ebene heißen? Auf jeder Ebene liegen eigene Texte, Pfeile und Rahmen. In der Tafel wählst du später, welche Ebene ein Foto zeigt.'
         => 'What should the layer be called? Each layer holds its own texts, arrows and boxes. On the plate you choose later which layer a picture shows.',
     'Beschriften'
         => 'Label',
@@ -4725,11 +4729,11 @@ return [
         => 'No cutout yet. Choose “Picture cutout” and set four points.',
     'Ausschnitte umbenennen'
         => 'Rename cutouts',
-    'Wie sollen diese Ausschnitte heißen? Alle Ausschnitte mit diesem Namen bekommen den neuen Namen, auf allen Bildern des Funds und auf den Tafeln. Nimmst du einen Namen, den es schon gibt, stehen beide in einer Reihe.'
+    'Wie sollen diese Ausschnitte heißen? Alle Ausschnitte mit diesem Namen bekommen den neuen Namen, auf allen Fotos des Funds und auf den Tafeln. Nimmst du einen Namen, den es schon gibt, stehen beide in einer Reihe.'
         => 'What should these cutouts be called? Every cutout with this name gets the new name, on all pictures of the find and on the plates. If you pick a name that already exists, both stand in one row.',
-    'Wie sollen diese Ausschnitte heißen? Alle Ausschnitte mit diesem Namen bekommen den neuen Namen, auf allen Bildern des Funds und auf den Tafeln.'
+    'Wie sollen diese Ausschnitte heißen? Alle Ausschnitte mit diesem Namen bekommen den neuen Namen, auf allen Fotos des Funds und auf den Tafeln.'
         => 'What should these cutouts be called? Every cutout with this name gets the new name, on all pictures of the find and on the plates.',
-    'Einige dieser Ausschnitte liegen auf Bildern, die du nicht ändern darfst. Deshalb wurde nichts umbenannt.'
+    'Einige dieser Ausschnitte liegen auf Fotos, die du nicht ändern darfst. Deshalb wurde nichts umbenannt.'
         => 'Some of these cutouts lie on pictures you may not change. So nothing was renamed.',
     'Die Ausschnitte heißen jetzt „%s", aber die Tafeln ließen sich nicht anpassen. Lege die Reihe dort neu an.'
         => 'The cutouts are now called “%s”, but the plates could not be adjusted. Lay the row down there again.',
@@ -4743,7 +4747,7 @@ return [
         => 'Toggle picture strip',
     'Ohne Motivnamen'
         => 'Without subject name',
-    'Ebenen dieses Bildes'
+    'Ebenen dieses Fotos'
         => 'Layers of this picture',
     'Vorlagen von %s'
         => 'Presets of %s',
@@ -4839,7 +4843,7 @@ return [
         => 'Arrow',
     'Pfeil zeichnen'
         => 'Draw an arrow',
-    'direkt ins Bild schreiben'
+    'direkt ins Foto schreiben'
         => 'write straight into the picture',
     'auf etwas zeigen'
         => 'point at something',
@@ -4919,7 +4923,7 @@ return [
         => '+ own name',
     'Ausschnitte'
         => 'Cutouts',
-    'Die Ausschnitte stehen so, wie du sie im Bildbetrachter gesetzt hast: in dieser Reihenfolge, die Basis unten, die Spitze oben. Haben alle Bilder einen Maßstab, stehen sie im echten Größenverhältnis mit einem Balken, sonst alle gleich groß.'
+    'Die Ausschnitte stehen so, wie du sie im Bildbetrachter gesetzt hast: in dieser Reihenfolge, die Basis unten, die Spitze oben. Haben alle Fotos einen Maßstab, stehen sie im echten Größenverhältnis mit einem Balken, sonst alle gleich groß.'
         => 'The cutouts stand as you set them in the picture viewer: in that order, base at the bottom, tip at the top. If every picture has a scale they keep their true sizes with a bar, otherwise all the same size.',
     'Linien zwischen den Ausschnitten'
         => 'Lines between the cutouts',
@@ -4931,7 +4935,7 @@ return [
         => 'Inset picture',
     'Einsatz: %s'
         => 'Inset: %s',
-    'Ziehen verschiebt es. Die Punkte an den Ecken und Seiten ändern die Größe. Das rote Kreuz oben rechts entfernt es. Der Rahmen hat die Farbe und Stärke der Linien zwischen den Bildern.'
+    'Ziehen verschiebt es. Die Punkte an den Ecken und Seiten ändern die Größe. Das rote Kreuz oben rechts entfernt es. Der Rahmen hat die Farbe und Stärke der Linien zwischen den Fotos.'
         => 'Dragging moves it. The points at the corners and sides change its size. The red cross at the top right removes it. Its frame has the colour and width of the lines between the pictures.',
     'Einsatz entfernen'
         => 'Remove the inset',
@@ -4969,13 +4973,13 @@ return [
         => 'Click where the text should go.',
     'Klicke dorthin, wo der Pfeil hinzeigen soll. Dann klicke dorthin, wo er beginnt.'
         => 'Click where the arrow should point. Then click where it starts.',
-    'Klicke auf Anfang und Ende einer Strecke, deren echte Länge du kennst – zum Beispiel auf den Maßstab im Bild. Du kannst dabei vergrößern.'
+    'Klicke auf Anfang und Ende einer Strecke, deren echte Länge du kennst – zum Beispiel auf den Maßstab im Foto. Du kannst dabei vergrößern.'
         => 'Click the start and the end of a distance whose real length you know – for example the scale bar in the picture. You can zoom in meanwhile.',
     'Jetzt klicke auf das Ende.'
         => 'Now click the end.',
     'Größer oder kleiner: am Quadrat ziehen. Drehen: am Kreis ziehen. Ändern: noch einmal auf den Text klicken.'
         => 'Bigger or smaller: drag the square. Turn: drag the circle. Change: click the text once more.',
-    'Für den Rahmen braucht das Bild zuerst einen Maßstab.'
+    'Für den Rahmen braucht das Foto zuerst einen Maßstab.'
         => 'For the frame the picture first needs a scale.',
     // The frame pulled open and counted in (photowindow.js, boxHintSync, statsCountView).
     'aufziehen, dann darin zählen' => 'pull open, then count in it',
@@ -5010,20 +5014,20 @@ return [
     'Klicke in den Hut, um zu zählen; ein Klick auf einen Punkt nimmt ihn zurück. Drehen am Kreis, verschieben durch Ziehen in der Ellipse.'
         => 'Click into the cap to count; a click on a point takes it back. Turn at the circle, move by dragging inside the ellipse.',
     // The full pictures kept at the desk (administration.php Offline-Daten, administration.js drawOriginals).
-    'Volle Bilder' => 'Full pictures',
-    'Öffnest du am Computer ein Bild, holt YASAIMAPP es in voller Größe. Damit es beim nächsten Öffnen nicht wieder über das Internet kommen muss, bleibt es auf diesem Gerät liegen. Wird der Platz knapp, fallen die Bilder heraus, die du am längsten nicht mehr geöffnet hast. Auf dem Handy bleibt nichts liegen.'
+    'Volle Fotos' => 'Full pictures',
+    'Öffnest du am Computer ein Foto, holt YASAIMAPP es in voller Größe. Damit es beim nächsten Öffnen nicht wieder über das Internet kommen muss, bleibt es auf diesem Gerät liegen. Wird der Platz knapp, fallen die Fotos heraus, die du am längsten nicht mehr geöffnet hast. Auf dem Handy bleibt nichts liegen.'
         => 'When you open a picture on a computer, YASAIMAPP fetches it in full size. So that it does not have to come over the internet again next time, it stays on this device. When space runs short, the pictures you have not opened for longest drop out. Nothing is kept on a phone.',
-    'Auf diesem Gerät bleiben keine vollen Bilder liegen. Das geht nur am Computer.' => 'No full pictures are kept on this device. That only works on a computer.',
-    '%s auf diesem Gerät · %d Bilder' => '%s on this device · %d pictures',
+    'Auf diesem Gerät bleiben keine vollen Fotos liegen. Das geht nur am Computer.' => 'No full pictures are kept on this device. That only works on a computer.',
+    '%s auf diesem Gerät · %d Fotos' => '%s on this device · %d pictures',
     'nichts auf diesem Gerät' => 'nothing on this device',
-    '%s auf diesem Gerät · 1 Bild' => '%s on this device · 1 picture',
+    '%s auf diesem Gerät · 1 Foto' => '%s on this device · 1 picture',
     'weniger als 1 MB' => 'less than 1 MB',
-    'Die vollen Bilder sind von diesem Gerät gelöscht.' => 'The full pictures have been deleted from this device.',
-    'Volle Bilder auf diesem Gerät behalten' => 'Keep full pictures on this device',
+    'Die vollen Fotos sind von diesem Gerät gelöscht.' => 'The full pictures have been deleted from this device.',
+    'Volle Fotos auf diesem Gerät behalten' => 'Keep full pictures on this device',
     'Wie viel Platz dürfen sie höchstens belegen?' => 'How much space may they take at most?',
     '%s GB' => '%s GB',
     'Zählungen' => 'Counts',
-    'Jeder Rahmen und jede Ellipse so, wie das Foto ausgerichtet ist, mit den gezählten Punkten. Haben alle Bilder einen Maßstab, stehen sie im echten Größenverhältnis mit einem Balken.'
+    'Jeder Rahmen und jede Ellipse so, wie das Foto ausgerichtet ist, mit den gezählten Punkten. Haben alle Fotos einen Maßstab, stehen sie im echten Größenverhältnis mit einem Balken.'
         => 'Every frame and every ellipse as the photo lies, with the counted points. Where every picture has a scale they stand in their true proportions with a bar.',
     'Ein Hut liegt sehr schräg, sein Wert ist ungenau.'
         => 'One cap lies very askew, its value is rough.',
@@ -5042,11 +5046,11 @@ return [
     'Poren' => 'Pores',
     'Das gilt nur für dich und wird nicht gespeichert.'
         => 'This is only for you and is not saved.',
-    'Dafür braucht das Bild zuerst einen Maßstab.'
+    'Dafür braucht das Foto zuerst einen Maßstab.'
         => 'For this the picture first needs a scale.',
     'Frei messen: Hier wird nichts gespeichert und nichts gezählt.'
         => 'Free measuring: nothing is saved or counted here.',
-    'Unter „%s" ist noch nichts gemessen. Miss mit „Länge × Breite". Gezählt werden alle Bilder dieses Fundes.'
+    'Unter „%s" ist noch nichts gemessen. Miss mit „Länge × Breite". Gezählt werden alle Fotos dieses Fundes.'
         => 'Nothing measured under “%s” yet. Measure with “Length × breadth”. All pictures of this find count.',
     'Noch kein „%s" gemessen. Wähle die Strecke und klicke auf Anfang und Ende.'
         => 'No “%s” measured yet. Choose the line and click its start and end.',
@@ -5364,7 +5368,7 @@ return [
         => 'Stepping out failed: %s',
     'Ausgestiegen'
         => 'Stepped out',
-    'Diese Funde leben bei den anderen weiter. Zurückholen macht dich wieder zum Mitbesitzer; Endgültig entfernt deine Kopien ihrer Bilder aus deiner Cloud.'
+    'Diese Funde leben bei den anderen weiter. Zurückholen macht dich wieder zum Mitbesitzer; Endgültig entfernt deine Kopien ihrer Fotos aus deiner Cloud.'
         => 'These finds live on with the others. Restore makes you a co-owner again; Permanently removes your copies of their pictures from your cloud.',
     'Bei'
         => 'With',
@@ -5372,7 +5376,7 @@ return [
         => 'Also in the holder\'s trash.',
     'Für immer aussteigen?'
         => 'Step out for good?',
-    'Du wirst bei „%s" vergessen, und deine Kopien der Bilder der anderen verschwinden aus deiner Cloud. Der Fund selbst bleibt bei den anderen; deine eigenen Bilder bleiben daran.'
+    'Du wirst bei „%s" vergessen, und deine Kopien der Fotos der anderen verschwinden aus deiner Cloud. Der Fund selbst bleibt bei den anderen; deine eigenen Fotos bleiben daran.'
         => 'You will be forgotten at “%s”, and your copies of the others\' pictures leave your cloud. The find itself stays with the others; your own pictures stay on it.',
     'Für immer aussteigen'
         => 'Step out for good',
@@ -5898,7 +5902,7 @@ return [
         => 'The window of a foreign list',
     '<strong>Die Überschrift</strong> nennt die Liste, die Freigabe, in der sie hängt, und wem die Freigabe gehört — dieselbe Liste kann in mehreren Freigaben hängen.'
         => '<strong>The heading</strong> names the list, the share it hangs in, and who owns the share — the same list can hang in several shares.',
-    '<strong>Deine Rechte:</strong> was dir der Besitzer der Liste an ihren Punkten erlaubt — nur ansehen, oder auch Titel und Notizen ändern, Punkte verschieben, löschen, Bilder löschen, bestimmte Felder ausfüllen. Das legt jeder für seine eigene Liste fest, wenn er sie in eine Freigabe hängt (<a href="#freigaben">%s</a>); du siehst hier, was er dir eingeräumt hat. Im Punktfenster steht dann alles andere ausgegraut.'
+    '<strong>Deine Rechte:</strong> was dir der Besitzer der Liste an ihren Punkten erlaubt — nur ansehen, oder auch Titel und Notizen ändern, Punkte verschieben, löschen, Fotos löschen, bestimmte Felder ausfüllen. Das legt jeder für seine eigene Liste fest, wenn er sie in eine Freigabe hängt (<a href="#freigaben">%s</a>); du siehst hier, was er dir eingeräumt hat. Im Punktfenster steht dann alles andere ausgegraut.'
         => '<strong>Your rights:</strong> what the list\'s owner allows you on its points — viewing only, or also changing titles and notes, moving points, deleting them, deleting pictures, filling certain fields. Everybody sets that for their own list when hanging it into a share (<a href="#freigaben">%s</a>); here you see what they granted you. In the point window everything else then stands greyed out.',
     '<strong>Farbe auf diesem Gerät:</strong> die Marker der fremden Liste in einer Farbe deiner Wahl — nur auf deiner Karte, damit sie sich von deinen eigenen unterscheiden. Der Besitzer merkt davon nichts.'
         => '<strong>Colour on this device:</strong> the foreign list\'s markers in a colour of your choice — only on your map, so they can be told from your own. The owner notices nothing.',
@@ -6123,13 +6127,13 @@ return [
         => '<strong>The note</strong> — the collecting place for everything that fits no field. It grows with the text.',
     'Der Reiter Anhänge: die Galerie in Motivgruppen, darunter die Sequenzen'
         => 'The Anhänge tab: the gallery in subject groups, the sequences below',
-    '<strong>Die Zahl am Reiter:</strong> wie viele Anhänge am Fund hängen, Bilder und Sequenzen — die Bilder mitgezählt, die noch auf Übertragung warten.'
+    '<strong>Die Zahl am Reiter:</strong> wie viele Anhänge am Fund hängen, Fotos und Sequenzen — die Fotos mitgezählt, die noch auf Übertragung warten.'
         => '<strong>The number on the tab:</strong> how many attachments hang on the find, pictures and sequences — counting the pictures still waiting to be transferred.',
-    '<strong>Foto</strong> in der Fußzeile öffnet die Kamera des Handys, mit allem, was sie kann. Vorher fragt die App nach dem Motivnamen. Das Bild wird auf 2048 Pixel verkleinert, auf diesem Server abgelegt und gegen deinen Speicherplatz gerechnet; ohne Netz wartet es auf dem Gerät und geht später von selbst.'
+    '<strong>Foto</strong> in der Fußzeile öffnet die Kamera des Handys, mit allem, was sie kann. Vorher fragt die App nach dem Motivnamen. Das Foto wird auf 2048 Pixel verkleinert, auf diesem Server abgelegt und gegen deinen Speicherplatz gerechnet; ohne Netz wartet es auf dem Gerät und geht später von selbst.'
         => '<strong>Foto</strong> in the footer opens the phone\'s camera, with everything it can do. Before that the app asks for the motif name. The picture is shrunk to 2048 pixels, stored on this server and counted against your storage; without a network it waits on the device and goes later by itself.',
     '<strong>Hochladen</strong> nimmt eine fertige Datei — ein Stack, ein Mikrofoto, eine Rohdatei von der richtigen Kamera — und legt sie in voller Größe in deine eigene Cloud, nicht auf diesen Server. Ohne verbundene Cloud (<a href="#cloud">%s</a>) ist der Knopf aus und sagt, warum.'
         => '<strong>Hochladen</strong> takes a finished file — a stack, a micrograph, a raw file from the proper camera — and puts it at full size into your own cloud, not onto this server. Without a connected cloud (<a href="#cloud">%s</a>) the button is off and says why.',
-    '<strong>Die Galerie</strong>, nach Motivnamen gruppiert — Hauptmotiv, Schnittbild, Sporen … in der Reihenfolge deiner Vorschlagsliste (<a href="#messen">%s</a>). Ein Tipp auf ein Bild öffnet es groß: dort bekommt es seinen Motivnamen, einen Maßstab und Messungen, und dort wird es gelöscht. Bilder, die andere an den Fund gehängt haben, tragen den Namen dessen, der sie gemacht hat.'
+    '<strong>Die Galerie</strong>, nach Motivnamen gruppiert — Hauptmotiv, Schnittbild, Sporen … in der Reihenfolge deiner Vorschlagsliste (<a href="#messen">%s</a>). Ein Tipp auf ein Foto öffnet es groß: dort bekommt es seinen Motivnamen, einen Maßstab und Messungen, und dort wird es gelöscht. Fotos, die andere an den Fund gehängt haben, tragen den Namen dessen, der sie gemacht hat.'
         => '<strong>The gallery</strong>, grouped by motif name — Hauptmotiv, Schnittbild, Sporen … in the order of your suggestion list (<a href="#messen">%s</a>). A tap on a picture opens it large: there it gets its motif name, a scale bar and measurements, and there it is deleted. Pictures others attached to the find carry the name of whoever took them.',
     'Der Reiter Fundpunkt: Fläche und Listen'
         => 'The Fundpunkt tab: area and lists',
@@ -6151,7 +6155,7 @@ return [
         => '<strong>The origin:</strong> whom the find belongs to and through which share and list it reaches you. This line exists only on foreign finds, and everything below is to be read under it: what is grey is not broken — it belongs to somebody else.',
     '<strong>Was du nicht ändern darfst, steht als bloßer Text</strong> — ohne Rahmen, ohne Lösch-Kreuz, ohne Klappmenü; ein Feld ohne Inhalt fehlt ganz. Hier ist alles Text, weil der Besitzer nichts freigegeben hat. Mit Rechten stehen genau die Felder als Eingabe da, die er genannt hat: Titel, Notiz, einzelne Felder, oder die Koordinaten fürs Verschieben. Die Fundzeit ist immer nur Text, dafür gibt es kein Recht. Der Listenbaum fehlt: in welcher seiner Listen der Fund liegt, ist die Ordnung des Besitzers.'
         => '<strong>What you may not change stands as plain text</strong> — no frame, no clearing cross, no drop-down; a field without content is missing altogether. Here everything is text, because the owner released nothing. With rights exactly the fields he named stand as input: title, note, single fields, or the coordinates for moving. The time of the find is always text only, there is no right for it. The list tree is missing: in which of his lists the find lies is the owner\'s order.',
-    '<strong>Die Fußzeile ohne Speichern:</strong> wo nichts zu ändern ist, gibt es nichts zu speichern. Auch der Papierkorb im Kopf fehlt, solange der Besitzer das Löschen nicht erlaubt hat — und der Reiter Fotos, solange am Fund keine Bilder hängen: ansehen darfst du sie immer, dazutun nur an einem Fund, den du mitbesitzt.'
+    '<strong>Die Fußzeile ohne Speichern:</strong> wo nichts zu ändern ist, gibt es nichts zu speichern. Auch der Papierkorb im Kopf fehlt, solange der Besitzer das Löschen nicht erlaubt hat — und der Reiter Fotos, solange am Fund keine Fotos hängen: ansehen darfst du sie immer, dazutun nur an einem Fund, den du mitbesitzt.'
         => '<strong>The footer without Speichern:</strong> where nothing can be changed, there is nothing to save. The bucket in the head is missing too, as long as the owner has not allowed deleting — and the Fotos tab, as long as no pictures hang on the find: you may always look at them, add one only to a find you co-own.',
     // The point window asks before dropping unsaved input (18.09.2026)
     'Noch nicht gespeichert'
@@ -6167,7 +6171,7 @@ return [
     'die Eingaben in den Feldern'
         => 'the input in the fields',
     // Help 1.7: Zeigen on the phone, the way to move a marker — and saving
-    '<strong>Die Fußzeile:</strong> <strong>Schließen</strong> legt das Fenster zu. <strong>Foto</strong> öffnet am Handy die Kamera, und das Bild kommt unter Anhänge an den Fund. <strong>Speichern</strong> schreibt, was du in Text und Einordnung geändert hast, auf einmal. Fotos brauchen es nicht — sie hängen schon beim Fotografieren am Fund. Das Fenster speichert nichts von selbst: schließt du es mit Änderungen, fragt es nach, was gespeichert werden soll — mit „Speichern" oder „Verwerfen" als Antwort.'
+    '<strong>Die Fußzeile:</strong> <strong>Schließen</strong> legt das Fenster zu. <strong>Foto</strong> öffnet am Handy die Kamera, und das Foto kommt unter Anhänge an den Fund. <strong>Speichern</strong> schreibt, was du in Text und Einordnung geändert hast, auf einmal. Fotos brauchen es nicht — sie hängen schon beim Fotografieren am Fund. Das Fenster speichert nichts von selbst: schließt du es mit Änderungen, fragt es nach, was gespeichert werden soll — mit „Speichern" oder „Verwerfen" als Antwort.'
         => '<strong>The footer:</strong> <strong>Schließen</strong> closes the window. <strong>Foto</strong> opens the camera on the phone, and the picture goes to the find under Anhänge. <strong>Speichern</strong> writes what you changed in Text and Einordnung, all at once. Photos do not need it — they hang on the find from the moment they are taken. The window saves nothing by itself: if you close it with changes, it asks what should be saved — with "Speichern" or "Verwerfen" as the answer.',
     '<strong>Marker verschieben</strong> steht am Handy in diesem Reiter. Das Fenster tritt zur Seite, und du ziehst den Marker mit dem Finger an die richtige Stelle. Am Rechner geht das ebenso, sobald der Fund gewählt ist — dort steht das Fenster daneben und braucht nicht beiseitezutreten.'
         => '<strong>Marker verschieben</strong> is in this tab on the phone. The window steps aside, and you drag the marker to the right spot with your finger. At the desk this works the same once the find is chosen — there the window stands beside the map and need not step aside.',
@@ -6183,7 +6187,7 @@ return [
         => '<strong>Coordinates</strong> in degrees, six decimals — for reading and copying, not for typing: a find is moved on the map, with the mouse or after "Zeigen" with the finger (<a href="#fenster">%s</a>, item 5). The pencil opens the field for the one case of a position from elsewhere — a pin from Google Maps, a friend\'s note —, and the copy sign puts it on the clipboard.',
     'Das Punktfenster eines eigenen Fundes: Kopf, Reiter, Fußzeile'
         => 'The point window of an own find: head, tabs, footer',
-    '<strong>Die drei Reiter:</strong> Text für alles, was der Fund sagt — Titel, Felder, Notiz, Fundzeit, Koordinaten (<a href="#fenster-text">%s</a>); Anhänge für Fotos, Sequenzen und Dateien (<a href="#fenster-photos">%s</a>); Fundpunkt für Richtung, Verschieben, Fläche und Listen (<a href="#fenster-place">%s</a>). Die Zahl auf „Anhänge" sagt, wie viele Bilder und Sequenzen hängen — hinter einem Reiter sieht man das sonst nicht.'
+    '<strong>Die drei Reiter:</strong> Text für alles, was der Fund sagt — Titel, Felder, Notiz, Fundzeit, Koordinaten (<a href="#fenster-text">%s</a>); Anhänge für Fotos, Sequenzen und Dateien (<a href="#fenster-photos">%s</a>); Fundpunkt für Richtung, Verschieben, Fläche und Listen (<a href="#fenster-place">%s</a>). Die Zahl auf „Anhänge" sagt, wie viele Fotos und Sequenzen hängen — hinter einem Reiter sieht man das sonst nicht.'
         => '<strong>The three tabs:</strong> Text for everything the find says — title, fields, note, find time, coordinates (<a href="#fenster-text">%s</a>); Anhänge for photos, sequences and files (<a href="#fenster-photos">%s</a>); Fundpunkt for direction, moving, area and lists (<a href="#fenster-place">%s</a>). The number on "Anhänge" says how many pictures and sequences hang there — behind a tab you would not see that otherwise.',
     'Der Reiter Text: Titel, die Felder der Liste, Notiz, Fundzeit, Koordinaten'
         => 'The Text tab: title, the list\'s fields, note, find time, coordinates',
@@ -6398,7 +6402,7 @@ return [
         => 'This sequence is not yours — or it no longer exists.',
     'hat eine Sequenz an „%s" in „%s" gehängt (%s)' => 'hung a sequence on "%s" in "%s" (%s)',
     'hat %d Sequenzen an „%s" in „%s" gehängt (%s)' => 'hung %d sequences on "%s" in "%s" (%s)',
-    '<strong>Sequenzen:</strong> der zweite Beleg — eine Gensequenz, als Text. „Sequenz hinzufügen" nimmt FASTA oder die nackten Basen, aus einer Datei oder eingefügt, dazu Marker (ITS, LSU …), Zugangsnummer, Probennummer, Labor und Primer; ein FASTA mit mehreren Einträgen ergibt mehrere Sequenzen. Was keine Basen sind, wird abgewiesen. Eine Sequenz gehört dem, der sie hochlädt, wie ein Bild dem Fotografen: an einem fremden Fund macht sie ihn zum Mitbesitzer, und nur er löscht sie wieder. Jede Zeile lässt sich als FASTA kopieren oder als Datei speichern, und der Fundbericht druckt sie mit.'
+    '<strong>Sequenzen:</strong> der zweite Beleg — eine Gensequenz, als Text. „Sequenz hinzufügen" nimmt FASTA oder die nackten Basen, aus einer Datei oder eingefügt, dazu Marker (ITS, LSU …), Zugangsnummer, Probennummer, Labor und Primer; ein FASTA mit mehreren Einträgen ergibt mehrere Sequenzen. Was keine Basen sind, wird abgewiesen. Eine Sequenz gehört dem, der sie hochlädt, wie ein Foto dem Fotografen: an einem fremden Fund macht sie ihn zum Mitbesitzer, und nur er löscht sie wieder. Jede Zeile lässt sich als FASTA kopieren oder als Datei speichern, und der Fundbericht druckt sie mit.'
         => '<strong>Sequences:</strong> the second voucher — a DNA sequence, as text. "Sequenz hinzufügen" takes FASTA or the bare bases, from a file or pasted, plus marker (ITS, LSU …), accession number, sample number, lab and primers; a FASTA with several records gives several sequences. Whatever is not bases is refused. A sequence belongs to whoever uploads it, as a picture belongs to the photographer: on somebody else\'s find it makes them a co-owner, and only they delete it again. Every row can be copied as FASTA or saved as a file, and the find report prints them.',
     'Text, Anhänge oder Fundpunkt'
         => 'Text, attachments or find spot',
@@ -7155,21 +7159,21 @@ return [
         => 'Recording at "%s"',
     'Aufnahme bei einem Fund ohne Namen'
         => 'Recording at a find without a name',
-    'Kopie eines Bildes bei „%s"'
+    'Kopie eines Fotos bei „%s"'
         => 'Copy of a picture at "%s"',
-    'Kopie eines Bildes bei einem Fund ohne Namen'
+    'Kopie eines Fotos bei einem Fund ohne Namen'
         => 'Copy of a picture at a find without a name',
     'In %s nicht mehr zu finden.'
         => 'No longer to be found in %s.',
     'Zu groß für den Umzug (%s). Der Server trägt Dateien bis %s.'
         => 'Too big for the move (%s). The server carries files up to %s.',
-    'Der Fund zu diesem Bild ist nicht mehr da.'
+    'Der Fund zu diesem Foto ist nicht mehr da.'
         => 'The find this picture belongs to is gone.',
-    '%s gibt deine Bilder gerade nicht heraus. Der Umzug versucht es von selbst wieder.'
+    '%s gibt deine Fotos gerade nicht heraus. Der Umzug versucht es von selbst wieder.'
         => '%s is not handing out your pictures right now. The move will try again by itself.',
     '%s ist gerade nicht erreichbar. Der Umzug versucht es von selbst wieder.'
         => '%s cannot be reached right now. The move will try again by itself.',
-    '%d Bilder umgezogen'
+    '%d Fotos umgezogen'
         => '%d pictures moved',
     '%d hängen'
         => '%d stuck',
@@ -7185,15 +7189,15 @@ return [
         => 'YASAIMAPP cannot move into this cloud at the moment.',
     'Der Umzug versucht es jetzt noch einmal.'
         => 'The move is trying again now.',
-    'Ein Bild wird noch einmal versucht.'
+    'Ein Foto wird noch einmal versucht.'
         => 'One picture is being tried again.',
-    '%d Bilder werden noch einmal versucht.'
+    '%d Fotos werden noch einmal versucht.'
         => '%d pictures are being tried again.',
     'Es läuft kein Umzug.'
         => 'No move is running.',
-    'Umzug abgeschlossen. Alle Bilder liegen jetzt in %s.'
+    'Umzug abgeschlossen. Alle Fotos liegen jetzt in %s.'
         => 'Move finished. All pictures are now in %s.',
-    'Umzug abgeschlossen. %d Bilder sind in %s geblieben.'
+    'Umzug abgeschlossen. %d Fotos sind in %s geblieben.'
         => 'Move finished. %d pictures stayed in %s.',
     '1 Belegfoto'
         => '1 voucher photo',
@@ -7209,45 +7213,45 @@ return [
         => '%d copies from shared finds',
     '%s und %s'
         => '%s and %s',
-    'In %s liegt ein Bild von dir. Es bleibt dort liegen. Aber YASAIMAPP kann es nicht mehr zeigen, bis du %s wieder verbindest.'
+    'In %s liegt ein Foto von dir. Es bleibt dort liegen. Aber YASAIMAPP kann es nicht mehr zeigen, bis du %s wieder verbindest.'
         => 'One picture of yours lies in %s. It stays there. But YASAIMAPP can no longer show it until you connect %s again.',
     'In %s liegen %s von dir. Sie bleiben dort liegen. Aber YASAIMAPP kann sie nicht mehr zeigen, bis du %s wieder verbindest.'
         => 'In %s lie %s of yours. They stay there. But YASAIMAPP can no longer show them until you connect %s again.',
-    'Willst du die Cloud wechseln? Dann nimm lieber „In andere Cloud umziehen …". So kommen deine Bilder mit.'
+    'Willst du die Cloud wechseln? Dann nimm lieber „In andere Cloud umziehen …". So kommen deine Fotos mit.'
         => 'Do you want to change clouds? Then rather use "Move to another cloud …". That way your pictures come along.',
     'Am %s von %s hierher gewechselt. Was dort liegt, ist unberührt.'
         => 'On %s switched here from %s. What lies there is untouched.',
-    'Am %s aus %s umgezogen: %d Bilder, %d sind dort geblieben. In %s liegt noch alles wie vorher. Den Ordner dort kannst du selbst löschen.'
+    'Am %s aus %s umgezogen: %d Fotos, %d sind dort geblieben. In %s liegt noch alles wie vorher. Den Ordner dort kannst du selbst löschen.'
         => 'On %s moved from %s: %d pictures, %d stayed there. Everything in %s is still as before. You can delete the folder there yourself.',
-    'Am %s aus %s umgezogen: %d Bilder. In %s liegt noch alles wie vorher. Den Ordner dort kannst du selbst löschen.'
+    'Am %s aus %s umgezogen: %d Fotos. In %s liegt noch alles wie vorher. Den Ordner dort kannst du selbst löschen.'
         => 'On %s moved from %s: %d pictures. Everything in %s is still as before. You can delete the folder there yourself.',
-    '%d von 1 Bild ist umgezogen'
+    '%d von 1 Foto ist umgezogen'
         => '%d of 1 picture has moved',
-    '%d von %d Bildern sind umgezogen'
+    '%d von %d Fotos sind umgezogen'
         => '%d of %d pictures have moved',
     'Umzug aus %s'
         => 'Move from %s',
     '%s ist voll. Der Umzug wartet. Mach dort Platz oder buch mehr Speicher dazu. Danach geht es von selbst weiter.'
         => '%s is full. The move is waiting. Make room there or book more storage. Then it goes on by itself.',
-    'Bis dahin behält YASAIMAPP den Schlüssel zu %s. Deine Bilder bleiben zu sehen, egal wo sie gerade liegen. Neue Fotos warten so lange auf dem Server.'
+    'Bis dahin behält YASAIMAPP den Schlüssel zu %s. Deine Fotos bleiben zu sehen, egal wo sie gerade liegen. Neue Fotos warten so lange auf dem Server.'
         => 'Until then YASAIMAPP keeps the key to %s. Your pictures stay visible, wherever they lie right now. New photos wait on the server meanwhile.',
-    'Bis dahin behält YASAIMAPP den Schlüssel zu %s. Deine Bilder bleiben zu sehen, egal wo sie gerade liegen.'
+    'Bis dahin behält YASAIMAPP den Schlüssel zu %s. Deine Fotos bleiben zu sehen, egal wo sie gerade liegen.'
         => 'Until then YASAIMAPP keeps the key to %s. Your pictures stay visible, wherever they lie right now.',
-    'Der Umzug läuft von selbst weiter, auch wenn du YASAIMAPP schließt. Deine Bilder bleiben währenddessen zu sehen, egal wo sie gerade liegen.'
+    'Der Umzug läuft von selbst weiter, auch wenn du YASAIMAPP schließt. Deine Fotos bleiben währenddessen zu sehen, egal wo sie gerade liegen.'
         => 'The move goes on by itself, even when you close YASAIMAPP. Your pictures stay visible meanwhile, wherever they lie right now.',
     'Die Datensicherung legt in der ersten Nacht einmal alles in %s ab. Die alten Sicherungen bleiben in %s.'
         => 'On the first night the backup puts everything into %s once. The old backups stay in %s.',
-    'Dieses Bild ist noch nicht angekommen:'
+    'Dieses Foto ist noch nicht angekommen:'
         => 'This picture has not arrived yet:',
-    'Diese %d Bilder sind noch nicht angekommen:'
+    'Diese %d Fotos sind noch nicht angekommen:'
         => 'These %d pictures have not arrived yet:',
     'Warum'
         => 'Why',
     'YASAIMAPP versucht es mit ihnen einmal am Tag von selbst noch einmal.'
         => 'YASAIMAPP tries them again by itself once a day.',
-    'Ein Bild bleibt dann in %s. YASAIMAPP löscht den Schlüssel zu %s und kann es danach nicht mehr zeigen.'
+    'Ein Foto bleibt dann in %s. YASAIMAPP löscht den Schlüssel zu %s und kann es danach nicht mehr zeigen.'
         => 'One picture then stays in %s. YASAIMAPP deletes the key to %s and can no longer show it afterwards.',
-    '%d Bilder bleiben dann in %s. YASAIMAPP löscht den Schlüssel zu %s und kann sie danach nicht mehr zeigen.'
+    '%d Fotos bleiben dann in %s. YASAIMAPP löscht den Schlüssel zu %s und kann sie danach nicht mehr zeigen.'
         => '%d pictures then stay in %s. YASAIMAPP deletes the key to %s and can no longer show them afterwards.',
     'Umzug so abschließen?'
         => 'Finish the move like this?',
@@ -7259,19 +7263,19 @@ return [
         => 'Try again',
     'In eine andere Cloud umziehen'
         => 'Move to another cloud',
-    'In %s liegen keine Bilder von YASAIMAPP. Du wechselst nur die Cloud.'
+    'In %s liegen keine Fotos von YASAIMAPP. Du wechselst nur die Cloud.'
         => 'There are no pictures from YASAIMAPP in %s. You only change clouds.',
-    'Alle Bilder, die YASAIMAPP in %s abgelegt hat, ziehen in die neue Cloud um: %s, zusammen %s.'
+    'Alle Fotos, die YASAIMAPP in %s abgelegt hat, ziehen in die neue Cloud um: %s, zusammen %s.'
         => 'All pictures YASAIMAPP put into %s move to the new cloud: %s, %s altogether.',
-    'Alle Bilder, die YASAIMAPP in %s abgelegt hat, ziehen in die neue Cloud um: %s.'
+    'Alle Fotos, die YASAIMAPP in %s abgelegt hat, ziehen in die neue Cloud um: %s.'
         => 'All pictures YASAIMAPP put into %s move to the new cloud: %s.',
     'Du wechselst dabei die Cloud. Sobald du bei der neuen zugestimmt hast, ist sie deine Cloud. Neue Fotos und die Datensicherung gehen dann dorthin.'
         => 'In doing so you change clouds. As soon as you have agreed at the new one, it is your cloud. New photos and the backup then go there.',
-    '%s ist danach nicht mehr verbunden. YASAIMAPP behält nur den Schlüssel, bis das letzte Bild drüben ist, und löscht ihn dann. In %s selbst wird nichts gelöscht.'
+    '%s ist danach nicht mehr verbunden. YASAIMAPP behält nur den Schlüssel, bis das letzte Foto drüben ist, und löscht ihn dann. In %s selbst wird nichts gelöscht.'
         => '%s is no longer connected afterwards. YASAIMAPP only keeps the key until the last picture is over there, and then deletes it. Nothing is deleted in %s itself.',
-    'Der Umzug läuft von selbst. Du kannst YASAIMAPP dabei schließen. Deine Bilder bleiben die ganze Zeit zu sehen.'
+    'Der Umzug läuft von selbst. Du kannst YASAIMAPP dabei schließen. Deine Fotos bleiben die ganze Zeit zu sehen.'
         => 'The move runs by itself. You can close YASAIMAPP meanwhile. Your pictures stay visible the whole time.',
-    'Wohin sollen deine Bilder?'
+    'Wohin sollen deine Fotos?'
         => 'Where should your pictures go?',
     'Weiter zu %s'
         => 'On to %s',
@@ -7283,19 +7287,19 @@ return [
         => 'Disconnect anyway',
     'Der Umzug ließ sich nicht beginnen: %s'
         => 'The move could not begin: %s',
-    '%s ist jetzt deine Cloud. Deine Bilder ziehen jetzt aus %s um.'
+    '%s ist jetzt deine Cloud. Deine Fotos ziehen jetzt aus %s um.'
         => '%s is now your cloud. Your pictures are moving over from %s now.',
     'Diese Adresse nimmt nur POST an.'
         => 'This address only takes POST.',
     'Fertig. %s ist jetzt deine Cloud.'
         => 'Done. %s is now your cloud.',
-    'Umzug fertig. Das Bild liegt jetzt in %s.'
+    'Umzug fertig. Das Foto liegt jetzt in %s.'
         => 'Move finished. The picture is now in %s.',
-    'Umzug fertig. Alle %d Bilder liegen jetzt in %s.'
+    'Umzug fertig. Alle %d Fotos liegen jetzt in %s.'
         => 'Move finished. All %d pictures are now in %s.',
     'Sobald du bei der neuen Cloud zugestimmt hast, ist sie deine Cloud. Neue Fotos und die Datensicherung gehen dann dorthin. %s ist danach nicht mehr verbunden. Was dort liegt, bleibt unberührt.'
         => 'As soon as you have agreed at the new cloud, it is your cloud. New photos and the backup then go there. %s is no longer connected afterwards. What lies there stays untouched.',
-    'Beim Tragen dieses Bildes brach der Server ab — vielleicht ist es zu groß.'
+    'Beim Tragen dieses Fotos brach der Server ab — vielleicht ist es zu groß.'
         => 'The server broke off while carrying this picture — perhaps it is too big.',
     // Geräte: phone or tablet, and a name of one's own (28.09.2026)
     'Android-Handy' => 'Android phone',
@@ -7352,7 +7356,7 @@ return [
     // The warning before a micrograph goes up shrunk (index.php, map.js microShrinkWarning; 04.10.2026)
     'Mikrofotos werden verkleinert'
         => 'Micrographs are shrunk',
-    'Ein Mikrofoto geht auf 2048 Pixel verkleinert in die Cloud. Die volle Größe des hochgeladenen Bildes ist damit verloren, außer du hast noch eine Sicherheitskopie auf der Festplatte und behältst diese. YASAIMAPP speichert sie nicht.'
+    'Ein Mikrofoto geht auf 2048 Pixel verkleinert in die Cloud. Die volle Größe des hochgeladenen Fotos ist damit verloren, außer du hast noch eine Sicherheitskopie auf der Festplatte und behältst diese. YASAIMAPP speichert sie nicht.'
         => 'A micrograph goes into the cloud shrunk to 2048 pixels. The full size of the uploaded picture is lost with that, unless you still have a backup copy on your hard disk and keep it. YASAIMAPP does not store it.',
     'Abschalten kannst du das unter <b>Einstellungen → Fotos → Maßstab-Vorlagen</b>.'
         => 'You can switch this off under <b>Settings → Photos → Scale presets</b>.',
@@ -7361,15 +7365,15 @@ return [
     // Administration → Cloud-Anbieter → Aufräumen: the sweep of every cloud (cloud_providers_content.php; 04.10.2026, back 22.11.2026)
     'Aufräumen'
         => 'Tidy up',
-    'Manchmal bleibt in einer Cloud etwas liegen, das zu nichts mehr gehört: leere Ordner und Messwert-Dateien ohne ihr Bild.'
+    'Manchmal bleibt in einer Cloud etwas liegen, das zu nichts mehr gehört: leere Ordner und Messwert-Dateien ohne ihr Foto.'
         => 'Now and then something is left lying in a cloud that belongs to nothing any more: empty folders and measurement files without their picture.',
-    'Dieser Knopf räumt das weg, in den Clouds aller Nutzer. Es geht nur, was leer ist oder zu keinem Bild mehr gehört, und es landet im Papierkorb der Cloud. Bei Google Drive bleiben leere Ordner stehen.'
+    'Dieser Knopf räumt das weg, in den Clouds aller Nutzer. Es geht nur, was leer ist oder zu keinem Foto mehr gehört, und es landet im Papierkorb der Cloud. Bei Google Drive bleiben leere Ordner stehen.'
         => 'This button clears that away, in every user\'s cloud. Only what is empty or belongs to no picture any more goes, and it lands in the cloud\'s trash. At Google Drive empty folders stay.',
     'Alles war schon aufgeräumt.'
         => 'Everything was tidy already.',
-    'Aufgeräumt: %d Messwert-Dateien ohne Bild und %d leere Ordner entfernt.'
+    'Aufgeräumt: %d Messwert-Dateien ohne Foto und %d leere Ordner entfernt.'
         => 'Tidied up: %d measurement files without a picture and %d empty folders removed.',
-    'Bis hierher %d Messwert-Dateien ohne Bild und %d leere Ordner entfernt. Es ist noch nicht alles durch. Drück noch einmal auf „Aufräumen".'
+    'Bis hierher %d Messwert-Dateien ohne Foto und %d leere Ordner entfernt. Es ist noch nicht alles durch. Drück noch einmal auf „Aufräumen".'
         => 'So far %d measurement files without a picture and %d empty folders removed. Not everything is done yet. Press "Tidy up" once more.',
     'Eine Cloud hat nicht geantwortet.'
         => 'One cloud did not answer.',
@@ -7658,7 +7662,7 @@ return [
         => 'no longer works in “%s” — their own %d points now lie in a list of their own, “%s”',
     'hat die gemeinsame Liste „%1$s" verlassen. Da %2$s der Listenadministrator war, gehen diese Rechte nun an %3$s über. %3$s kann jetzt Freunde dazunehmen und herausnehmen und bestimmen, was jeder in der Liste darf.'
         => 'has left the joint list “%1$s”. As %2$s was the list administrator, these rights now pass to %3$s. %3$s can now add and remove friends and decide what everyone may do in the list.',
-    'hat ein Bild von %s an „%s" gelöscht'
+    'hat ein Foto von %s an „%s" gelöscht'
         => 'deleted a picture by %s at “%s”',
     // Freigaben umstellen — the conversion of the old boxes (share_convert_content.php; 09.10.2026)
     '%d Nachrichten gehen mit zu „%s"'
@@ -7671,9 +7675,9 @@ return [
         => 'Old box',
     'Bei %s galten zwei verschiedene Filter — übernommen wird der erste.'
         => 'Two different filters applied to %s — the first one is kept.',
-    'Bilder anhängen'
+    'Fotos anhängen'
         => 'attach pictures',
-    'Bilder bearbeiten'
+    'Fotos bearbeiten'
         => 'edit pictures',
     'Bitte noch nicht drücken: Das Teilen im Fenster „Liste bearbeiten" und die neue Seitenleiste kommen erst. Bis dahin kannst du hier nur nachsehen, was die Umstellung tun wird.'
         => 'Please do not press yet: sharing in the window “Edit list” and the new sidebar are still to come. Until then you can only look here at what the conversion will do.',
@@ -7740,9 +7744,9 @@ return [
         => '%s sets their own points into this list. They then go back to %s, into a list of their own.',
     'Alles erlauben'
         => 'Allow everything',
-    'Bilder an Punkte hängen'
+    'Fotos an Punkte hängen'
         => 'attach pictures to points',
-    'Bilder löschen, auch deine'
+    'Fotos löschen, auch deine'
         => 'delete pictures, yours too',
     'Dann arbeitet ihr gemeinsam an der Liste. Was %s hineinsetzt, gehört weiter %s. Die Liste steht dann unter „Gemeinsame Listen", und ihr habt einen Chat dazu.'
         => 'Then you work on the list together. What %s sets into it still belongs to %s. The list then stands under “Joint lists”, and you have a chat for it.',
@@ -7750,7 +7754,7 @@ return [
         => 'Your list has %d points. %s may then change all of them.',
     'Die Liste ist gespeichert, das Teilen nicht: %s'
         => 'The list is saved, the sharing is not: %s',
-    'Die eigenen Bilder darf jeder immer löschen.'
+    'Die eigenen Fotos darf jeder immer löschen.'
         => 'Everyone may always delete their own pictures.',
     'Die ganze Liste „%s"'
         => 'The whole list “%s”',
@@ -7764,7 +7768,7 @@ return [
         => 'Clear filter',
     'Gebiete aus dem Filter der Seitenleiste übernehmen'
         => 'Take the areas from the sidebar’s filter',
-    'Immer an. Messen kann man auf jedem Bild, das man sieht — aber nur für sich.'
+    'Immer an. Messen kann man auf jedem Foto, das man sieht — aber nur für sich.'
         => 'Always on. One can measure on every picture one sees — but only for oneself.',
     'Kein Filter: %s sieht alle Punkte der Liste.'
         => 'No filter: %s sees every point of the list.',
@@ -7780,7 +7784,7 @@ return [
         => 'Only the sublist “%s”',
     'Nur du holst sie zurück.'
         => 'Only you can bring them back.',
-    'Ohne diesen Haken misst %s nur für sich. An deinen Bildern ändert sich dann nichts.'
+    'Ohne diesen Haken misst %s nur für sich. An deinen Fotos ändert sich dann nichts.'
         => 'Without this tick %s measures only for themselves. Nothing changes on your pictures then.',
     'Punkte in deinen Papierkorb legen'
         => 'put points into your trash',
@@ -7796,7 +7800,7 @@ return [
         => 'What %s sees and may do',
     'Was du teilst'
         => 'What you share',
-    'Wer ein Bild an deinen Fund hängt, wird Mitbesitzer. Deine Bilder dieses Fundes kommen dann auch in die Cloud von %s und bleiben dort, auch wenn eure Freundschaft endet.'
+    'Wer ein Foto an deinen Fund hängt, wird Mitbesitzer. Deine Fotos dieses Fundes kommen dann auch in die Cloud von %s und bleiben dort, auch wenn eure Freundschaft endet.'
         => 'Whoever attaches a picture to your find becomes a co-owner. Your pictures of this find then also go into the cloud of %s and stay there, even if your friendship ends.',
     'Wirklich so viel erlauben?'
         => 'Really allow this much?',
@@ -7808,26 +7812,24 @@ return [
         => 'may change nothing',
     'das Feld „%s" ausfüllen'
         => 'fill in the field “%s”',
-    'deine Bilder vermessen: Maßstab, Messungen und Bildname'
+    'deine Fotos vermessen: Maßstab, Messungen und Bildname'
         => 'measure your pictures: scale, measures and picture name',
     // Foreign edits of a picture (includes/picture_edits.php, migration 0194, 11.11.2026).
-    'Bilder vermessen'
+    'Fotos vermessen'
         => 'measure pictures',
-    'deine Bilder bearbeiten: eigene Bearbeitungen anlegen'
+    'deine Fotos bearbeiten: eigene Bearbeitungen anlegen'
         => 'edit your pictures: add edits of their own',
     '%s legt eigene Bearbeitungen neben deine. Deine Bearbeitungen bleiben, wie sie sind. Gültig machen kannst nur du.'
         => '%s adds edits of their own beside yours. Your edits stay as they are. Only you can make one valid.',
-    'Bild nicht gefunden.'
-        => 'Picture not found.',
-    'Dieses Bild darfst du nicht bearbeiten.'
+    'Dieses Foto darfst du nicht bearbeiten.'
         => 'You may not edit this picture.',
     'Diese Bearbeitung gibt es nicht mehr.'
         => 'This edit no longer exists.',
-    'Mehr als %d Bearbeitungen je Bild gehen nicht.'
+    'Mehr als %d Bearbeitungen je Foto gehen nicht.'
         => 'No more than %d edits per picture.',
     'Fremde Bearbeitungen brauchen die Migration 0194 — sie ist noch nicht eingespielt.'
         => 'Edits by others need migration 0194 — it has not been applied yet.',
-    'Die Bearbeitungen eines Bildes ändert nur, wer es aufgenommen hat.'
+    'Die Bearbeitungen eines Fotos ändert nur, wer es aufgenommen hat.'
         => 'Only whoever took a picture changes its edits.',
     'Bearbeitung von %s'
         => 'Edit by %s',
@@ -7843,7 +7845,7 @@ return [
         => 'Your edit %d created — a copy of the open one.',
     'Deine Bearbeitung %d löschen'
         => 'Delete your edit %d',
-    'Die Einstellungen deiner Bearbeitung %d gehen verloren. Das Bild und die anderen Bearbeitungen bleiben.'
+    'Die Einstellungen deiner Bearbeitung %d gehen verloren. Das Foto und die anderen Bearbeitungen bleiben.'
         => 'The settings of your edit %d are lost. The picture and the other edits stay.',
     'Die Bearbeitung ließ sich nicht löschen.'
         => 'The edit could not be deleted.',
@@ -7855,9 +7857,9 @@ return [
         => 'The edit by %s now counts everywhere — as your edit %d.',
     'Das ließ sich nicht umstellen.'
         => 'That could not be switched.',
-    'Wer dieses Bild sehen darf, darf es jetzt auch bearbeiten.'
+    'Wer dieses Foto sehen darf, darf es jetzt auch bearbeiten.'
         => 'Whoever may see this picture may now edit it too.',
-    'Andere dürfen dieses Bild nicht mehr bearbeiten. Ihre Bearbeitungen bleiben.'
+    'Andere dürfen dieses Foto nicht mehr bearbeiten. Ihre Bearbeitungen bleiben.'
         => 'Others may no longer edit this picture. Their edits stay.',
     'der Bearbeitung %d von %s'
         => 'of edit %d by %s',
@@ -7877,7 +7879,7 @@ return [
         => 'Edit %d created — it starts from the original.',
     'Höchstens %d Bearbeitungen — lösche erst eine.'
         => 'At most %d edits — delete one first.',
-    'Dieser Rechner hat das Bild beim Verkleinern schwarz gerechnet. Es geht deshalb in voller Größe hoch.'
+    'Dieser Rechner hat das Foto beim Verkleinern schwarz gerechnet. Es geht deshalb in voller Größe hoch.'
         => 'This computer turned the picture black while shrinking it. It goes up in full size instead.',
     'Dieser Rechner hat das Foto beim Verkleinern schwarz gerechnet. Es wurde nicht übernommen.'
         => 'This computer turned the photo black while shrinking it. It was not taken over.',
@@ -7893,7 +7895,7 @@ return [
         => 'The original (key V switches)',
     'Das Original gilt dann überall: Kacheln, Tafeln, Fundbericht'
         => 'The original then counts everywhere: tiles, plates, find report',
-    'Ändere etwas am Bild — daraus wird Bearbeitung 1'
+    'Ändere etwas am Foto — daraus wird Bearbeitung 1'
         => 'Change something in the picture — that becomes edit 1',
     'Makro oder Mikro?'
         => 'Macro or micro?',
@@ -7901,7 +7903,7 @@ return [
         => '“%s” joins your picture names. Which column does it belong in?',
     'Ein Foto vom Pilz oder von seinen Teilen, ohne Mikroskop.'
         => 'A photo of the fungus or its parts, without a microscope.',
-    'Ein Bild durch das Mikroskop.'
+    'Ein Foto durch das Mikroskop.'
         => 'A picture through the microscope.',
     'Der Name ließ sich nicht in deine Motivnamen aufnehmen.'
         => 'The name could not be added to your picture names.',
@@ -7911,7 +7913,7 @@ return [
         => 'Delete “%s” from your picture names',
     'Motivnamen löschen'
         => 'Delete picture name',
-    '„%s" steht dann nicht mehr in deinen Motivnamen. Bilder, die so heißen, behalten ihren Namen.'
+    '„%s" steht dann nicht mehr in deinen Motivnamen. Fotos, die so heißen, behalten ihren Namen.'
         => '“%s” will no longer be among your picture names. Pictures with that name keep it.',
     '„%s" ist aus deinen Motivnamen gelöscht.'
         => '“%s” is deleted from your picture names.',
@@ -7923,9 +7925,9 @@ return [
         => 'Your edit %d created — it starts from scratch.',
     'Bearbeitung %d von %s (Taste V wechselt)'
         => 'Edit %d by %s (key V switches)',
-    'Andere dürfen dieses Bild bearbeiten — klicken schaltet es aus'
+    'Andere dürfen dieses Foto bearbeiten — klicken schaltet es aus'
         => 'Others may edit this picture — click to switch it off',
-    'Andere dürfen dieses Bild bearbeiten: aus — klicken schaltet es ein'
+    'Andere dürfen dieses Foto bearbeiten: aus — klicken schaltet es ein'
         => 'Others may edit this picture: off — click to switch it on',
     'Andere dürfen bearbeiten'
         => 'Others may edit',
@@ -7935,15 +7937,15 @@ return [
         => 'Only to look at. With + you create an edit of your own.',
     'Die Bearbeitung von %s ist nur zum Anschauen. „Gültig machen" übernimmt sie als deine.'
         => 'The edit by %s is only to look at. “Make valid” takes it over as yours.',
-    'hat eine eigene Bearbeitung von deinem Bild „%s" beim Fund „%s" angelegt. Du findest sie im Bildfenster unter „Bearbeiten". Deine Bearbeitungen bleiben, wie sie sind.'
+    'hat eine eigene Bearbeitung von deinem Foto „%s" beim Fund „%s" angelegt. Du findest sie im Bildfenster unter „Bearbeiten". Deine Bearbeitungen bleiben, wie sie sind.'
         => 'added an edit of their own to your picture “%s” of the find “%s”. You find it in the picture window under “Edit”. Your edits stay as they are.',
-    'hat eine eigene Bearbeitung zum Bild „%s" beim Fund „%s" angelegt. Die Bearbeitungen von %s bleiben, wie sie sind.'
+    'hat eine eigene Bearbeitung zum Foto „%s" beim Fund „%s" angelegt. Die Bearbeitungen von %s bleiben, wie sie sind.'
         => 'added an edit of their own to the picture “%s” of the find “%s”. The edits by %s stay as they are.',
     'den Titel ändern'
         => 'change the title',
     'die Notiz ändern'
         => 'change the note',
-    'die Punkte sehen, mit allen Bildern'
+    'die Punkte sehen, mit allen Fotos'
         => 'see the points, with all pictures',
     'eigene Punkte in die Liste setzen'
         => 'set their own points into the list',
@@ -8115,13 +8117,13 @@ return [
         => 'Arrangement',
     'Aus dem Fund'
         => 'From the find',
-    'Bild hierher ziehen'
+    'Foto hierher ziehen'
         => 'Drag a picture here',
-    'Bild nicht verfügbar'
+    'Foto nicht verfügbar'
         => 'Picture not available',
-    'Bilder des Funds'
+    'Fotos des Funds'
         => 'Pictures of the find',
-    'Die Seite %d und was auf ihr steht, gehen von der Tafel. Die Bilder selbst bleiben.'
+    'Die Seite %d und was auf ihr steht, gehen von der Tafel. Die Fotos selbst bleiben.'
         => 'Page %d and what stands on it leave the plate. The pictures themselves stay.',
     'Die Tafel'
         => 'The plate',
@@ -8169,7 +8171,7 @@ return [
         => 'Remove cell',
     'Kleiner'
         => 'Smaller',
-    'Linien zwischen den Bildern'
+    'Linien zwischen den Fotos'
         => 'Lines between the pictures',
     'Löschen ging nicht.'
         => 'Deleting did not work.',
@@ -8486,9 +8488,9 @@ return [
         => 'Page %d of %d, cell %d of %d …',
     'Kachel %d von %d wird gezeichnet …'
         => 'Drawing cell %d of %d …',
-    'Ein Bild ließ sich nicht laden — seine Kachel blieb weiß.'
+    'Ein Foto ließ sich nicht laden — seine Kachel blieb weiß.'
         => 'A picture could not be loaded — its cell stayed white.',
-    '%d Bilder ließen sich nicht laden — ihre Kacheln blieben weiß.'
+    '%d Fotos ließen sich nicht laden — ihre Kacheln blieben weiß.'
         => '%d pictures could not be loaded — their cells stayed white.',
     'Die Tafel ließ sich nicht rechnen.'
         => 'The plate could not be drawn.',
@@ -8502,9 +8504,9 @@ return [
         => 'General',
     'So kommt es auf die Tafel, wenn du es hineinziehst.'
         => 'This is how it lands on the plate when you drag it in.',
-    'Klicke auf der Seite etwas an, zum Beispiel ein Bild oder die Werte. Hier stellst du dann ein, wie es aussieht.'
+    'Klicke auf der Seite etwas an, zum Beispiel ein Foto oder die Werte. Hier stellst du dann ein, wie es aussieht.'
         => 'Click something on the page, for example a picture or the values. Here you then set how it looks.',
-    'Bildausschnitt ändern: Doppelklicke auf das Bild. Mit dem Mausrad vergrößerst du es, mit gedrückter Maustaste verschiebst du es. Ein zweiter Doppelklick beendet das.'
+    'Bildausschnitt ändern: Doppelklicke auf das Foto. Mit dem Mausrad vergrößerst du es, mit gedrückter Maustaste verschiebst du es. Ein zweiter Doppelklick beendet das.'
         => 'To change a picture\'s cutout, double-click the picture. The mouse wheel enlarges it, dragging with the mouse button held moves it. A second double click ends it.',
     // Writing on a plate's pictures (plates.js, plateannot.js; 08.10.2026)
     'Im Bildbetrachter öffnen'
@@ -8523,13 +8525,13 @@ return [
         => 'Loading the picture archives …',
     'Die Bildarchive ließen sich nicht laden: %s'
         => 'The picture archives could not be loaded: %s',
-    'Die Bilder ließen sich nicht laden.'
+    'Die Fotos ließen sich nicht laden.'
         => 'The pictures could not be loaded.',
     'Messungen zeigen'
         => 'Show measurements',
     'Beschriftung zeigen'
         => 'Show writing',
-    'Dieses Bild hat noch keine Beschriftung. Text, Pfeil und Zählrechteck setzt du im Bildbetrachter, auf einer Messebene.'
+    'Dieses Foto hat noch keine Beschriftung. Text, Pfeil und Zählrechteck setzt du im Bildbetrachter, auf einer Messebene.'
         => 'This picture has no writing yet. You set text, arrows and counting boxes in the viewer, on a measuring layer.',
     'Die Größe der Schrift stellst du unter „Allgemein“ ein.'
         => 'You set the size of the writing under “Allgemein”.',
@@ -8597,7 +8599,7 @@ return [
         => 'Plates',
     'Diese Tafel ist nicht deine — oder es gibt sie nicht mehr.'
         => 'This plate is not yours — or it no longer exists.',
-    'Die Tafel ist dann weg. Die Bilder darin bleiben, wo sie sind.'
+    'Die Tafel ist dann weg. Die Fotos darin bleiben, wo sie sind.'
         => 'The plate is then gone. The pictures in it stay where they are.',
     'Du hast an diesem Fund schon eine Tafel.'
         => 'You already have a plate on this find.',
@@ -8633,7 +8635,7 @@ return [
     // The photo stage of the picture window (includes/figure_window.php, 13.11.2026)
     'Das Exportfenster fehlt auf dieser Seite.'
         => 'This page has no export window.',
-    'Das Bild ließ sich nicht schreiben.'
+    'Das Foto ließ sich nicht schreiben.'
         => 'The picture could not be written.',
     'Eingepasst'
         => 'Fitted',
@@ -8716,13 +8718,13 @@ return [
     'ohne Datum'
         => 'no date',
     // Picture archives (includes/archives_content.php, includes/picture_archives.php; 01.11.2026)
-    '%d Bilder warten auf einen Namen.'
+    '%d Fotos warten auf einen Namen.'
         => '%d pictures are waiting for a name.',
-    '%s Bilder in %s Arten'
+    '%s Fotos in %s Arten'
         => '%s pictures in %s species',
-    '%s Bilder in %s Arten gefunden.'
+    '%s Fotos in %s Arten gefunden.'
         => 'Found %s pictures in %s species.',
-    '1 Bild wartet auf einen Namen.'
+    '1 Foto wartet auf einen Namen.'
         => '1 picture is waiting for a name.',
     'Anhängen'
         => 'Attach',
@@ -8789,7 +8791,7 @@ return [
         => 'Published',
     '„%s" heißt seit %s „%s".'
         => '„%s" has been called „%3$s" since %2$s.',
-    '„%1$s" bekommt seinen richtigen Namen. Dein Fund und die Funde der Kollegen, die ihn benutzen, heißen danach so. Die Bilder in der Cloud ziehen mit um. Die Kollegen bekommen eine Nachricht.'
+    '„%1$s" bekommt seinen richtigen Namen. Dein Fund und die Funde der Kollegen, die ihn benutzen, heißen danach so. Die Fotos in der Cloud ziehen mit um. Die Kollegen bekommen eine Nachricht.'
         => '„%1$s" gets its real name. Your finds and those of the colleagues who use it are then called so. The pictures in the cloud move along. The colleagues get a message.',
     'Veröffentlichter Name'
         => 'Published name',
@@ -8826,19 +8828,19 @@ return [
     '%d Funde gehen nicht mit, weil ihr Name in keiner Liste der DGfM steht. Das ist zum Beispiel bei Arbeitsnamen so.'
         => '%d finds do not go along because their name is in no DGfM list. That is the case with working names, for example.',
     // Who sees the archives (Bildarchive → Freunde, assets/js/archiveviewers.js; migration 0184, 02.11.2026)
-    'Die Auswahl der Freunde braucht die Migration 0184 — sie ist noch nicht eingespielt. Bis dahin sehen alle deine Freunde die Bilder.'
+    'Die Auswahl der Freunde braucht die Migration 0184 — sie ist noch nicht eingespielt. Bis dahin sehen alle deine Freunde die Fotos.'
         => 'Choosing friends needs migration 0184 — it has not been applied yet. Until then all your friends see the pictures.',
     'Das braucht die Migration 0184 — sie ist noch nicht eingespielt.'
         => 'This needs migration 0184 — it has not been applied yet.',
-    'Hier legst du fest, welche Freunde deine Bilder sehen. Das gilt für alle deine Ordner.'
+    'Hier legst du fest, welche Freunde deine Fotos sehen. Das gilt für alle deine Ordner.'
         => 'Here you decide which friends see your pictures. It applies to all your folders.',
-    'Ohne Haken bei „Fundorte" sieht der Freund keine Koordinaten: nicht im Dateinamen und nicht in den Bildern. Den Ortsnamen sieht er weiter, zum Beispiel „Wiesbaden, Nerotal".'
+    'Ohne Haken bei „Fundorte" sieht der Freund keine Koordinaten: nicht im Dateinamen und nicht in den Fotos. Den Ortsnamen sieht er weiter, zum Beispiel „Wiesbaden, Nerotal".'
         => 'Without a tick at „Find spots" the friend sees no coordinates: not in the file name and not in the pictures. He still sees the place name, for example „Wiesbaden, Nerotal".',
     'Mit „Filter" nimmst du Gattungen oder Arten aus, zum Beispiel solche, an denen du gerade schreibst. Die sieht der Freund dann gar nicht.'
         => 'With „Filter" you leave out genera or species, for example ones you are writing about right now. The friend then does not see them at all.',
     'Freund'
         => 'Friend',
-    'Sieht die Bilder'
+    'Sieht die Fotos'
         => 'Sees the pictures',
     'Fundorte'
         => 'Find spots',
@@ -8848,7 +8850,7 @@ return [
         => 'New friends',
     'Wer später dein Freund wird'
         => 'Whoever becomes your friend later',
-    '%s sieht die Bilder'
+    '%s sieht die Fotos'
         => '%s sees the pictures',
     '%s sieht die Fundorte'
         => '%s sees the find spots',
@@ -8858,7 +8860,7 @@ return [
         => 'Genera and species %s does not see',
     'Filter für neue Freunde'
         => 'Filter for new friends',
-    'Bilder dieser Gattungen und Arten sieht er nicht. Alles andere sieht er wie bisher.'
+    'Fotos dieser Gattungen und Arten sieht er nicht. Alles andere sieht er wie bisher.'
         => 'He does not see pictures of these genera and species. He sees everything else as before.',
     'Gattung, zum Beispiel „Inocybe"'
         => 'Genus, for example „Inocybe"',
@@ -8900,7 +8902,7 @@ return [
         => 'Found',
     'Gemeinte Art'
         => 'Species meant',
-    'Hast du Pilzbilder aus der Zeit vor YASAIMAPP in einer Cloud? Dann häng den Ordner hier an. Du siehst die Bilder dann in der Bestimmung unter „Funde", und deine Freunde auch. Welche Freunde was sehen, legst du unter „Freunde" fest.'
+    'Hast du Pilzbilder aus der Zeit vor YASAIMAPP in einer Cloud? Dann häng den Ordner hier an. Du siehst die Fotos dann in der Bestimmung unter „Funde", und deine Freunde auch. Welche Freunde was sehen, legst du unter „Freunde" fest.'
         => 'Do you have fungus pictures from before YASAIMAPP in a cloud? Then attach the folder here. You then see the pictures in the identification under „Finds", and so do your friends. Which friends see what, you decide under „Friends".',
     'Im Moment geht das nur mit pCloud. Dort: Ordner anklicken, „Teilen", „Link teilen", Link kopieren.'
         => 'For now this works with pCloud only. There: click the folder, „Share", „Share link", copy the link.',
@@ -8924,7 +8926,7 @@ return [
         => 'How does YASAIMAPP find the species?',
     'YASAIMAPP liest die Namen deiner Ordner und Dateien. Es versteht „Clitocybe odora", „C. odora" in einem Ordner „Clitocybe" und deutsche Namen wie „Steinpilz". Der Ordner zählt mehr als der Dateiname.'
         => 'YASAIMAPP reads the names of your folders and files. It understands „Clitocybe odora", „C. odora" in a folder „Clitocybe" and German names such as „Steinpilz". The folder counts for more than the file name.',
-    'YASAIMAPP vergisst dann, was es in diesem Ordner gelesen hat. Deine Freunde sehen die Bilder nicht mehr. Der Ordner in deiner Cloud bleibt, wie er ist.'
+    'YASAIMAPP vergisst dann, was es in diesem Ordner gelesen hat. Deine Freunde sehen die Fotos nicht mehr. Der Ordner in deiner Cloud bleibt, wie er ist.'
         => 'YASAIMAPP then forgets what it read in this folder. Your friends no longer see the pictures. The folder in your cloud stays as it is.',
     'YASAIMAPP ändert nichts in deinem Ordner. Jede Nacht schaut es nach, was sich dort geändert hat.'
         => 'YASAIMAPP changes nothing in your folder. Every night it looks at what has changed there.',
@@ -8954,9 +8956,9 @@ return [
         => 'Without date',
     'Unbekannt'
         => 'Unknown',
-    '1 Fund · %d Bilder'
+    '1 Fund · %d Fotos'
         => '1 find · %d images',
-    '%d Funde · %d Bilder'
+    '%d Funde · %d Fotos'
         => '%d finds · %d images',
     'Kein Fund passt zu dieser Auswahl.'
         => 'No find matches this selection.',
@@ -8974,7 +8976,7 @@ return [
     '%d verwaiste Vorschauen entfernt'
         => '%d orphaned previews removed',
     '%d Vorschauen mit Farbprofil ergänzt' => '%d previews given their colour profile',
-    'Die kleinen Vorschaubilder liegen hier auf dem Server, damit Fundbrowser und Galerie schnell laden. Die Bilder selbst bleiben in der Cloud. Jedes Bild bekommt seine Vorschau beim ersten Anschauen, die übrigen legt der Server alle fünf Minuten nach.'
+    'Die kleinen Vorschaubilder liegen hier auf dem Server, damit Fundbrowser und Galerie schnell laden. Die Fotos selbst bleiben in der Cloud. Jedes Foto bekommt seine Vorschau beim ersten Anschauen, die übrigen legt der Server alle fünf Minuten nach.'
         => 'The small preview images are kept here on the server so the find browser and the gallery load quickly. The images themselves stay in the cloud. Every image gets its preview the first time it is viewed; the server adds the rest every five minutes.',
     'Unbeaufsichtigt erledigt das %s — hier geht es sofort, in Häppchen von %d Sekunden.'
         => '%s does this unattended — here it happens right away, in chunks of %d seconds.',
@@ -9086,13 +9088,13 @@ return [
         => 'No find matches „%s“.',
     'Noch keine Funde.'
         => 'No finds yet.',
-    'Noch kein Fund mit Bildern. Such oben nach einem Namen, dann siehst du alle Funde.'
+    'Noch kein Fund mit Fotos. Such oben nach einem Namen, dann siehst du alle Funde.'
         => 'No find with images yet. Search for a name above to see all finds.',
     'Fund öffnen'
         => 'Open find',
     'Zurück'
         => 'Back',
-    'Zu diesem Fund gibt es noch keine Bilder.'
+    'Zu diesem Fund gibt es noch keine Fotos.'
         => 'This find has no images yet.',
     'Koordinate'
         => 'Coordinate',
@@ -9102,7 +9104,7 @@ return [
         => 'Text, pictures, sequences, files or map',
     'Hochladen'
         => 'Upload',
-    'Klicke links auf ein Bild, dann steht es hier groß.'
+    'Klicke links auf ein Foto, dann steht es hier groß.'
         => 'Click a picture on the left to see it large here.',
     'Tafel oder Hauptmotiv'
         => 'Plate or main subject',
@@ -9118,7 +9120,7 @@ return [
         => 'Open in the Fotos tab',
     'Text, Tafeln, Bilder, Dateien, Sequenzen oder Karte'
         => 'Text, plates, pictures, files, sequences or map',
-    'Für eine Tafel braucht der Fund zuerst ein Bild. Lade es im Reiter Fotos hoch.'
+    'Für eine Tafel braucht der Fund zuerst ein Foto. Lade es im Reiter Fotos hoch.'
         => 'A plate needs a picture on the find first. Upload it in the Fotos tab.',
     'Zu diesem Fund gibt es noch keine Tafel.'
         => 'This find has no plate yet.',
@@ -9130,7 +9132,7 @@ return [
         => 'New plate',
     'Eigener Name …'
         => 'Own name …',
-    'Was zeigt das Bild? Zum Beispiel „Hauptmotiv", „Sporen" oder „Schnittbild".'
+    'Was zeigt das Foto? Zum Beispiel „Hauptmotiv", „Sporen" oder „Schnittbild".'
         => 'What does the picture show? For example "Hauptmotiv", "Sporen" or "Schnittbild".',
     'Im Schlüssel ansehen — mit allen Wegen'
         => 'Look at it in the key — with every way',
@@ -9144,7 +9146,7 @@ return [
         => 'Mode',
     'Gedrückt halten zeigt das Original'
         => 'Hold to see the original',
-    'Nur zum Anschauen: Dieses Bild darfst du nicht bearbeiten.'
+    'Nur zum Anschauen: Dieses Foto darfst du nicht bearbeiten.'
         => 'Only to look at: you may not edit this picture.',
     'Ellipsen'
         => 'Ellipses',
@@ -9216,7 +9218,7 @@ return [
         => 'the find\'s date',
     'die Gemeinde des Fundorts'
         => 'the find\'s municipality',
-    'Der Urheber kommt immer vom Bild: bei Belegfotos der, der sie aufgenommen hat, bei Cloud-Aufnahmen der, den du beim Hochladen angegeben hast. Sein Name steht in jedem exportierten Bild in der Datei. Den Fundort schreibt YASAIMAPP nie hinein.'
+    'Der Urheber kommt immer vom Foto: bei Belegfotos der, der sie aufgenommen hat, bei Cloud-Aufnahmen der, den du beim Hochladen angegeben hast. Sein Name steht in jedem exportierten Foto in der Datei. Den Fundort schreibt YASAIMAPP nie hinein.'
         => 'The author always comes from the picture: for voucher photos whoever took them, for cloud recordings whoever you named when uploading. Their name is in the file of every exported picture. YASAIMAPP never writes the find spot into it.',
     'Unter jedem Text setzen Knöpfe Angaben ein, die beim Export ausgefüllt werden. „+ Art“ zum Beispiel setzt die Art des Funds ein, „+ Urheber“ den Namen dessen, der das Foto gemacht hat. Was in geschweiften Klammern steht, wird beim Export ersetzt.'
         => 'Under each text, buttons put in details that are filled in on export. "+ Art", for example, puts in the find\'s species, "+ Urheber" the name of whoever took the photo. What stands in braces is replaced on export.',
@@ -9238,7 +9240,7 @@ return [
         => 'First and last name',
     'Wer hat dieses Foto gemacht? Lass das Feld leer, wenn du es selbst warst.'
         => 'Who took this photo? Leave the field empty if it was you.',
-    'Der Urheber steht später in jedem Bild, das du exportierst. Ändern kannst du ihn im Bildbetrachter.'
+    'Der Urheber steht später in jedem Foto, das du exportierst. Ändern kannst du ihn im Bildbetrachter.'
         => 'The author will stand in every picture you export. You can change it in the viewer.',
     'Jemand anderes:'
         => 'Somebody else:',
@@ -9260,7 +9262,7 @@ return [
         => 'the find\'s date, as 2026-08-14',
     'die Nummer des Funds'
         => 'the find\'s number',
-    'der Motivname des Bildes'
+    'der Motivname des Fotos'
         => 'the picture\'s name',
     'der Fundort, als DE,THU, Arenshausen'
         => 'the find spot, as DE,THU, Arenshausen',
@@ -9294,9 +9296,9 @@ return [
         => 'Opacity',
     'Dein Logo als Bild, am besten ein PNG mit durchsichtigem Hintergrund.'
         => 'Your logo as a picture, best a PNG with a transparent background.',
-    'Die Vorlage „%s“ wird gelöscht. Bilder, die du damit schon exportiert hast, bleiben, wie sie sind.'
+    'Die Vorlage „%s“ wird gelöscht. Fotos, die du damit schon exportiert hast, bleiben, wie sie sind.'
         => 'The template "%s" will be deleted. Pictures you already exported with it stay as they are.',
-    'Ein fast durchsichtiger Text, schräg und immer wieder über das ganze Bild. So kann man das Bild ansehen, aber kaum weiterverwenden.'
+    'Ein fast durchsichtiger Text, schräg und immer wieder über das ganze Foto. So kann man das Foto ansehen, aber kaum weiterverwenden.'
         => 'An almost transparent text, slanted and repeated over the whole picture. The picture can be looked at, but hardly used further.',
     'Ein kurzer Text in einer Ecke, zum Beispiel „© Anna Muster 2026“.'
         => 'A short text in a corner, for example "© Anna Muster 2026".',
@@ -9348,7 +9350,7 @@ return [
         => 'plain',
     'unten Mitte'
         => 'bottom middle',
-    'Das Bild wird %d × %d Pixel groß.'
+    'Das Foto wird %d × %d Pixel groß.'
         => 'The picture will be %d × %d pixels.',
     'Volle Größe (%d × %d Pixel)'
         => 'Full size (%d × %d pixels)',
@@ -9360,7 +9362,7 @@ return [
         => '1080 (Instagram)',
     'Anteil'
         => 'Share',
-    'Das Bild wird so heruntergeladen, wie du es hier siehst. Das Original bleibt, wie es ist.'
+    'Das Foto wird so heruntergeladen, wie du es hier siehst. Das Original bleibt, wie es ist.'
         => 'The picture is downloaded as you see it here. The original stays as it is.',
     'Einstellungen → Fotos → Export'
         => 'Settings → Photos → Export',
@@ -9368,7 +9370,7 @@ return [
         => 'Long edge',
     'Nachschärfen'
         => 'Sharpen afterwards',
-    'Nur beim Verkleinern: Ein stark verkleinertes Bild wirkt sonst etwas weich.'
+    'Nur beim Verkleinern: Ein stark verkleinertes Foto wirkt sonst etwas weich.'
         => 'Only when making smaller: a picture made much smaller looks a little soft otherwise.',
     'Pixel'
         => 'pixels',
@@ -9386,7 +9388,7 @@ return [
         => 'strong',
     'Hier legst du fest, wie ein bearbeitetes Bild beim Exportieren aussieht: wer der Urheber ist, wie die Datei heißt, und welche Wasserzeichen du zur Wahl hast. Exportieren kannst du ein Bild im Bildbetrachter unter „Bearbeiten“ mit „Bild exportieren“.'
         => 'Here you set how an edited picture looks when exported: who the author is, what the file is called, and which watermarks you can choose from. You export a picture in the viewer under "Bearbeiten" with "Bild exportieren".',
-    'Bild exportieren'
+    'Foto exportieren'
         => 'Export picture',
     'Exportieren'
         => 'Export',
@@ -9394,7 +9396,7 @@ return [
         => 'Format',
     'Qualität'
         => 'Quality',
-    'Lädt das Bild so herunter, wie du es hier siehst. Das Original bleibt, wie es ist.'
+    'Lädt das Foto so herunter, wie du es hier siehst. Das Original bleibt, wie es ist.'
         => 'Downloads the picture as you see it here. The original stays as it is.',
     'JPEG – jedes Programm kann es öffnen.'
         => 'JPEG – every program can open it.',
@@ -9406,7 +9408,7 @@ return [
         => 'Less quality makes the file smaller. Down to about 85 % you usually see no difference.',
     '„%s" wird heruntergeladen.'
         => '"%s" is being downloaded.',
-    'Das Bild ließ sich nicht exportieren: %s'
+    'Das Foto ließ sich nicht exportieren: %s'
         => 'The picture could not be exported: %s',
     'Hier ist etwas eingestellt.'
         => 'Something is set here.',
@@ -9447,9 +9449,9 @@ return [
         => 'Edit %d then counts everywhere: tiles, plates, find report',
     'nächste Bearbeitung'
         => 'next edit',
-    'Zieh eine Linie an etwas entlang, das waagrecht oder senkrecht stehen soll. Das Bild richtet sich danach aus.'
+    'Zieh eine Linie an etwas entlang, das waagrecht oder senkrecht stehen soll. Das Foto richtet sich danach aus.'
         => 'Draw a line along something that should stand level or upright. The picture straightens to it.',
-    'Zieh an den Kanten und Ecken. Innen verschiebst du den Rahmen, außerhalb drehst du das Bild. Mit gedrückter Umschalttaste bleiben die Form und die Mitte gleich.'
+    'Zieh an den Kanten und Ecken. Innen verschiebst du den Rahmen, außerhalb drehst du das Foto. Mit gedrückter Umschalttaste bleiben die Form und die Mitte gleich.'
         => 'Drag the edges and corners. Inside, you move the frame; outside, you rotate the picture. Holding Shift keeps the shape and the middle.',
     'Frei'
         => 'Free',
@@ -9484,7 +9486,7 @@ return [
         => '%s will no longer see the list “%s”. Nothing changes about the points.',
     'Mit %s teilen?'
         => 'Share with %s?',
-    '%s sieht dann die Punkte der Liste „%s" mit allen Bildern. Ändern darf %s nichts, bis du es am Zahnrad erlaubst.'
+    '%s sieht dann die Punkte der Liste „%s" mit allen Fotos. Ändern darf %s nichts, bis du es am Zahnrad erlaubst.'
         => '%s will then see the points of the list “%s” with all pictures. %s may change nothing until you allow it at the gear.',
     'Teilen gespeichert.'
         => 'Sharing saved.',
@@ -9504,7 +9506,7 @@ return [
         => 'Fold the statistics away',
     'Bereich wählen'
         => 'Choose an area',
-    'Aus den hellsten Stellen des Bildes, meist dem leeren Hellfeld'
+    'Aus den hellsten Stellen des Fotos, meist dem leeren Hellfeld'
         => 'From the brightest parts of the picture, mostly the empty bright field',
     'Einen Rahmen über eine neutrale Stelle ziehen, etwa leeren Objektträger'
         => 'Draw a frame over a neutral spot, such as empty slide',
@@ -9552,11 +9554,11 @@ return [
         => 'The original did not arrive.',
     'Das Original ließ sich nicht öffnen.'
         => 'The original could not be opened.',
-    'Dieser Browser kann das Bild nicht berechnen.'
+    'Dieser Browser kann das Foto nicht berechnen.'
         => 'This browser cannot compute the picture.',
-    'Das Bild ließ sich nicht speichern.'
+    'Das Foto ließ sich nicht speichern.'
         => 'The picture could not be saved.',
-    'Das Bild ist für diesen Browser zu groß.'
+    'Das Foto ist für diesen Browser zu groß.'
         => 'The picture is too large for this browser.',
     'Bearbeitet durch YASAIMAPP am %s: Regler, Drehung und Ausschnitt aus „Bearbeiten" sind eingerechnet (%d × %d Pixel). Originaldatei: %s.'
         => 'Edited by YASAIMAPP on %s: the sliders, turn and crop of “Edit” are applied (%d × %d pixels). Original file: %s.',
@@ -9682,7 +9684,7 @@ return [
         => 'Turn into a find',
     'In Fund umwandeln?'
         => 'Turn into a find?',
-    'Aus der Aufsammlung %s wird ein normaler Fund. Ort, Datum, Felder und Bilder bleiben. Die Nummer %s wird nicht noch einmal vergeben.'
+    'Aus der Aufsammlung %s wird ein normaler Fund. Ort, Datum, Felder und Fotos bleiben. Die Nummer %s wird nicht noch einmal vergeben.'
         => 'Collection %s becomes an ordinary find. Place, date, fields and pictures stay. The number %s will not be given out again.',
     'Umwandeln'
         => 'Convert',
@@ -9724,7 +9726,7 @@ return [
         => 'not in culture yet',
     'Aus Kultur'
         => 'From culture',
-    'Auch Funde ohne Bilder zeigen'
+    'Auch Funde ohne Fotos zeigen'
         => 'Show finds without pictures too',
     'von mir'
         => 'by me',
@@ -9840,13 +9842,13 @@ return [
     'Foto verworfen.'
         => 'Photo discarded.',
     // Focus stacking — the shutter held (microscope.js, focusstack.js; 26.10.2026)
-    'Stapel: %d Bilder'
+    'Stapel: %d Fotos'
         => 'Stack: %d pictures',
-    'Stapel aus %d Bildern wird gerechnet …'
+    'Stapel aus %d Fotos wird gerechnet …'
         => 'Computing the stack of %d pictures …',
-    'Zu wenige Bilder für einen Stapel. Halte länger und dreh dabei am Feintrieb.'
+    'Zu wenige Fotos für einen Stapel. Halte länger und dreh dabei am Feintrieb.'
         => 'Too few pictures for a stack. Hold longer and turn the fine focus meanwhile.',
-    'Stapel: 1 Bild'
+    'Stapel: 1 Foto'
         => 'Stack: 1 picture',
     'Live'
         => 'Live',
@@ -9914,13 +9916,13 @@ return [
         => 'Plug the microscope camera into this computer and try again.',
     'Das Foto kam nicht von der Kamera.'
         => 'The photo did not come from the camera.',
-    'Strecke im Bild: %d Pixel'
+    'Strecke im Foto: %d Pixel'
         => 'Stretch in the picture: %d pixels',
     'Lege das Objektmikrometer unter das Mikroskop und stelle seine Skala scharf. Dann klicke auf „Foto für die Eichung".'
         => 'Put the stage micrometer under the microscope and focus its scale. Then click "Photo for calibrating".',
-    'Je länger die Strecke im Bild, desto genauer der Maßstab. Mit dem Mausrad vergrößerst du das Bild, mit gedrückter Maustaste verschiebst du es. Trage unten ein, wie lang die Strecke wirklich ist.'
+    'Je länger die Strecke im Foto, desto genauer der Maßstab. Mit dem Mausrad vergrößerst du das Foto, mit gedrückter Maustaste verschiebst du es. Trage unten ein, wie lang die Strecke wirklich ist.'
         => 'The longer the stretch in the picture, the more exact the scale. The mouse wheel enlarges the picture, dragging with the mouse button held moves it. Enter below how long the stretch really is.',
-    'Klicke im Bild auf den Anfang einer Strecke der Skala.'
+    'Klicke im Foto auf den Anfang einer Strecke der Skala.'
         => 'Click the start of a stretch of the scale in the picture.',
     'Klicke jetzt auf das Ende der Strecke.'
         => 'Now click the end of the stretch.',
@@ -10055,7 +10057,7 @@ return [
     'Farbstich'
         => 'Colour cast',
     // The pipette of „Farbstich", 22.11.2026 (dunkel and hell stand already).
-    'Pipette: Klicke im Bild auf etwas, das weiß oder grau sein soll.'
+    'Pipette: Klicke im Foto auf etwas, das weiß oder grau sein soll.'
         => 'Eyedropper: click on something in the picture that should be white or grey.',
     'Punkt %d'
         => 'Point %d',
@@ -10073,13 +10075,13 @@ return [
         => 'Measure again',
     'Stärke'
         => 'Strength',
-    'Sucht die grauen Stellen im Bild und nimmt ihnen den Farbstich.'
+    'Sucht die grauen Stellen im Foto und nimmt ihnen den Farbstich.'
         => 'Finds the grey places in the picture and takes the colour cast out of them.',
     'Den Farbstich wieder lassen'
         => 'Leave the colour cast as it was',
-    'Das Bild ließ sich nicht messen.'
+    'Das Foto ließ sich nicht messen.'
         => 'The picture could not be measured.',
-    'Im Bild ist zu wenig Graues, um einen Farbstich zu messen.'
+    'Im Foto ist zu wenig Graues, um einen Farbstich zu messen.'
         => 'There is too little grey in the picture to measure a colour cast.',
     // The histogram over „Einstellungen", 14.11.2026.
     'Histogramm'
@@ -10099,7 +10101,7 @@ return [
         => 'The source\'s texture, the surroundings\' brightness and colour',
     'Die Quelle genau so übernehmen'
         => 'Take the source exactly as it is',
-    'Mehr Stellen lassen sich an diesem Bild nicht ausbessern.'
+    'Mehr Stellen lassen sich an diesem Foto nicht ausbessern.'
         => 'No more spots can be retouched on this picture.',
     // The photo window's brush mask (Pinsel), 10.11.2026.
     'Pinsel'
@@ -10118,7 +10120,7 @@ return [
         => 'Delete brush',
     'Umkehren — außerhalb des Gemalten ändern'
         => 'Invert — change outside what is painted',
-    'Mehr Pinselstriche passen an diesem Bild nicht mehr.'
+    'Mehr Pinselstriche passen an diesem Foto nicht mehr.'
         => 'No more brush strokes fit on this picture.',
     // Bearbeiten, tab Info: what the camera wrote into the file (10.11.2026).
     'Blende'
@@ -10180,7 +10182,7 @@ return [
     'In der Datei stehen keine Belichtungsdaten.'
         => 'The file holds no exposure data.',
     // No editing without a cloud (10.11.2026).
-    'Bearbeiten geht nur bei Bildern, die in einer Cloud liegen.'
+    'Bearbeiten geht nur bei Fotos, die in einer Cloud liegen.'
         => 'Editing works only for pictures that lie in a cloud.',
     // The „Entfernen" tool's files and its question (inpaint.js, 11.11.2026).
     '%s MB'
@@ -10195,7 +10197,7 @@ return [
         => 'Load the AI tool?',
     '„Entfernen“ arbeitet mit einer künstlichen Intelligenz. Dafür lädt dieses Gerät einmalig rund %s herunter und hebt sie auf. Am besten im WLAN.'
         => '“Remove” works with an artificial intelligence. For it, this device downloads about %s once and keeps them. Best over Wi-Fi.',
-    'Die KI rechnet hier auf deinem Gerät. Deine Bilder schickt sie nirgendwohin.'
+    'Die KI rechnet hier auf deinem Gerät. Deine Fotos schickt sie nirgendwohin.'
         => 'The AI computes here on your device. It sends your pictures nowhere.',
     'Unter Verwaltung → Offline → Offline-Daten kannst du die Dateien jederzeit wieder löschen.'
         => 'Under Administration → Offline → Offline data you can delete the files again at any time.',
@@ -10209,7 +10211,7 @@ return [
         => 'The AI tool is not on this device.',
     'KI-Werkzeug'
         => 'AI tool',
-    '„Entfernen“ beim Bearbeiten eines Bildes arbeitet mit einer künstlichen Intelligenz. Sie rechnet hier auf deinem Gerät und braucht dafür eigene Dateien. Das Gerät lädt sie beim ersten Benutzen, nachdem du zugestimmt hast — oder hier.'
+    '„Entfernen“ beim Bearbeiten eines Fotos arbeitet mit einer künstlichen Intelligenz. Sie rechnet hier auf deinem Gerät und braucht dafür eigene Dateien. Das Gerät lädt sie beim ersten Benutzen, nachdem du zugestimmt hast — oder hier.'
         => '“Remove” when editing a picture works with an artificial intelligence. It computes here on your device and needs files of its own for that. The device loads them on first use, after you agreed — or here.',
     '%s von %s geladen'
         => '%s of %s loaded',
@@ -10228,7 +10230,7 @@ return [
         => 'AI is starting …',
     'wird berechnet …'
         => 'being computed …',
-    'Mehr Stellen lassen sich an diesem Bild nicht entfernen.'
+    'Mehr Stellen lassen sich an diesem Foto nicht entfernen.'
         => 'No more places can be removed in this picture.',
     'Die KI konnte die Stelle nicht füllen.'
         => 'The AI could not fill the place.',
@@ -10256,7 +10258,7 @@ return [
         => 'Strong model at work … section %d of %d · step %d of %d',
     // „Erweitern": a crop past the picture, its border filled by the models (photowindow.js, expandPanel).
     'Erweitern' => 'Expand',
-    'Der Rahmen darf über das Bild hinausragen. Was außerhalb liegt, füllt die KI.'
+    'Der Rahmen darf über das Foto hinausragen. Was außerhalb liegt, füllt die KI.'
         => 'The frame may reach past the picture. What lies outside is filled by the AI.',
     'Der Rand wird grob gefüllt …' => 'Filling the border roughly …',
     'Der Rand ließ sich nicht füllen.' => 'The border could not be filled.',
@@ -10272,8 +10274,8 @@ return [
     'Eine Stufe: schnell, aber unscharf.' => 'One stage: quick, but blurred.',
     'Einmal in doppelter Größe nachgearbeitet.' => 'Worked over once at twice the size.',
     'Zweimal nachgearbeitet, jedes Mal in doppelter Größe.' => 'Worked over twice, each time at twice the size.',
-    'Bis zur vollen Größe des Bildes nachgearbeitet.' => 'Worked over up to the picture\'s full size.',
-    'Dieses Bild ist dafür zu klein: Es wird nicht feiner als bei der Stufe davor.' => 'This picture is too small for it: it gets no finer than at the stage before.',
+    'Bis zur vollen Größe des Fotos nachgearbeitet.' => 'Worked over up to the picture\'s full size.',
+    'Dieses Foto ist dafür zu klein: Es wird nicht feiner als bei der Stufe davor.' => 'This picture is too small for it: it gets no finer than at the stage before.',
     'Alle Flächen zusammen etwa %s.' => 'All areas together about %s.',
     'Dauert etwa %s-mal so lange wie „Grob“ – alle Flächen zusammen etwa %s.' => 'Takes about %s times as long as “Grob” – all areas together about %s.',
     'Freiheit beim Verfeinern' => 'Freedom in refining',
@@ -10329,7 +10331,7 @@ return [
     // The AI's patches in the cloud (step 3, includes/develop_patches.php).
     'Unbrauchbare Bearbeitung.'
         => 'Unusable edit.',
-    'Die Cloud des Bildes ist gerade nicht erreichbar.'
+    'Die Cloud des Fotos ist gerade nicht erreichbar.'
         => 'The picture\'s cloud cannot be reached right now.',
     'Die entfernten Stellen ließen sich nicht in der Cloud speichern.'
         => 'The removed places could not be saved in the cloud.',
@@ -10349,9 +10351,9 @@ return [
         => 'HDR',
     'Die Renderings eines Stapels zusammenrechnen — Helicons Methoden A, B, C'
         => 'Join the renderings of one stack — Helicon\'s methods A, B, C',
-    'Verschieden belichtete Bilder zusammenrechnen'
+    'Verschieden belichtete Fotos zusammenrechnen'
         => 'Join pictures exposed differently',
-    'Welche Bilder übereinanderlegen?'
+    'Welche Fotos übereinanderlegen?'
         => 'Which pictures to lay over each other?',
     'Nach oben: %s'
         => 'Up: %s',
@@ -10363,9 +10365,9 @@ return [
         => 'Leave out',
     'Dazunehmen'
         => 'Take along',
-    'Mehr als vier Bilder lassen sich nicht übereinanderlegen.'
+    'Mehr als vier Fotos lassen sich nicht übereinanderlegen.'
         => 'No more than four pictures can be laid over each other.',
-    'Bild %d von %d wird geladen …'
+    'Foto %d von %d wird geladen …'
         => 'Loading picture %d of %d …',
     '„%s" ließ sich nicht laden.'
         => '“%s” could not be loaded.',
@@ -10389,7 +10391,7 @@ return [
         => '%d × %d pixels',
     'Ebenen auflösen?'
         => 'Dissolve the layers?',
-    'Die Ebenen von %s werden aufgelöst. Was du eingemalt, ausgerichtet und eingestellt hast, geht verloren. Die Bilder selbst bleiben, wie sie sind.'
+    'Die Ebenen von %s werden aufgelöst. Was du eingemalt, ausgerichtet und eingestellt hast, geht verloren. Die Fotos selbst bleiben, wie sie sind.'
         => 'The layers of %s are dissolved. What you painted in, aligned and set is lost. The pictures themselves stay as they are.',
     'Die Ebenen ließen sich nicht auflösen.'
         => 'The layers could not be dissolved.',
@@ -10415,7 +10417,7 @@ return [
         => 'Show the mask (key M)',
     '%d × %d, gezeigt in %d × %d'
         => '%d × %d, shown at %d × %d',
-    'Bild %d'
+    'Foto %d'
         => 'Picture %d',
     'noch nichts eingemalt'
         => 'nothing painted in yet',
@@ -10430,7 +10432,7 @@ return [
         => 'Discard the work',
     'Arbeitsstand verwerfen?'
         => 'Discard the work?',
-    'Was du bei „%s" eingemalt hast, geht verloren. Die Bilder selbst bleiben, wie sie sind.'
+    'Was du bei „%s" eingemalt hast, geht verloren. Die Fotos selbst bleiben, wie sie sind.'
         => 'What you painted in at “%s” is lost. The pictures themselves stay as they are.',
     'Der Arbeitsstand ließ sich nicht verwerfen.'
         => 'The work could not be discarded.',
@@ -10462,22 +10464,22 @@ return [
         => 'The mask could not be saved in the cloud.',
     'Unbrauchbare Ebenen.'
         => 'Unusable layers.',
-    'Ebenen gehen nur mit deinen eigenen Bildern an diesem Fund.'
+    'Ebenen gehen nur mit deinen eigenen Fotos an diesem Fund.'
         => 'Layers only work with your own pictures on this find.',
-    'Hake links zwei bis vier Bilder an.'
+    'Hake links zwei bis vier Fotos an.'
         => 'Tick two to four pictures at the left.',
     // „Ebenen“ — the layers computed into one picture (blend.js, mergeRun).
     'Wird berechnet … %d %%'
         => 'Computing … %d %%',
-    'Das Bild wird gespeichert …'
+    'Das Foto wird gespeichert …'
         => 'Saving the picture …',
     'Wird hochgeladen … %d %%'
         => 'Uploading … %d %%',
-    'Das neue Bild liegt beim Fund.'
+    'Das neue Foto liegt beim Fund.'
         => 'The new picture is at the find.',
     'Einzelbilder löschen?'
         => 'Delete the single pictures?',
-    'Das neue Bild liegt jetzt beim Fund. Sollen die %d Einzelbilder gelöscht werden — %s? Das lässt sich hier nicht rückgängig machen. pCloud, Google Drive und OneDrive legen gelöschte Dateien in ihren Papierkorb.'
+    'Das neue Foto liegt jetzt beim Fund. Sollen die %d Einzelbilder gelöscht werden — %s? Das lässt sich hier nicht rückgängig machen. pCloud, Google Drive und OneDrive legen gelöschte Dateien in ihren Papierkorb.'
         => 'The new picture is at the find now. Shall the %d single pictures be deleted — %s? This cannot be undone here. pCloud, Google Drive and OneDrive lay deleted files into their trash.',
     'Einzelbilder löschen'
         => 'Delete the single pictures',
@@ -10487,9 +10489,9 @@ return [
         => 'Deleting the single pictures …',
     'Nicht gelöscht: %s. Lösche sie von Hand.'
         => 'Not deleted: %s. Delete them by hand.',
-    'Das Bild ließ sich nicht verrechnen.'
+    'Das Foto ließ sich nicht verrechnen.'
         => 'The picture could not be computed.',
-    'Zu einem Bild verrechnen'
+    'Zu einem Foto verrechnen'
         => 'Compute into one picture',
     'Erst wenn etwas eingemalt ist.'
         => 'Only once something is painted in.',
@@ -10509,27 +10511,27 @@ return [
         => 'Align: the chosen layer onto the others by itself',
     'Nachjustieren'
         => 'Adjust',
-    'Nachjustieren: Stellen anklicken, die in beiden Bildern dieselben sind'
+    'Nachjustieren: Stellen anklicken, die in beiden Fotos dieselben sind'
         => 'Adjust: click places that are the same in both pictures',
-    'Die Bilder ließen sich nicht zum Nachjustieren vorbereiten.'
+    'Die Fotos ließen sich nicht zum Nachjustieren vorbereiten.'
         => 'The pictures could not be made ready for adjusting.',
-    'Die Bilder werden vorbereitet …'
+    'Die Fotos werden vorbereitet …'
         => 'Getting the pictures ready …',
     'Punkt %d: Klicke dieselbe Stelle in „%s" an.'
         => 'Point %d: click the same place in “%s”.',
     'Punkt %d: Klicke eine Stelle in „%s" an.'
         => 'Point %d: click a place in “%s”.',
-    'Dieses Bild zeigen (Shift wechselt)'
+    'Dieses Foto zeigen (Shift wechselt)'
         => 'Show this picture (Shift switches)',
     'Letzten Punkt löschen'
         => 'Delete the last point',
-    'beim Nachjustieren: das andere Bild zeigen'
+    'beim Nachjustieren: das andere Foto zeigen'
         => 'while adjusting: show the other picture',
     'Wird ausgerichtet …'
         => 'Aligning …',
-    'Die Bilder werden ausgerichtet …'
+    'Die Fotos werden ausgerichtet …'
         => 'Aligning the pictures …',
-    'Bild %d von %d wird ausgerichtet …'
+    'Foto %d von %d wird ausgerichtet …'
         => 'Aligning picture %d of %d …',
     '„%s" ließ sich nicht von selbst ausrichten. Justiere es mit Punkten nach.'
         => '“%s” could not be aligned by itself. Adjust it with points.',
@@ -10537,7 +10539,7 @@ return [
         => 'Proposal from brightness',
     'Bei dieser Schwelle ist nichts markiert. Schiebe die Schwelle nach links.'
         => 'Nothing is marked at this threshold. Move the threshold to the left.',
-    'Vorschlag aus der Helligkeit: markiert, wo das Bild unter dieser Ebene fast ausgebrannt ist'
+    'Vorschlag aus der Helligkeit: markiert, wo das Foto unter dieser Ebene fast ausgebrannt ist'
         => 'Suggestion from brightness: marks where the picture under this layer is almost blown out',
     'Die Helligkeit wird gemessen …'
         => 'Measuring the brightness …',
@@ -10588,7 +10590,7 @@ return [
         => 'fit',
     'Leertaste halten'
         => 'hold Space',
-    'Bild verschieben'
+    'Foto verschieben'
         => 'move the picture',
     'Zeichnungen aus- und einblenden'
         => 'hide and show the drawings',
@@ -10813,7 +10815,7 @@ return [
         => 'The folder path is too long for an S3 key.',
     'pCloud nennt keine Kennung für den App-Ordner.'
         => 'pCloud names no id for the app folder.',
-    'pCloud gibt das Bild nicht heraus (%s).'
+    'pCloud gibt das Foto nicht heraus (%s).'
         => 'pCloud does not hand out the picture (%s).',
     'pCloud gibt keine Vorschau heraus (HTTP %d)'
         => 'pCloud hands out no preview (HTTP %d)',
@@ -10949,15 +10951,11 @@ return [
     // „Bestimmung" at a find for every account: Internet-Links and finds (pages/identify.php, assets/js/speciesfinds.js, 24.11.2026).
     'Funde (%d)'
         => 'Finds (%d)',
-    'Funde mit Bild'
+    'Funde mit Foto'
         => 'Finds with pictures',
-    'Ältere Bilder'
+    'Ältere Fotos'
         => 'Older pictures',
-    '1 Bild'
-        => '1 picture',
-    '%d Bilder'
-        => '%d pictures',
-    'Zu dieser Art gibt es noch keinen Fund mit Bild. Weder von dir noch von deinen Freunden.'
+    'Zu dieser Art gibt es noch keinen Fund mit Foto. Weder von dir noch von deinen Freunden.'
         => 'There is no find of this species with a picture yet. Neither from you nor from your friends.',
     'Zurück zum Fund'
         => 'Back to the find',
@@ -10985,7 +10983,7 @@ return [
         => 'the public site',
     'Lizenz %s: Jeder darf die Tafel mit deinem Namen weitergeben, aber nicht verkaufen.'
         => 'Licence %s: anyone may pass the plate on with your name, but not sell it.',
-    'Bilder von anderen auf dieser Tafel'
+    'Fotos von anderen auf dieser Tafel'
         => 'Pictures by others on this plate',
     'Hake jeden an, der einverstanden ist. Vorher geht die Tafel nicht hinaus.'
         => 'Tick everyone who agrees. Until then the plate does not go out.',
