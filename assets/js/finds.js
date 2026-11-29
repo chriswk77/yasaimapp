@@ -1196,8 +1196,8 @@ function showArchive() {
     if (!archive.ready) {
         count.textContent = '';
         archiveEmpty.hidden = false;
-        archiveEmpty.textContent = t('Bildarchiv wird geladen …');
-        archive.load().then(show, (e) => { archiveEmpty.textContent = t('Das Bildarchiv ließ sich nicht laden: %s', e.message); });
+        archiveEmpty.textContent = t('Bildarchive werden geladen …');
+        archive.load().then(show, (e) => { archiveEmpty.textContent = t('Die Bildarchive ließen sich nicht laden: %s', e.message); });
         drawSide();
         return;
     }

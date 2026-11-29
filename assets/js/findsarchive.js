@@ -169,7 +169,7 @@ export function mountArchive({ box, base }) {
                     <span class="finds-row-name">${esc(label)}</span><span class="finds-row-n">${n}</span>
                 </button>`;
             };
-            let html = `<div class="list-label">${esc(t('Bildarchiv'))}</div><div class="finds-rows">`;
+            let html = `<div class="list-label">${esc(t('Bildarchive'))}</div><div class="finds-rows">`;
             html += row('who', 'all', t('Alle'), byWho.length);
             // Whose archive only where there is more than one's own.
             if (owners.size) {

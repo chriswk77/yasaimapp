@@ -48,12 +48,16 @@ page_header(t('Fundbrowser'), [
                  Funde und das Bildarchiv können wir oben als geteilte
                  Schaltfläche vor die Suche bringen"): a segmented control like
                  the find's Foto · Mikroskop · Schlüssel, as tall as the field
-                 beside it. Until then two sub-tabs on top of the side list.
+                 beside it, but QUIET like the header's Karte · Fundbrowser ·
+                 Verwaltung — no accent (the same day: „etwas zurückhaltend
+                 hier, nicht mit Akzentfarbe"). „Bildarchive" in the plural, as
+                 „Funde": friends' shared archives stand there too. Until then
+                 two sub-tabs on top of the side list.
                  Shown only where there is an archive to see (finds.js,
                  modeSync). */ ?>
-            <div class="area-switch finds-mode" id="finds-mode" role="tablist" aria-label="<?= h(t('Funde oder Bildarchiv')) ?>" hidden>
+            <div class="area-switch finds-mode" id="finds-mode" role="tablist" aria-label="<?= h(t('Funde oder Bildarchive')) ?>" hidden>
                 <button type="button" class="button" role="tab" data-mode="finds"><?= h(t('Funde')) ?></button>
-                <button type="button" class="button" role="tab" data-mode="archive"><?= h(t('Bildarchiv')) ?></button>
+                <button type="button" class="button" role="tab" data-mode="archive"><?= h(t('Bildarchive')) ?></button>
             </div>
             <form class="finds-search" id="finds-search-form" role="search">
                 <input type="search" id="finds-search" autocomplete="off"
@@ -82,7 +86,7 @@ page_header(t('Fundbrowser'), [
                  friends' picture archives, in tiles like the finds' — a
                  gallery, not finds: a click shows the pictures, nothing opens
                  a find. assets/js/findsarchive.js fills it. */ ?>
-            <section class="finds-grid finds-archive" id="finds-archive" data-scroll-remember="finds:archive" aria-label="<?= h(t('Bildarchiv')) ?>" hidden></section>
+            <section class="finds-grid finds-archive" id="finds-archive" data-scroll-remember="finds:archive" aria-label="<?= h(t('Bildarchive')) ?>" hidden></section>
 
             <?php /* THE SEARCH'S ANSWER: every find that matches — also those
                  without a picture —, newest find first, with day, place and

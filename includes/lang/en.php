@@ -8576,14 +8576,12 @@ return [
         => 'Add text',
     'Text ändern'
         => 'Change text',
-    'Bildarchiv'
-        => 'Picture archive',
-    'Funde oder Bildarchiv'
-        => 'Finds or picture archive',
-    'Bildarchiv wird geladen …'
-        => 'Loading the picture archive …',
-    'Das Bildarchiv ließ sich nicht laden: %s'
-        => 'The picture archive could not be loaded: %s',
+    'Funde oder Bildarchive'
+        => 'Finds or picture archives',
+    'Bildarchive werden geladen …'
+        => 'Loading the picture archives …',
+    'Die Bildarchive ließen sich nicht laden: %s'
+        => 'The picture archives could not be loaded: %s',
     'Die Bilder ließen sich nicht laden.'
         => 'The pictures could not be loaded.',
     'Messungen zeigen'

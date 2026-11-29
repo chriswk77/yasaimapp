@@ -6079,6 +6079,15 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
    as tall as the search field beside it — the frame's two pixels within. */
 .finds-bar > .finds-mode { flex: none; }
 .area-switch.finds-mode .button { width: auto; height: calc(var(--field-height) - 2px); padding: 0 .9rem; }
+/* WITHOUT THE ACCENT (29.11.2026: „dezent halten, so wie wir es oben bei
+   den Hauptumschaltern haben"): where one is, said as the header's
+   .app-tab.is-active says it — a stronger surface of the text colour and
+   the bold word. */
+.area-switch.finds-mode .button.is-active {
+    background: color-mix(in srgb, var(--text) 20%, transparent);
+    color: var(--text);
+    font-weight: 600;
+}
 .finds-search input { width: 100%; }
 .finds-count { margin-left: auto; color: var(--text-quiet); font-size: .88rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .finds-size { display: flex; align-items: center; gap: .45rem; color: var(--text-quiet); }
