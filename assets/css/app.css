@@ -6392,12 +6392,16 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
     align-items: center;
     gap: .7rem;
     margin-bottom: .55rem;
-    padding: .3rem;
+    padding: .35rem .5rem;
     border: 1px solid transparent;
     border-radius: var(--radius);
+    /* A LIGHT GROUND (29.11.2026: „den Aufsammlungen im Fundbrowser eine
+       leichte Hintergrundfarbe geben der Zeile"): the head sets itself off
+       from the tiles beneath it — the tiles' own 4 %, one step more. */
+    background: color-mix(in srgb, var(--text) 7%, transparent);
     cursor: pointer;
 }
-.finds-culture-head:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+.finds-culture-head:hover { background: color-mix(in srgb, var(--text) 11%, transparent); }
 .finds-culture-head.is-active { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 /* The sample's own picture is the least of it — a thumb, cut to its square. */
 .finds-culture-thumb {
