@@ -222,8 +222,8 @@ export function mountPhotoGallery(host) {
            lists): a cloud may already take the photos the server pushes
            before the browser can upload into it. */
         /* THE REASON NAMES THE BUTTON BY ITS OWN WORD (14.11.2026):
-           in the map's point window it says „Auswählen", in the Fundbrowser
-           „Hochladen" (finds.js renames it), and a hint speaking of a button
+           „Hochladen" everywhere since 29.11.2026 (in the map's point
+           window it said „Auswählen" before), and a hint speaking of a button
            that is not there sends one looking for it. The word is read off
            the button — its title where finds.js put the word into a span
            that may be folded away, else its text — already translated. */

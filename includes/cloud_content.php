@@ -693,7 +693,7 @@ function cloud_render(PDO $pdo, int $userId, array $state): void
          (cloudupload.js). */ ?>
 <p class="hint-text"><?= h(t('Hier verbindest du YASAIMAPP mit deiner eigenen Cloud, also deinem Speicher im Internet. Das ist freiwillig, bringt dir aber viel:')) ?></p>
 <ul class="hint-text">
-    <li><?= t('<strong>Deine großen Bilder in voller Größe:</strong> Fotos aus der Kamera, auch gestackte, und Bilder durchs Mikroskop. Am Fund wählst du sie unter „Anhänge" mit „Auswählen" aus.') ?></li>
+    <li><?= t('<strong>Deine großen Bilder in voller Größe:</strong> Fotos aus der Kamera, auch gestackte, und Bilder durchs Mikroskop. Am Fund lädst du sie unter „Anhänge" mit „Hochladen" hoch.') ?></li>
     <li><?= t('<strong>Messen auf den Bildern,</strong> zum Beispiel Sporen unter dem Mikroskop.') ?></li>
     <li><?= t('<strong>Alles ordentlich abgelegt:</strong> ein Ordner je Gattung und Art, darin einer je Fund mit Tag, Ort und Fundnummer. Jedes Bild trägt Art, Tag, Ort, seine Nummer und seinen Motivnamen im Dateinamen. So findest du deine Bilder auch ohne YASAIMAPP wieder.') ?></li>
     <li><?= t('<strong>Eine Sicherung deiner Funde,</strong> jede Nacht von selbst.') ?></li>
@@ -706,7 +706,7 @@ function cloud_render(PDO $pdo, int $userId, array $state): void
     <summary><?= icon('help') ?><?= h(t('Und die Fotos, die ich am Fund mit „Foto" mache?')) ?></summary>
     <p class="hint-text"><?= h(t('Mit Netz gehen sie in voller Größe direkt in deine Cloud. Im WLAN immer, über mobile Daten nur, wenn du unten bei deiner Cloud den Haken setzt.')) ?></p>
     <p class="hint-text"><?= h(t('Sonst rechnet YASAIMAPP sie kleiner, damit dein Handy unterwegs nicht vollläuft: Ohne Empfang warten die Fotos auf dem Gerät, bis du wieder Netz hast. Ohne Cloud werden es immer 1000 Pixel an der langen Seite, mit Cloud 2048.')) ?></p>
-    <p class="hint-text"><?= h(t('Willst du ein Bild in voller Größe, nimm „Auswählen". Das lädt jedes Bild so hoch, wie es ist, auch ein Foto aus der Galerie deines Handys. „Auswählen" gibt es, sobald eine Cloud verbunden ist.')) ?></p>
+    <p class="hint-text"><?= h(t('Willst du ein Bild in voller Größe, nimm „Hochladen". Das lädt jedes Bild so hoch, wie es ist, auch ein Foto aus der Galerie deines Handys. „Hochladen" gibt es, sobald eine Cloud verbunden ist.')) ?></p>
 </details>
 
 <?php if (!cloud_ready($pdo)): ?>

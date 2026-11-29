@@ -490,12 +490,11 @@ const plateWindowEl = document.getElementById('plate-window');
 document.getElementById('finds-plate-editor').append(plateWindowEl);
 const plateCount = document.getElementById('finds-plate-count');
 const plateEmpty = document.getElementById('finds-plate-empty');
-const uploadWord = document.getElementById('d-photo-select')?.lastChild;
-if (uploadWord?.nodeType === Node.TEXT_NODE) uploadWord.textContent = t('Hochladen');
 /* THE SHORT WORD (14.11.2026): „Hochladen" — over the picture
-   rail it is plain what is uploaded. The map's point window keeps
-   „Auswählen". („Mikroskop" stood beside it until 20.11.2026 and is
-   „Mikroskopieren" in the find's bar now.) */
+   rail it is plain what is uploaded. Renamed here until 29.11.2026; since
+   then the map's point window says „Hochladen" too (point_window.php).
+   („Mikroskop" stood beside it until 20.11.2026 and is „Mikroskopieren"
+   in the find's bar now.) */
 /* THE NARROW RAIL KEEPS THE SIGNS (04.11.2026: the rail dragged
    as small as it goes, and „Mikroskopieren" a bit wider than it — a bar
    under the column). Each button's word goes into a span the stylesheet can

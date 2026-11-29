@@ -792,8 +792,8 @@ return [
         => 'Voucher photo',
     'Hier verbindest du YASAIMAPP mit deiner eigenen Cloud, also deinem Speicher im Internet. Das ist freiwillig, bringt dir aber viel:'
         => 'Here you connect YASAIMAPP to your own cloud, that is, your storage on the internet. It is optional, but it gives you a lot:',
-    '<strong>Deine großen Bilder in voller Größe:</strong> Fotos aus der Kamera, auch gestackte, und Bilder durchs Mikroskop. Am Fund wählst du sie unter „Anhänge" mit „Auswählen" aus.'
-        => '<strong>Your large pictures at full size:</strong> photos from the camera, stacked ones too, and pictures through the microscope. At the find you pick them under "Anhänge" with "Auswählen".',
+    '<strong>Deine großen Bilder in voller Größe:</strong> Fotos aus der Kamera, auch gestackte, und Bilder durchs Mikroskop. Am Fund lädst du sie unter „Anhänge" mit „Hochladen" hoch.'
+        => '<strong>Your large pictures at full size:</strong> photos from the camera, stacked ones too, and pictures through the microscope. At the find you upload them under "Anhänge" with "Hochladen".',
     '<strong>Messen auf den Bildern,</strong> zum Beispiel Sporen unter dem Mikroskop.'
         => '<strong>Measuring on the pictures,</strong> for example spores under the microscope.',
     '<strong>Alles ordentlich abgelegt:</strong> ein Ordner je Gattung und Art, darin einer je Fund mit Tag, Ort und Fundnummer. Jedes Bild trägt Art, Tag, Ort, seine Nummer und seinen Motivnamen im Dateinamen. So findest du deine Bilder auch ohne YASAIMAPP wieder.'
@@ -804,8 +804,8 @@ return [
         => 'At the moment the pictures go only to %s. The backup works with every provider below.',
     'Und die Fotos, die ich am Fund mit „Foto" mache?'
         => 'And the photos I take at the find with "Photo"?',
-    'Willst du ein Bild in voller Größe, nimm „Auswählen". Das lädt jedes Bild so hoch, wie es ist, auch ein Foto aus der Galerie deines Handys. „Auswählen" gibt es, sobald eine Cloud verbunden ist.'
-        => 'If you want a picture at full size, use "Auswählen". It uploads every picture as it is, a photo from your phone\'s gallery too. "Auswählen" is there as soon as a cloud is connected.',
+    'Willst du ein Bild in voller Größe, nimm „Hochladen". Das lädt jedes Bild so hoch, wie es ist, auch ein Foto aus der Galerie deines Handys. „Hochladen" gibt es, sobald eine Cloud verbunden ist.'
+        => 'If you want a picture at full size, take "Hochladen". It uploads every picture as it is, a photo from your phone\'s gallery too. "Hochladen" is there as soon as a cloud is connected.',
     'Benutzer'
         => 'User',
     'Benutzer bearbeiten'
@@ -6125,10 +6125,10 @@ return [
         => 'The Anhänge tab: the gallery in subject groups, the sequences below',
     '<strong>Die Zahl am Reiter:</strong> wie viele Anhänge am Fund hängen, Bilder und Sequenzen — die Bilder mitgezählt, die noch auf Übertragung warten.'
         => '<strong>The number on the tab:</strong> how many attachments hang on the find, pictures and sequences — counting the pictures still waiting to be transferred.',
-    '<strong>Foto</strong> öffnet die Kamera des Handys, mit allem, was sie kann. Vorher fragt die App nach dem Motivnamen. Das Bild wird auf 2048 Pixel verkleinert, auf diesem Server abgelegt und gegen deinen Speicherplatz gerechnet; ohne Netz wartet es auf dem Gerät und geht später von selbst.'
-        => '<strong>Photo</strong> opens the phone\'s camera, with everything it can do. Before that the app asks for the motif name. The picture is shrunk to 2048 pixels, stored on this server and counted against your storage; without a network it waits on the device and goes later by itself.',
-    '<strong>Auswählen</strong> nimmt eine fertige Datei — ein Stack, ein Mikrofoto, eine Rohdatei von der richtigen Kamera — und legt sie in voller Größe in deine eigene Cloud, nicht auf diesen Server. Ohne verbundene Cloud (<a href="#cloud">%s</a>) ist der Knopf aus und sagt, warum.'
-        => '<strong>Auswählen</strong> takes a finished file — a stack, a micrograph, a raw file from the proper camera — and puts it at full size into your own cloud, not onto this server. Without a connected cloud (<a href="#cloud">%s</a>) the button is off and says why.',
+    '<strong>Foto</strong> in der Fußzeile öffnet die Kamera des Handys, mit allem, was sie kann. Vorher fragt die App nach dem Motivnamen. Das Bild wird auf 2048 Pixel verkleinert, auf diesem Server abgelegt und gegen deinen Speicherplatz gerechnet; ohne Netz wartet es auf dem Gerät und geht später von selbst.'
+        => '<strong>Foto</strong> in the footer opens the phone\'s camera, with everything it can do. Before that the app asks for the motif name. The picture is shrunk to 2048 pixels, stored on this server and counted against your storage; without a network it waits on the device and goes later by itself.',
+    '<strong>Hochladen</strong> nimmt eine fertige Datei — ein Stack, ein Mikrofoto, eine Rohdatei von der richtigen Kamera — und legt sie in voller Größe in deine eigene Cloud, nicht auf diesen Server. Ohne verbundene Cloud (<a href="#cloud">%s</a>) ist der Knopf aus und sagt, warum.'
+        => '<strong>Hochladen</strong> takes a finished file — a stack, a micrograph, a raw file from the proper camera — and puts it at full size into your own cloud, not onto this server. Without a connected cloud (<a href="#cloud">%s</a>) the button is off and says why.',
     '<strong>Die Galerie</strong>, nach Motivnamen gruppiert — Hauptmotiv, Schnittbild, Sporen … in der Reihenfolge deiner Vorschlagsliste (<a href="#messen">%s</a>). Ein Tipp auf ein Bild öffnet es groß: dort bekommt es seinen Motivnamen, einen Maßstab und Messungen, und dort wird es gelöscht. Bilder, die andere an den Fund gehängt haben, tragen den Namen dessen, der sie gemacht hat.'
         => '<strong>The gallery</strong>, grouped by motif name — Hauptmotiv, Schnittbild, Sporen … in the order of your suggestion list (<a href="#messen">%s</a>). A tap on a picture opens it large: there it gets its motif name, a scale bar and measurements, and there it is deleted. Pictures others attached to the find carry the name of whoever took them.',
     'Der Reiter Fundpunkt: Fläche und Listen'

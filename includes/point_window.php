@@ -398,7 +398,13 @@ function point_window_render(): void
                          Wir sollten es Foto nennen") — one word for the
                          phone's camera here, in the footer and in the help. */ ?>
                     <button type="button" class="button subtle small" id="d-photo-capture"><?= icon('photo') ?><?= h(t('Foto')) ?></button>
-                    <button type="button" class="button subtle small" id="d-photo-select"><?= icon('cloud') ?><?= h(t('Auswählen')) ?></button>
+                    <?php /* „HOCHLADEN", as in the Fundbrowser (29.11.2026: „Wie
+                         nennen wir es im Fundbrowser? Hochladen, genau, nicht
+                         auswählen"). On the phone it stands alone up here:
+                         the camera is the footer's „Foto" (pointwindow.css
+                         hides this row's twin, which the footer still
+                         presses). */ ?>
+                    <button type="button" class="button subtle small" id="d-photo-select"><?= icon('cloud') ?><?= h(t('Hochladen')) ?></button>
                     <?php /* THE THIRD SOURCE, the microscope camera on the desk
                          (24.10.2026): the live picture of the
                          camera the MicroCam app serves on this Mac, and

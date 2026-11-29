@@ -483,6 +483,14 @@ body.detail-collapsed .detail { width: var(--grip-width); }
 @media (min-width: 861px) {
     #d-photo-take, #d-move-field { display: none; }
 }
+/* NO SECOND CAMERA ABOVE THE PICTURES ON THE PHONE (29.11.2026: „in dem
+   Foto-Tab nicht nochmal den Fotoapparat … Dort reicht Hochladen"): the
+   footer's „Foto" is the camera. The button stays in the page — the
+   footer presses it, and its `hidden` still says whether the camera may
+   be used at all (pointwindow.js). */
+@media (max-width: 860px) {
+    #d-photo-buttons > #d-photo-capture { display: none; }
+}
 
 .list-selection {
     display: flex;
