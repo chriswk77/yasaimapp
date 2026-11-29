@@ -9468,6 +9468,59 @@ function locationForPoint() {
 }
 
 /** Adopt one report. */
+/* NOTHING IS DRAWN ON A MAP NOBODY SEES (29.11.2026, the phone, in the
+   app: „Es ruckelt immer noch beim Bilder zoomen und verschieben. Bei der
+   Tafel und auch bei den Fotos … es geht ein bisschen flüssig dann eine Zeit
+   lang und dann hängt das Bild wieder kurz und springt nach").
+
+   Measured at the desk the viewer's own work was nothing — 722 frames in
+   six seconds of panning, none late. What a phone in the hand adds is the
+   LOCATION: a report about once a second, each one moving the mark,
+   redrawing the accuracy circle and gliding the map after it for half a
+   second (followLocation) — and the compass, 57 readings a second, turning
+   the cone and, with „Mitdrehen", the whole map in every frame. All of it
+   BEHIND a window that covers the screen: the picture viewer, the plate,
+   the point window, the sidebar. The vector map is drawn by the graphics
+   card, the same one that moves the picture under the finger, and a map
+   glide every second shows there as exactly that hitch.
+
+   So while the map is covered, a report only keeps what a new point needs
+   (accuracy, time, elevation — below) and is held; the compass is not
+   listened to. The held report is drawn the moment the map shows again,
+   asked for twice a second while one is held. Covered means: a modal
+   window is open, or — on the phone, where they take the whole screen —
+   the point window or the sidebar, and not while the window has stepped
+   aside to move a marker. Asked at most five times a second; the compass
+   would ask 57 times. */
+let coveredAsked = 0;
+let coveredIs = false;
+function mapCovered() {
+    const now = performance.now();
+    if (now - coveredAsked < 200) return coveredIs;
+    coveredAsked = now;
+    let modal = false;
+    try { modal = document.querySelector('dialog:modal') !== null; } catch { /* a browser without :modal draws as before */ }
+    /* The phone's sidebar shows by ITS class (map.css, .sidebar.is-open) —
+       the body's sidebar-collapsed is the desk's and is absent on a phone
+       that has never opened it: asked there, a free map read as covered. */
+    coveredIs = modal || (isPhone() && !document.body.classList.contains('moves-point')
+        && (sidebar.classList.contains('is-open') || document.getElementById('detail')?.hidden === false));
+    return coveredIs;
+}
+let locationHeld = null;
+let locationHeldTimer = null;
+function holdLocation(pos) {
+    locationHeld = pos;
+    locationHeldTimer ??= setInterval(() => {
+        if (mapCovered() && locationActive) return;
+        clearInterval(locationHeldTimer);
+        locationHeldTimer = null;
+        const held = locationHeld;
+        locationHeld = null;
+        if (held && locationActive) acceptLocation(held);
+    }, 500);
+}
+
 function acceptLocation(pos) {
     if (!locationActive) return;
 
@@ -9484,6 +9537,12 @@ function acceptLocation(pos) {
     locationTime        = Date.now();
     locationElevation        = (altitude ?? null) === null ? null : altitude;
     locationElevationError = (altitudeAccuracy ?? null) === null ? null : altitudeAccuracy;
+
+    // The map is covered: the report is kept, and drawn when it shows again (mapCovered).
+    if (locationMarker !== null && mapCovered()) {
+        holdLocation(pos);
+        return;
+    }
 
     const where = [latitude, longitude];
 
@@ -9769,6 +9828,8 @@ function magneticEast() {
 }
 
 function onOrientation(e) {
+    // Not for a map nobody sees (mapCovered) — the next reading after it shows comes within a frame or two.
+    if (mapCovered()) return;
     const heading = headingOf(e);
     if (heading === null) return;
     compassHeading = (heading + magneticEast() + 360) % 360;
@@ -9919,6 +9980,7 @@ function locationOn() {
 
 function locationOff(text = '', error = false) {
     locationActive    = false;
+    locationHeld      = null;
     locationFollows = false;
     releaseLocation();
     clearInterval(locationWatchdog);
