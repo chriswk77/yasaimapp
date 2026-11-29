@@ -6141,8 +6141,22 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
    of the text colour. */
 .area-switch.finds-mode { background: var(--ground-3); }
 .area-switch.finds-mode .button:not(.is-active):hover { background: var(--border); color: var(--text); }
-.finds-count { margin-left: auto; color: var(--text-quiet); font-size: .88rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.finds-size { display: flex; align-items: center; gap: .45rem; color: var(--text-quiet); }
+/* The quiet switch for the empty tiles (pages/finds.php): square at the
+   bar's height; pressed, the surface the header's chosen way wears. */
+.finds-bar > .finds-bare { --symbol-size: var(--field-height-small); flex: none; }
+.finds-bare.is-active,
+.finds-bare.is-active:hover { background: color-mix(in srgb, var(--text) 20%, transparent); color: var(--text); }
+/* THE FOOT (pages/finds.php): the count on the left, the tiles' size on the
+   right, a rule above as the bar has one below. */
+.finds-foot {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: .5rem 0;
+    border-top: 1px solid var(--border);
+}
+.finds-count { color: var(--text-quiet); font-size: .88rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.finds-size { display: flex; align-items: center; gap: .45rem; margin-left: auto; color: var(--text-quiet); }
 .finds-size input { width: 8rem; accent-color: var(--accent); }
 
 .finds-body { flex: 1; min-height: 0; display: flex; }
@@ -7420,8 +7434,6 @@ button.finds-face-row-text:hover .finds-face-row-name { text-decoration: underli
     .finds-fund-bar { position: sticky; top: var(--view-top, 0px); z-index: 5; }
     .finds-bar { flex-wrap: wrap; }
     .finds-search { flex-basis: 100%; }
-    .finds-count { margin-left: 0; }
-    .finds-size { margin-left: auto; }
     .finds-body { flex-direction: column; }
     .finds-side { flex: none; overflow: visible; border-right: 0; }
     .finds-grid { overflow: visible; padding: .8rem 0; }

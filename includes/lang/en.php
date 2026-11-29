@@ -8576,8 +8576,8 @@ return [
         => 'Add text',
     'Text ändern'
         => 'Change text',
-    'Funde oder Bildarchive'
-        => 'Finds or picture archives',
+    'Funde, Kultur oder Bildarchive'
+        => 'Finds, culture or picture archives',
     'Bildarchive werden geladen …'
         => 'Loading the picture archives …',
     'Die Bildarchive ließen sich nicht laden: %s'
@@ -9781,12 +9781,8 @@ return [
         => 'not in culture yet',
     'Aus Kultur'
         => 'From culture',
-    'Aus Kultur gewachsen'
-        => 'Grown in culture',
-    'Anzeigen'
-        => 'Show',
-    'Auch Funde ohne Bilder'
-        => 'Finds without pictures too',
+    'Auch Funde ohne Bilder zeigen'
+        => 'Show finds without pictures too',
     'Aufsammlung %s öffnen'
         => 'Open collection %s',
     'Zur Aufsammlung'
@@ -9796,8 +9792,6 @@ return [
         => 'from culture',
     'Kultur'
         => 'Culture',
-    'Aufsammlungen'
-        => 'Collections',
     'aus Kultur, nach %d Tagen bestimmt'
         => 'from culture, identified after %d days',
     '%s · 1 Art'

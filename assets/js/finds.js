@@ -73,6 +73,7 @@ const resultRows = document.getElementById('finds-results-rows');
 const count = document.getElementById('finds-count');
 const search = document.getElementById('finds-search');
 const modeBox = document.getElementById('finds-mode');
+const bareButton = document.getElementById('finds-bare');
 const size = document.getElementById('finds-size');
 const sizeLabel = document.getElementById('finds-size-label');
 const fund = document.getElementById('finds-fund');
@@ -702,6 +703,8 @@ let rowsBuilt = false;
    value, and one changed in place compares equal to itself in set(). */
 const filter = { who: 'all', year: 'all', kind: 'all', mode: 'finds', pictures: 'with', ...(structuredClone(settings.get('findsFilter', null)) ?? {}) };
 if (!['with', 'all'].includes(filter.pictures)) filter.pictures = 'with';
+// „Aus Kultur gewachsen" is gone as a view (29.11.2026, modeSync); a device that remembers it starts on the finds.
+if (!['all', 'collections'].includes(filter.kind)) filter.kind = 'all';
 let word = '';
 let selected = null;             // the find id marked in the tiles or rows
 let opened = null;               // the find id standing open, or null
@@ -757,7 +760,7 @@ const withPictures = (f) => f.pictures.length > 0;
    nur optional … dass wir dann leere Kacheln haben"). A find to which a
    picture is to be added later stood nowhere here, and the way to it led
    over the map — and back to the map when it was left. With „Auch Funde
-   ohne Bilder" (drawSide) they stand as empty tiles among the others, in
+   ohne Bilder" (bareSync) they stand as empty tiles among the others, in
    the same order, one click from their Bilder. Off by default: the wall is
    for looking at pictures. */
 const onWall = (f) => (withPictures(f) || filter.pictures === 'all') && !f.is_collection;
@@ -866,22 +869,54 @@ const shown = () => finds.filter((f) => inView(f) && passesWho(f) && passesYear(
     // An Aufsammlung is found by the name of a species grown from it as well.
     && (passesWord(f) || (f.is_collection && grownOf(f.id).some(passesWord))));
 
-/** „Funde | Bildarchiv" before the search (pages/finds.php) — only where there is an archive to see. */
+/**
+ * „Funde | Kultur | Bildarchive" before the search (pages/finds.php). KULTUR
+ * IS A VIEW OF ITS OWN since 29.11.2026 („weil es ja eine eigene Ansicht
+ * ist"): the Aufsammlungen, each with the species grown from it — the
+ * overview the side list's row „Aufsammlungen" opened until then
+ * (filter.kind 'collections'). Its second row, „Aus Kultur gewachsen", went
+ * with the group: the species stand under their Aufsammlung there, and
+ * among the finds as ever. Each part only where it has something to show,
+ * the whole only where there is more than „Funde".
+ */
+const viewNow = () => (inArchive() ? 'archive' : filter.kind === 'collections' ? 'culture' : 'finds');
 function modeSync() {
-    modeBox.hidden = archiveCount === 0;
-    const now = inArchive() ? 'archive' : 'finds';
+    const now = viewNow();
+    const there = {
+        finds: true,
+        culture: now === 'culture' || finds.some((f) => f.is_collection),
+        archive: archiveCount > 0,
+    };
     for (const b of modeBox.querySelectorAll('[data-mode]')) {
         const on = b.dataset.mode === now;
+        b.hidden = !there[b.dataset.mode];
         b.classList.toggle('is-active', on);
         b.setAttribute('aria-selected', String(on));
     }
+    modeBox.hidden = !there.culture && !there.archive;
+    bareSync();
 }
 modeBox.addEventListener('click', (e) => {
     const mode = e.target.closest('[data-mode]');
-    if (!mode || mode.dataset.mode === filter.mode) return;
-    filter.mode = mode.dataset.mode;
+    if (!mode || mode.dataset.mode === viewNow()) return;
+    filter.mode = mode.dataset.mode === 'archive' ? 'archive' : 'finds';
+    filter.kind = mode.dataset.mode === 'culture' ? 'collections' : 'all';
     settings.set('findsFilter', { ...filter });
     show();
+});
+
+/** The quiet switch for the empty tiles (onWall): on the wall of the finds only, where any find lacks a picture. */
+function bareSync() {
+    const on = filter.pictures === 'all';
+    bareButton.hidden = inArchive() || listing() || (!on && !finds.some((f) => !f.is_collection && !withPictures(f)));
+    bareButton.setAttribute('aria-pressed', String(on));
+    bareButton.classList.toggle('is-active', on);
+}
+// It changes which finds have a tile, so the wall is drawn anew.
+bareButton.addEventListener('click', () => {
+    filter.pictures = filter.pictures === 'all' ? 'with' : 'all';
+    settings.set('findsFilter', { ...filter });
+    listRedraw();
 });
 
 function drawSide() {
@@ -898,9 +933,6 @@ function drawSide() {
     const pool = finds.filter((f) => inView(f) && passesKind(f));
     const byWho = pool.filter((f) => passesYear(f) && passesKind(f) && passesWord(f));
     const byYear = pool.filter((f) => passesWho(f) && passesKind(f) && passesWord(f));
-    /* The kinds are counted over EVERY find, pictures or not — choosing one
-       turns the rows on, so the number has to say what they will hold. */
-    const byKind = finds.filter((f) => passesWho(f) && passesYear(f) && passesWord(f));
 
     // The others by name — whoever shared most first, then alphabetically.
     const people = new Map();
@@ -951,29 +983,9 @@ function drawSide() {
     for (const y of [...years.keys()].sort((a, b) => b - a)) html += row('year', String(y), String(y), years.get(y));
     if (anyUndated) html += row('year', 'none', t('Ohne Datum'), undated);
     html += '</div>';
-    // Only for whoever has cultured something — a head over nothing names nothing.
-    if (finds.some((f) => f.is_collection || isCultured(f))) {
-        /* NO „ALLE FUNDE" HERE (18.10.2026: „schwer zu
-           verstehen … bei Alle Funde wird mir dann die Gesamtzahl angezeigt.
-           Bei mir jetzt 72, Aufsammlungen 1"). The group's own „Alle" read
-           as part of the culture and repeated the total of „Funde" above.
-           Its two rows switch instead: a click chooses one, a second click
-           on the chosen one lets go and the tiles come back. */
-        html += `<div class="list-label">${esc(t('Kultur'))}</div><div class="finds-rows">`;
-        html += row('kind', 'collections', t('Aufsammlungen'), byKind.filter((f) => passesKind(f, 'collections')).length);
-        html += row('kind', 'cultured', t('Aus Kultur gewachsen'), byKind.filter((f) => passesKind(f, 'cultured')).length);
-        html += '</div>';
-    }
-    /* „AUCH FUNDE OHNE BILDER" (onWall): one row that switches, as the
-       culture's do — a click puts the empty tiles on the wall, a second
-       takes them off. Its number is what would come. Not while the rows
-       stand: they hold every find anyway. */
-    const bare = finds.filter((f) => !f.is_collection && !withPictures(f) && passesWho(f) && passesYear(f) && passesWord(f));
-    if (!listing() && (bare.length > 0 || filter.pictures === 'all')) {
-        html += `<div class="list-label">${esc(t('Anzeigen'))}</div><div class="finds-rows">`;
-        html += row('pictures', 'all', t('Auch Funde ohne Bilder'), bare.length);
-        html += '</div>';
-    }
+    /* THE GROUP „KULTUR" WENT TO THE BAR on 29.11.2026 (modeSync): its
+       rows „Aufsammlungen" and „Aus Kultur gewachsen" were a view, not a
+       filter, and read as neither („das ist nicht gut gelöst"). */
     side.innerHTML = html;
 }
 
@@ -986,15 +998,7 @@ side.addEventListener('click', (e) => {
         show();
         return;
     }
-    // „Auch Funde ohne Bilder" switches: it changes which finds have a tile, so the wall is drawn anew.
-    if (group === 'pictures') {
-        filter.pictures = filter.pictures === 'all' ? 'with' : 'all';
-        settings.set('findsFilter', { ...filter });
-        listRedraw();
-        return;
-    }
-    // A culture's row lets go on its second click — the group has no „Alle" (drawSide).
-    filter[group] = group === 'kind' && filter.kind === value ? 'all' : value;
+    filter[group] = value;
     settings.set('findsFilter', { ...filter });
     show();
 });

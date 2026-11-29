@@ -404,6 +404,16 @@ function icon_stock_all(): array
             'stroke' => 2,
         ],
 
+        // Finds without a picture as empty tiles (the Fundbrowser's bar):
+        // three tiles drawn, the fourth only dashed — the one still empty.
+        'tiles-empty' => [
+            'path'   => '<rect x="3.5" y="3.5" width="7" height="7" rx="1.2"/>'
+                      . '<rect x="13.5" y="3.5" width="7" height="7" rx="1.2"/>'
+                      . '<rect x="3.5" y="13.5" width="7" height="7" rx="1.2"/>'
+                      . '<rect x="13.5" y="13.5" width="7" height="7" rx="1.2" stroke-dasharray="2.2 2"/>',
+            'stroke' => 2,
+        ],
+
         'photo' => [
             'path'   => '<rect x="3" y="7.5" width="18" height="12" rx="2.4"/>'
                       . '<circle cx="12" cy="13.5" r="3.4"/><path d="M8.8 7.5 10 5.2h4l1.2 2.3"/>',

@@ -53,23 +53,30 @@ page_header(t('Fundbrowser'), [
                  hier, nicht mit Akzentfarbe"). „Bildarchive" in the plural, as
                  „Funde": friends' shared archives stand there too. Until then
                  two sub-tabs on top of the side list.
-                 Shown only where there is an archive to see (finds.js,
-                 modeSync). */ ?>
-            <div class="area-switch finds-mode" id="finds-mode" role="tablist" aria-label="<?= h(t('Funde oder Bildarchive')) ?>" hidden>
+                 „KULTUR" BETWEEN THEM, the same day („zwischen Funde und
+                 Bildarchive noch einen Schalter Kultur … weil es ja eine
+                 eigene Ansicht ist"): the Aufsammlungen with what grew from
+                 them, which stood as a group „Kultur" in the side list.
+                 Each part only where there is something to see, the whole
+                 only where there is more than „Funde" (finds.js, modeSync). */ ?>
+            <div class="area-switch finds-mode" id="finds-mode" role="tablist" aria-label="<?= h(t('Funde, Kultur oder Bildarchive')) ?>" hidden>
                 <button type="button" class="button" role="tab" data-mode="finds"><?= h(t('Funde')) ?></button>
-                <button type="button" class="button" role="tab" data-mode="archive"><?= h(t('Bildarchive')) ?></button>
+                <button type="button" class="button" role="tab" data-mode="culture" hidden><?= h(t('Kultur')) ?></button>
+                <button type="button" class="button" role="tab" data-mode="archive" hidden><?= h(t('Bildarchive')) ?></button>
             </div>
             <form class="finds-search" id="finds-search-form" role="search">
                 <input type="search" id="finds-search" autocomplete="off"
                        aria-label="<?= h(t('Funde durchsuchen')) ?>"
                        placeholder="<?= h(t('Art, Fundnummer, Ort oder Tour suchen')) ?>">
             </form>
-            <span class="finds-count" id="finds-count" aria-live="polite"></span>
-            <label class="finds-size" id="finds-size-label" title="<?= h(t('Kachelgröße')) ?>">
-                <?= icon('photo') ?>
-                <input type="range" id="finds-size" min="120" max="320" step="10" value="180"
-                       aria-label="<?= h(t('Kachelgröße')) ?>">
-            </label>
+            <?php /* FINDS WITHOUT A PICTURE AS EMPTY TILES, a quiet switch
+                 without words (29.11.2026: „ein dezenter Schalter ohne viel
+                 Text irgendwo oben in der Kopfzeile des Fundbrowsers ist
+                 schöner"); for an hour it was a row „Auch Funde ohne Bilder"
+                 in the side list. The name on hover. Only on the wall of the
+                 finds (finds.js, bareSync). */ ?>
+            <button type="button" class="symbol-button finds-bare" id="finds-bare" aria-pressed="false" hidden
+                    title="<?= h(t('Auch Funde ohne Bilder zeigen')) ?>" aria-label="<?= h(t('Auch Funde ohne Bilder zeigen')) ?>"><?= icon('tiles-empty') ?></button>
         </div>
 
         <div class="finds-body">
@@ -103,6 +110,19 @@ page_header(t('Fundbrowser'), [
                 </div>
                 <div id="finds-results-rows"></div>
             </section>
+        </div>
+
+        <?php /* THE FOOT: how many, and how large the tiles (29.11.2026:
+             „dem Fundbrowser noch eine Fußzeile geben … die Statistik und die
+             Kachelgröße … nach unten in die Fußzeile verlagern. Und dann
+             haben wir oben ein bisschen mehr Platz"). */ ?>
+        <div class="finds-foot">
+            <span class="finds-count" id="finds-count" aria-live="polite"></span>
+            <label class="finds-size" id="finds-size-label" title="<?= h(t('Kachelgröße')) ?>">
+                <?= icon('photo') ?>
+                <input type="range" id="finds-size" min="120" max="320" step="10" value="180"
+                       aria-label="<?= h(t('Kachelgröße')) ?>">
+            </label>
         </div>
     </div>
 
