@@ -6075,6 +6075,10 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
     border-bottom: 1px solid var(--border);
 }
 .finds-search { flex: 0 1 24rem; }
+/* „Funde | Bildarchiv" (pages/finds.php): the find's area switch in words,
+   as tall as the search field beside it — the frame's two pixels within. */
+.finds-bar > .finds-mode { flex: none; }
+.area-switch.finds-mode .button { width: auto; height: calc(var(--field-height) - 2px); padding: 0 .9rem; }
 .finds-search input { width: 100%; }
 .finds-count { margin-left: auto; color: var(--text-quiet); font-size: .88rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .finds-size { display: flex; align-items: center; gap: .45rem; color: var(--text-quiet); }
@@ -6088,9 +6092,6 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
 .finds-side { flex: 0 0 13.5rem; overflow-y: auto; border-right: 1px solid var(--border); padding-bottom: 1rem; }
 .finds-side .list-label { margin-top: 0; }
 .finds-side .finds-rows + .list-label { margin-top: .8rem; }
-/* „Funde | Bildarchiv" on top of the side (finds.js modeHtml, 02.11.2026):
-   the point window's sub-tabs, flush with the rows beneath. */
-.finds-side .finds-mode { margin: 0 0 .8rem; }
 .finds-row {
     display: flex;
     align-items: baseline;

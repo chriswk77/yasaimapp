@@ -44,6 +44,17 @@ page_header(t('Fundbrowser'), [
          something is typed — the list of what matches. */ ?>
     <div class="finds-browse" id="finds-browse">
         <div class="finds-bar">
+            <?php /* „FUNDE | BILDARCHIV" BEFORE THE SEARCH (29.11.2026: „die
+                 Funde und das Bildarchiv können wir oben als geteilte
+                 Schaltfläche vor die Suche bringen"): a segmented control like
+                 the find's Foto · Mikroskop · Schlüssel, as tall as the field
+                 beside it. Until then two sub-tabs on top of the side list.
+                 Shown only where there is an archive to see (finds.js,
+                 modeSync). */ ?>
+            <div class="area-switch finds-mode" id="finds-mode" role="tablist" aria-label="<?= h(t('Funde oder Bildarchiv')) ?>" hidden>
+                <button type="button" class="button" role="tab" data-mode="finds"><?= h(t('Funde')) ?></button>
+                <button type="button" class="button" role="tab" data-mode="archive"><?= h(t('Bildarchiv')) ?></button>
+            </div>
             <form class="finds-search" id="finds-search-form" role="search">
                 <input type="search" id="finds-search" autocomplete="off"
                        aria-label="<?= h(t('Funde durchsuchen')) ?>"

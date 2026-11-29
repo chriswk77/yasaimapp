@@ -72,6 +72,7 @@ const results = document.getElementById('finds-results');
 const resultRows = document.getElementById('finds-results-rows');
 const count = document.getElementById('finds-count');
 const search = document.getElementById('finds-search');
+const modeBox = document.getElementById('finds-mode');
 const size = document.getElementById('finds-size');
 const sizeLabel = document.getElementById('finds-size-label');
 const fund = document.getElementById('finds-fund');
@@ -856,18 +857,28 @@ const shown = () => finds.filter((f) => inView(f) && passesWho(f) && passesYear(
     // An Aufsammlung is found by the name of a species grown from it as well.
     && (passesWord(f) || (f.is_collection && grownOf(f.id).some(passesWord))));
 
-/** „Funde | Bildarchiv" on top of the side — only where there is an archive to see. */
-function modeHtml() {
-    if (archiveCount === 0) return '';
-    const tab = (value, label) => `<button type="button" role="tab" data-mode="${value}"
-        aria-selected="${filter.mode === value}"${filter.mode === value ? '' : ' tabindex="-1"'}>${esc(label)}</button>`;
-    return `<div class="detail-tabs detail-subtabs finds-mode" role="tablist" aria-label="${esc(t('Funde oder Bildarchiv'))}">`
-        + tab('finds', t('Funde')) + tab('archive', t('Bildarchiv')) + '</div>';
+/** „Funde | Bildarchiv" before the search (pages/finds.php) — only where there is an archive to see. */
+function modeSync() {
+    modeBox.hidden = archiveCount === 0;
+    const now = inArchive() ? 'archive' : 'finds';
+    for (const b of modeBox.querySelectorAll('[data-mode]')) {
+        const on = b.dataset.mode === now;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-selected', String(on));
+    }
 }
+modeBox.addEventListener('click', (e) => {
+    const mode = e.target.closest('[data-mode]');
+    if (!mode || mode.dataset.mode === filter.mode) return;
+    filter.mode = mode.dataset.mode;
+    settings.set('findsFilter', { ...filter });
+    show();
+});
 
 function drawSide() {
+    modeSync();
     if (inArchive()) {
-        side.innerHTML = modeHtml() + (archive.ready ? archive.sideHtml(word) : '');
+        side.innerHTML = archive.ready ? archive.sideHtml(word) : '';
         return;
     }
     /* THE ROWS COME FROM WHAT THE CHOSEN CULTURE HOLDS
@@ -919,7 +930,7 @@ function drawSide() {
             <span class="finds-row-name">${esc(label)}</span><span class="finds-row-n">${n}</span>
         </button>`;
 
-    let html = modeHtml() + `<div class="list-label">${esc(t('Funde'))}</div><div class="finds-rows">`;
+    let html = `<div class="list-label">${esc(t('Funde'))}</div><div class="finds-rows">`;
     html += row('who', 'all', t('Alle'), byWho.length);
     html += row('who', 'own', t('Eigene'), byWho.filter((f) => f.own).length);
     if (people.size) {
@@ -948,13 +959,6 @@ function drawSide() {
 }
 
 side.addEventListener('click', (e) => {
-    const mode = e.target.closest('[data-mode]');
-    if (mode) {
-        filter.mode = mode.dataset.mode;
-        settings.set('findsFilter', { ...filter });
-        show();
-        return;
-    }
     const button = e.target.closest('.finds-row');
     if (!button) return;
     const { group, value } = button.dataset;
