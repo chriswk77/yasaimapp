@@ -77,6 +77,19 @@ page_header(t('Fundbrowser'), [
                  finds (finds.js, bareSync). */ ?>
             <button type="button" class="symbol-button finds-bare" id="finds-bare" aria-pressed="false" hidden
                     title="<?= h(t('Auch Funde ohne Bilder zeigen')) ?>" aria-label="<?= h(t('Auch Funde ohne Bilder zeigen')) ?>"><?= icon('tiles-empty') ?></button>
+            <?php /* THE STATES OF THE CULTURE TO CHOOSE (29.11.2026: „eine
+                 Kopfzeile mit den Sortiermöglichkeiten in Kultur, noch nicht
+                 in Kultur, beendet, dass man das so einfach anklicken kann
+                 und rausfiltern kann"): in Kultur only, the same quiet
+                 segments as the views beside the search, each with the sign
+                 its Aufsammlungen wear (finds.js, showCulture). */ ?>
+            <div class="area-switch finds-mode finds-culture-states" id="finds-culture-states" role="group"
+                 aria-label="<?= h(t('Aufsammlungen nach ihrer Kultur eingrenzen')) ?>" hidden>
+                <button type="button" class="button" data-culture="all"><?= h(t('Alle')) ?></button>
+                <button type="button" class="button" data-culture="running"><?= icon('culture') ?><?= h(t('In Kultur')) ?></button>
+                <button type="button" class="button" data-culture="waiting"><?= icon('clock') ?><?= h(t('Noch nicht in Kultur')) ?></button>
+                <button type="button" class="button" data-culture="ended"><?= icon('check') ?><?= h(t('Kultur beendet')) ?></button>
+            </div>
         </div>
 
         <div class="finds-body">

@@ -70,6 +70,7 @@ const grid = document.getElementById('finds-grid');
 const empty = document.getElementById('finds-empty');
 const results = document.getElementById('finds-results');
 const cultureBox = document.getElementById('finds-culture');
+const stateBox = document.getElementById('finds-culture-states');
 const resultRows = document.getElementById('finds-results-rows');
 const count = document.getElementById('finds-count');
 const search = document.getElementById('finds-search');
@@ -706,6 +707,8 @@ const filter = { who: 'all', year: 'all', kind: 'all', mode: 'finds', pictures: 
 if (!['with', 'all'].includes(filter.pictures)) filter.pictures = 'with';
 // „Aus Kultur gewachsen" is gone as a view (29.11.2026, modeSync); a device that remembers it starts on the finds.
 if (!['all', 'collections'].includes(filter.kind)) filter.kind = 'all';
+// Which culture state Kultur shows (showCulture).
+if (!['all', 'running', 'waiting', 'ended'].includes(filter.culture)) filter.culture = 'all';
 let word = '';
 let selected = null;             // the find id marked in the tiles or rows
 let opened = null;               // the find id standing open, or null
@@ -1373,12 +1376,39 @@ function cultureBand(c, species) {
     return band;
 }
 
+/* THE STATE TO SHOW, above in the bar (pages/finds.php): „Alle" and each
+   state that one of the Aufsammlungen in view has — or the one chosen,
+   or the choice would be invisible. A switch of one is no switch: with a
+   single state among them and nothing chosen, the bar keeps quiet. */
+function stateSync(list) {
+    const there = new Set(list.map((c) => c.culture));
+    let parts = 0;
+    for (const b of stateBox.querySelectorAll('[data-culture]')) {
+        const state = b.dataset.culture;
+        const on = state === filter.culture;
+        b.hidden = state !== 'all' && !on && !there.has(state);
+        if (!b.hidden && state !== 'all') parts++;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', String(on));
+    }
+    stateBox.hidden = parts < 2 && filter.culture === 'all';
+}
+stateBox.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-culture]');
+    if (!b || b.dataset.culture === filter.culture) return;
+    filter.culture = b.dataset.culture;
+    settings.set('findsFilter', { ...filter });
+    show();
+});
+
 function showCulture() {
     grid.hidden = true;
     results.hidden = true;
     cultureBox.hidden = false;
     sizeLabel.hidden = false;
-    const list = shown();
+    const all = shown();
+    stateSync(all);
+    const list = filter.culture === 'all' ? all : all.filter((c) => c.culture === filter.culture);
     const keep = cultureBox.scrollTop;
     cultureBox.textContent = '';
     let species = 0;
@@ -1433,6 +1463,7 @@ function showArchive() {
 }
 
 function show() {
+    stateBox.hidden = !inCulture();
     if (inArchive()) {
         showArchive();
         return;

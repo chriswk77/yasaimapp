@@ -9739,6 +9739,8 @@ return [
         => 'after 1 day',
     'nach %d Tagen'
         => 'after %d days',
+    'Aufsammlungen nach ihrer Kultur eingrenzen'
+        => 'Narrow the collections down by their culture',
     'Aufsammlung %s öffnen'
         => 'Open collection %s',
     'Zur Aufsammlung'
