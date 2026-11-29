@@ -3197,6 +3197,21 @@ body.detail-collapsed .app.detail-open .map-badges {
        would turn that into a trailing lag. */
     .sidebar.swiping .sidebar-track { transition: none; }
 
+    /* THE BROWSER MAY ONLY SCROLL UP AND DOWN HERE (29.11.2026: „das
+       Wischen zwischen Listen und Punkte funktioniert nur gut von Listen
+       zu Punkte. Will ich zurückwischen zu Listen, geht das meistens
+       nicht. Ich muss dann ganz außen am Rand … wischen"). With the
+       default touch-action the browser takes every touch that moves for a
+       pan of its own and sends pointercancel — map.js bindSwipe never got
+       to decide. It showed on „Punkte" because that list is long and
+       scrolls, while „Listen" is mostly short enough to have nothing to
+       scroll, and at the very edge the finger was outside the scrolling
+       list. pan-y leaves the vertical scroll to the browser and hands
+       every sideways move to the swipe; pinch-zoom stays the user's. A
+       control inside that needs the finger whole (touch-action: none)
+       still gets it — touch-action only ever narrows. */
+    .sidebar-track { touch-action: pan-y pinch-zoom; }
+
 /* --- Detail window across the whole screen ----------------------------
      *
      * Before, it was a sheet at the lower edge over 72 percent of the
