@@ -756,7 +756,13 @@ function clear_button(string $id, string $label): string
             <div class="coord-match" id="coord-results" hidden></div>
         </div>
 
-        <div class="sidebar-tabs" role="tablist" aria-label="<?= h(t('Listen oder Punkte')) ?>">
+        <?php /* A SEGMENTED BUTTON SINCE 29.11.2026 („in der Kartenansicht in
+             der Sidebar die 2 Tabs Liste und Punkte auch durch so eine
+             segmentierte Schaltfläche ersetzen") — the header's Karte ·
+             Fundbrowser · Verwaltung and the Fundbrowser's Funde · Kultur ·
+             Bildarchive in one make (map.css, .sidebar-switch). Still a
+             tablist: the two pages behind it are the same. */ ?>
+        <div class="sidebar-switch" role="tablist" aria-label="<?= h(t('Listen oder Punkte')) ?>">
             <?php /* The lists tab carries its number too: how many lists are
                  currently selected, own and shared together. From the
                  points page you can see whether a filter is active —

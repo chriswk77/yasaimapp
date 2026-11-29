@@ -361,6 +361,48 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
    appears on the column header of the administration
    (organize_content.php), which does not load map.css. */
 
+/* LISTEN | PUNKTE AS ONE SEGMENTED BUTTON (29.11.2026, index.php):
+   the header's ways in their colours — the subtle button's resting ground
+   under the whole, a hairline between the halves, the chosen half a
+   stronger surface of the text colour and the full text, the other a tick
+   quieter and --border under the pointer. The halves keep the whole width,
+   as the tabs did. The tabs' rules above stay for the point window and the
+   list window, which still wear tabs. */
+.sidebar-switch {
+    display: flex;
+    flex: none;
+    margin: .6rem .7rem .4rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--ground-3);
+}
+.sidebar-switch [role="tab"] {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    height: calc(var(--field-height-small) - 2px);
+    padding: 0 .5rem;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: var(--button-font-small);
+    font-weight: 600;
+    color: color-mix(in srgb, var(--text-quiet) 50%, var(--text));
+    cursor: pointer;
+}
+.sidebar-switch [role="tab"] + [role="tab"] { border-left: 1px solid var(--border); }
+.sidebar-switch [role="tab"]:not([aria-selected="true"]):hover { background: var(--border); color: var(--text); }
+.sidebar-switch [role="tab"][aria-selected="true"] {
+    background: color-mix(in srgb, var(--text) 20%, transparent);
+    color: var(--text);
+}
+/* The number's pill wears --ground-3 (app.css) — the switch's own ground,
+   where it would vanish; --ground lifts it off, as in the column header. */
+.sidebar-switch .tab-count { background: var(--ground); }
+
 /* --- The two pages ------------------------------------------------------ */
 
 /* Side by side in one track, shifted instead of hidden and shown: that
@@ -3045,6 +3087,8 @@ body.detail-collapsed .app.detail-open .map-badges {
        excursion keeps its place in it. */
     .map-badges > .excursion-badge { grid-row: auto; grid-column: 1 / -1; }
     .sidebar-tabs [role="tab"] { min-height: 44px; }
+    /* Forty-four for the thumb, the frame's two pixels within. */
+    .sidebar-switch [role="tab"] { height: 42px; }
     .text-button { display: inline-flex; align-items: center; min-height: 44px; }
 
     /* NO GRIP ON THE PHONE. Here the sidebar lies OVER the map instead of
