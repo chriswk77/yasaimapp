@@ -14069,7 +14069,7 @@ export function mountPhotoWindow(host) {
                     const ctx = canvas.getContext('2d');
                     ctx.scale(dpr, dpr);
                     ctx.translate(frame.W / 2, frame.H / 2);
-                    lineDraw(ctx, img, r, frame.pxPerUm, frame, direction);
+                    lineDraw(ctx, img, rowAsSeen(r, direction === 'right' || direction === 'left' ? 'v' : 'h'), frame.pxPerUm, frame, direction);
                     canvas.addEventListener('click', () => measureJump(r));
                     return canvas;
                 };
@@ -14379,8 +14379,30 @@ export function mountPhotoWindow(host) {
         const ctx = canvas.getContext('2d');
         ctx.scale(dpr, dpr);
         ctx.translate(frame.W / 2, frame.H / 2);
-        sporeDraw(ctx, img, spore, frame.pxPerUm, frame);
+        sporeDraw(ctx, img, rowAsSeen(spore, 'h'), frame.pxPerUm, frame);
         return canvas;
+    }
+
+    /** A tile AS THE PICTURE IS SEEN (29.11.2026: „Bilder, die ich
+     *  gespiegelt habe … der Ausschnitt selbst wird nicht gespiegelt"). The
+     *  pane cuts from the original's pixels, where the measures live, and a
+     *  picture mirrored in „Bearbeiten" (geo.flip, develop.js) showed
+     *  unmirrored here. A TURN NEEDS NOTHING: the tile stands its axis in
+     *  place from whatever angle. A MIRROR changes handedness, which no turn
+     *  undoes — so the tile gets one mirror more, about the axis it stands
+     *  on, the only one that leaves the axis where the tile put it: 'h'
+     *  across an upright spore, and for a part's line the mirror along its
+     *  direction, so the first click's end still points the part's way.
+     *  'hv' is a half turn and needs nothing. A copy, for drawing only: the
+     *  tile's own mirror buttons keep writing the measure. The plate needs
+     *  none of this — it draws the developed view (plateparts.js, picView). */
+    function rowAsSeen(r, axis) {
+        const flip = String(r.obj?.develop?.geo?.flip ?? '');
+        if (flip.includes('h') === flip.includes('v')) return r;
+        const now = String(r.m.mirror ?? '');
+        const next = (now.includes('h') !== (axis === 'h') ? 'h' : '')
+                   + (now.includes('v') !== (axis === 'v') ? 'v' : '');
+        return { ...r, m: { ...r.m, mirror: next } };
     }
 
     /** Prune one spore — the reason the × exists: a mis-clicked measure
