@@ -1217,6 +1217,9 @@ export function mountPlates(host) {
      */
     let noteChosen = null;   // the chosen arrow (its measure object)
     function noteGrips(el, shapes, W, H) {
+        // The grips' own layer over the words — one drawing for the arrow's grips and the chosen shape's frame.
+        const gripsLayer = (inner) => el.querySelector('.plate-notes').insertAdjacentHTML('afterend',
+            `<svg class="plate-note-grips" viewBox="0 0 ${W} ${H}" aria-hidden="true">${inner}</svg>`);
         const i = shapes.findIndex((sh) => sh.kind === 'arrow' && sh.ref === noteChosen);
         if (i < 0) {
             /* A CHOSEN TEXT OR BOX has no grips — it only moves whole — but
@@ -1225,11 +1228,8 @@ export function mountPlates(host) {
             const j = shapes.findIndex((sh) => sh.ref != null && sh.ref === noteChosen);
             const r = j < 0 ? null : el.querySelector(`.plate-notes .plate-note-shape[data-i="${j}"]`)?.getBBox();
             if (!r) return;
-            el.querySelector('.plate-notes').insertAdjacentHTML('afterend',
-                `<svg class="plate-note-grips" viewBox="0 0 ${W} ${H}" aria-hidden="true">`
-                + `<rect x="${r.x - 3}" y="${r.y - 3}" width="${r.width + 6}" height="${r.height + 6}" fill="none" stroke="#ffffff" stroke-width="2"/>`
-                + `<rect x="${r.x - 3}" y="${r.y - 3}" width="${r.width + 6}" height="${r.height + 6}" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="4 3"/>`
-                + '</svg>');
+            gripsLayer(`<rect x="${r.x - 3}" y="${r.y - 3}" width="${r.width + 6}" height="${r.height + 6}" fill="none" stroke="#ffffff" stroke-width="2"/>`
+                + `<rect x="${r.x - 3}" y="${r.y - 3}" width="${r.width + 6}" height="${r.height + 6}" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="4 3"/>`);
             return;
         }
         const a = shapes[i];
@@ -1267,8 +1267,7 @@ export function mountPlates(host) {
                         + label(gx, gy + (ay < 0 ? -10 : 19), text).replace('<text ', '<text text-anchor="middle" ');
                 })();
         }
-        el.querySelector('.plate-notes').insertAdjacentHTML('afterend',
-            `<svg class="plate-note-grips" viewBox="0 0 ${W} ${H}" aria-hidden="true">${inner}</svg>`);
+        gripsLayer(inner);
     }
     /* Anything else clicked lets the arrow go — after the click has done
        its own work, so the page drawn anew does not take its target away. */
