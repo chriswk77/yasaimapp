@@ -12446,6 +12446,52 @@ export function mountPhotoWindow(host) {
     const statsImages = new Map();
     let statsRun = 0;
 
+    /* THE TILES COME IN SLICES, AND A NEWER DRAWING ENDS THE OLDER ONE
+       (29.11.2026, the phone, a spore measurement of 113: „wenn ich Rand und
+       Größe verstelle … ein bisschen dann die Statistik hoch und runter
+       scrolle … dass dann nach einer Zeit plötzlich ein anderer Rand und
+       eine andere Größe geladen wird").
+
+       Every step of a slider drew ALL tiles at once: each a rotated cutout
+       out of the full picture, 113 of them in one go — a moment at the
+       desk, a second and more on a phone. A dragged slider sends dozens of
+       steps; they queued behind each other's drawing, and the pane went on
+       working through values long left behind, well after the finger had
+       let go. The run counter did not help: all tiles of a run were drawn in
+       the same breath as the run began, before the next step could raise
+       it.
+
+       Now a tile is a job in a queue worked eight milliseconds at a time,
+       and the queue belongs to the newest run alone: the next step of the
+       slider empties it, so only the last value is ever drawn to the end.
+       The tiles at the top — the ones in sight — come first; the holders
+       carry their size from the start, so nothing jumps while they fill. */
+    let tileJobs = [];
+    let tileJobsFor = 0;
+    let tileTimer = 0;
+    function tileSoon(run, job) {
+        if (run !== statsRun) return;
+        if (tileJobsFor !== run) {
+            tileJobs = [];
+            tileJobsFor = run;
+        }
+        tileJobs.push(job);
+        tileTimer ||= setTimeout(tileSlice, 0);
+    }
+    function tileSlice() {
+        tileTimer = 0;
+        if (tileJobsFor !== statsRun) {
+            tileJobs = [];
+            return;
+        }
+        const until = performance.now() + 8;
+        do {
+            // One tile that will not draw must not take the others with it.
+            try { tileJobs.shift()?.(); } catch (e) { console.warn('Kachel nicht gezeichnet:', e); }
+        } while (tileJobs.length > 0 && tileJobsFor === statsRun && performance.now() < until);
+        if (tileJobs.length > 0) tileTimer = setTimeout(tileSlice, 0);
+    }
+
     function statsPointId() {
         if (photoInWindow !== null) return photoInWindow.point_id;
         if (cloudInWindow !== null) {
@@ -14033,9 +14079,9 @@ export function mountPhotoWindow(host) {
             holder.className = 'photo-stats-thumb';
             thumbMeasures.set(holder, r.m);
             holder.classList.toggle('is-open', r.m === thumbChoice());
+            holder.style.minHeight = H + 'px';
             holderBox.append(holder);
-            statsImage(r).then((img) => {
-                if (run !== statsRun) return;
+            statsImage(r).then((img) => tileSoon(run, () => {
                 if (r.m.type === 'sector') {
                     const canvas = sectorTile(r, img, H);
                     if (canvas) {
@@ -14098,7 +14144,7 @@ export function mountPhotoWindow(host) {
                 ctx.globalAlpha = 1;
                 canvas.addEventListener('click', () => measureJump(r));
                 holder.append(canvas);
-            }).catch(() => {});
+            })).catch(() => {});
         }
     }
 
@@ -14142,9 +14188,10 @@ export function mountPhotoWindow(host) {
             holder.className = 'photo-stats-thumb';
             thumbMeasures.set(holder, r.m);
             holder.classList.toggle('is-open', r.m === thumbChoice());
+            holder.style.minWidth = frame.W + 'px';
+            holder.style.minHeight = frame.H + 'px';
             box.append(holder);
-            statsImage(r).then(img => {
-                if (run !== statsRun) return;
+            statsImage(r).then(img => tileSoon(run, () => {
                 const draw = () => {
                     const canvas = document.createElement('canvas');
                     const dpr = window.devicePixelRatio || 1;
@@ -14199,7 +14246,7 @@ export function mountPhotoWindow(host) {
                     foot.append(flip);
                     holder.append(foot);
                 }
-            }).catch(() => { if (run === statsRun) holder.remove(); });
+            })).catch(() => { if (run === statsRun) holder.remove(); });
         }
     }
 
@@ -14374,9 +14421,11 @@ export function mountPhotoWindow(host) {
             holder.className = 'photo-stats-thumb';
             thumbMeasures.set(holder, r.m);
             holder.classList.toggle('is-open', r.m === thumbChoice());
+            // Its place from the start — the picture comes in a later slice (tileSoon).
+            holder.style.minWidth = frame.W + 'px';
+            holder.style.minHeight = frame.H + 'px';
             box.append(holder);
-            statsImage(r).then(img => {
-                if (run !== statsRun) return;
+            statsImage(r).then(img => tileSoon(run, () => {
                 let canvas = sporeCanvas(img, r, frame);
                 // The cut-out leads to its picture — for checking one
                 // suspicious spore among thirty — and stands out there in
@@ -14402,7 +14451,7 @@ export function mountPhotoWindow(host) {
                         canvas = drawn;
                     }));
                 }
-            }).catch(() => { if (run === statsRun) holder.remove(); });
+            })).catch(() => { if (run === statsRun) holder.remove(); });
         }
     }
 
