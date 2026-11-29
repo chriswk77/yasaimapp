@@ -269,10 +269,15 @@
 .plate-strip-group > .plate-strip-title { display: none; }
 /* Wide enough to judge a picture: the whole of it, not a cut. */
 .plate-strip-tile img { aspect-ratio: 4 / 3; object-fit: contain; }
-/* The symbols alone: square items, no indent for „Auswertung". */
+/* The symbols alone: square items. „Auswertung" and „Ausschnitte" STEP IN
+   here too (29.11.2026: „die Unterpunkte … auch da etwas einrücken? Dann
+   wird halt die Spalte nicht ganz so schmal, aber es wird deutlicher, dass
+   es ein Unterpunkt ist, auch ohne Label") — by a margin, so the square
+   keeps its size and the column grows by the step. */
 @container plate-strip (max-width: 21.99rem) {
     .plate-strip-menu-item,
     .plate-strip-menu-item.is-sub { width: 2.3rem; height: 2.3rem; padding: 0; justify-content: center; }
+    .plate-strip-menu-item.is-sub { margin-left: .7rem; }
     .plate-strip-menu-word { display: none; }
 }
 @container plate-strip (min-width: 22rem) {
