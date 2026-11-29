@@ -1227,7 +1227,26 @@ export function mountPlates(host) {
        answer them too. This one only answers while it is the one shown. */
     const readFrame = document.getElementById('plate-read');
     const readPage = document.getElementById('plate-read-page');
-    const readZoom = imageZoom.bind(readFrame, readPage, { active: () => win.open && !desk.matches });
+    /* A LAYER OF ITS OWN WHILE THE FINGERS MOVE IT (29.11.2026: „die Tafel
+       selbst beim Verschieben und Zoomen stottert auch etwas im
+       Bildaufbau"). The page is a box holding a picture of some 1650 × 2340
+       pixels; a transform written from script does not lift it onto a layer
+       of its own, so the browser painted the whole page anew in every frame
+       of the gesture. will-change does lift it — the graphics card only
+       moves and scales what is already drawn — but a layer lifted so keeps
+       the sharpness it had when it was lifted, and a page zoomed eightfold
+       would stay soft. So the hint stands only while the page moves and goes
+       a moment after the last move: then the page is drawn once, sharp, at
+       the size it now has. */
+    let readRest = 0;
+    const readZoom = imageZoom.bind(readFrame, readPage, {
+        active: () => win.open && !desk.matches,
+        moved: () => {
+            readPage.style.willChange = 'transform';
+            clearTimeout(readRest);
+            readRest = setTimeout(() => { readPage.style.willChange = ''; }, 250);
+        },
+    });
     let readWhat = '';  // what the frame holds — the same page at the same size is not loaded again
     function readDraw() {
         const kept = plate?.id ? imagesOf(plate).find(x => x.page === pageAt + 1) : null;
