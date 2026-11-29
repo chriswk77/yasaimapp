@@ -22,11 +22,6 @@
  *
  * The lists are fixed here and nowhere else; a term added later is added
  * here and to the English catalogue.
- *
- *   Wuchsstelle          the same as odour and taste, but its groups come
- *                        WITH THE FIELD (find_fields.php, 'groups') — MykIS'
- *                        own words, which the server reads too for the DGfM
- *                        sheet, so they live once, there (27.11.2026).
  */
 
 import { t } from './i18n.js';
@@ -239,7 +234,7 @@ export function sporeWordsAt(gr, fx, fy) {
  * event, so the window marks itself unsaved as for a typed word.
  * @returns {{button: HTMLButtonElement, panel: HTMLElement}}
  */
-export function traitPicker(kind, input, iconHtml, groups = null) {
+export function traitPicker(kind, input, iconHtml) {
     const open = document.createElement('button');
     open.type = 'button';
     /* A SIGN, NOT WORDS (12.11.2026: „ein einfaches Symbol …
@@ -263,11 +258,11 @@ export function traitPicker(kind, input, iconHtml, groups = null) {
         document.addEventListener('pointerdown', outside, true);
         document.addEventListener('keydown', escape, true);
     });
-    /* A TICK OF OUR OWN DOES NOT REDRAW THE PANEL (27.11.2026, seen with
-       the growth site's second group): the redraw below is for a word typed
-       by hand, and it opens the FIRST group holding a pick — so a tick in
-       the second group threw the panel back to the first. Our own
-       announcement passes it by; the panel has already marked the tick. */
+    /* A TICK OF OUR OWN DOES NOT REDRAW THE PANEL (27.11.2026): the redraw
+       below is for a word typed by hand, and it opens the FIRST group
+       holding a pick — so a tick in the odours' second group threw the
+       panel back to the first. Our own announcement passes it by; the
+       panel has already marked the tick. */
     let announcing = false;
     const announce = () => {
         announcing = true;
@@ -288,7 +283,7 @@ export function traitPicker(kind, input, iconHtml, groups = null) {
     const fill = () => {
         panel.textContent = '';
         if (kind === 'spore_print') sporePanel(panel, input, announce);
-        else termsPanel(panel, input, groups ?? (kind === 'odour' ? ODOUR_GROUPS : TASTE_GROUPS), announce);
+        else termsPanel(panel, input, kind === 'odour' ? ODOUR_GROUPS : TASTE_GROUPS, announce);
     };
     // A word typed by hand moves the chips along while the panel is open.
     input.addEventListener('input', () => { if (!panel.hidden && kind !== 'spore_print' && !announcing) fill(); });
