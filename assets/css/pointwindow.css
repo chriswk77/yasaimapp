@@ -878,6 +878,26 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     .photo-group-sign { width: 44px; height: 44px; }
 }
 
+/* ON THE PHONE THE SYMBOLS STAND ON THE RIGHT, AND A PICTURE TAKES THE
+   ROW (29.11.2026: „die Schnellauswahl-Buttons beim Handy … auf der
+   linken Seite. Da sind sie auch schwer zu erreichen. Ich würde die
+   Leiste auf die rechte Seite setzen und statt 3 kleine Thumbnails
+   nebeneinander jedes Bild untereinander … außer natürlich, wir haben
+   extrem breite Handys oder Tablets"). The phone is held in the right
+   hand, and the thumb reaches the right edge, not the left. Three tiles
+   of 84 px were too small to tell one picture from the next; one per row
+   fills what the column leaves. The grid still fills by itself: a second
+   column only comes where two pictures of 20 rem fit side by side — a
+   tablet held upright, never a phone. The accent's line moves to the
+   symbol's left side, the side facing the pictures. */
+@media (max-width: 860px) {
+    .photo-groups:has(> .photo-group-menu:not([hidden])) { grid-template-columns: minmax(0, 1fr) auto; }
+    .photo-groups:has(> .photo-group-menu:not([hidden])) > .photo-group-menu { grid-column: 2; grid-row: 2; }
+    .photo-groups:has(> .photo-group-menu:not([hidden])) > .photo-gallery { grid-column: 1; grid-row: 2; }
+    .photo-group-sign.is-active::after { right: auto; left: -.3rem; }
+    .photo-gallery { grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: .6rem; }
+}
+
 .photo-thumbnail {
     display: block;
     width: 100%;
