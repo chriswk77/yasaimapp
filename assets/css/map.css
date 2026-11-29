@@ -127,7 +127,7 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
     padding: 0;
     border: 0;
     border-right: 1px solid var(--border);
-    background: var(--ground-2);
+    background: var(--ground);
     color: var(--text-quiet);
     font: inherit;
     font-size: 1.15rem;
@@ -173,7 +173,13 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
        scrollbar. The scrolling itself happens one level deeper, in
        .sidebar-track — here things are only clipped. */
     overflow: hidden;
-    background: var(--ground-2);
+    /* THE FUNDBROWSER'S DARK GROUND (29.11.2026: „Mir gefällt der dunkle
+       Hintergrund vom Fundbrowser eigentlich ganz gut. Kannst du den auch
+       bei den Karten machen?"): --ground, as the Fundbrowser's page,
+       instead of --ground-2, which the bars above keep. Whatever copies the
+       sidebar's ground to stay invisible — the grip, the footer, the
+       sticky subheading, the ticked row's half step — took it along. */
+    background: var(--ground);
     /* NO LINE TOWARD THE GRIP (09.09.2026: „keine Trennlinie
        nach innen zum Inhalt … vom Handel"). Grip and sidebar wear the
        same ground and are one surface; the stroke between them cut apart
@@ -529,7 +535,7 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
    THE GROUNDS SWAPPED THE NEXT DAY (25.09.2026): the heading
    lists wear the full step --ground-3 now (.list-row.is-heading further
    down), a ticked row the half step between it and the sidebar's
-   --ground-2. The ground no longer has to carry the choice, so it marks
+   ground (--ground since 29.11.2026). The ground no longer has to carry the choice, so it marks
    the structure — and the ticked rows, of which there are many, stay
    quiet.
 
@@ -541,7 +547,7 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
    Through color-mix and not as a token of its own: the tone IS the half
    way between the two, and as its own value it would have to be drawn up
    by hand in eight themes. */
-.list-row.is-active { background-color: color-mix(in srgb, var(--ground-3) 45%, var(--ground-2)); }
+.list-row.is-active { background-color: color-mix(in srgb, var(--ground-3) 45%, var(--ground)); }
 .list-row.is-active .list-row-name { color: var(--text); font-weight: 600; }
 
 /* The tick box's own styles (.list-row-check, .list-row-box) live in app.css
@@ -819,7 +825,7 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
    the heading lists since 25.09.2026, the ticked rows before. A head that
    looks like a row divides nothing, it confuses — noticed at once when
    both stood side by side. So the next rung of the same ladder: the
-   sidebar stands on --ground-2, the rows reach --ground-3, the head
+   sidebar stands on --ground, the rows reach --ground-3, the head
    stands on --border. No new value, no new hue, only the place in the
    row that was still free.
 
@@ -929,7 +935,7 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
     position: sticky;
     top: 0;
     z-index: 1;
-    background: var(--ground-2);
+    background: var(--ground);
     margin: 0 -.6rem .15rem;
     padding: .55rem 1.2rem .3rem;
 }
@@ -1267,7 +1273,7 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
        happens above it, nothing may shine through it — a Schließen button
        with filter rows behind it is unreadable and looks broken. The
        ground of the sidebar, so the strip stays invisible as a strip. */
-    background: var(--ground-2);
+    background: var(--ground);
 }
 /* "Neue Liste" belongs to the lists page; on the points page the button
    has no business. Schließen stays standing on both pages —
