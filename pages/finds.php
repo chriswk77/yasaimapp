@@ -83,6 +83,9 @@ page_header(t('Fundbrowser'), [
             <?php /* WHAT ONE BROWSES BY: whose finds, then which year. Filled by
                  the script with the counts of what is there. */ ?>
             <nav class="finds-side" id="finds-side" data-scroll-remember="finds:side" aria-label="<?= h(t('Funde eingrenzen')) ?>"></nav>
+            <?php /* Its width is dragged here, and it folds, as the find's
+                 picture rail does (finds.js, sideEdge; 29.11.2026). */ ?>
+            <span class="finds-side-edge" id="finds-side-edge" aria-hidden="true"></span>
 
             <section class="finds-grid" id="finds-grid" data-scroll-remember="finds:grid" aria-label="<?= h(t('Funde')) ?>">
                 <p class="finds-empty hint-text" id="finds-empty"><?= h(t('Funde werden geladen …')) ?></p>

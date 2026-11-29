@@ -785,6 +785,97 @@ applySize(Number(size.value));
 size.addEventListener('input', () => applySize(Number(size.value)));
 size.addEventListener('change', () => settings.set('findsTileSize', Number(size.value)));
 
+// --- The side list's width and fold ------------------------------------------
+
+/* THE SIDE LIST FOLDS AND IS DRAGGED WIDER, AS THE FIND'S PICTURE RAIL
+   (29.11.2026: „die Sidebar sowie auf den restlichen Seiten, also bei den
+   Funden selbst mit einem Handle zum Einklappen und Größen veränderbar. Und
+   natürlich mit Positionsspeicherung"). The same make as railFold and the
+   rail's edge further down: a small sign in the middle of its rule folds it,
+   a thin bar at the left stays — the pointer over it lays the list over the
+   tiles, a click keeps it open —, seven pixels over the rule drag its width,
+   and dragged narrower than LIST_FOLD it folds. Width and fold per device.
+   At the desk only: on the phone the list stands above the tiles. */
+const bodyEl = side.parentElement;
+const sideEdge = document.getElementById('finds-side-edge');
+const LIST_MIN = 160;
+const LIST_FOLD = 80;
+const sideMax = () => Math.min(480, bodyEl.clientWidth * 0.5);
+let sideWidth = Number(settings.get('findsSideWidth', 0)) || null;
+function sideWidthApply(px) {
+    sideWidth = Math.round(px);
+    bodyEl.style.setProperty('--finds-side-open', sideWidth + 'px');
+}
+if (sideWidth >= LIST_MIN) sideWidthApply(sideWidth);
+bodyEl.classList.toggle('is-side-closed', settings.get('findsSideClosed', false) === true);
+const sideFoldBtn = document.createElement('button');
+sideFoldBtn.type = 'button';
+sideFoldBtn.className = 'finds-side-fold';
+sideFoldBtn.title = t('Seitenleiste einklappen');
+sideFoldBtn.setAttribute('aria-label', t('Seitenleiste einklappen'));
+sideFoldBtn.innerHTML = iconHtml('fold-triangle');
+const sideHandle = document.createElement('button');
+sideHandle.type = 'button';
+sideHandle.className = 'finds-side-handle';
+sideHandle.title = t('Seitenleiste ausklappen');
+sideHandle.setAttribute('aria-label', t('Seitenleiste ausklappen'));
+sideHandle.innerHTML = iconHtml('fold-triangle');
+bodyEl.append(sideFoldBtn, sideHandle);
+let sidePeekTimer = null;
+function sideFold(on) {
+    bodyEl.classList.toggle('is-side-closed', on);
+    bodyEl.classList.remove('is-side-peek');
+    settings.set('findsSideClosed', on);
+}
+function sidePeek() {
+    clearTimeout(sidePeekTimer);
+    if (bodyEl.classList.contains('is-side-closed')) bodyEl.classList.add('is-side-peek');
+}
+sideHandle.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') sidePeek(); });
+// The band left of the bar, to the window's edge, counts as the bar (edgeZone, above).
+document.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || e.buttons || !bodyEl.classList.contains('is-side-closed') || bodyEl.offsetParent === null) return;
+    if (edgeZone(sideHandle, 'left', e)) sidePeek();
+});
+for (const n of [sideHandle, side]) {
+    n.addEventListener('pointerenter', () => clearTimeout(sidePeekTimer));
+    n.addEventListener('pointerleave', (e) => {
+        if ([sideHandle, side].some((m) => m.contains(e.relatedTarget))) return;
+        clearTimeout(sidePeekTimer);
+        sidePeekTimer = setTimeout(() => bodyEl.classList.remove('is-side-peek'), 250);
+    });
+}
+sideHandle.addEventListener('click', () => sideFold(false));
+sideFoldBtn.addEventListener('click', () => sideFold(true));
+{
+    let drag = null;   // {x, width}
+    sideEdge.addEventListener('pointerdown', (e) => {
+        e.preventDefault();   // no text selection riding along
+        const closed = bodyEl.classList.contains('is-side-closed');
+        drag = { x: e.clientX, width: closed ? 0 : side.offsetWidth };
+        bodyEl.classList.add('is-resizing');
+        try { sideEdge.setPointerCapture(e.pointerId); } catch { /* without, then */ }
+    });
+    sideEdge.addEventListener('pointermove', (e) => {
+        if (drag === null) return;
+        const wanted = drag.width + e.clientX - drag.x;
+        const fold = wanted < LIST_FOLD;
+        bodyEl.classList.toggle('is-side-closed', fold);
+        bodyEl.classList.remove('is-side-peek');
+        if (!fold) sideWidthApply(Math.min(Math.max(wanted, LIST_MIN), sideMax()));
+    });
+    const sideDragEnd = () => {
+        if (drag === null) return;
+        drag = null;
+        bodyEl.classList.remove('is-resizing');
+        const closed = bodyEl.classList.contains('is-side-closed');
+        settings.set('findsSideClosed', closed);
+        if (!closed && sideWidth) settings.set('findsSideWidth', sideWidth);
+    };
+    sideEdge.addEventListener('pointerup', sideDragEnd);
+    sideEdge.addEventListener('pointercancel', sideDragEnd);
+}
+
 // --- Choosing -----------------------------------------------------------------
 
 /* THE ROWS STAND WHILE A WORD IS TYPED OR A KIND IS CHOSEN. An Aufsammlung
