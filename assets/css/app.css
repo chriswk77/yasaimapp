@@ -6134,7 +6134,13 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
    16 px against their 13 then — the larger word read brighter. Halfway to the
    quiet text colour; under the pointer the full one. */
 .area-switch.finds-mode .button:not(.is-active) { color: color-mix(in srgb, var(--text-quiet) 50%, var(--text)); }
-.area-switch.finds-mode .button:not(.is-active):hover { color: var(--text); }
+/* THE HEADER'S COLOURS EXACTLY (29.11.2026: „genau das gleiche
+   Farbdesign für Funde und Bildarchive wie in der Kopfzeile"): the subtle
+   button's resting ground under the whole, --border under the pointer —
+   .app-tabs at the head of this file — instead of the find switch's veils
+   of the text colour. */
+.area-switch.finds-mode { background: var(--ground-3); }
+.area-switch.finds-mode .button:not(.is-active):hover { background: var(--border); color: var(--text); }
 .finds-count { margin-left: auto; color: var(--text-quiet); font-size: .88rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .finds-size { display: flex; align-items: center; gap: .45rem; color: var(--text-quiet); }
 .finds-size input { width: 8rem; accent-color: var(--accent); }
