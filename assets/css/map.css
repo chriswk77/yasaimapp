@@ -3209,8 +3209,22 @@ body.detail-collapsed .app.detail-open .map-badges {
        list. pan-y leaves the vertical scroll to the browser and hands
        every sideways move to the swipe; pinch-zoom stays the user's. A
        control inside that needs the finger whole (touch-action: none)
-       still gets it — touch-action only ever narrows. */
-    .sidebar-track { touch-action: pan-y pinch-zoom; }
+       still gets it — touch-action only ever narrows.
+
+       ON EVERY ELEMENT INSIDE, NOT ONLY ON THE TRACK (29.11.2026, the
+       same evening: „das liegt offensichtlich an dem Händler, der auf den
+       Punkten liegt … wenn ich über einen Punkt bin und wische dort,
+       klappt das nicht"). The browser counts touch-action only up to the
+       nearest scroll container, and the sidebar is full of them: each
+       page's list (.point-section, overflow auto) and every name cut off
+       with „…" (.point-row-title, overflow hidden). Set on the track
+       alone, the rule ended at the list and reached no row — a swipe
+       over a point was the browser's again. Measured with synthetic
+       touches: map.js bindSwipe switches the page over a row just as
+       well, the loss was the browser's alone. :where() keeps the rule at
+       no weight at all, so every control with a touch-action of its own
+       keeps it; a field keeps the browser's default for the caret. */
+    .sidebar-track, :where(.sidebar-track) :not(input, textarea, select) { touch-action: pan-y pinch-zoom; }
 
 /* --- Detail window across the whole screen ----------------------------
      *
