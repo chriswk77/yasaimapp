@@ -860,20 +860,17 @@ body.detail-collapsed .detail { width: var(--grip-width); }
 .photo-group-sign > .icon { width: 1.25rem; height: 1.25rem; }
 .photo-group-sign:hover { color: var(--text); background: color-mix(in srgb, var(--text) 5%, transparent); }
 .photo-group-sign.is-active { color: var(--text); background: color-mix(in srgb, var(--text) 9%, transparent); }
-/* The accent's line on the side facing the pictures, as the left rails
-   have it (plates.css, .plate-strip-menu-item.is-active). */
-.photo-group-sign { position: relative; }
-.photo-group-sign.is-active::after {
-    content: '';
-    position: absolute;
-    right: -.3rem;
-    top: .45rem;
-    bottom: .45rem;
-    width: 2px;
-    border-radius: 1px;
-    background: var(--accent);
-}
-.photo-group-sign.is-waiting { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 25%, transparent); }
+/* THE CHOSEN ONE WEARS A FRAME ALL ROUND, as every rail's does
+   (plates.css, .plate-strip-menu-item.is-active; photowindow.css,
+   .photo-develop-rail-sign.is-active — the rule of 14.11.2026). This rail
+   was built the day before and kept a short accent line on the side
+   facing the pictures; when the phone moved it to the right, the line
+   jumped sides and the difference showed (29.11.2026: „Da wollten wir
+   doch einen kompletten Rahmen … Solche Sachen sind dann einheitlich auf
+   dem Handy und auf dem Desktop"). A shadow inside, so the sign keeps its
+   size. */
+.photo-group-sign.is-active { box-shadow: inset 0 0 0 1px var(--accent); }
+.photo-group-sign.is-waiting:not(.is-active) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 25%, transparent); }
 @media (max-width: 860px) {
     .photo-group-sign { width: 44px; height: 44px; }
 }
@@ -888,13 +885,12 @@ body.detail-collapsed .detail { width: var(--grip-width); }
    of 84 px were too small to tell one picture from the next; one per row
    fills what the column leaves. The grid still fills by itself: a second
    column only comes where two pictures of 20 rem fit side by side — a
-   tablet held upright, never a phone. The accent's line moves to the
-   symbol's left side, the side facing the pictures. */
+   tablet held upright, never a phone. The chosen symbol is marked as at
+   the desk (above). */
 @media (max-width: 860px) {
     .photo-groups:has(> .photo-group-menu:not([hidden])) { grid-template-columns: minmax(0, 1fr) auto; }
     .photo-groups:has(> .photo-group-menu:not([hidden])) > .photo-group-menu { grid-column: 2; grid-row: 2; }
     .photo-groups:has(> .photo-group-menu:not([hidden])) > .photo-gallery { grid-column: 1; grid-row: 2; }
-    .photo-group-sign.is-active::after { right: auto; left: -.3rem; }
     .photo-gallery { grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: .6rem; }
 }
 
