@@ -310,6 +310,21 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     flex: 1;
     min-width: 0;
 }
+/* THE BUCKET IN THE UPPER RIGHT CORNER, beside the name (29.11.2026: „Der
+   Löschen-Button wandert ganz nach oben neben dem Namen, also oben rechts
+   ins Eck") — not halfway down a two-line heading. And no ⓘ and no facts
+   table here any more: the line under the name holds the three facts one
+   reads (pointwindow.js, fillDetailUneditable). The Fundbrowser moves the
+   ⓘ and the table into its own head (finds.js), where they stay. */
+.detail-header { align-items: flex-start; }
+/* On the phone the bucket is a thumb's 44 px and its sign sat a line below
+   the name; pulled up by the header's own padding it stands in the corner,
+   the sign level with the name. */
+@media (max-width: 860px) {
+    .detail-header > #d-delete { margin-top: -.55rem; }
+}
+.detail-header > #d-facts-toggle,
+.detail-header > #d-facts-more { display: none; }
 .detail-heading .detail-facts { margin: .1rem 0 0; }
 .detail-heading .detail-facts:empty { display: none; }
 /* The place moves to the next line as a whole — „DE,THU," at a line's

@@ -2480,6 +2480,7 @@ export function mountPointWindow(host) {
                    the mountain before the height: the sign says what the
                    number is, and speaks „Fundnummer" to the screen reader. */
                 const piece = document.createElement('span');
+                piece.className = 'fact-number';
                 piece.append(icon('hash', { title: t('Fundnummer') }), number);
                 piece.title = point.find_number
                     ? t('Fundnummer — nach deinem Muster aus den Einstellungen')
@@ -2688,7 +2689,17 @@ export function mountPointWindow(host) {
             parts.push(piece.outerHTML);
         }
 
-        fields.accuracy.innerHTML = parts.join(' · ');
+        /* THREE FACTS UNDER THE NAME, NO MORE (29.11.2026: „in der
+           bearbeiten Ansicht stört mich extrem die Infozeile … durch die
+           Ortslage dreizeilig und dadurch viel zu mächtig. Ich würde gerne
+           nur 3 Angaben sehen, und zwar die Fundnummer, die Genauigkeit und
+           die Höhe. Alles andere wird ausgeblendet und der Info-Button kommt
+           auch weg"). Place, protected areas, Red List and DGfM are still
+           built above — the table (`more`) holds them all, and the
+           Fundbrowser draws its own head from it (finds.js); only this line,
+           which the point window alone shows, keeps the first three. The ⓘ
+           and the table are gone from the window (pointwindow.css). */
+        fields.accuracy.innerHTML = parts.filter((html) => /fact-(number|accuracy|elevation)/.test(html)).join(' · ');
         drawFactsTable(more);
 
         /* NO „ANGELEGT …" ANY MORE (18.10.2026: „Ist egal, wann das
