@@ -70,7 +70,9 @@ const grid = document.getElementById('finds-grid');
 const empty = document.getElementById('finds-empty');
 const results = document.getElementById('finds-results');
 const cultureBox = document.getElementById('finds-culture');
+const stateBar = document.getElementById('finds-culture-bar');
 const stateBox = document.getElementById('finds-culture-states');
+const bandsBox = document.getElementById('finds-culture-bands');
 const resultRows = document.getElementById('finds-results-rows');
 const count = document.getElementById('finds-count');
 const search = document.getElementById('finds-search');
@@ -1376,7 +1378,7 @@ function cultureBand(c, species) {
     return band;
 }
 
-/* THE STATE TO SHOW, above in the bar (pages/finds.php): „Alle" and each
+/* THE STATE TO SHOW, in the sticky bar over the bands (pages/finds.php): „Alle" and each
    state that one of the Aufsammlungen in view has — or the one chosen,
    or the choice would be invisible. A switch of one is no switch: with a
    single state among them and nothing chosen, the bar keeps quiet. */
@@ -1391,7 +1393,7 @@ function stateSync(list) {
         b.classList.toggle('is-active', on);
         b.setAttribute('aria-pressed', String(on));
     }
-    stateBox.hidden = parts < 2 && filter.culture === 'all';
+    stateBar.hidden = parts < 2 && filter.culture === 'all';
 }
 stateBox.addEventListener('click', (e) => {
     const b = e.target.closest('[data-culture]');
@@ -1410,14 +1412,14 @@ function showCulture() {
     stateSync(all);
     const list = filter.culture === 'all' ? all : all.filter((c) => c.culture === filter.culture);
     const keep = cultureBox.scrollTop;
-    cultureBox.textContent = '';
+    bandsBox.textContent = '';
     let species = 0;
     let others = false;
     for (const c of list) {
         const grown = grownOf(c.id).filter((f) => passesWord(c) || passesWord(f));
         species += grown.length;
         others ||= !c.own || grown.some((f) => !f.own);
-        cultureBox.append(cultureBand(c, grown));
+        bandsBox.append(cultureBand(c, grown));
     }
     // „von mir" only beside others' tiles (tileHtml).
     cultureBox.classList.toggle('has-others', others);
@@ -1425,7 +1427,7 @@ function showCulture() {
         const none = document.createElement('p');
         none.className = 'finds-empty hint-text';
         none.textContent = word !== '' ? t('Kein Fund passt zu „%s“.', search.value.trim()) : t('Kein Fund passt zu dieser Auswahl.');
-        cultureBox.append(none);
+        bandsBox.append(none);
     }
     cultureBox.scrollTop = keep;
     count.textContent = [list.length === 1 ? t('1 Aufsammlung') : t('%d Aufsammlungen', list.length),
@@ -1463,7 +1465,6 @@ function showArchive() {
 }
 
 function show() {
-    stateBox.hidden = !inCulture();
     if (inArchive()) {
         showArchive();
         return;
