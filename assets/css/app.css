@@ -6397,11 +6397,12 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
     border-radius: var(--radius);
     /* A LIGHT GROUND (29.11.2026: „den Aufsammlungen im Fundbrowser eine
        leichte Hintergrundfarbe geben der Zeile"): the head sets itself off
-       from the tiles beneath it — the tiles' own 4 %, one step more. */
-    background: color-mix(in srgb, var(--text) 7%, transparent);
+       from the tiles beneath it — quieter than the tiles' own 4 %; 7 % was
+       „zu hell" the same day. */
+    background: color-mix(in srgb, var(--text) 3%, transparent);
     cursor: pointer;
 }
-.finds-culture-head:hover { background: color-mix(in srgb, var(--text) 11%, transparent); }
+.finds-culture-head:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
 .finds-culture-head.is-active { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 /* The sample's own picture is the least of it — a thumb, cut to its square. */
 .finds-culture-thumb {
