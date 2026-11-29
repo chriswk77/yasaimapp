@@ -1853,7 +1853,7 @@ function syncPlateTab() {
     // Whether „Tafeln" stands at all — the plates have answered (syncTabs, tabsOffer).
     syncTabs();
     plateEmpty.textContent = f && f.pictures.length === 0 && plates.length === 0
-        ? t('Für eine Tafel braucht der Fund zuerst ein Bild. Lade es im Reiter Bilder hoch.')
+        ? t('Für eine Tafel braucht der Fund zuerst ein Bild. Lade es im Reiter Fotos hoch.')
         : plates.length === 0 ? t('Zu diesem Fund gibt es noch keine Tafel.') : '';
 
     plateSwitch.textContent = '';
@@ -2473,7 +2473,7 @@ function drawFace() {
             const tile = document.createElement('button');
             tile.type = 'button';
             tile.className = 'finds-face-tile';
-            tile.title = [p.title ? vocab(p.title) : null, t('Im Reiter Bilder öffnen')].filter(Boolean).join(' · ');
+            tile.title = [p.title ? vocab(p.title) : null, t('Im Reiter Fotos öffnen')].filter(Boolean).join(' · ');
             tile._pic = p;
             const img = document.createElement('img');
             img.alt = '';
@@ -2556,7 +2556,7 @@ function drawFace() {
         bar.className = 'finds-face-tabs';
         bar.setAttribute('role', 'tablist');
         bar.setAttribute('aria-orientation', 'vertical');
-        bar.setAttribute('aria-label', t('Tafel oder Bilder'));
+        bar.setAttribute('aria-label', t('Tafel oder Fotos'));
         const plates = platesBox.children.length;
         const pictures = f.pictures.length;
         const tabFor = (view, label, count, panel) => {
@@ -2584,7 +2584,7 @@ function drawFace() {
             return b;
         };
         // The second tab says what it holds where a find has files but no pictures.
-        const second = pictures ? t('Bilder') : (faceFiles.id === f.id && faceFiles.files.length ? t('Dateien') : t('Sequenzen'));
+        const second = pictures ? t('Fotos') : (faceFiles.id === f.id && faceFiles.files.length ? t('Dateien') : t('Sequenzen'));
         bar.append(
             tabFor('plates', plates > 1 ? t('Tafeln') : t('Tafel'), plates, platesBox),
             tabFor('pictures', second, pictures, side),

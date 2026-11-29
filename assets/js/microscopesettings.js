@@ -60,7 +60,7 @@ function setUp(section) {
         step.classList.toggle('is-done', source !== null);
         forget.hidden = source === null;
         result.textContent = source !== null && cloud
-            ? t('Fertig. Bei jedem Fund steht unter Belege jetzt „Mikroskopieren".')
+            ? t('Fertig. Bei jedem Fund steht unter Anhänge jetzt „Mikroskopieren".')
             : t('„Mikroskopieren" erscheint bei den Funden, sobald Kamera und Cloud eingerichtet sind.');
         result.classList.toggle('is-done', source !== null && cloud);
     }

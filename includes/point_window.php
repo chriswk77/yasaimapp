@@ -127,17 +127,23 @@ function point_window_render(): void
              third reads „Fundpunkt" since 29.11.2026, as in the
              Fundbrowser („In der Handyansicht kannst du den Reiter Karte
              auch Fundpunkt nennen"): it holds where the find is and
-             where it is filed, not the map.
+             where it is filed, not the map. And the second reads
+             „Anhänge" since the same day („der Name passt nicht"): it holds
+             the photos, the sequences, the files and the plate — what hangs
+             on the find, in the word everybody knows from an e-mail. Its
+             first sub-tab stays „Fotos", and the Fundbrowser's tab of the
+             same pictures says „Fotos" too („Bilder klingt nach so was
+             Gemaltem").
 
              THE NUMBER ON „BELEGE" is not decoration. Behind a tab one
              cannot see whether anything lies there — the same reasoning
              as for the number on the sidebar's points tab. */ ?>
         <div class="sidebar-tabs detail-tabs" role="tablist"
-             aria-label="<?= h(t('Text, Belege oder Fundpunkt')) ?>">
+             aria-label="<?= h(t('Text, Anhänge oder Fundpunkt')) ?>">
             <button type="button" role="tab" id="d-tab-text" aria-controls="d-panel-text"
                     aria-selected="true"><?= h(t('Text')) ?></button>
             <button type="button" role="tab" id="d-tab-photos" aria-controls="d-panel-photos"
-                    aria-selected="false" tabindex="-1"><?= h(t('Belege')) ?> <span class="tab-count" id="d-photo-count" hidden>0</span></button>
+                    aria-selected="false" tabindex="-1"><?= h(t('Anhänge')) ?> <span class="tab-count" id="d-photo-count" hidden>0</span></button>
             <button type="button" role="tab" id="d-tab-place" aria-controls="d-panel-place"
                     aria-selected="false" tabindex="-1"><?= h(t('Fundpunkt')) ?></button>
         </div>

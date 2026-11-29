@@ -693,7 +693,7 @@ function cloud_render(PDO $pdo, int $userId, array $state): void
          (cloudupload.js). */ ?>
 <p class="hint-text"><?= h(t('Hier verbindest du YASAIMAPP mit deiner eigenen Cloud, also deinem Speicher im Internet. Das ist freiwillig, bringt dir aber viel:')) ?></p>
 <ul class="hint-text">
-    <li><?= t('<strong>Deine großen Bilder in voller Größe:</strong> Fotos aus der Kamera, auch gestackte, und Bilder durchs Mikroskop. Am Fund wählst du sie unter „Belege" mit „Auswählen" aus.') ?></li>
+    <li><?= t('<strong>Deine großen Bilder in voller Größe:</strong> Fotos aus der Kamera, auch gestackte, und Bilder durchs Mikroskop. Am Fund wählst du sie unter „Anhänge" mit „Auswählen" aus.') ?></li>
     <li><?= t('<strong>Messen auf den Bildern,</strong> zum Beispiel Sporen unter dem Mikroskop.') ?></li>
     <li><?= t('<strong>Alles ordentlich abgelegt:</strong> ein Ordner je Gattung und Art, darin einer je Fund mit Tag, Ort und Fundnummer. Jedes Bild trägt Art, Tag, Ort, seine Nummer und seinen Motivnamen im Dateinamen. So findest du deine Bilder auch ohne YASAIMAPP wieder.') ?></li>
     <li><?= t('<strong>Eine Sicherung deiner Funde,</strong> jede Nacht von selbst.') ?></li>

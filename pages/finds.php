@@ -285,10 +285,10 @@ page_header(t('Fundbrowser'), [
              and „Zeigen" stand at the bar's right end, where every tab sees
              them — finds.js moves them out of the window's footer. */ ?>
         <div class="sidebar-tabs detail-tabs finds-tabs" role="tablist" id="finds-tabs"
-             aria-label="<?= h(t('Übersicht, Tafeln, Bilder, Dateien, Sequenzen oder Fundpunkt')) ?>">
+             aria-label="<?= h(t('Übersicht, Tafeln, Fotos, Dateien, Sequenzen oder Fundpunkt')) ?>">
             <button type="button" role="tab" data-tab="text" aria-selected="true"><?= h(t('Übersicht')) ?></button>
             <button type="button" role="tab" data-tab="plates" aria-selected="false" tabindex="-1"><?= h(t('Tafeln')) ?> <span class="tab-count" id="finds-plate-count" hidden>0</span></button>
-            <button type="button" role="tab" data-tab="pictures" aria-selected="false" tabindex="-1"><?= h(t('Bilder')) ?> <span class="tab-count" id="finds-picture-count" hidden>0</span></button>
+            <button type="button" role="tab" data-tab="pictures" aria-selected="false" tabindex="-1"><?= h(t('Fotos')) ?> <span class="tab-count" id="finds-picture-count" hidden>0</span></button>
             <button type="button" role="tab" data-tab="files" aria-selected="false" tabindex="-1" hidden><?= h(t('Dateien')) ?></button>
             <button type="button" role="tab" data-tab="sequences" aria-selected="false" tabindex="-1"><?= h(t('Sequenzen')) ?></button>
             <?php /* „FUNDPUNKT", NOT „KARTE" (27.11.2026: the tab held the
@@ -404,7 +404,7 @@ page_header(t('Fundbrowser'), [
                  sequences — only to open and to fetch (finds.js, drawFace). */ ?>
             <div class="finds-texts" id="finds-texts">
                 <?php point_window_render(); ?>
-                <aside class="finds-face" id="finds-face" aria-label="<?= h(t('Bilder, Dateien und Sequenzen des Fundes')) ?>"></aside>
+                <aside class="finds-face" id="finds-face" aria-label="<?= h(t('Fotos, Dateien und Sequenzen des Fundes')) ?>"></aside>
             </div>
         </div>
         <?php /* THE „BESTIMMUNG" FOR THIS FIND, under the find's bar — the

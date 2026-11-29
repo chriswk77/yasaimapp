@@ -106,7 +106,7 @@ $outline = [
     ['filter',       t('Filter'), 5],
     ['fenster',      t('Punktfenster (Seitenleiste rechts)'), 2],
     ['fenster-text',    t('Text'), 3],
-    ['fenster-photos',  t('Belege'), 3],
+    ['fenster-photos',  t('Anhänge'), 3],
     ['fenster-place',   t('Fundpunkt'), 3],
     ['fenster-foreign', t('Ein fremder Fund'), 3],
     ['verwaltung',   t('Die Verwaltung'), 1],
@@ -596,8 +596,8 @@ page_header(t('Hilfe'), ['wide' => true]);
 <ol class="help-legend">
     <li><?= t('<strong>Der Kopf:</strong> der Name des Fundes, darunter die <strong>Faktenzeile</strong> — alles, was der Server zum Ort nachträgt und niemand tippt: Fundnummer, Genauigkeit, Höhe, Gemeinde, Messtischblatt bis zum Vierundsechzigstel, Schutzgebiet, Rote Liste und die DGfM-Marke der Art. Sie steht über allen drei Reitern; ein Fingerzeig auf ein Stück davon sagt, was es ist.') ?></li>
     <li><?= t('<strong>Der Papierkorb</strong> legt den Fund in den Papierkorb (<a href="#papierkorb">%s</a>) — von dort kommt er zurück. Hat der Fund Mitbesitzer, steht hier eine Tür statt des Korbs: du gibst ihn ab, und er bleibt bei den anderen.', h($numbers['papierkorb'])) ?></li>
-    <li><?= t('<strong>Die drei Reiter:</strong> Text für alles, was der Fund sagt — Titel, Felder, Notiz, Fundzeit, Koordinaten (<a href="#fenster-text">%s</a>); Belege für Fotos und Sequenzen (<a href="#fenster-photos">%s</a>); Fundpunkt für Richtung, Verschieben, Fläche und Listen (<a href="#fenster-place">%s</a>). Die Zahl auf „Belege" sagt, wie viele Bilder und Sequenzen hängen — hinter einem Reiter sieht man das sonst nicht.', h($numbers['fenster-text']), h($numbers['fenster-photos']), h($numbers['fenster-place'])) ?></li>
-    <li><?= t('<strong>Die Fußzeile:</strong> <strong>Schließen</strong> legt das Fenster zu. <strong>Foto</strong> öffnet am Handy die Kamera, und das Bild kommt unter Belege an den Fund. <strong>Speichern</strong> schreibt, was du in Text und Einordnung geändert hast, auf einmal. Fotos brauchen es nicht — sie hängen schon beim Fotografieren am Fund. Das Fenster speichert nichts von selbst: schließt du es mit Änderungen, fragt es nach, was gespeichert werden soll — mit „Speichern" oder „Verwerfen" als Antwort.') ?></li>
+    <li><?= t('<strong>Die drei Reiter:</strong> Text für alles, was der Fund sagt — Titel, Felder, Notiz, Fundzeit, Koordinaten (<a href="#fenster-text">%s</a>); Anhänge für Fotos, Sequenzen und Dateien (<a href="#fenster-photos">%s</a>); Fundpunkt für Richtung, Verschieben, Fläche und Listen (<a href="#fenster-place">%s</a>). Die Zahl auf „Anhänge" sagt, wie viele Bilder und Sequenzen hängen — hinter einem Reiter sieht man das sonst nicht.', h($numbers['fenster-text']), h($numbers['fenster-photos']), h($numbers['fenster-place'])) ?></li>
+    <li><?= t('<strong>Die Fußzeile:</strong> <strong>Schließen</strong> legt das Fenster zu. <strong>Foto</strong> öffnet am Handy die Kamera, und das Bild kommt unter Anhänge an den Fund. <strong>Speichern</strong> schreibt, was du in Text und Einordnung geändert hast, auf einmal. Fotos brauchen es nicht — sie hängen schon beim Fotografieren am Fund. Das Fenster speichert nichts von selbst: schließt du es mit Änderungen, fragt es nach, was gespeichert werden soll — mit „Speichern" oder „Verwerfen" als Antwort.') ?></li>
     <?php /* THE WAY IN ON THE PHONE as entry 6 with 6.1 to 6.4
          (18.09.2026: „das ist ja jetzt etwas versteckt … diesen Weg zeigen
          wir auf jeden Fall mit Screenshots", then „als Punkt 5, und alle
@@ -634,11 +634,11 @@ page_header(t('Hilfe'), ['wide' => true]);
 </ol>
 
 <?php help_section('fenster-photos'); ?>
-<?php help_shot('punkt-fotos.png', t('Der Reiter Belege: die Galerie in Motivgruppen, darunter die Sequenzen'), [
+<?php help_shot('punkt-fotos.png', t('Der Reiter Anhänge: die Galerie in Motivgruppen, darunter die Sequenzen'), [
     1 => [60, 11.6], 2 => [27, 17], 3 => [60, 17], 4 => [80, 43], 5 => [88, 73.5],
 ]); ?>
 <ol class="help-legend">
-    <li><?= t('<strong>Die Zahl am Reiter:</strong> wie viele Belege am Fund hängen, Bilder und Sequenzen — die Bilder mitgezählt, die noch auf Übertragung warten.') ?></li>
+    <li><?= t('<strong>Die Zahl am Reiter:</strong> wie viele Anhänge am Fund hängen, Bilder und Sequenzen — die Bilder mitgezählt, die noch auf Übertragung warten.') ?></li>
     <li><?= t('<strong>Foto</strong> öffnet die Kamera des Handys, mit allem, was sie kann. Vorher fragt die App nach dem Motivnamen. Das Bild wird auf 2048 Pixel verkleinert, auf diesem Server abgelegt und gegen deinen Speicherplatz gerechnet; ohne Netz wartet es auf dem Gerät und geht später von selbst.') ?></li>
     <li><?= t('<strong>Auswählen</strong> nimmt eine fertige Datei — ein Stack, ein Mikrofoto, eine Rohdatei von der richtigen Kamera — und legt sie in voller Größe in deine eigene Cloud, nicht auf diesen Server. Ohne verbundene Cloud (<a href="#cloud">%s</a>) ist der Knopf aus und sagt, warum.', h($numbers['cloud'])) ?></li>
     <li><?= t('<strong>Die Galerie</strong>, nach Motivnamen gruppiert — Hauptmotiv, Schnittbild, Sporen … in der Reihenfolge deiner Vorschlagsliste (<a href="#messen">%s</a>). Ein Tipp auf ein Bild öffnet es groß: dort bekommt es seinen Motivnamen, einen Maßstab und Messungen, und dort wird es gelöscht. Bilder, die andere an den Fund gehängt haben, tragen den Namen dessen, der sie gemacht hat.', h($numbers['messen'])) ?></li>

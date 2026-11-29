@@ -792,8 +792,8 @@ return [
         => 'Voucher photo',
     'Hier verbindest du YASAIMAPP mit deiner eigenen Cloud, also deinem Speicher im Internet. Das ist freiwillig, bringt dir aber viel:'
         => 'Here you connect YASAIMAPP to your own cloud, that is, your storage on the internet. It is optional, but it gives you a lot:',
-    '<strong>Deine großen Bilder in voller Größe:</strong> Fotos aus der Kamera, auch gestackte, und Bilder durchs Mikroskop. Am Fund wählst du sie unter „Belege" mit „Auswählen" aus.'
-        => '<strong>Your large pictures at full size:</strong> photos from the camera, stacked ones too, and pictures through the microscope. At the find you pick them under "Belege" with "Auswählen".',
+    '<strong>Deine großen Bilder in voller Größe:</strong> Fotos aus der Kamera, auch gestackte, und Bilder durchs Mikroskop. Am Fund wählst du sie unter „Anhänge" mit „Auswählen" aus.'
+        => '<strong>Your large pictures at full size:</strong> photos from the camera, stacked ones too, and pictures through the microscope. At the find you pick them under "Anhänge" with "Auswählen".',
     '<strong>Messen auf den Bildern,</strong> zum Beispiel Sporen unter dem Mikroskop.'
         => '<strong>Measuring on the pictures,</strong> for example spores under the microscope.',
     '<strong>Alles ordentlich abgelegt:</strong> ein Ordner je Gattung und Art, darin einer je Fund mit Tag, Ort und Fundnummer. Jedes Bild trägt Art, Tag, Ort, seine Nummer und seinen Motivnamen im Dateinamen. So findest du deine Bilder auch ohne YASAIMAPP wieder.'
@@ -6121,10 +6121,10 @@ return [
         => '<strong>The list\'s fields:</strong> the fields the list the find lies in brings along — here those of a species list: finder, identifier, certainty, count, substrate, companion vegetation, odour, taste, spore print colour, voucher number, find description. If the find lies in several lists, the fields of all of them stand here, each once. Which fields a list has you set in its window (<a href="#listen">%s</a>). Fields marked there as species fields — here Substrat / Wirt and Begleitvegetation — suggest names while you type just the same, from the same species groups as the title (<a href="#arten">%s</a>); in a multi-line field every line counts as a name of its own.',
     '<strong>Die Notiz</strong> — der Sammelplatz für alles, was in kein Feld passt. Sie wächst mit dem Text.'
         => '<strong>The note</strong> — the collecting place for everything that fits no field. It grows with the text.',
-    'Der Reiter Belege: die Galerie in Motivgruppen, darunter die Sequenzen'
-        => 'The Belege tab: the gallery in motif groups, the sequences below',
-    '<strong>Die Zahl am Reiter:</strong> wie viele Belege am Fund hängen, Bilder und Sequenzen — die Bilder mitgezählt, die noch auf Übertragung warten.'
-        => '<strong>The number on the tab:</strong> how many vouchers hang on the find, pictures and sequences — counting the pictures still waiting for transfer.',
+    'Der Reiter Anhänge: die Galerie in Motivgruppen, darunter die Sequenzen'
+        => 'The Anhänge tab: the gallery in subject groups, the sequences below',
+    '<strong>Die Zahl am Reiter:</strong> wie viele Anhänge am Fund hängen, Bilder und Sequenzen — die Bilder mitgezählt, die noch auf Übertragung warten.'
+        => '<strong>The number on the tab:</strong> how many attachments hang on the find, pictures and sequences — counting the pictures still waiting to be transferred.',
     '<strong>Foto</strong> öffnet die Kamera des Handys, mit allem, was sie kann. Vorher fragt die App nach dem Motivnamen. Das Bild wird auf 2048 Pixel verkleinert, auf diesem Server abgelegt und gegen deinen Speicherplatz gerechnet; ohne Netz wartet es auf dem Gerät und geht später von selbst.'
         => '<strong>Photo</strong> opens the phone\'s camera, with everything it can do. Before that the app asks for the motif name. The picture is shrunk to 2048 pixels, stored on this server and counted against your storage; without a network it waits on the device and goes later by itself.',
     '<strong>Auswählen</strong> nimmt eine fertige Datei — ein Stack, ein Mikrofoto, eine Rohdatei von der richtigen Kamera — und legt sie in voller Größe in deine eigene Cloud, nicht auf diesen Server. Ohne verbundene Cloud (<a href="#cloud">%s</a>) ist der Knopf aus und sagt, warum.'
@@ -6167,8 +6167,8 @@ return [
     'die Eingaben in den Feldern'
         => 'the input in the fields',
     // Help 1.7: Zeigen on the phone, the way to move a marker — and saving
-    '<strong>Die Fußzeile:</strong> <strong>Schließen</strong> legt das Fenster zu. <strong>Foto</strong> öffnet am Handy die Kamera, und das Bild kommt unter Belege an den Fund. <strong>Speichern</strong> schreibt, was du in Text und Einordnung geändert hast, auf einmal. Fotos brauchen es nicht — sie hängen schon beim Fotografieren am Fund. Das Fenster speichert nichts von selbst: schließt du es mit Änderungen, fragt es nach, was gespeichert werden soll — mit „Speichern" oder „Verwerfen" als Antwort.'
-        => '<strong>The footer:</strong> <strong>Schließen</strong> closes the window. <strong>Foto</strong> opens the camera on the phone, and the picture goes to the find under Belege. <strong>Speichern</strong> writes what you changed in Text and Einordnung, all at once. Photos do not need it — they hang on the find from the moment they are taken. The window saves nothing by itself: if you close it with changes, it asks what should be saved — with "Speichern" or "Verwerfen" as the answer.',
+    '<strong>Die Fußzeile:</strong> <strong>Schließen</strong> legt das Fenster zu. <strong>Foto</strong> öffnet am Handy die Kamera, und das Bild kommt unter Anhänge an den Fund. <strong>Speichern</strong> schreibt, was du in Text und Einordnung geändert hast, auf einmal. Fotos brauchen es nicht — sie hängen schon beim Fotografieren am Fund. Das Fenster speichert nichts von selbst: schließt du es mit Änderungen, fragt es nach, was gespeichert werden soll — mit „Speichern" oder „Verwerfen" als Antwort.'
+        => '<strong>The footer:</strong> <strong>Schließen</strong> closes the window. <strong>Foto</strong> opens the camera on the phone, and the picture goes to the find under Anhänge. <strong>Speichern</strong> writes what you changed in Text and Einordnung, all at once. Photos do not need it — they hang on the find from the moment they are taken. The window saves nothing by itself: if you close it with changes, it asks what should be saved — with "Speichern" or "Verwerfen" as the answer.',
     '<strong>Marker verschieben</strong> steht am Handy in diesem Reiter. Das Fenster tritt zur Seite, und du ziehst den Marker mit dem Finger an die richtige Stelle. Am Rechner geht das ebenso, sobald der Fund gewählt ist — dort steht das Fenster daneben und braucht nicht beiseitezutreten.'
         => '<strong>Marker verschieben</strong> is in this tab on the phone. The window steps aside, and you drag the marker to the right spot with your finger. At the desk this works the same once the find is chosen — there the window stands beside the map and need not step aside.',
     'Das Handy nach „Marker verschieben": die Leiste über der Karte'
@@ -6183,8 +6183,8 @@ return [
         => '<strong>Coordinates</strong> in degrees, six decimals — for reading and copying, not for typing: a find is moved on the map, with the mouse or after "Zeigen" with the finger (<a href="#fenster">%s</a>, item 5). The pencil opens the field for the one case of a position from elsewhere — a pin from Google Maps, a friend\'s note —, and the copy sign puts it on the clipboard.',
     'Das Punktfenster eines eigenen Fundes: Kopf, Reiter, Fußzeile'
         => 'The point window of an own find: head, tabs, footer',
-    '<strong>Die drei Reiter:</strong> Text für alles, was der Fund sagt — Titel, Felder, Notiz, Fundzeit, Koordinaten (<a href="#fenster-text">%s</a>); Belege für Fotos und Sequenzen (<a href="#fenster-photos">%s</a>); Fundpunkt für Richtung, Verschieben, Fläche und Listen (<a href="#fenster-place">%s</a>). Die Zahl auf „Belege" sagt, wie viele Bilder und Sequenzen hängen — hinter einem Reiter sieht man das sonst nicht.'
-        => '<strong>The three tabs:</strong> Text for everything the find says — title, fields, note, find time, coordinates (<a href="#fenster-text">%s</a>); Belege for pictures and sequences (<a href="#fenster-photos">%s</a>); Fundpunkt for direction, moving, area and lists (<a href="#fenster-place">%s</a>). The number on "Belege" says how many pictures and sequences hang there — behind a tab you would not see that otherwise.',
+    '<strong>Die drei Reiter:</strong> Text für alles, was der Fund sagt — Titel, Felder, Notiz, Fundzeit, Koordinaten (<a href="#fenster-text">%s</a>); Anhänge für Fotos, Sequenzen und Dateien (<a href="#fenster-photos">%s</a>); Fundpunkt für Richtung, Verschieben, Fläche und Listen (<a href="#fenster-place">%s</a>). Die Zahl auf „Anhänge" sagt, wie viele Bilder und Sequenzen hängen — hinter einem Reiter sieht man das sonst nicht.'
+        => '<strong>The three tabs:</strong> Text for everything the find says — title, fields, note, find time, coordinates (<a href="#fenster-text">%s</a>); Anhänge for photos, sequences and files (<a href="#fenster-photos">%s</a>); Fundpunkt for direction, moving, area and lists (<a href="#fenster-place">%s</a>). The number on "Anhänge" says how many pictures and sequences hang there — behind a tab you would not see that otherwise.',
     'Der Reiter Text: Titel, die Felder der Liste, Notiz, Fundzeit, Koordinaten'
         => 'The Text tab: title, the list\'s fields, note, find time, coordinates',
     'Erstes Jahr'
@@ -6400,9 +6400,9 @@ return [
     'hat %d Sequenzen an „%s" in „%s" gehängt (%s)' => 'hung %d sequences on "%s" in "%s" (%s)',
     '<strong>Sequenzen:</strong> der zweite Beleg — eine Gensequenz, als Text. „Sequenz hinzufügen" nimmt FASTA oder die nackten Basen, aus einer Datei oder eingefügt, dazu Marker (ITS, LSU …), Zugangsnummer, Probennummer, Labor und Primer; ein FASTA mit mehreren Einträgen ergibt mehrere Sequenzen. Was keine Basen sind, wird abgewiesen. Eine Sequenz gehört dem, der sie hochlädt, wie ein Bild dem Fotografen: an einem fremden Fund macht sie ihn zum Mitbesitzer, und nur er löscht sie wieder. Jede Zeile lässt sich als FASTA kopieren oder als Datei speichern, und der Fundbericht druckt sie mit.'
         => '<strong>Sequences:</strong> the second voucher — a DNA sequence, as text. "Sequenz hinzufügen" takes FASTA or the bare bases, from a file or pasted, plus marker (ITS, LSU …), accession number, sample number, lab and primers; a FASTA with several records gives several sequences. Whatever is not bases is refused. A sequence belongs to whoever uploads it, as a picture belongs to the photographer: on somebody else\'s find it makes them a co-owner, and only they delete it again. Every row can be copied as FASTA or saved as a file, and the find report prints them.',
-    'Text, Belege oder Fundpunkt'
-        => 'Text, Belege or Fundpunkt',
-    'Belege' => 'Vouchers',
+    'Text, Anhänge oder Fundpunkt'
+        => 'Text, attachments or find spot',
+    'Anhänge' => 'Attachments',
     'Karte' => 'Map',
     'Koordinate eingeben — für eine Position von woanders' => 'Enter coordinate — for a position from elsewhere',
     'Koordinate eingeben' => 'Enter coordinate',
@@ -9106,18 +9106,20 @@ return [
         => 'Click a picture on the left to see it large here.',
     'Tafel oder Hauptmotiv'
         => 'Plate or main subject',
-    'Tafel oder Bilder'
-        => 'Plate or pictures',
-    'Bilder, Dateien und Sequenzen des Fundes'
-        => 'Pictures, files and sequences of the find',
+    'Tafel oder Fotos'
+        => 'Plate or photos',
+    'Übersicht, Tafeln, Fotos, Dateien, Sequenzen oder Fundpunkt'
+        => 'Overview, plates, photos, files, sequences or find spot',
+    'Fotos, Dateien und Sequenzen des Fundes'
+        => 'The find\'s photos, files and sequences',
     'Im Reiter Tafeln öffnen'
         => 'Open in the Plates tab',
-    'Im Reiter Bilder öffnen'
-        => 'Open in the Pictures tab',
+    'Im Reiter Fotos öffnen'
+        => 'Open in the Fotos tab',
     'Text, Tafeln, Bilder, Dateien, Sequenzen oder Karte'
         => 'Text, plates, pictures, files, sequences or map',
-    'Für eine Tafel braucht der Fund zuerst ein Bild. Lade es im Reiter Bilder hoch.'
-        => 'A plate needs a picture of the find first. Upload it in the Pictures tab.',
+    'Für eine Tafel braucht der Fund zuerst ein Bild. Lade es im Reiter Fotos hoch.'
+        => 'A plate needs a picture on the find first. Upload it in the Fotos tab.',
     'Zu diesem Fund gibt es noch keine Tafel.'
         => 'This find has no plate yet.',
     'Meine Tafel'
@@ -9934,8 +9936,8 @@ return [
         => 'Give the objective a name, for example 40x.',
     '„%s" ist geeicht. Das Eichbild liegt in deiner Cloud im Ordner „Kalibrierung".'
         => '"%s" is calibrated. The calibration picture is in your cloud in the folder "Kalibrierung".',
-    'Fertig. Bei jedem Fund steht unter Belege jetzt „Mikroskopieren".'
-        => 'Done. Every find now has "Microscope" under Belege.',
+    'Fertig. Bei jedem Fund steht unter Anhänge jetzt „Mikroskopieren".'
+        => 'Done. Every find now has “Mikroskopieren” under Anhänge.',
     '„Mikroskopieren" erscheint bei den Funden, sobald Kamera und Cloud eingerichtet sind.'
         => '"Microscope" appears at the finds as soon as camera and cloud are set up.',
     'Läuft das Programm, und der Browser hat den Zugriff auf Geräte in diesem Netzwerk abgelehnt? Dann klicke links in der Adressleiste auf das Schloss und erlaube ihn. Ist deine Kamera eine Webcam, nimm „Als Webcam einrichten".'
