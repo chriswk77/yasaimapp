@@ -152,7 +152,7 @@
     z-index: 3;
     margin: -1rem 0 .9rem;
     padding-top: .7rem;
-    background: var(--ground-2);
+    background: var(--ground);
 }
 .detail-subtabs::after { left: 0; right: 0; }
 .detail-subtabs [role="tab"] {
@@ -229,7 +229,12 @@
     flex-direction: row;
     width: calc(var(--detail-width, 340px) + var(--grip-width));
     height: 100dvh;
-    background: var(--ground-2);
+    /* THE FUNDBROWSER'S DARK GROUND, as the sidebar since the same day
+       (29.11.2026: „gibt der Fundansicht auch diesen dunkleren
+       Hintergrund"; map.css, .sidebar): --ground instead of --ground-2.
+       What copies the window's ground to stay invisible — the grip, the
+       stuck sub-tabs — took it along. */
+    background: var(--ground);
     border-left: 1px solid var(--border);
     box-shadow: -6px 0 24px rgba(0, 0, 0, .35);
     transition: width .2s ease;
@@ -249,7 +254,7 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     width: var(--grip-width);
     padding: 0;
     border: 0;
-    background: var(--ground-2);
+    background: var(--ground);
     color: var(--text-quiet);
     font: inherit;
     font-size: 1.15rem;
