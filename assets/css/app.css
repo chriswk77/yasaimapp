@@ -7458,6 +7458,9 @@ body.page-content:has(.finds-fund:not([hidden])) > main.content { padding-top: 0
 /* FUNDPUNKT: the find's own map (findmap.js) on the left, the window's
    panel — direction and outline — in a column beside it. */
 #finds-fund:not([data-tab="place"]) .finds-map { display: none; }
+/* The Fundbrowser has its own find map — the point window's „Marker
+   verschieben" (pointwindow.css) is the map page's. */
+#finds-fund #d-move-field { display: none; }
 #finds-fund[data-tab="place"] .finds-texts { flex: 0 0 26rem; }
 .finds-map {
     position: relative;

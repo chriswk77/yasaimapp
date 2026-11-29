@@ -387,7 +387,11 @@ function point_window_render(): void
                          that — and „Auswählen" without its cloud would be
                          the one word in this window that does not reveal
                          where it leads. */ ?>
-                    <button type="button" class="button subtle small" id="d-photo-capture"><?= icon('photo') ?><?= h(t('Aufnehmen')) ?></button>
+                    <?php /* „FOTO", NOT „AUFNEHMEN" (29.11.2026: „Aufnehmen
+                         finde ich auch irgendwie schlecht. Die Bezeichnung.
+                         Wir sollten es Foto nennen") — one word for the
+                         phone's camera here, in the footer and in the help. */ ?>
+                    <button type="button" class="button subtle small" id="d-photo-capture"><?= icon('photo') ?><?= h(t('Foto')) ?></button>
                     <button type="button" class="button subtle small" id="d-photo-select"><?= icon('cloud') ?><?= h(t('Auswählen')) ?></button>
                     <?php /* THE THIRD SOURCE, the microscope camera on the desk
                          (24.10.2026): the live picture of the
@@ -508,6 +512,25 @@ function point_window_render(): void
                 </div>
             </div>
 
+            <?php /* „MARKER VERSCHIEBEN" (29.11.2026). On the phone this was
+                 „Zeigen" in the footer: the window stepped aside, the bar
+                 „Marker verschieben" stood over the map, and the finger
+                 dragged the point. „Zeigen" gave its place to „Foto" („Zeigen
+                 weg und dafür fotografieren" — one comes from the point
+                 anyway, and Schließen leads back to it), and the move came
+                 here, to where the find lies and how it is filed. The same
+                 step as before (pointwindow.js, centreAndMove); only where the
+                 point may be moved, only on the phone — at the desk the window
+                 stands beside the map — and never in the Fundbrowser, which
+                 has a map of its own (app.css). */ ?>
+            <div class="field" id="d-move-field">
+                <label><?= h(t('Auf der Karte')) ?></label>
+                <p class="hint-text small"><?= h(t('Das Fenster tritt zur Seite. Dann ziehst du den Marker mit dem Finger an die richtige Stelle und speicherst.')) ?></p>
+                <div class="photo-buttons">
+                    <button type="button" class="button subtle small" id="d-move"><?= icon('move') ?><?= h(t('Marker verschieben')) ?></button>
+                </div>
+            </div>
+
             <?php /* Areas.
                  SINCE 22.09.2026 IN THE „KARTE" TAB, with the list: the
                  list decides what the find looks like on the map (color
@@ -589,9 +612,18 @@ function point_window_render(): void
             pulled into the header (see there) and no longer needs its
             own gap here.
         */ ?>
+        <?php /* „FOTO" WHERE „ZEIGEN" STOOD (29.11.2026: „Besser wäre dort
+             ein … Fotografieren-Knopf in der Handyansicht. Weil das ist
+             wahrscheinlicher, dass man das braucht beim Neuanlegen … Eigentlich
+             kann der da immer bleiben"). It presses Belege's „Foto" and turns
+             to that tab, so the picture is seen arriving; it shows where that
+             one would. „Zeigen" stays in the markup for the Fundbrowser,
+             which moves it into its own bar (finds.js) — in this footer it is
+             hidden (pointwindow.css); moving a marker went to „Fundpunkt". */ ?>
         <div class="detail-footer">
             <button class="button subtle small" id="d-close"><?= h(t('Schließen')) ?></button>
             <button class="button show small" id="d-center"><?= icon('crosshair') ?><?= h(t('Zeigen')) ?></button>
+            <button class="button subtle small" id="d-photo-take" hidden><?= icon('photo') ?><?= h(t('Foto')) ?></button>
             <button class="button small" id="d-save"><?= icon('save') ?><?= h(t('Speichern')) ?></button>
         </div>
         </div><?php /* /detail-body */ ?>

@@ -252,8 +252,10 @@ const SHOTS = {
 
     // MOVING ON THE PHONE (18.09.2026: „am Handy müssen wir
     // auch den Zeigen-Button erklären, denn das ist dort der einzige Weg,
-    // um den Punkt zu verschieben"): „Zeigen" steps the window aside, the
-    // bar names the coordinate, the marker can be dragged.
+    // um den Punkt zu verschieben"): since 29.11.2026 „Marker verschieben"
+    // in the tab „Fundpunkt" (the footer's „Zeigen" became „Foto") steps
+    // the window aside, the bar names the coordinate, the marker can be
+    // dragged.
     'punkt-handy-move': { page: 'index.php', wait: 3000, viewport: { width: 375, height: 812 }, prep: `
         (async () => {
             for (const b of document.querySelectorAll('button')) {
@@ -270,7 +272,9 @@ const SHOTS = {
             await new Promise(r => setTimeout(r, 1500));
             document.getElementById('point-peek-open').click();
             await new Promise(r => setTimeout(r, 1200));
-            document.getElementById('d-center').click();
+            document.getElementById('d-tab-place').click();
+            await new Promise(r => setTimeout(r, 400));
+            document.getElementById('d-move').click();
             await new Promise(r => setTimeout(r, 1500));
             document.activeElement?.blur();
             if (document.getElementById('move-bar').hidden) throw new Error('the move bar did not show');

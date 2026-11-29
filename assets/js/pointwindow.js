@@ -3408,7 +3408,11 @@ export function mountPointWindow(host) {
 
     document.getElementById('d-save').addEventListener('click', () => { saveDetail(); });
 
-    document.getElementById('d-center').addEventListener('click', () => {
+    /* „ZEIGEN" AND „MARKER VERSCHIEBEN" ARE ONE STEP: the map to the point,
+       and on the phone the window aside so the finger can drag it. The
+       Fundbrowser's bar keeps „Zeigen"; the phone's point window reaches it
+       from the tab „Fundpunkt" since 29.11.2026 (point_window.php). */
+    function centreAndMove() {
         const point = state.points.get(state.selectedId)
             ?? state.sharedPoints.get(state.selectedId);
         if (!point) return;
@@ -3436,6 +3440,19 @@ export function mountPointWindow(host) {
         // On the desktop the window stands next to the map, there centering
         // suffices. On the phone it covers everything — then it steps aside.
         if (isPhone()) moveMode(true);
+    }
+    document.getElementById('d-center').addEventListener('click', centreAndMove);
+    document.getElementById('d-move').addEventListener('click', centreAndMove);
+
+    /* „FOTO" IN THE FOOTER presses Belege's own „Foto" — the same snapshot
+       for Android's sake, the same camera, the same question for the
+       Motivname — after turning to „Belege", so the new picture is seen
+       arriving. One click: the camera's file input must be opened inside the
+       user's own gesture, and both steps are synchronous. */
+    document.getElementById('d-photo-take').addEventListener('click', () => {
+        document.getElementById('d-tab-photos').click();
+        document.getElementById('d-subtab-photos')?.click();
+        document.getElementById('d-photo-capture').click();
     });
 
     document.getElementById('d-delete').addEventListener('click', async () => {
@@ -3784,6 +3801,8 @@ export function mountPointWindow(host) {
         fields.note.disabled = !may('note');
         fields.coord.disabled = !may('move');
         document.getElementById('d-coord-edit').hidden = !may('move');
+        // An area is not dragged by its marker — its outline is drawn anew under „Fläche".
+        document.getElementById('d-move-field').hidden = !may('move') || polygon.isUsable(outlineNow(point));
 
         // THERE IS NO RIGHT FOR THE FIND TIME (SHARE_RIGHTS in
         // container.php knows only move, delete, title, note,
@@ -3841,6 +3860,8 @@ export function mountPointWindow(host) {
            (point_attach_scope). */
         const mayAttach = foreign === null || mayEditPointPhotos('attach_photos');
         document.getElementById('d-photo-buttons').hidden = !mayAttach;
+        // The footer's „Foto" where Belege's would stand (above, and photogallery.js for a guest or no 0031).
+        document.getElementById('d-photo-take').hidden = !mayAttach || document.getElementById('d-photo-capture').hidden;
         // The sequences go through the same door (includes/sequences.php).
         /* AND ONLY ON A FIND (02.10.2026: „nur bei Punkten, die
            auch in einer Artenliste liegen … und keine Parkplätze oder

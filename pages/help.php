@@ -107,7 +107,7 @@ $outline = [
     ['fenster',      t('Punktfenster (Seitenleiste rechts)'), 2],
     ['fenster-text',    t('Text'), 3],
     ['fenster-photos',  t('Belege'), 3],
-    ['fenster-place',   t('Karte'), 3],
+    ['fenster-place',   t('Fundpunkt'), 3],
     ['fenster-foreign', t('Ein fremder Fund'), 3],
     ['verwaltung',   t('Die Verwaltung'), 1],
     ['einstellungen', t('Einstellungen'), 2],
@@ -591,23 +591,13 @@ page_header(t('Hilfe'), ['wide' => true]);
      stands on every tab — head, bucket, tab row, footer — is explained
      here once; 1.7.1 to 1.7.3 then hold only what their tab holds. */ ?>
 <?php help_shot('punkt-rahmen.png', t('Das Punktfenster eines eigenen Fundes: Kopf, Reiter, Fußzeile'), [
-    1 => [60, 3.9], 2 => [91, 17.6], 3 => [68, 23], 4 => [6, 95], 5 => [50, 90],
+    1 => [60, 3.9], 2 => [91, 17.6], 3 => [68, 23], 4 => [6, 95],
 ]); ?>
 <ol class="help-legend">
     <li><?= t('<strong>Der Kopf:</strong> der Name des Fundes, darunter die <strong>Faktenzeile</strong> — alles, was der Server zum Ort nachträgt und niemand tippt: Fundnummer, Genauigkeit, Höhe, Gemeinde, Messtischblatt bis zum Vierundsechzigstel, Schutzgebiet, Rote Liste und die DGfM-Marke der Art. Sie steht über allen drei Reitern; ein Fingerzeig auf ein Stück davon sagt, was es ist.') ?></li>
     <li><?= t('<strong>Der Papierkorb</strong> legt den Fund in den Papierkorb (<a href="#papierkorb">%s</a>) — von dort kommt er zurück. Hat der Fund Mitbesitzer, steht hier eine Tür statt des Korbs: du gibst ihn ab, und er bleibt bei den anderen.', h($numbers['papierkorb'])) ?></li>
-    <li><?= t('<strong>Die drei Reiter:</strong> Text für alles, was der Fund sagt — Titel, Felder, Notiz, Fundzeit, Koordinaten (<a href="#fenster-text">%s</a>); Belege für Fotos und Sequenzen (<a href="#fenster-photos">%s</a>); Karte für Liste und Umriss (<a href="#fenster-place">%s</a>). Die Zahl auf „Belege" sagt, wie viele Bilder und Sequenzen hängen — hinter einem Reiter sieht man das sonst nicht.', h($numbers['fenster-text']), h($numbers['fenster-photos']), h($numbers['fenster-place'])) ?></li>
-    <li><?= t('<strong>Die Fußzeile:</strong> <strong>Schließen</strong> legt das Fenster zu; <strong>Speichern</strong> schreibt, was du in Text und Einordnung geändert hast, auf einmal. Fotos brauchen es nicht — sie hängen schon beim Aufnehmen am Fund. Das Fenster speichert nichts von selbst: schließt du es mit Änderungen, fragt es nach, was gespeichert werden soll — mit „Speichern" oder „Verwerfen" als Antwort.') ?></li>
-    <li><?= t('<strong>Zeigen</strong> rückt den Fund in die Kartenmitte. <strong>Am Handy ist Zeigen der Weg, einen Marker zu verschieben:</strong> das Fenster tritt beiseite, und der Marker lässt sich mit dem Finger ziehen.') ?>
-        <?php help_shot('punkt-handy-move.png', t('Das Handy nach „Zeigen": die Leiste „Marker verschieben" über der Karte'), [
-            '5.1' => [80, 4.5], '5.2' => [62, 48.6], '5.3' => [8, 11],
-        ]); ?>
-        <ol class="help-legend" style="--help-legend-prefix: '5.'">
-            <li><?= t('<strong>Die Leiste</strong> nennt die Koordinate und läuft beim Ziehen mit.') ?></li>
-            <li><?= t('<strong>Der Marker</strong> mit dem Ring: ihn ziehst du an die richtige Stelle. Am Rechner geht das ebenso, sobald der Fund gewählt ist — dort steht das Fenster daneben und braucht nicht beiseitezutreten.') ?></li>
-            <li><?= t('<strong>Fertig</strong> holt das Fenster zurück. Die neue Stelle steht jetzt im Koordinatenfeld, aber noch nicht in der Datenbank — erst <strong>Speichern</strong> macht sie fest. Schließt du stattdessen, fragt das Fenster: die neue Position speichern oder verwerfen?') ?></li>
-        </ol>
-    </li>
+    <li><?= t('<strong>Die drei Reiter:</strong> Text für alles, was der Fund sagt — Titel, Felder, Notiz, Fundzeit, Koordinaten (<a href="#fenster-text">%s</a>); Belege für Fotos und Sequenzen (<a href="#fenster-photos">%s</a>); Fundpunkt für Richtung, Verschieben, Fläche und Listen (<a href="#fenster-place">%s</a>). Die Zahl auf „Belege" sagt, wie viele Bilder und Sequenzen hängen — hinter einem Reiter sieht man das sonst nicht.', h($numbers['fenster-text']), h($numbers['fenster-photos']), h($numbers['fenster-place'])) ?></li>
+    <li><?= t('<strong>Die Fußzeile:</strong> <strong>Schließen</strong> legt das Fenster zu. <strong>Foto</strong> öffnet am Handy die Kamera, und das Bild kommt unter Belege an den Fund. <strong>Speichern</strong> schreibt, was du in Text und Einordnung geändert hast, auf einmal. Fotos brauchen es nicht — sie hängen schon beim Fotografieren am Fund. Das Fenster speichert nichts von selbst: schließt du es mit Änderungen, fragt es nach, was gespeichert werden soll — mit „Speichern" oder „Verwerfen" als Antwort.') ?></li>
     <?php /* THE WAY IN ON THE PHONE as entry 6 with 6.1 to 6.4
          (18.09.2026: „das ist ja jetzt etwas versteckt … diesen Weg zeigen
          wir auf jeden Fall mit Screenshots", then „als Punkt 5, und alle
@@ -649,19 +639,32 @@ page_header(t('Hilfe'), ['wide' => true]);
 ]); ?>
 <ol class="help-legend">
     <li><?= t('<strong>Die Zahl am Reiter:</strong> wie viele Belege am Fund hängen, Bilder und Sequenzen — die Bilder mitgezählt, die noch auf Übertragung warten.') ?></li>
-    <li><?= t('<strong>Aufnehmen</strong> öffnet die Kamera des Handys, mit allem, was sie kann. Vorher fragt die App nach dem Motivnamen. Das Bild wird auf 2048 Pixel verkleinert, auf diesem Server abgelegt und gegen deinen Speicherplatz gerechnet; ohne Netz wartet es auf dem Gerät und geht später von selbst.') ?></li>
+    <li><?= t('<strong>Foto</strong> öffnet die Kamera des Handys, mit allem, was sie kann. Vorher fragt die App nach dem Motivnamen. Das Bild wird auf 2048 Pixel verkleinert, auf diesem Server abgelegt und gegen deinen Speicherplatz gerechnet; ohne Netz wartet es auf dem Gerät und geht später von selbst.') ?></li>
     <li><?= t('<strong>Auswählen</strong> nimmt eine fertige Datei — ein Stack, ein Mikrofoto, eine Rohdatei von der richtigen Kamera — und legt sie in voller Größe in deine eigene Cloud, nicht auf diesen Server. Ohne verbundene Cloud (<a href="#cloud">%s</a>) ist der Knopf aus und sagt, warum.', h($numbers['cloud'])) ?></li>
     <li><?= t('<strong>Die Galerie</strong>, nach Motivnamen gruppiert — Hauptmotiv, Schnittbild, Sporen … in der Reihenfolge deiner Vorschlagsliste (<a href="#messen">%s</a>). Ein Tipp auf ein Bild öffnet es groß: dort bekommt es seinen Motivnamen, einen Maßstab und Messungen, und dort wird es gelöscht. Bilder, die andere an den Fund gehängt haben, tragen den Namen dessen, der sie gemacht hat.', h($numbers['messen'])) ?></li>
     <li><?= t('<strong>Sequenzen:</strong> der zweite Beleg — eine Gensequenz, als Text. „Sequenz hinzufügen" nimmt FASTA oder die nackten Basen, aus einer Datei oder eingefügt, dazu Marker (ITS, LSU …), Zugangsnummer, Probennummer, Labor und Primer; ein FASTA mit mehreren Einträgen ergibt mehrere Sequenzen. Was keine Basen sind, wird abgewiesen. Eine Sequenz gehört dem, der sie hochlädt, wie ein Bild dem Fotografen: an einem fremden Fund macht sie ihn zum Mitbesitzer, und nur er löscht sie wieder. Jede Zeile lässt sich als FASTA kopieren oder als Datei speichern, und der Fundbericht druckt sie mit.') ?></li>
 </ol>
 
 <?php help_section('fenster-place'); ?>
-<?php help_shot('punkt-karte.png', t('Der Reiter Karte: Liste und Umriss'), [
+<?php help_shot('punkt-karte.png', t('Der Reiter Fundpunkt: Fläche und Listen'), [
     1 => [75, 43], 2 => [60, 80],
 ]); ?>
 <ol class="help-legend">
     <li><?= t('<strong>Listen:</strong> deine Listen mit einem Haken bei der Liste, in der der Fund liegt. Die Listen einer Mappe stehen eingerückt unter ihr. Ein anderer Haken legt den Fund um, und mit ihm wechseln die Felder im Reiter Text.') ?></li>
     <li><?= t('<strong>Fläche:</strong> ein Fund kann eine Ausdehnung haben — eine Brandfläche, ein Bestand. „Umriss ziehen" macht die Karte zum Zeichenblatt, wie beim Bereich zeichnen im Filter (<a href="#filter">%s</a>); die Koordinate darüber zeigt dann auf einen Punkt in der Fläche.', h($numbers['filter'])) ?></li>
+</ol>
+
+<?php /* MOVING A MARKER ON THE PHONE (29.11.2026): it was „Zeigen" in
+     the footer, which became „Foto"; the step lives in this tab now
+     (point_window.php, d-move-field). */ ?>
+<p><?= t('<strong>Marker verschieben</strong> steht am Handy in diesem Reiter. Das Fenster tritt zur Seite, und du ziehst den Marker mit dem Finger an die richtige Stelle. Am Rechner geht das ebenso, sobald der Fund gewählt ist — dort steht das Fenster daneben und braucht nicht beiseitezutreten.') ?></p>
+<?php help_shot('punkt-handy-move.png', t('Das Handy nach „Marker verschieben": die Leiste über der Karte'), [
+    1 => [80, 4.5], 2 => [62, 48.6], 3 => [8, 11],
+]); ?>
+<ol class="help-legend">
+    <li><?= t('<strong>Die Leiste</strong> nennt die Koordinate und läuft beim Ziehen mit.') ?></li>
+    <li><?= t('<strong>Der Marker</strong> mit dem Ring: ihn ziehst du an die richtige Stelle.') ?></li>
+    <li><?= t('<strong>Fertig</strong> holt das Fenster zurück. Die neue Stelle steht jetzt im Koordinatenfeld, aber noch nicht in der Datenbank — erst <strong>Speichern</strong> macht sie fest. Schließt du stattdessen, fragt das Fenster: die neue Position speichern oder verwerfen?') ?></li>
 </ol>
 
 <?php help_section('fenster-foreign'); ?>

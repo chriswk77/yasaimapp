@@ -231,7 +231,7 @@ export function mountPhotoGallery(host) {
         if (start.cloudUpload !== true) {
             button.disabled = true;
             return start.cloudConnected === true
-                ? t('„%s" geht mit deiner Cloud noch nicht. Fotos über „Aufnehmen" landen schon dort.', word)
+                ? t('„%s" geht mit deiner Cloud noch nicht. Fotos über „Foto" landen schon dort.', word)
                 : t('„%s" braucht eine verbundene Cloud — Mein Bereich → Cloud.', word);
         }
         if (!(point?.id > 0)) {

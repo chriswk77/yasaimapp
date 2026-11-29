@@ -652,6 +652,12 @@ return [
         => 'Photo taken on %s',
     'Aufnehmen'
         => 'Capture',
+    'Foto'
+        => 'Photo',
+    'Fundpunkt'
+        => 'Find spot',
+    'Das Fenster tritt zur Seite. Dann ziehst du den Marker mit dem Finger an die richtige Stelle und speicherst.'
+        => 'The window steps aside. Then you drag the marker to the right spot with your finger and save.',
     'Aufnehmen kannst du Freunde und Arbeitsgruppen — beides steht in Verwaltung → Kontakte. Ein Filter an der Freigabe teilt nur die Punkte, die passen, und lässt sich nach dem Anlegen nicht mehr ändern.'
         => 'You can add friends and work groups — both stand in Administration → Contacts. A filter on the share passes on only the points that match, and cannot be changed anymore after creating it.',
     'aus %s'
@@ -684,8 +690,8 @@ return [
         => '“%s” works once the point has been transferred.',
     '„%s" braucht eine verbundene Cloud — Mein Bereich → Cloud.'
         => '“%s” needs a connected cloud — My area → Cloud.',
-    '„%s" geht mit deiner Cloud noch nicht. Fotos über „Aufnehmen" landen schon dort.'
-        => '“%s” does not work with your cloud yet. Photos taken with “Capture” already go there.',
+    '„%s" geht mit deiner Cloud noch nicht. Fotos über „Foto" landen schon dort.'
+        => '“%s” does not work with your cloud yet. Photos taken with “Photo” already go there.',
     'aus „%s"'
         => 'from "%s"',
     'Autoliste&nbsp;…'
@@ -796,8 +802,8 @@ return [
         => '<strong>A backup of your finds,</strong> every night by itself.',
     'Die Bilder gehen im Moment nur in %s. Die Sicherung geht bei jedem Anbieter unten.'
         => 'At the moment the pictures go only to %s. The backup works with every provider below.',
-    'Und die Fotos, die ich am Fund mit „Aufnehmen" mache?'
-        => 'And the photos I take at the find with "Aufnehmen"?',
+    'Und die Fotos, die ich am Fund mit „Foto" mache?'
+        => 'And the photos I take at the find with "Photo"?',
     'Willst du ein Bild in voller Größe, nimm „Auswählen". Das lädt jedes Bild so hoch, wie es ist, auch ein Foto aus der Galerie deines Handys. „Auswählen" gibt es, sobald eine Cloud verbunden ist.'
         => 'If you want a picture at full size, use "Auswählen". It uploads every picture as it is, a photo from your phone\'s gallery too. "Auswählen" is there as soon as a cloud is connected.',
     'Benutzer'
@@ -6119,14 +6125,14 @@ return [
         => 'The Belege tab: the gallery in motif groups, the sequences below',
     '<strong>Die Zahl am Reiter:</strong> wie viele Belege am Fund hängen, Bilder und Sequenzen — die Bilder mitgezählt, die noch auf Übertragung warten.'
         => '<strong>The number on the tab:</strong> how many vouchers hang on the find, pictures and sequences — counting the pictures still waiting for transfer.',
-    '<strong>Aufnehmen</strong> öffnet die Kamera des Handys, mit allem, was sie kann. Vorher fragt die App nach dem Motivnamen. Das Bild wird auf 2048 Pixel verkleinert, auf diesem Server abgelegt und gegen deinen Speicherplatz gerechnet; ohne Netz wartet es auf dem Gerät und geht später von selbst.'
-        => '<strong>Aufnehmen</strong> opens the phone\'s camera, with everything it can do. Before that the app asks for the motif name. The picture is shrunk to 2048 pixels, stored on this server and counted against your storage; without a network it waits on the device and goes later by itself.',
+    '<strong>Foto</strong> öffnet die Kamera des Handys, mit allem, was sie kann. Vorher fragt die App nach dem Motivnamen. Das Bild wird auf 2048 Pixel verkleinert, auf diesem Server abgelegt und gegen deinen Speicherplatz gerechnet; ohne Netz wartet es auf dem Gerät und geht später von selbst.'
+        => '<strong>Photo</strong> opens the phone\'s camera, with everything it can do. Before that the app asks for the motif name. The picture is shrunk to 2048 pixels, stored on this server and counted against your storage; without a network it waits on the device and goes later by itself.',
     '<strong>Auswählen</strong> nimmt eine fertige Datei — ein Stack, ein Mikrofoto, eine Rohdatei von der richtigen Kamera — und legt sie in voller Größe in deine eigene Cloud, nicht auf diesen Server. Ohne verbundene Cloud (<a href="#cloud">%s</a>) ist der Knopf aus und sagt, warum.'
         => '<strong>Auswählen</strong> takes a finished file — a stack, a micrograph, a raw file from the proper camera — and puts it at full size into your own cloud, not onto this server. Without a connected cloud (<a href="#cloud">%s</a>) the button is off and says why.',
     '<strong>Die Galerie</strong>, nach Motivnamen gruppiert — Hauptmotiv, Schnittbild, Sporen … in der Reihenfolge deiner Vorschlagsliste (<a href="#messen">%s</a>). Ein Tipp auf ein Bild öffnet es groß: dort bekommt es seinen Motivnamen, einen Maßstab und Messungen, und dort wird es gelöscht. Bilder, die andere an den Fund gehängt haben, tragen den Namen dessen, der sie gemacht hat.'
         => '<strong>The gallery</strong>, grouped by motif name — Hauptmotiv, Schnittbild, Sporen … in the order of your suggestion list (<a href="#messen">%s</a>). A tap on a picture opens it large: there it gets its motif name, a scale bar and measurements, and there it is deleted. Pictures others attached to the find carry the name of whoever took them.',
-    'Der Reiter Karte: Liste und Umriss'
-        => 'The Karte tab: list and outline',
+    'Der Reiter Fundpunkt: Fläche und Listen'
+        => 'The Fundpunkt tab: area and lists',
     '<strong>Listen:</strong> deine Listen mit einem Haken bei der Liste, in der der Fund liegt. Die Listen einer Mappe stehen eingerückt unter ihr. Ein anderer Haken legt den Fund um, und mit ihm wechseln die Felder im Reiter Text.'
         => 'Lists: your lists, with a tick at the list the find lies in. The lists of a folder stand indented below it. Another tick moves the find, and with it the fields in the Text tab change.',
     '<strong>Fläche:</strong> ein Fund kann eine Ausdehnung haben — eine Brandfläche, ein Bestand. „Umriss ziehen" macht die Karte zum Zeichenblatt, wie beim Bereich zeichnen im Filter (<a href="#filter">%s</a>); die Koordinate darüber zeigt dann auf einen Punkt in der Fläche.'
@@ -6161,24 +6167,24 @@ return [
     'die Eingaben in den Feldern'
         => 'the input in the fields',
     // Help 1.7: Zeigen on the phone, the way to move a marker — and saving
-    '<strong>Die Fußzeile:</strong> <strong>Schließen</strong> legt das Fenster zu; <strong>Speichern</strong> schreibt, was du in Text und Einordnung geändert hast, auf einmal. Fotos brauchen es nicht — sie hängen schon beim Aufnehmen am Fund. Das Fenster speichert nichts von selbst: schließt du es mit Änderungen, fragt es nach, was gespeichert werden soll — mit „Speichern" oder „Verwerfen" als Antwort.'
-        => '<strong>The footer:</strong> <strong>Schließen</strong> closes the window; <strong>Speichern</strong> writes what you changed in Text and Einordnung, all at once. Photos do not need it — they hang on the find from the moment they are taken. The window saves nothing by itself: if you close it with changes, it asks what should be saved — with "Speichern" or "Verwerfen" as the answer.',
-    '<strong>Zeigen</strong> rückt den Fund in die Kartenmitte. <strong>Am Handy ist Zeigen der Weg, einen Marker zu verschieben:</strong> das Fenster tritt beiseite, und der Marker lässt sich mit dem Finger ziehen.'
-        => '<strong>Zeigen</strong> moves the find into the middle of the map. <strong>On the phone Zeigen is the way to move a marker:</strong> the window steps aside, and the marker can be dragged with a finger.',
-    'Das Handy nach „Zeigen": die Leiste „Marker verschieben" über der Karte'
-        => 'The phone after "Zeigen": the "Marker verschieben" bar above the map',
+    '<strong>Die Fußzeile:</strong> <strong>Schließen</strong> legt das Fenster zu. <strong>Foto</strong> öffnet am Handy die Kamera, und das Bild kommt unter Belege an den Fund. <strong>Speichern</strong> schreibt, was du in Text und Einordnung geändert hast, auf einmal. Fotos brauchen es nicht — sie hängen schon beim Fotografieren am Fund. Das Fenster speichert nichts von selbst: schließt du es mit Änderungen, fragt es nach, was gespeichert werden soll — mit „Speichern" oder „Verwerfen" als Antwort.'
+        => '<strong>The footer:</strong> <strong>Schließen</strong> closes the window. <strong>Foto</strong> opens the camera on the phone, and the picture goes to the find under Belege. <strong>Speichern</strong> writes what you changed in Text and Einordnung, all at once. Photos do not need it — they hang on the find from the moment they are taken. The window saves nothing by itself: if you close it with changes, it asks what should be saved — with "Speichern" or "Verwerfen" as the answer.',
+    '<strong>Marker verschieben</strong> steht am Handy in diesem Reiter. Das Fenster tritt zur Seite, und du ziehst den Marker mit dem Finger an die richtige Stelle. Am Rechner geht das ebenso, sobald der Fund gewählt ist — dort steht das Fenster daneben und braucht nicht beiseitezutreten.'
+        => '<strong>Marker verschieben</strong> is in this tab on the phone. The window steps aside, and you drag the marker to the right spot with your finger. At the desk this works the same once the find is chosen — there the window stands beside the map and need not step aside.',
+    'Das Handy nach „Marker verschieben": die Leiste über der Karte'
+        => 'The phone after "Marker verschieben": the bar above the map',
     '<strong>Die Leiste</strong> nennt die Koordinate und läuft beim Ziehen mit.'
         => '<strong>The bar</strong> names the coordinate and follows while you drag.',
-    '<strong>Der Marker</strong> mit dem Ring: ihn ziehst du an die richtige Stelle. Am Rechner geht das ebenso, sobald der Fund gewählt ist — dort steht das Fenster daneben und braucht nicht beiseitezutreten.'
-        => '<strong>The marker</strong> with the ring: drag it to the right spot. At the desk this works the same once the find is chosen — there the window stands beside the map and need not step aside.',
+    '<strong>Der Marker</strong> mit dem Ring: ihn ziehst du an die richtige Stelle.'
+        => '<strong>The marker</strong> with the ring: drag it to the right spot.',
     '<strong>Fertig</strong> holt das Fenster zurück. Die neue Stelle steht jetzt im Koordinatenfeld, aber noch nicht in der Datenbank — erst <strong>Speichern</strong> macht sie fest. Schließt du stattdessen, fragt das Fenster: die neue Position speichern oder verwerfen?'
         => '<strong>Fertig</strong> brings the window back. The new spot now stands in the coordinate field, but not yet in the database — only <strong>Speichern</strong> makes it stick. If you close instead, the window asks: save the new position or discard it?',
     '<strong>Koordinaten</strong> in Grad, sechs Nachkommastellen — zum Lesen und Kopieren, nicht zum Tippen: verschoben wird ein Fund in der Karte, mit der Maus oder nach „Zeigen" mit dem Finger (<a href="#fenster">%s</a>, Punkt 5). Der Stift öffnet das Feld für den einen Fall, dass eine Position von woanders kommt — ein Pin aus Google Maps, eine Angabe eines Freundes —, und das Kopierzeichen legt sie in die Zwischenablage.'
         => '<strong>Coordinates</strong> in degrees, six decimals — for reading and copying, not for typing: a find is moved on the map, with the mouse or after "Zeigen" with the finger (<a href="#fenster">%s</a>, item 5). The pencil opens the field for the one case of a position from elsewhere — a pin from Google Maps, a friend\'s note —, and the copy sign puts it on the clipboard.',
     'Das Punktfenster eines eigenen Fundes: Kopf, Reiter, Fußzeile'
         => 'The point window of an own find: head, tabs, footer',
-    '<strong>Die drei Reiter:</strong> Text für alles, was der Fund sagt — Titel, Felder, Notiz, Fundzeit, Koordinaten (<a href="#fenster-text">%s</a>); Belege für Fotos und Sequenzen (<a href="#fenster-photos">%s</a>); Karte für Liste und Umriss (<a href="#fenster-place">%s</a>). Die Zahl auf „Belege" sagt, wie viele Bilder und Sequenzen hängen — hinter einem Reiter sieht man das sonst nicht.'
-        => '<strong>The three tabs:</strong> Text for everything the find says — title, fields, note, find time, coordinates (<a href="#fenster-text">%s</a>); Belege for pictures and sequences (<a href="#fenster-photos">%s</a>); Karte for list and outline (<a href="#fenster-place">%s</a>). The number on "Belege" says how many pictures and sequences hang there — behind a tab you would not see that otherwise.',
+    '<strong>Die drei Reiter:</strong> Text für alles, was der Fund sagt — Titel, Felder, Notiz, Fundzeit, Koordinaten (<a href="#fenster-text">%s</a>); Belege für Fotos und Sequenzen (<a href="#fenster-photos">%s</a>); Fundpunkt für Richtung, Verschieben, Fläche und Listen (<a href="#fenster-place">%s</a>). Die Zahl auf „Belege" sagt, wie viele Bilder und Sequenzen hängen — hinter einem Reiter sieht man das sonst nicht.'
+        => '<strong>The three tabs:</strong> Text for everything the find says — title, fields, note, find time, coordinates (<a href="#fenster-text">%s</a>); Belege for pictures and sequences (<a href="#fenster-photos">%s</a>); Fundpunkt for direction, moving, area and lists (<a href="#fenster-place">%s</a>). The number on "Belege" says how many pictures and sequences hang there — behind a tab you would not see that otherwise.',
     'Der Reiter Text: Titel, die Felder der Liste, Notiz, Fundzeit, Koordinaten'
         => 'The Text tab: title, the list\'s fields, note, find time, coordinates',
     'Erstes Jahr'

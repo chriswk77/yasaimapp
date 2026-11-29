@@ -703,7 +703,7 @@ function cloud_render(PDO $pdo, int $userId, array $state): void
     <p class="hint-text"><?= h(t('Die Bilder gehen im Moment nur in %s. Die Sicherung geht bei jedem Anbieter unten.', cloud_names_or($pictureClouds))) ?></p>
 <?php endif; ?>
 <details class="info-fold">
-    <summary><?= icon('help') ?><?= h(t('Und die Fotos, die ich am Fund mit „Aufnehmen" mache?')) ?></summary>
+    <summary><?= icon('help') ?><?= h(t('Und die Fotos, die ich am Fund mit „Foto" mache?')) ?></summary>
     <p class="hint-text"><?= h(t('Mit Netz gehen sie in voller Größe direkt in deine Cloud. Im WLAN immer, über mobile Daten nur, wenn du unten bei deiner Cloud den Haken setzt.')) ?></p>
     <p class="hint-text"><?= h(t('Sonst rechnet YASAIMAPP sie kleiner, damit dein Handy unterwegs nicht vollläuft: Ohne Empfang warten die Fotos auf dem Gerät, bis du wieder Netz hast. Ohne Cloud werden es immer 1000 Pixel an der langen Seite, mit Cloud 2048.')) ?></p>
     <p class="hint-text"><?= h(t('Willst du ein Bild in voller Größe, nimm „Auswählen". Das lädt jedes Bild so hoch, wie es ist, auch ein Foto aus der Galerie deines Handys. „Auswählen" gibt es, sobald eine Cloud verbunden ist.')) ?></p>

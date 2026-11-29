@@ -440,6 +440,15 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     padding: .6rem 1rem calc(.6rem + env(safe-area-inset-bottom));
     border-top: 1px solid var(--border);
 }
+/* SCHLIESSEN · FOTO · SPEICHERN (29.11.2026, point_window.php says why).
+   „Zeigen" stays in the markup for the Fundbrowser's bar, which takes it
+   out of this footer (finds.js); here it is gone. „Foto" and „Marker
+   verschieben" are the phone's: at the desk the camera is a file dialog
+   and the window stands beside the map. */
+.detail-footer > #d-center { display: none; }
+@media (min-width: 861px) {
+    #d-photo-take, #d-move-field { display: none; }
+}
 
 .list-selection {
     display: flex;
