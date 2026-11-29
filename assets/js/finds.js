@@ -1290,14 +1290,15 @@ resultRows.addEventListener('error', (e) => {
    nur als irgendeine Markierung, als ein Symbol bei der Kultur selber …
    statt dort große Kategorien und Listenüberschriften"): a dish with
    something growing while it runs, a clock while it waits, a tick when
-   it is over — its word on hover. The order keeps what the headings said:
-   running first, it is what one works on, then waiting, then ended.
+   it is over — its word on hover. THE ORDER IS THE FIND DAY ALONE, newest
+   first, as on the wall (the same day: „Das ist vollkommen irrelevant in
+   der Sortierung. Einfach nur nach Datum") — for an hour the running ones
+   stood first, as the headings had ordered them.
 
    Drawn anew at every show(): Aufsammlungen are dozens, not thousands,
    and a saved find comes back through findRedraw → show(). A word typed
    thins the bands out — an Aufsammlung that matches keeps all its
    species, one found by a species keeps only those that match. */
-const CULTURE_ORDER = { running: 0, waiting: 1, ended: 2 };
 const CULTURE_SIGNS = {
     running: ['culture', () => t('In Kultur')],
     waiting: ['clock', () => t('Noch nicht in Kultur')],
@@ -1377,7 +1378,7 @@ function showCulture() {
     results.hidden = true;
     cultureBox.hidden = false;
     sizeLabel.hidden = false;
-    const list = shown().sort((a, b) => (CULTURE_ORDER[a.culture] ?? 1) - (CULTURE_ORDER[b.culture] ?? 1));
+    const list = shown();
     const keep = cultureBox.scrollTop;
     cultureBox.textContent = '';
     let species = 0;
