@@ -7619,6 +7619,13 @@ button.finds-face-row-text:hover .finds-face-row-name { text-decoration: underli
     #finds-tabs [role="tab"] { flex: 1 1 auto; padding: .5rem .25rem; border-left-width: .3rem; border-right-width: .3rem; font-size: .82rem; }
     .finds-pictures { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
     .finds-rail { border-right: 0; overflow: visible; }
+    /* NO GROUND DOWN TO THE FOOT ON THE PHONE (29.11.2026: „auf dem
+       Handy … ruckelt alles stark und es hängt"). Here the rail does not
+       scroll on its own, it is as tall as what is in it — and the menu,
+       told to reach the rail's foot, made the rail taller, which made the
+       menu taller: 8 px a frame without end, measured past 8,000 px, and
+       every frame a layout of the whole page under the finger. */
+    .finds-rail-menu:not([hidden]) { min-height: 0; }
     .finds-rail-edge { display: none; }
     .finds-texts { flex: none; flex-direction: column; overflow: visible; }
     .finds-texts .detail { height: auto; }

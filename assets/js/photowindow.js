@@ -420,7 +420,8 @@ export function mountPhotoWindow(host) {
         // Both lean against the magnification: the bar picks a new round
         // length, the overlay recomputes its label sizes.
         // The ellipses' grips keep their size on the screen, as the measures' do.
-        changed: () => { drawScaleBar(); drawOverlay(); spotSightKeep(); developHandles(); },
+        // The overlay looks before the bar writes, so a pan reads a page already laid out (overlayZoomed).
+        changed: (byHand) => { byHand ? overlayZoomed() : drawOverlay(); drawScaleBar(); spotSightKeep(); developHandles(); },
         // The viewer zoomed or moved the picture by hand (the Fundbrowser keeps it per picture).
         moved: () => host.zoomMoved?.(),
         /* SMALLER THAN THE WINDOW while editing (07.11.2026): an
@@ -872,8 +873,7 @@ export function mountPhotoWindow(host) {
 
     /** Put the bar into its corner and forget any drag position. */
     function scaleBarCorner(corner) {
-        scaleBar.classList.remove('is-tl', 'is-tr', 'is-bl', 'is-br');
-        scaleBar.classList.add('is-' + corner);
+        for (const c of ['tl', 'tr', 'bl', 'br']) scaleBar.classList.toggle('is-' + c, c === corner);
         scaleBar.style.left = scaleBar.style.top = '';
     }
 
@@ -915,7 +915,11 @@ export function mountPhotoWindow(host) {
             return;
         }
         scaleBarLine.style.width = Math.round(best.px) + 'px';
-        scaleBarLabel.textContent = scaleLabel(best.um);
+        /* Written only when it reads otherwise: this runs every frame of a
+           gesture, and new text, even the same, lays out the whole page
+           (measured 29.11.2026 as the last cost of a pan on the phone). */
+        const label = scaleLabel(best.um);
+        if (scaleBarLabel.textContent !== label) scaleBarLabel.textContent = label;
         if (scaleDrag === null) scaleBarCorner(scale.corner ?? 'br');
         scaleBar.hidden = false;
     }
@@ -9445,6 +9449,21 @@ export function mountPhotoWindow(host) {
     function drawOverlay() {
         inLayerColour(drawOverlayNow);
     }
+    /* A FINGER OR THE WHEEL MOVED THE PICTURE (29.11.2026, on the phone:
+       „beim Schieben und Ziehen ruckelt alles stark und es hängt"). The
+       overlay rides the zoom as a mirrored transform and lives in picture
+       pixels, so a PAN changes nothing in it — only a new magnification
+       does, through the size of its labels and lines. Until then every
+       move rebuilt it whole, together with the strip, the layer chips and
+       the tiles' marks, which no move can change: on a picture with
+       measures a third of each move, on the phone a stutter. Now a pan
+       draws nothing, and a pinch only the drawing itself. */
+    let overlayZoomOnly = false;
+    function overlayZoomed() {
+        if (1 / (viewScale() * photoZoom.stufe()) === overlayHair) return;
+        overlayZoomOnly = true;
+        try { drawOverlay(); } finally { overlayZoomOnly = false; }
+    }
     function drawOverlayNow() {
         // One shrink factor for label and line alike — screen pixels stated
         // in viewBox units at the current magnification.
@@ -9534,6 +9553,8 @@ export function mountPhotoWindow(host) {
         photoOverlay.innerHTML = viewWrap(inner);
         viewUnmirror(photoOverlay);
         textCaretPlace();
+        // What follows answers a change of the measures, never one of the zoom (overlayZoomed).
+        if (overlayZoomOnly) return;
         textHintSync();
         arrowHintSync();
         boxHintSync();

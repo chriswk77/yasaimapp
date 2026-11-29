@@ -83,8 +83,11 @@ const OVERPAN = 0.35;
  * @param {() => boolean} [options.active]  asked at every gesture; false leaves it to
  *        whatever else listens — the microscope's live picture while a
  *        calibration's still, with a zoom of its own, lies over it
- * @param {() => void} [options.changed]  called after every applied change
- *        — the scale bar recomputes its round length from stufe().
+ * @param {(byHand: boolean) => void} [options.changed]  called after every applied change
+ *        — the scale bar recomputes its round length from stufe(). byHand
+ *        says it was a gesture (as for moved), and then it comes once per
+ *        frame, not per move: a caller may leave out what only a new
+ *        picture or a reset needs.
  * @returns {{reset: () => void, release: () => void, refresh: () => void}}
  */
 export function bind(frame, image, options = {}) {
@@ -111,14 +114,37 @@ export function bind(frame, image, options = {}) {
         // Only claim the gesture in the magnified state. At scale 1 a swipe
         // should keep doing what it otherwise does.
         frame.classList.toggle('is-zoomed', s > 1.01);
-        options.changed?.();
-        if (!quiet) options.moved?.();
+        if (quiet) options.changed?.(false);
+        else {
+            changing ||= requestAnimationFrame(() => { changing = 0; options.changed?.(true); });
+            options.moved?.();
+        }
     }
+    /* WHAT FOLLOWS A GESTURE IS DRAWN ONCE PER FRAME (29.11.2026, the
+       phone stuttering under the finger). The transform above is written at
+       once, it is all the picture needs to follow. What leans on it — the
+       scale bar, the measures' label sizes — waits for the frame: two
+       fingers send two moves per frame, and each used to redraw, and the
+       second one's first look at the frame's position then had to lay out
+       the page the first one had just drawn into. Reset and setView stay
+       immediate: a new picture's callers count on it. */
+    let changing = 0;
     /* moved, unlike changed, only for what the viewer DID — a wheel, a drag,
        a button —, never for reset() or setView(): whoever remembers the
        view from it (the Fundbrowser, per picture) must not have every new
        picture's reset write 1 over the zoom it is about to get back. */
     let quiet = false;
+
+    /* THE PICTURE'S LAID-OUT SIZE AS clamp() LAST READ IT, for view().
+       Read there, before apply() writes, it costs nothing; read in view(),
+       which the Fundbrowser asks after EVERY move (moved → zoomMoved), it
+       came after the new transform and the overlay's new drawing and forced
+       the browser to lay out the whole page in the middle of the gesture —
+       measured 29.11.2026 as two thirds of a move's time, and on the phone
+       the picture stuck under the finger („beim Schieben und Ziehen ruckelt
+       alles stark"). Every path that calls moved runs clamp() first, so
+       the size is the current picture's. */
+    let laid = null;
 
     /** So the image cannot be pushed OUT of the frame — but far enough
      *  that its own edges can be brought INTO it. */
@@ -140,6 +166,7 @@ export function bind(frame, image, options = {}) {
         // — so exactly what is needed here.
         const b = image.offsetWidth;
         const h = image.offsetHeight;
+        laid = [b, h];
 
         /* THE SLACK, AND ONLY WHILE MAGNIFIED. Fitted, the picture is
            whole and sits in the middle; there is nothing to move out from
@@ -517,7 +544,7 @@ export function bind(frame, image, options = {}) {
          * a window of another size must still show the same spot.
          */
         view() {
-            const b = image.offsetWidth || 1, h = image.offsetHeight || 1;
+            const [b, h] = (laid ?? [image.offsetWidth, image.offsetHeight]).map((n) => n || 1);
             return { s, x: tx / (b * s), y: ty / (h * s) };
         },
         /** Stand at a view() again — once the picture has its layout size. */
@@ -542,6 +569,8 @@ export function bind(frame, image, options = {}) {
             quiet = false;
         },
         release() {
+            cancelAnimationFrame(changing);
+            changing = 0;
             frame.removeEventListener('dragstart', onDragStart);
             frame.removeEventListener('pointerdown', onDown);
             frame.removeEventListener('pointermove', onMove);
