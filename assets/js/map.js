@@ -4254,16 +4254,33 @@ function pointRow(point, indented = false) {
        button — the row is a button already, and a button inside a button
        is no HTML; map.css shows it under the pointer and only beside the
        phone's 860. Not on a point the server does not know yet. */
-    if (!GUEST && point.id > 0) {
+    /* AND ON THE PHONE, THE WAY PAST THE MAP (29.11.2026: „komme ich
+       eigentlich von den Punkten ohne Umweg über die Karte direkt zum
+       Punkt bearbeiten?" — then, of long press, double tap and a pencil:
+       „den Stift mit unsichtbarer Tippfläche"). A tap on the row still
+       shows the point on the map first (30.08.2026, below); the pencil at
+       the row's right end, under the right thumb, opens the point window
+       at once — the eye where only looking is allowed, as in the map's
+       peek (peekFill). Small to the eye, a thumb wide to the finger
+       (map.css). There it also serves a guest and a point the server does
+       not know yet: the window is the phone's own, not the Fundbrowser.
+       The long press stayed unbuilt: unseen, nobody would find it. */
+    {
         const edit = document.createElement('span');
-        edit.className = 'point-row-edit';
+        edit.className = 'point-row-edit' + (GUEST || !(point.id > 0) ? ' is-phone-only' : '');
         edit.setAttribute('role', 'link');
-        edit.title = t('Im Fundbrowser bearbeiten');
+        const look = !mayWritePoint(point);
+        edit.title = isPhone() ? (look ? t('Ansehen') : t('Bearbeiten')) : t('Im Fundbrowser bearbeiten');
         edit.setAttribute('aria-label', edit.title);
-        edit.innerHTML = iconHtml('pencil');
+        edit.innerHTML = iconHtml(isPhone() && look ? 'eye' : 'pencil');
         edit.addEventListener('click', (e) => {
             e.stopPropagation();
-            openFind(point.id);
+            if (deskCockpit()) {
+                if (point.id > 0) openFind(point.id);
+                return;
+            }
+            peekHide();
+            selectPoint(point.id);
         });
         row.append(edit);
     }
@@ -4355,16 +4372,20 @@ function peekPoint(point) {
     drawMarker();
 }
 
+/* The pencil or the eye. sharedRights can hand back an always-yes object
+   instead of a Set (an excursion find) — its size is undefined, and
+   undefined must read as "may write". The peek and the point row ask it. */
+function mayWritePoint(point) {
+    const foreign = foreignPoint(point.id);
+    const rights = foreign === null ? null : sharedRights(foreign);
+    return rights === null || rights.size === undefined || rights.size > 0;
+}
+
 /** The tag's name and its one button — the phone's peek and the desk's name tag alike. */
 function peekFill(point) {
     document.getElementById('point-peek-title').textContent
         = point.title || t('Ohne Titel');
-    /* The pencil or the eye. sharedRights can hand back an always-yes
-       object instead of a Set (an excursion find) — its size is
-       undefined, and undefined must read as "may write". */
-    const foreign = foreignPoint(point.id);
-    const rights = foreign === null ? null : sharedRights(foreign);
-    const mayWrite = rights === null || rights.size === undefined || rights.size > 0;
+    const mayWrite = mayWritePoint(point);
     const open = document.getElementById('point-peek-open');
     open.innerHTML = iconHtml(mayWrite ? 'pencil' : 'eye');
     open.title = deskCockpit()

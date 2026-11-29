@@ -1735,6 +1735,31 @@ body.sidebar-collapsed .app { grid-template-columns: 0 auto 1fr; }
     .point-row:hover .point-row-edit,
     .point-row:focus-visible .point-row-edit { opacity: 1; }
     .point-row-edit:hover { color: var(--text); background: color-mix(in srgb, var(--text) 9%, var(--ground-3)); }
+    /* The phone's pencil serves points the Fundbrowser cannot open. */
+    .point-row-edit.is-phone-only { display: none; }
+}
+/* THE PHONE'S PENCIL: SMALL TO THE EYE, A THUMB WIDE TO THE FINGER
+   (29.11.2026: „ein kleiner Stift, dezent, aber dafür eine etwas größere
+   Tippfläche, die man halt nicht sieht"). Always there — a thumb has no
+   hover. The span itself is the tap area, 44 px wide and the row's whole
+   height, transparent, laid over the row's right end; only the sign in
+   its middle shows, quiet and a little smaller than the name. The row
+   gives up just the sign's room to it, so the name ends before it. */
+@media (max-width: 860px) {
+    .point-row { padding-right: 1.9rem; }
+    .point-row-edit {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        color: var(--text-quiet);
+        font-size: .85rem;
+    }
+    .point-row-edit:active { color: var(--text); }
 }
 
 .status-row {
