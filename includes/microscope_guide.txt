@@ -365,6 +365,19 @@ Kamera-Programm erwartet“ unten. Dazu kommen diese Bauregeln aus MicroCam:
   Kamera blockiert im SDK oft Sekunden lang. Lass `/api/status` deshalb nicht
   auf die Kamera-Sperre warten, sondern höchstens kurz (0,3 s). Sonst
   antwortet er mit dem zuletzt gebauten Stand und `"busy": true`.
+- **Offene Dateien im Blick behalten.** Die Bibliothek des Autors lässt beim
+  Öffnen und Schließen der Kamera vermutlich jedes Mal zwei Pipes offen. Ein
+  Mac-Programm, das über Finder oder Anmeldeobjekt startet, darf aber nur 256
+  Dateien offen haben. Nach 20 Tagen Laufzeit waren 252 davon Pipes. Ab da
+  nahm die Brücke keine Verbindung mehr an, und `curl` meldete nur noch
+  „Connection reset by peer“. Deshalb:
+  - Hebe das Limit beim Start an, mit `setrlimit(RLIMIT_NOFILE)` auf 10240.
+    Das reicht für Tausende Sitzungen.
+  - Schreib nach jedem Schließen die Zahl der offenen Dateien ins Log und in
+    den Status (`recovery.openFiles`).
+  - Prüfen: Kamera einschalten, 45 s warten, bis sie wieder zu ist, und das
+    ein paar Mal. Wächst `openFiles` jedes Mal, leckt deine Bibliothek auch.
+    Am Mac zählt `lsof -p <PID> | grep -c PIPE` die Pipes von außen.
 
 **Zwei Sperren.** Eine Sperre für die Kamera-Aufrufe, eine für die
 Bildpuffer. Der SDK-Callback nimmt **nur** die Puffer-Sperre. `Close` wartet
@@ -590,6 +603,7 @@ Nach einem Neustart des Computers prüfen:
 | Rot und Blau vertauscht, Bild steht kopf | BGR bzw. „upside down“ (Windows) | Schritt 4a |
 | Seite lädt ewig, kein Fehler | Browser wartet auf „Erlauben“ | Abfrage im Browser bestätigen |
 | Seite sagt „nicht erreichbar“ | Brücke läuft nicht oder falscher Port | Schritt 6, `curl` auf `/api/status` |
+| Brücke lief tagelang gut, jetzt „Connection reset by peer“ | zu viele offene Dateien, meist Pipes aus der Kamera-Bibliothek | Brücke neu starten, Limit anheben (Schritt 4b) |
 | 403 in der Brücke | Origin nicht erlaubt | Liste im Schnittstellen-Kapitel |
 | Mac: Bibliothek lädt nicht („wrong architecture“) | x86_64-Bibliothek in arm64-Prozess | Schritt 3, Rosetta |
 | Windows: `OSError: [WinError 193]` | 32/64-Bit passt nicht | passendes Python |
@@ -749,7 +763,8 @@ Freiwillig, von MicroCam unterstützt:
 - `settings.speed` mit `ranges.speed`: die USB-Übertragungsstufe.
 - `recovery` = `{freezes, replugs, lastFreezeSecondsAgo, needsReplug}`: wie oft
   die Kamera eingefroren ist und ob jetzt nur noch Abstecken von Hand hilft
-  (`needsReplug`). Dazu `settings.autoReplug` (Neu-Anstecken per Software,
+  (`needsReplug`). Freiwillig dazu `openFiles` und `closes`: offene Dateien
+  der Brücke und wie oft die Kamera geschlossen wurde, siehe Schritt 4b. Dazu `settings.autoReplug` (Neu-Anstecken per Software,
   standardmäßig aus, weil es einen Freeze nicht heilt).
 - `settings.blackLevel` mit `ranges.blackLevel`: der Abzug der
   Schwarzbalance je Kanal (siehe Schritt 4a), Standard 10. Das Programm am
