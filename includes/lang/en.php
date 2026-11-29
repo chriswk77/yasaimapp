@@ -9783,6 +9783,8 @@ return [
         => 'From culture',
     'Auch Funde ohne Bilder zeigen'
         => 'Show finds without pictures too',
+    'von mir'
+        => 'by me',
     'Aufsammlung %s öffnen'
         => 'Open collection %s',
     'Zur Aufsammlung'

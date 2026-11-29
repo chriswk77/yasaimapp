@@ -6371,6 +6371,8 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
 .finds-tile-name { margin-top: .45rem; font-weight: 600; font-size: .9rem; }
 .finds-tile-meta,
 .finds-tile-owner { color: var(--text-quiet); font-size: .78rem; }
+/* „von mir" only where others' tiles stand beside it (finds.js, tileHtml). */
+.finds-grid:not(.has-others) .finds-tile-owner.is-own { display: none; }
 
 /* THE CROSSHAIR in the picture's top right corner as dark glass — it has
    to read on any photo. Shown where the pointer or the keyboard is, and on

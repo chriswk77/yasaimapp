@@ -97,7 +97,8 @@ export function mountArchive({ box, base }) {
                 </span>
                 <span class="finds-tile-name"><i>${esc(f.name)}</i></span>
                 <span class="finds-tile-meta">${esc([day(f.date) || t('ohne Datum'), f.place].filter(Boolean).join(' · '))}</span>
-                ${f.owner === null ? '' : `<span class="finds-tile-owner">${esc(t('von %s', personName(f.owner)))}</span>`}`;
+                ${f.owner === null ? `<span class="finds-tile-owner is-own">${esc(t('von mir'))}</span>`
+                    : `<span class="finds-tile-owner">${esc(t('von %s', personName(f.owner)))}</span>`}`;
             tiles.push(tile);
             fragment.append(tile);
         });
@@ -147,11 +148,14 @@ export function mountArchive({ box, base }) {
         show(word) {
             let n = 0;
             let pictures = 0;
+            let others = false;
             finds.forEach((f, i) => {
                 const keep = passesWho(f) && passesYear(f) && passesWord(f, word);
                 tiles[i].hidden = !keep;
-                if (keep) { n++; pictures += f.pictures; }
+                if (keep) { n++; pictures += f.pictures; others ||= f.owner !== null; }
             });
+            // „von mir" only beside others' archives (finds.js, tileHtml).
+            box.classList.toggle('has-others', others);
             return { n, pictures };
         },
 

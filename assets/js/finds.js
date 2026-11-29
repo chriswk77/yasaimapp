@@ -1182,7 +1182,13 @@ function tileHtml(f) {
     const count = f.pictures.length > 1
         ? '<span class="finds-tile-n">' + iconHtml('photo') + f.pictures.length + '</span>' : '';
     const name = publishMark(f) + (f.title ? esc(f.title) : quiet(t('ohne Namen')));
-    const owner = f.own ? ''
+    /* „VON MIR" ON ONE'S OWN (29.11.2026: „Wollen wir da hinschreiben von
+       mir? … den eigenen Namen würde ich nicht hinschreiben"): the third
+       line answers whose a tile is, and an empty one said it only by
+       leaving it out. Shown only while others' tiles stand on the wall too
+       (has-others, show) — among one's own alone it would stand on every
+       tile and say nothing. */
+    const owner = f.own ? '<span class="finds-tile-owner is-own">' + esc(t('von mir')) + '</span>'
         : '<span class="finds-tile-owner">' + esc(t('von %s', personName(f.owner) || t('Unbekannt'))) + '</span>';
     return `<span class="finds-tile-image${cover ? '' : ' is-empty'}">
             ${image}
@@ -1357,6 +1363,7 @@ function show() {
     results.hidden = !searching;
     sizeLabel.hidden = searching;
     const keep = new Set(list.map((f) => f.id));
+    grid.classList.toggle('has-others', list.some((f) => !f.own));
 
     const overview = searching && filter.kind === 'collections';
     if (searching) {
