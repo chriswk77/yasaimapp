@@ -1558,6 +1558,19 @@ export function mountPointWindow(host) {
         fields.found.value = forField(point.found_at);
         // Before the fields are drawn: an Aufsammlung's title and fields differ.
         collectionUi.fill(point);
+        /* AN AUFSAMMLUNG IS NOT KEYED AND NOT MICROSCOPED (29.11.2026: „das
+           brauche ich da natürlich nicht, weil das eben eine Losung ist"):
+           the sample is dung in a dish; what grows from it is keyed and
+           microscoped as its own find. The microscope's button is shown by
+           microscope.js once, at mounting, where a desk can use it — that
+           word is kept on the button, so a find after the sample gets it
+           back. The key's button and the way follow in drawKeyingsNow, and
+           the Fundbrowser's area switch follows both (finds.js, syncAreas). */
+        const micButton = document.getElementById('d-photo-microscope');
+        if (micButton) {
+            micButton.dataset.desk ??= micButton.hidden ? '0' : '1';
+            micButton.hidden = micButton.dataset.desk !== '1' || !!point.is_collection;
+        }
 
         fillDetailUneditable(point);
 
@@ -1899,7 +1912,7 @@ export function mountPointWindow(host) {
            page for every account — a module's key tool, else the core's
            Internet-Links and finds. What is the KEY's alone keeps asking
            start.keyTool below: the way back into a walk, a way to open. */
-        keyButton.hidden = !(start.identifyTool && id > 0 && !fields.title.disabled && !GUEST);
+        keyButton.hidden = !(start.identifyTool && id > 0 && !fields.title.disabled && !GUEST && !point?.is_collection);
         if (id === keyingsShown && !force) return;
         // A way still unsaved belongs to the find that is leaving — it goes first.
         if (id !== wayPoint) {
@@ -1920,7 +1933,8 @@ export function mountPointWindow(host) {
         }
         if (keyingsShown !== id || !answer?.ready) return;
         // My typed way into its field — only now, when it is known what stands there.
-        if (wayField && wayInput && answer.way_ready && !GUEST) {
+        // Not at an Aufsammlung: the sample is never keyed (fill says why).
+        if (wayField && wayInput && answer.way_ready && !GUEST && !point.is_collection) {
             // A refill of the same find must not take away what is being typed.
             if (wayPoint !== id || wayInput.value.trim() === wayStored) {
                 wayStored = answer.mine?.way ?? '';
