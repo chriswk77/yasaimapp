@@ -421,7 +421,9 @@ export function mountPhotoWindow(host) {
         // length, the overlay recomputes its label sizes.
         // The ellipses' grips keep their size on the screen, as the measures' do.
         // The overlay looks before the bar writes, so a pan reads a page already laid out (overlayZoomed).
-        changed: (byHand) => { byHand ? overlayZoomed() : drawOverlay(); drawScaleBar(); spotSightKeep(); developHandles(); },
+        changed: (byHand) => { byHand ? overlayPinched() : drawOverlay(); drawScaleBar(); spotSightKeep(); developHandles(); },
+        // The fingers lifted: the drawing a pinch left at its old size is drawn anew (overlayPinched).
+        rested: () => overlayRest(),
         // The viewer zoomed or moved the picture by hand (the Fundbrowser keeps it per picture).
         moved: () => host.zoomMoved?.(),
         /* SMALLER THAN THE WINDOW while editing (07.11.2026): an
@@ -9463,6 +9465,33 @@ export function mountPhotoWindow(host) {
         if (1 / (viewScale() * photoZoom.stufe()) === overlayHair) return;
         overlayZoomOnly = true;
         try { drawOverlay(); } finally { overlayZoomOnly = false; }
+    }
+    /* WHILE TWO FINGERS PINCH THE DRAWING ONLY RIDES THE ZOOM
+       (29.11.2026, after the pan had become smooth: „das Zoomen ruckelt
+       noch … besser geworden, aber es ruckelt noch"). Each new
+       magnification rebuilt the whole measuring layer as SVG — every
+       line and label written out and parsed again, then drawn — to keep
+       its lines a hair thin and its labels at their size. Two milliseconds
+       a frame at the desk, many times that on a phone, in every frame of
+       the pinch. Now the layer simply grows and shrinks with the picture
+       (it is mirrored by the same transform) while the fingers move, and
+       is drawn at the right size once they hold still for a moment or
+       lift — the way a map lets its labels swell under a pinch and sets
+       them right afterwards. The wheel and a pan keep the old way: the
+       wheel's steps are few, and a pan draws nothing anyway. */
+    let overlayOwed = 0;
+    function overlayPinched() {
+        if (!photoZoom.pinching()) {
+            overlayZoomed();
+            return;
+        }
+        clearTimeout(overlayOwed);
+        overlayOwed = setTimeout(overlayRest, 180);
+    }
+    function overlayRest() {
+        clearTimeout(overlayOwed);
+        overlayOwed = 0;
+        overlayZoomed();
     }
     function drawOverlayNow() {
         // One shrink factor for label and line alike — screen pixels stated

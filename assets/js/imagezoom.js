@@ -88,6 +88,8 @@ const OVERPAN = 0.35;
  *        says it was a gesture (as for moved), and then it comes once per
  *        frame, not per move: a caller may leave out what only a new
  *        picture or a reset needs.
+ * @param {() => void} [options.rested]  the last finger lifted — what a caller left
+ *        undrawn while two fingers pinched (pinching()) is drawn now
  * @returns {{reset: () => void, release: () => void, refresh: () => void}}
  */
 export function bind(frame, image, options = {}) {
@@ -307,7 +309,10 @@ export function bind(frame, image, options = {}) {
         // Start over with the remaining finger: Whoever lifts one of two
         // wants to keep panning, not jump.
         if (pointers.size > 0) beginGesture();
-        else start = null;
+        else {
+            start = null;
+            options.rested?.();
+        }
     }
 
     /** Double tap: switch between whole and threefold. */
@@ -528,6 +533,10 @@ export function bind(frame, image, options = {}) {
         /** Magnification and shift in screen points from the frame's middle. */
         state() {
             return { s, tx, ty };
+        },
+        /** Two fingers are changing the magnification right now. */
+        pinching() {
+            return start?.pinching === true;
         },
         /** What it currently stands at. 1 means fitted into the frame. */
         stufe() {
