@@ -490,16 +490,41 @@ h2 { font-size: 1.2rem; margin: 1.6em 0 .5em; }
    takes no pointer. AT THE DESK ONLY: below 861 px the row is not drawn —
    the phone has its own ways, and the title comes back to the
    administration's header there. */
+/* ONE SEGMENTED BUTTON SINCE 29.11.2026 („die Hauptumschalter in der
+   Kopfzeile auch als einen segmentierten Button. Dann haben wir ein
+   einheitliches Design"), like „Funde | Bildarchive" in the Fundbrowser
+   and Foto · Mikroskop · Schlüssel in a find: one frame, a hairline
+   between the parts, the resting surface of the subtle button on the
+   whole. The parts lose their own frame and corners; the one not chosen
+   speaks a tick quieter, as in the Fundbrowser's switch. The frame's two
+   pixels come off the parts, so the row stays as tall as a small
+   button. */
 .app-tabs { display: none; }
-.button.app-tab.is-active {
+.app-tabs .button.app-tab {
+    min-height: 0;
+    height: calc(var(--field-height-small) - 2px);
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: color-mix(in srgb, var(--text-quiet) 50%, var(--text));
+}
+.app-tabs .button.app-tab + .app-tab { border-left: 1px solid var(--border); }
+.app-tabs a.button.app-tab:not(.is-active):hover { background: var(--border); color: var(--text); }
+.app-tabs .button.app-tab.is-active {
     background: color-mix(in srgb, var(--text) 20%, transparent);
     color: var(--text);
     font-weight: 600;
 }
 .button.app-tab.is-disabled { opacity: .5; cursor: default; }
-span.button.app-tab.is-disabled:hover { background: var(--ground-3); color: var(--text); }
+.app-tabs span.button.app-tab.is-disabled:hover { background: none; color: color-mix(in srgb, var(--text-quiet) 50%, var(--text)); }
 @media (min-width: 861px) {
-    .app-tabs { display: flex; gap: .4rem; }
+    .app-tabs {
+        display: flex;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+        background: var(--ground-3);
+    }
     /* The button says where one is — the page's title in the same bar would say it twice. */
     .header-bar.has-tabs { justify-content: flex-start; }
     .header-bar.has-tabs .header-title { display: none; }
