@@ -744,7 +744,11 @@ function photo_window_render(): void
         <div class="photo-window-footer">
             <p class="hint-text small" id="photo-details"></p>
             <div class="photo-window-buttons">
-                <?php /* Its own button and not the one beside it: the two delete
+                <?php /* BOTH SAY „FOTO LÖSCHEN" with the bin in front (30.11.2026:
+                     „Aufnahme haben wir nicht mehr", „gerne auch ein Icon vorne
+                     dran … einen Mülleimer"). The one asks the cloud, the other
+                     our server — the question before deleting names where.
+                     Its own button and not the one beside it: the two delete
                      different things in different places, and a handler that
                      first has to work out which case it is in is one that
                      will get it wrong once. */ ?>
@@ -755,16 +759,17 @@ function photo_window_render(): void
                      bar. Two bare buckets at the top were weighed and
                      dropped: „zu gefährlich". The question before deleting
                      still says what goes. */ ?>
-                <?php /* „BILD EXPORTIEREN" (stage 3, 07.11.2026, „Bild erzeugen"
-                     until 08.11.2026) — in „Bearbeiten" only, at the far left
+                <?php /* „FOTO EXPORTIEREN" (stage 3, 07.11.2026, „Bild erzeugen"
+                     until 08.11.2026) — at the desk, in „Bearbeiten" and since
+                     30.11.2026 while measuring too, at the far left
                      beside the delete buttons (07.11.2026: „nur in
                      die Fußzeile … ohne Akzentfarbe. Nur beim Überfahren
                      Akzentfarbe"). It opens the export window below, and the
                      file is downloaded (photowindow.js, developExport). */ ?>
                 <button type="button" class="button subtle" id="photo-develop-export" hidden
                         title="<?= h(t('Lädt das Foto so herunter, wie du es hier siehst. Das Original bleibt, wie es ist.')) ?>"><?= icon('import') ?><span><?= h(t('Foto exportieren')) ?></span></button>
-                <button type="button" class="button subtle photo-delete-button" id="photo-cloud-delete" hidden><?= h(t('Aufnahme löschen')) ?></button>
-                <button type="button" class="button subtle photo-delete-button" id="photo-delete"><?= h(t('Foto löschen')) ?></button>
+                <button type="button" class="button subtle photo-delete-button" id="photo-cloud-delete" hidden><?= icon('delete') ?><span><?= h(t('Foto löschen')) ?></span></button>
+                <button type="button" class="button subtle photo-delete-button" id="photo-delete"><?= icon('delete') ?><span><?= h(t('Foto löschen')) ?></span></button>
 
                 <?php /* THE CLOUD BUTTON OPENS THE FOLDER, straight away
                      (29.10.2026). It used to fold out two buttons,

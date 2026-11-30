@@ -396,7 +396,7 @@ function cloud_pictures_list(array $held, bool $withCopies = false): ?string
     }
     $n = (int) ($held['cloud'] ?? 0);
     if ($n > 0) {
-        $parts[] = $n === 1 ? t('1 Aufnahme') : t('%d Aufnahmen', $n);
+        $parts[] = $n === 1 ? t('1 Foto') : t('%d Fotos', $n);
     }
     $n = (int) ($held['scale'] ?? 0);
     if ($n > 0) {

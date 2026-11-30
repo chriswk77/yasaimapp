@@ -105,7 +105,7 @@ function cloud_file_actor(PDO $pdo, int $userId, int $pointId, int $fileRow, str
     $photographer = $stmt->fetchColumn();
     $actor = $photographer === false ? null : picture_actor($pdo, $userId, $pointId, (int) $photographer, $right);
     if ($actor === null) {
-        json_error(t('Aufnahme nicht gefunden.'), 404);
+        json_error(t('Foto nicht gefunden.'), 404);
     }
     return $actor;
 }
@@ -207,7 +207,7 @@ switch ($action) {
                 json_error(error_for_user($e), 502);
             }
             if ($there === null) {
-                json_error(t('Die Aufnahme ist in der Cloud nicht angekommen.'), 409);
+                json_error(t('Das Foto ist in der Cloud nicht angekommen.'), 409);
             }
             $name = $there['name'] !== '' ? $there['name'] : $name;
             $size = $there['size'] > 0 ? $there['size'] : $size;
@@ -323,7 +323,7 @@ switch ($action) {
         $height  = (int) ($_POST['height'] ?? 0);
         if ($fileRow <= 0 || $width <= 0 || $width > 100000
             || $height <= 0 || $height > 100000) {
-            json_error(t('Aufnahme und Maße werden gebraucht.'));
+            json_error(t('Foto und Maße werden gebraucht.'));
         }
         $pdo->prepare(
             'UPDATE map_cloud_files SET width = ?, height = ?
@@ -437,7 +437,7 @@ switch ($action) {
     case 'scale':
         $fileRow = (int) ($input['file'] ?? 0);
         if ($fileRow <= 0) {
-            json_error(t('Keine Aufnahme angegeben.'));
+            json_error(t('Kein Foto angegeben.'));
         }
         $hasScale    = array_key_exists('scale', $input);
         $hasMeasures = array_key_exists('measures', $input);
@@ -458,7 +458,7 @@ switch ($action) {
             $check = $pdo->prepare('SELECT 1 FROM map_cloud_files WHERE id = ? AND user_id = ? AND point_id = ?');
             $check->execute([$fileRow, $userId, $id]);
             if ($check->fetchColumn() === false) {
-                json_error(t('Den Urheber kann nur ändern, wer die Aufnahme hochgeladen hat.'), 403);
+                json_error(t('Den Urheber kann nur ändern, wer das Foto hochgeladen hat.'), 403);
             }
             json_response(['file' => $fileRow, 'taken_by' => $takenBy === '' ? null : $takenBy]);
         }
@@ -495,7 +495,7 @@ switch ($action) {
         }
         $title = $hasTitle ? photo_title_clean($input['title']) : null;
         if ($hasScale && !column_exists($pdo, 'map_cloud_files', 'scale')) {
-            json_error(t('Der Maßstab für Aufnahmen braucht die Migration 0090 — sie ist noch nicht eingespielt.'), 503);
+            json_error(t('Der Maßstab für Fotos braucht die Migration 0090 — sie ist noch nicht eingespielt.'), 503);
         }
         if ($hasMeasures && !column_exists($pdo, 'map_cloud_files', 'measures')) {
             json_error(t('Die Messungen brauchen die Migration 0092 — sie ist noch nicht eingespielt.'), 503);
@@ -557,19 +557,19 @@ switch ($action) {
             }
         }
         if ($hasScale && !cloud_file_scale_store($pdo, $actor, $fileRow, $scale)) {
-            json_error(t('Aufnahme nicht gefunden.'), 404);
+            json_error(t('Foto nicht gefunden.'), 404);
         }
         if ($hasMeasures && !cloud_file_measures_store($pdo, $actor, $fileRow, $measures)) {
-            json_error(t('Aufnahme nicht gefunden.'), 404);
+            json_error(t('Foto nicht gefunden.'), 404);
         }
         if ($hasTitle && !cloud_file_title_store($pdo, $actor, $fileRow, $title)) {
-            json_error(t('Aufnahme nicht gefunden.'), 404);
+            json_error(t('Foto nicht gefunden.'), 404);
         }
         if ($hasMedia && !cloud_file_media_store($pdo, $actor, $fileRow, $media)) {
-            json_error(t('Aufnahme nicht gefunden.'), 404);
+            json_error(t('Foto nicht gefunden.'), 404);
         }
         if ($hasDevelop && !cloud_file_develop_store($pdo, $actor, $fileRow, $develop, $versions)) {
-            json_error(t('Aufnahme nicht gefunden.'), 404);
+            json_error(t('Foto nicht gefunden.'), 404);
         }
 
         /* The safety copy beside the recording — same move as at the
@@ -621,7 +621,7 @@ switch ($action) {
     case 'remove':
         $fileRow = (int) ($_POST['file'] ?? 0);
         if ($fileRow <= 0) {
-            json_error(t('Keine Aufnahme angegeben.'));
+            json_error(t('Kein Foto angegeben.'));
         }
 
         /* SOMEBODY ELSE'S RECORDING with the share's `delete_photos`
@@ -636,7 +636,7 @@ switch ($action) {
         $stmt->execute([$fileRow, $actor, $id]);
         $row = $stmt->fetch();
         if ($row === false || (string) $row['fileid'] === '') {
-            json_error(t('Aufnahme nicht gefunden.'), 404);
+            json_error(t('Foto nicht gefunden.'), 404);
         }
         // Deleted where it LIES, by the provider on its row.
         $at = cloud_storage_for($pdo, $actor, (string) $row['provider'] ?: 'pcloud');

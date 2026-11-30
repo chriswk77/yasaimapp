@@ -116,13 +116,13 @@ try {
         'held: one voucher photo, one recording, one calibration image, one copy (the deleting one does not count)');
     check($held['bytes'] === ($fileId !== null ? 6500 : 3500), 'held weighs 1000 + 2000 + 500 bytes, and the file\'s 3000');
     check(cloud_pictures_list($held, true) === ($fileId !== null
-            ? '1 Belegfoto, 1 Aufnahme, 1 Eichbild, 1 Kopie von gemeinsamen Funden und 1 weitere Datei'
-            : '1 Belegfoto, 1 Aufnahme, 1 Eichbild und 1 Kopie von gemeinsamen Funden'),
+            ? '1 Belegfoto, 1 Foto, 1 Eichbild, 1 Kopie von gemeinsamen Funden und 1 weitere Datei'
+            : '1 Belegfoto, 1 Foto, 1 Eichbild und 1 Kopie von gemeinsamen Funden'),
         'the list says it the way one says it — the find\'s other file too');
     $question = cloud_disconnect_question('pCloud', $held, true);
     check(str_contains($question, $fileId !== null
-            ? 'In pCloud liegen 1 Belegfoto, 1 Aufnahme, 1 Eichbild und 1 weitere Datei von dir.'
-            : 'In pCloud liegen 1 Belegfoto, 1 Aufnahme und 1 Eichbild von dir.')
+            ? 'In pCloud liegen 1 Belegfoto, 1 Foto, 1 Eichbild und 1 weitere Datei von dir.'
+            : 'In pCloud liegen 1 Belegfoto, 1 Foto und 1 Eichbild von dir.')
         && str_contains($question, 'In andere Cloud umziehen'), 'Trennen asks with numbers, without the copies, and points to the move');
     check(str_starts_with(cloud_disconnect_question('pCloud', ['photo' => 1], false), 'In pCloud liegt ein Bild von dir.')
         && !str_contains(cloud_disconnect_question('pCloud', ['photo' => 1], false), 'umziehen'),

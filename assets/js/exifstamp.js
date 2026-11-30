@@ -122,9 +122,9 @@ export function noteText(info) {
     }
     if (info.layers) {
         return named
-            ? t('Zusammengesetzt durch YASAIMAPP am %s aus %d Aufnahmen desselben Motivs (%d × %d Pixel). Grundlage: %s.',
+            ? t('Zusammengesetzt durch YASAIMAPP am %s aus %d Fotos desselben Motivs (%d × %d Pixel). Grundlage: %s.',
                 day, info.layers, info.to.w, info.to.h, info.originalName)
-            : t('Zusammengesetzt durch YASAIMAPP am %s aus %d Aufnahmen desselben Motivs (%d × %d Pixel).',
+            : t('Zusammengesetzt durch YASAIMAPP am %s aus %d Fotos desselben Motivs (%d × %d Pixel).',
                 day, info.layers, info.to.w, info.to.h);
     }
     if (info.developed) {

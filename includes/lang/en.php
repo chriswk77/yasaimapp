@@ -21,12 +21,10 @@
 declare(strict_types=1);
 
 return [
-    '%d Aufnahme(n) abgelegt.'
-        => '%d recording(s) filed.',
-    '%d Aufnahme(n) abgelegt — %d Gattungsordner umgeräumt.'
-        => '%d recording(s) filed — %d genus folders rearranged.',
-    '%d Aufnahmen'
-        => '%d recordings',
+    '%d Foto(s) abgelegt.'
+        => '%d photo(s) filed.',
+    '%d Foto(s) abgelegt — %d Gattungsordner umgeräumt.'
+        => '%d photo(s) filed — %d genus folders rearranged.',
     '%d außerhalb Deutschlands'
         => '%d outside Germany',
     '%d Dateien lagen schon eingespielt vor und wurden übersprungen: „%s".'
@@ -335,8 +333,6 @@ return [
         => '(local)',
     '(nicht mehr vorhanden)'
         => '(no longer there)',
-    '1 Aufnahme'
-        => '1 recording',
     '1 Ebene'
         => '1 layer',
     '1 Ecke — mindestens drei'
@@ -638,17 +634,9 @@ return [
         => 'Taken %s',
     'Aufklappen'
         => 'Expand',
-    'Aufnahme gelöscht.'
-        => 'Recording deleted.',
-    'Aufnahme löschen'
-        => 'Delete recording',
-    'Aufnahme löschen?'
-        => 'Delete recording?',
-    'Aufnahme nicht gefunden.'
-        => 'Recording not found.',
-    'Aufnahme und Maße werden gebraucht.'
-        => 'Recording and dimensions are needed.',
-    'Aufnahme vom %s'
+    'Foto und Maße werden gebraucht.'
+        => 'Photo and dimensions are needed.',
+    'Foto vom %s'
         => 'Photo taken on %s',
     'Aufnehmen'
         => 'Capture',
@@ -1030,8 +1018,8 @@ return [
         => 'The connection to the cloud broke off.',
     'Der Dateiname fehlt.'
         => 'The file name is missing.',
-    'Die Aufnahme ist in der Cloud nicht angekommen.'
-        => 'The recording did not arrive in the cloud.',
+    'Das Foto ist in der Cloud nicht angekommen.'
+        => 'The photo did not arrive in the cloud.',
     'Für Fotos direkt aus dem Browser braucht der Eimer noch eine CORS-Regel für %s. Dein Schlüssel darf sie nicht anlegen. Lege sie bei deinem Anbieter an: Methoden PUT, GET und HEAD, alle Kopfzeilen.'
         => 'For pictures straight from the browser the bucket still needs a CORS rule for %s. Your key may not create it. Create it at your provider: methods PUT, GET and HEAD, all headers.',
     'Das Eichbild ließ sich nicht in der Cloud ablegen. Die Vorlage ist nicht gespeichert. Versuch es noch einmal.'
@@ -1074,8 +1062,8 @@ return [
         => 'This is the last admin — without them nobody could reach the server administration any more. Make somebody else an admin first.',
     'Dieses Foto gibt es nicht mehr.'
         => 'This picture no longer exists.',
-    'Diesen Ordner kann ich gerade nicht öffnen. Die Aufnahme selbst ist davon nicht betroffen — du findest sie weiter bei deinem Fund.'
-        => 'I cannot open this folder right now. The recording itself is not affected — you still find it at your find.',
+    'Diesen Ordner kann ich gerade nicht öffnen. Das Foto selbst ist davon nicht betroffen — du findest es weiter bei deinem Fund.'
+        => 'I cannot open this folder right now. The photo itself is not affected — you still find it at your find.',
     'Diese E-Mail-Adresse ist nicht vollständig. Eine Adresse sieht so aus: name@beispiel.de'
         => 'This e-mail address is not complete. An address looks like this: name@example.com',
     'Das Kontingent muss eine Zahl in Megabyte sein — oder leer für unbegrenzt.'
@@ -1214,8 +1202,8 @@ return [
         => 'The list tree in the sidebar',
     'Der Maßstab braucht die Migration 0088 — sie ist noch nicht eingespielt.'
         => 'The scale needs migration 0088 — it has not been applied yet.',
-    'Der Maßstab für Aufnahmen braucht die Migration 0090 — sie ist noch nicht eingespielt.'
-        => 'The scale for recordings needs migration 0090 — it has not been applied yet.',
+    'Der Maßstab für Fotos braucht die Migration 0090 — sie ist noch nicht eingespielt.'
+        => 'The scale for photos needs migration 0090 — it has not been applied yet.',
     'Der Name steht als Finder an deinen Funden — auch an denen von vorhin, wenn du ihn hier änderst.'
         => 'The name stands as finder on your finds — including the earlier ones, if you change it here.',
     'Der Ordner darf gelöscht werden. Er entsteht dann von selbst neu, und alle Monate werden einmal frisch geschrieben.'
@@ -1290,8 +1278,8 @@ return [
         => 'the others: view only',
     'Die aufgeführten Tabellen werden dabei %s — was örtlich darin steht, ist danach weg.'
         => 'The listed tables are thereby %s — whatever they hold locally is gone afterwards.',
-    'Die Aufnahme ließ sich nicht löschen.'
-        => 'The recording could not be deleted.',
+    'Das Foto ließ sich nicht löschen.'
+        => 'The photo could not be deleted.',
     'Die Auskunft kommt von Nominatim, dem Ortsdienst von OpenStreetMap — gestiftet, nicht gekauft. Er erlaubt eine Anfrage je Sekunde, und daran hält sich dieses Werkzeug: rund zehn Punkte je Häppchen von %d Sekunden. Der Lauf darf jederzeit unterbrochen und wieder gestartet werden.'
         => 'The answer comes from Nominatim, OpenStreetMap\'s place service — donated, not bought. It allows one request per second, and this tool keeps to that: around ten points per chunk of %d seconds. The run may be interrupted and restarted at any time.',
     'Die Auswahl enthält die Liste %s vollständig.'
@@ -2631,8 +2619,8 @@ return [
         => 'For everything not listed above: tables from Excel, LibreOffice, databases and find apps. In Excel "Save As" → <strong>CSV UTF-8</strong>, in LibreOffice "Save As" → <strong>Text CSV</strong>. All that matters is a header row above the columns.',
     'Du brauchst einen Einladungscode. Deine Punkte siehst nur du, bis du eine Liste teilst.'
         => 'You need an invitation code. Only you see your points until you share a list.',
-    'Für diese Aufnahme gibt es keine Vorschau — die Datei selbst liegt in der Cloud.'
-        => 'There is no preview for this recording — the file itself lies in the cloud.',
+    'Für dieses Foto gibt es keine Vorschau — die Datei selbst liegt in der Cloud.'
+        => 'There is no preview for this photo — the file itself lies in the cloud.',
     'Für diese E-Mail-Adresse gibt es bereits ein Konto.'
         => 'There is already an account for this e-mail address.',
     'Für diese E-Mail-Adresse gibt es schon ein Konto.'
@@ -2995,8 +2983,8 @@ return [
         => 'No user given.',
     'keine'
         => 'none',
-    'Keine Aufnahme angegeben.'
-        => 'No recording given.',
+    'Kein Foto angegeben.'
+        => 'No photo given.',
     'Keine brauchbaren Eimerschlüssel angegeben. Erwartet wird "2026-08".'
         => 'No usable bucket keys given. Expected is "2026-08".',
     'Keine brauchbare Position dabei.'
@@ -5230,9 +5218,9 @@ return [
         => '"%s" is cleared %s.',
     '„%s" wird geladen — bleib solange in Empfang.'
         => '"%s" is loading — stay in reception meanwhile.',
-    '„%s" wird in der Cloud gelöscht. %s legt sie in seinen Papierkorb, dort lässt sie sich noch zurückholen — hier ist sie sofort weg.'
+    '„%s" wird in der Cloud gelöscht. %s legt es in seinen Papierkorb, dort lässt es sich noch zurückholen — hier ist es sofort weg.'
         => '"%s" will be deleted in the cloud. %s puts it into its trash, from where it can still be brought back — here it is gone immediately.',
-    '„%s" wird in deinem S3-Speicher gelöscht. Dort gibt es keinen Papierkorb — sie ist danach für immer weg, dort und hier.'
+    '„%s" wird in deinem S3-Speicher gelöscht. Dort gibt es keinen Papierkorb — es ist danach für immer weg, dort und hier.'
         => '"%s" will be deleted in your S3 storage. There is no trash there — afterwards it is gone for good, there and here.',
     '„%s" wird unwiderruflich gelöscht. Das lässt sich nicht rückgängig machen.'
         => '"%s" will be deleted irrevocably. This cannot be undone.',
@@ -7155,10 +7143,10 @@ return [
         => 'Voucher photo at "%s"',
     'Belegfoto bei einem Fund ohne Namen'
         => 'Voucher photo at a find without a name',
-    'Aufnahme bei „%s"'
-        => 'Recording at "%s"',
-    'Aufnahme bei einem Fund ohne Namen'
-        => 'Recording at a find without a name',
+    'Foto bei „%s"'
+        => 'Photo at "%s"',
+    'Foto bei einem Fund ohne Namen'
+        => 'Photo at a find without a name',
     'Kopie eines Fotos bei „%s"'
         => 'Copy of a picture at "%s"',
     'Kopie eines Fotos bei einem Fund ohne Namen'
@@ -9212,16 +9200,16 @@ return [
         => 'Mirror horizontally',
     'Vertikal spiegeln'
         => 'Mirror vertically',
-    'Den Urheber kann nur ändern, wer die Aufnahme hochgeladen hat.'
-        => 'Only whoever uploaded the recording can change its author.',
+    'Den Urheber kann nur ändern, wer das Foto hochgeladen hat.'
+        => 'Only whoever uploaded the photo can change its author.',
     'Der Urheber braucht die Migration 0161 — sie ist noch nicht eingespielt.'
         => 'The author needs migration 0161 — it has not been applied yet.',
     'das Funddatum'
         => 'the find\'s date',
     'die Gemeinde des Fundorts'
         => 'the find\'s municipality',
-    'Der Urheber kommt immer vom Foto: bei Belegfotos der, der sie aufgenommen hat, bei Cloud-Aufnahmen der, den du beim Hochladen angegeben hast. Sein Name steht in jedem exportierten Foto in der Datei. Den Fundort schreibt YASAIMAPP nie hinein.'
-        => 'The author always comes from the picture: for voucher photos whoever took them, for cloud recordings whoever you named when uploading. Their name is in the file of every exported picture. YASAIMAPP never writes the find spot into it.',
+    'Der Urheber kommt immer vom Foto: bei Belegfotos der, der sie aufgenommen hat, bei Fotos aus der Cloud der, den du beim Hochladen angegeben hast. Sein Name steht in jedem exportierten Foto in der Datei. Den Fundort schreibt YASAIMAPP nie hinein.'
+        => 'The author always comes from the picture: for voucher photos whoever took them, for photos from the cloud whoever you named when uploading. Their name is in the file of every exported picture. YASAIMAPP never writes the find spot into it.',
     'Unter jedem Text setzen Knöpfe Angaben ein, die beim Export ausgefüllt werden. „+ Art“ zum Beispiel setzt die Art des Funds ein, „+ Urheber“ den Namen dessen, der das Foto gemacht hat. Was in geschweiften Klammern steht, wird beim Export ersetzt.'
         => 'Under each text, buttons put in details that are filled in on export. "+ Art", for example, puts in the find\'s species, "+ Urheber" the name of whoever took the photo. What stands in braces is replaced on export.',
     'Ich'
@@ -10497,9 +10485,9 @@ return [
         => 'Compute into one picture',
     'Erst wenn etwas eingemalt ist.'
         => 'Only once something is painted in.',
-    'Zusammengesetzt durch YASAIMAPP am %s aus %d Aufnahmen desselben Motivs (%d × %d Pixel). Grundlage: %s.'
+    'Zusammengesetzt durch YASAIMAPP am %s aus %d Fotos desselben Motivs (%d × %d Pixel). Grundlage: %s.'
         => 'Put together by YASAIMAPP on %s from %d shots of the same subject (%d × %d pixels). Ground: %s.',
-    'Zusammengesetzt durch YASAIMAPP am %s aus %d Aufnahmen desselben Motivs (%d × %d Pixel).'
+    'Zusammengesetzt durch YASAIMAPP am %s aus %d Fotos desselben Motivs (%d × %d Pixel).'
         => 'Put together by YASAIMAPP on %s from %d shots of the same subject (%d × %d pixels).',
     // „Ebenen“ — the proposal from sharpness, and the eraser on the Option key (blend.js).
     'Vorschlag aus der Schärfe'

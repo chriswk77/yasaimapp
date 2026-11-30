@@ -2043,6 +2043,8 @@ export function mountPhotoWindow(host) {
 
     function developLoaded() {
         developSubjectSync();
+        // The export follows the picture too — while measuring no mode change says it again.
+        exportSync();
         // The switch follows the picture even where the mode stays as it was.
         developSwitcherSync();
         // The mode kept on the device — the window may have opened after the picture was chosen.
@@ -2314,8 +2316,14 @@ export function mountPhotoWindow(host) {
 
     function exportSync() {
         if (!exportButton) return;
-        // In „Bearbeiten" only — while measuring the footer keeps its own buttons.
-        exportButton.hidden = !developMode || !exportMay();
+        /* AT THE DESK IN BOTH MODES (30.11.2026: „bei den Fotos hätte ich
+           auch gerne im Messmodus einen Foto exportieren Button"). It was
+           „Bearbeiten" only; but whoever only measures wants the picture
+           too, and the file is the same either way — the valid edit as the
+           tiles show it, never the measures drawn over it. Not on the
+           phone, where „Bearbeiten" does not exist and the footer holds
+           only what has no gesture. */
+        exportButton.hidden = !desk.matches || !exportMay();
         // Unchanged too: smaller, with a watermark and the author in it, a plain copy is worth a download.
         exportButton.disabled = exportBusy;
         exportButton.title = t('Lädt das Foto so herunter, wie du es hier siehst. Das Original bleibt, wie es ist.');
@@ -17798,10 +17806,10 @@ export function mountPhotoWindow(host) {
 
         const keeper = CLOUD_TRASH_KEEPERS[f.provider || 'pcloud'];
         if (!await confirm({
-            title: t('Aufnahme löschen?'),
+            title: t('Foto löschen?'),
             text:  keeper
-                ? t('„%s" wird in der Cloud gelöscht. %s legt sie in seinen Papierkorb, dort lässt sie sich noch zurückholen — hier ist sie sofort weg.', f.name, keeper)
-                : t('„%s" wird in deinem S3-Speicher gelöscht. Dort gibt es keinen Papierkorb — sie ist danach für immer weg, dort und hier.', f.name),
+                ? t('„%s" wird in der Cloud gelöscht. %s legt es in seinen Papierkorb, dort lässt es sich noch zurückholen — hier ist es sofort weg.', f.name, keeper)
+                : t('„%s" wird in deinem S3-Speicher gelöscht. Dort gibt es keinen Papierkorb — es ist danach für immer weg, dort und hier.', f.name),
             button: t('Löschen'),
             danger: true,
         })) return;
@@ -17816,13 +17824,13 @@ export function mountPhotoWindow(host) {
             body.append('file', String(f.id));
             await request(`cloud.php?id=${pointId}&action=remove`, { method: 'POST', body });
 
-            host.status(t('Aufnahme gelöscht.'));
+            host.status(t('Foto gelöscht.'));
             if (host.pointId() === pointId) {
                 await host.drawGallery(host.point(pointId));
                 galleryResume(place);
             }
         } catch (e) {
-            host.status(e.message || t('Die Aufnahme ließ sich nicht löschen.'), true);
+            host.status(e.message || t('Das Foto ließ sich nicht löschen.'), true);
         }
     });
 

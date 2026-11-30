@@ -228,7 +228,7 @@ function setUp(section) {
        nur der Urhebername"); what shows on the picture is the template's
        notice. One sentence says so, where the fields stood. */
     const author = el('p', { class: 'hint-text',
-        text: t('Der Urheber kommt immer vom Foto: bei Belegfotos der, der sie aufgenommen hat, bei Cloud-Aufnahmen der, den du beim Hochladen angegeben hast. Sein Name steht in jedem exportierten Foto in der Datei. Den Fundort schreibt YASAIMAPP nie hinein.') });
+        text: t('Der Urheber kommt immer vom Foto: bei Belegfotos der, der sie aufgenommen hat, bei Fotos aus der Cloud der, den du beim Hochladen angegeben hast. Sein Name steht in jedem exportierten Foto in der Datei. Den Fundort schreibt YASAIMAPP nie hinein.') });
     const placeholders = el('p', { class: 'hint-text small export-placeholders',
         text: t('Unter jedem Text setzen Knöpfe Angaben ein, die beim Export ausgefüllt werden. „+ Art“ zum Beispiel setzt die Art des Funds ein, „+ Urheber“ den Namen dessen, der das Foto gemacht hat. Was in geschweiften Klammern steht, wird beim Export ersetzt.') });
 

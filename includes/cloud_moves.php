@@ -412,7 +412,7 @@ function cloud_move_describe(PDO $pdo, string $kind, int $rowId): array
     }
     $what = match ($kind) {
         'photo' => $title !== '' ? t('Belegfoto bei „%s"', $title) : t('Belegfoto bei einem Fund ohne Namen'),
-        'cloud' => $title !== '' ? t('Aufnahme bei „%s"', $title) : t('Aufnahme bei einem Fund ohne Namen'),
+        'cloud' => $title !== '' ? t('Foto bei „%s"', $title) : t('Foto bei einem Fund ohne Namen'),
         'file'  => $title !== '' ? t('Datei bei „%s"', $title) : t('Datei bei einem Fund ohne Namen'),
         default => $title !== '' ? t('Kopie eines Fotos bei „%s"', $title) : t('Kopie eines Fotos bei einem Fund ohne Namen'),
     };

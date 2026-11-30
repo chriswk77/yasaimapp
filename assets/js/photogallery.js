@@ -179,7 +179,7 @@ export function mountPhotoGallery(host) {
                 // address and the picture behind it did not come — that is a
                 // different story from "there is no address", and only the
                 // wording tells them apart afterwards.
-                name.title = t('Für diese Aufnahme gibt es keine Vorschau — die Datei selbst liegt in der Cloud.');
+                name.title = t('Für dieses Foto gibt es keine Vorschau — die Datei selbst liegt in der Cloud.');
                 box.append(name);
 
                 // The reason stands in the server's error log; from here one
@@ -516,7 +516,7 @@ export function mountPhotoGallery(host) {
             image.className = 'photo-thumbnail';
             image.loading = 'lazy';
             developThumb(image, `${start.baseUrl}pages/photo.php?id=${f.id}&k=1`, f.develop, 'photo:' + f.id);
-            image.alt = f.taken_at ? t('Aufnahme vom %s', readableDate(f.taken_at)) : t('Belegfoto');
+            image.alt = f.taken_at ? t('Foto vom %s', readableDate(f.taken_at)) : t('Belegfoto');
 
             // width AND height FROM THE DATABASE ONCE STOOD HERE, to reserve
             // the space in advance. That was wrong, and visibly so: the two
@@ -1661,8 +1661,8 @@ export function mountPhotoGallery(host) {
             // The rearranging is worth a word: folders have moved, and whoever
             // looks into the cloud afterwards should know why.
             status(result.moved > 0
-                ? t('%d Aufnahme(n) abgelegt — %d Gattungsordner umgeräumt.', result.uploaded, result.moved)
-                : t('%d Aufnahme(n) abgelegt.', result.uploaded));
+                ? t('%d Foto(s) abgelegt — %d Gattungsordner umgeräumt.', result.uploaded, result.moved)
+                : t('%d Foto(s) abgelegt.', result.uploaded));
 
             // Only redraw when the same point is still open: whoever switched on
             // in the meantime must not get someone else's recordings.

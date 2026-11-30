@@ -2473,7 +2473,7 @@ function startOrganize({ lists, folders = [], points, shared = [], foreign_point
                       img.addEventListener('error', () => {
                           const gap = document.createElement('span');
                           gap.className = 'organize-thumb is-missing';
-                          gap.title = t('Für diese Aufnahme gibt es keine Vorschau — die Datei selbst liegt in der Cloud.');
+                          gap.title = t('Für dieses Foto gibt es keine Vorschau — die Datei selbst liegt in der Cloud.');
                           gap.append(icon('cloud'));
                           gap.addEventListener('click', () => openPhotos(p, nr));
                           img.replaceWith(gap);

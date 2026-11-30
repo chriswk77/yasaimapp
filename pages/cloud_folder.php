@@ -49,6 +49,6 @@ require_once __DIR__ . '/../includes/page.php';
 http_response_code(404);
 page_header(t('Ordner in der Cloud'));
 ?>
-<p><?= h(t('Diesen Ordner kann ich gerade nicht öffnen. Die Aufnahme selbst ist davon nicht betroffen — du findest sie weiter bei deinem Fund.')) ?></p>
+<p><?= h(t('Diesen Ordner kann ich gerade nicht öffnen. Das Foto selbst ist davon nicht betroffen — du findest es weiter bei deinem Fund.')) ?></p>
 <?php
 page_footer();
