@@ -459,6 +459,16 @@
 @media (hover: hover) {
     .photo-pick[data-click] .photo-pick-button:is(:hover, [aria-expanded="true"]) .photo-pick-edit { color: var(--text); }
 }
+/* THE PENCIL ONLY UNDER THE POINTER (30.11.2026: „den bitte nur
+   einblenden, wenn man mit der Maus drüber fährt"). Three pencils in a row —
+   Motivname, Maßstab, Medium — were three marks for one fact the pointer
+   tells anyway. Hidden by visibility, not display: the name keeps its place
+   and nothing shifts when the pencil comes. A keyboard's focus and an open
+   menu bring it too. Without a mouse it stays, or nothing would say the
+   name can be changed. */
+@media (hover: hover) {
+    .photo-pick[data-click] .photo-pick-button:not(:hover, :focus-visible, [aria-expanded="true"]) .photo-pick-edit { visibility: hidden; }
+}
 /* The sign in front of Motivname and Maßstab, quiet, standing for the word. */
 .photo-pick-button .photo-pick-lead { color: var(--text-quiet); margin-right: -.2rem; }
 .photo-pick-menu {
