@@ -6809,7 +6809,7 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
    zwischen Messen und Bearbeiten … dass der Aktive mit Highlightfarbe
    markiert wird. Und auch etwas breiter"). The dress of .photo-mode
    (photowindow.css): a frame round all three, a hairline between them,
-   each part one and a half times as wide as tall —
+   each part wider than tall (one and a half times, twice since 30.11.2026) —
    the same deliberate exception to „a button with nothing but a symbol is
    square", because the parts are one control. Until then three loose
    square buttons, the chosen one on the stronger surface and bold, the
@@ -6828,10 +6828,17 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
     border: 1px solid var(--border);
     border-radius: 8px;
     overflow: hidden;
-    background: color-mix(in srgb, var(--text) 9%, transparent);
+    background: var(--ground-3);
 }
+/* TWICE AS WIDE AS TALL AND WITHOUT THE ACCENT (30.11.2026: „etwas
+   breiter machen und dann auch farblich reduzieren … nicht mehr mit der
+   Highlight-Farbe"): the dress of „Funde | Bildarchive" and of the
+   header's ways — the resting ground under the whole, the chosen part on a
+   stronger surface of the text colour, the others a tick quieter, --border
+   under the pointer. The find's bar and the microscope's head alike, as
+   they are one row. */
 .area-switch .button {
-    width: calc((var(--field-height-small) - 2px) * 1.5);
+    width: calc((var(--field-height-small) - 2px) * 2);
     height: calc(var(--field-height-small) - 2px);
     min-height: 0;
     padding: 0;
@@ -6839,14 +6846,14 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
     border: 0;
     border-radius: 0;
     background: none;
-    color: var(--text);
+    color: color-mix(in srgb, var(--text-quiet) 50%, var(--text));
     font-size: 1rem;
 }
 .area-switch .button + .button { border-left: 1px solid var(--border); }
 @media (hover: hover) {
-    .area-switch .button:not(.is-active):hover { background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--text); }
+    .area-switch .button:not(.is-active):hover { background: var(--border); color: var(--text); }
 }
-.area-switch .button.is-active { background: var(--accent); color: var(--accent-text); cursor: default; }
+.area-switch .button.is-active { background: color-mix(in srgb, var(--text) 20%, transparent); color: var(--text); cursor: default; }
 /* BEHIND THE SPECIES' NAME (27.11.2026: „setz es hinter den
    Artnamen"; for an hour it stood before it, but three signs no longer
    need a place of their own at the bar's start). At the desk the bar is a
