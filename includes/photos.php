@@ -2154,6 +2154,13 @@ function plate_hand_clean(mixed $h): array
                 $o[$key] = $k[$key];
             }
         }
+        /* THE LAST CORNER CHOSEN, apart from on and off (30.11.2026;
+           plates.js, handTake): where the tick puts it back. */
+        foreach (['barAt', 'medAt', 'labelAt'] as $key) {
+            if (in_array($k[$key] ?? null, ['br', 'bl', 'tr', 'tl'], true)) {
+                $o[$key] = $k[$key];
+            }
+        }
         foreach (['medFull', 'labelSub', 'medLine', 'labelLine', 'labelShort'] as $key) {
             if (is_bool($k[$key] ?? null)) {
                 $o[$key] = $k[$key];
@@ -2196,6 +2203,12 @@ function plate_hand_clean(mixed $h): array
         $o = [];
         foreach (['med', 'label'] as $key) {
             if (in_array($k[$key] ?? null, $corners, true)) {
+                $o[$key] = $k[$key];
+            }
+        }
+        // The last corner chosen (above, rowCell) — a picture's bar is its own and stays out.
+        foreach (['medAt', 'labelAt'] as $key) {
+            if (in_array($k[$key] ?? null, ['br', 'bl', 'tr', 'tl'], true)) {
                 $o[$key] = $k[$key];
             }
         }

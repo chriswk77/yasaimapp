@@ -263,6 +263,17 @@ export function mountPlates(host) {
         pic: ['med', 'medFull', 'label', 'labelShort', 'ink', 'soft', 'softBlur'],
     };
     const handOf = (kind) => ({ ...(plateStyle().hand?.[kind] ?? {}) });
+    const CORNERS = ['tl', 'tr', 'bl', 'br'];
+    /** A hand as a cell takes it: without the remembered corners (handTake), which are the tick's, not the cell's. */
+    function handCell(kind) {
+        const { barAt, medAt, labelAt, ...rest } = handOf(kind);
+        return rest;
+    }
+    /** Where a tick puts the bar, the medium or the label: the last corner chosen for this kind of cell, else the default. */
+    function cornerStart(cell, key, start) {
+        const at = handOf(cell.block?.kind === 'row' ? 'rowCell' : 'pic')[key + 'At'];
+        return CORNERS.includes(at) ? at : start;
+    }
     function handTake(kind, from) {
         if (!from || !HAND_KEYS[kind]) return;
         /* A ROW'S BRACKETS ARE REMEMBERED AS A YES, not by their words: the
@@ -273,6 +284,20 @@ export function mountPlates(host) {
         for (const key of HAND_KEYS[kind]) {
             if (from[key] !== undefined && from[key] !== null) now[key] = from[key];
         }
+        /* THE LAST CORNER, KEPT APART FROM ON AND OFF (30.11.2026: „jedes
+           Mal, wenn ich es einblende, kommt es nach rechts oben statt nach
+           links oben"). The hand keeps the last STATE, and after hiding the
+           label that state is 'off' — the corner it stood in was gone, and
+           the tick put it back into the fixed default. `labelAt`, `medAt`
+           and `barAt` hold the last corner actually chosen; the tick takes
+           it (cornerControl). They stay in the hand and never go into a cell
+           (handCell). */
+        const hand0 = plateStyle().hand?.[kind] ?? {};
+        for (const key of ['bar', 'med', 'label']) {
+            if (!HAND_KEYS[kind].includes(key)) continue;
+            const at = CORNERS.includes(from[key]) ? from[key] : hand0[key + 'At'];
+            if (at) now[key + 'At'] = at;
+        }
         // A values text keeps which of the three lines it shows — its parts are its layer's.
         if (kind === 'values' && Array.isArray(now.lines)) now.lines = now.lines.filter(k => VALUE_KEYS.includes(k));
         const hand = plateStyle().hand ?? {};
@@ -280,10 +305,10 @@ export function mountPlates(host) {
         remember('hand', { ...hand, [kind]: now });
     }
     /** What a new picture's cell starts with. */
-    const cellHand = () => handOf('pic');
+    const cellHand = () => handCell('pic');
     /** What a new row's cell starts with — its brackets filled from its own rows. */
     function rowHand(block) {
-        const { labelSub, ...hand } = handOf('rowCell');
+        const { labelSub, ...hand } = handCell('rowCell');
         return labelSub ? { ...hand, labelMarks: rowLabelSubs(block, rowsFor(pics, block, styleNow())) } : hand;
     }
     /* WHAT THE PANEL SHOWS, for the hand to read after every change in it —
@@ -4581,7 +4606,12 @@ export function mountPlates(host) {
         }
         const label = row ? rowMediaLabel(row, cell.medFull) : mediaLabel(pic?.media, cell.medFull);
         if (label) {
-            const set = cornerControl(cell, 'med', t('Medium'), 'tl');
+            /* UNTEN LINKS, the label above it OBEN LINKS, the bar UNTEN RECHTS
+               (30.11.2026: „Das Label ist bei mir normalerweise links oben.
+               Das Medium ist links unten und der Maßstab ist rechts unten") —
+               the start for whoever never chose; after that the last corner
+               chosen (cornerStart). Until then medium top left, label top right. */
+            const set = cornerControl(cell, 'med', t('Medium'), 'bl');
             /* Short or written out (media.js, mediaLabel) — SV or
                Sulfovanillin. ONE TICK, „abgekürzt" (20.11.2026:
                „Haken dran, ist es abgekürzt, ist der Haken raus, ist es
@@ -4605,7 +4635,7 @@ export function mountPlates(host) {
         }
         const name = row ? rowLabel(cell.block, row, { labelMarks: [] }) : String(pic?.title ?? '').trim();
         if (name) {
-            const set = cornerControl(cell, 'label', t('Label'), 'tr');
+            const set = cornerControl(cell, 'label', t('Label'), 'tl');
             /* THE MARKS BEHIND THE NAME — the kinds the picture's measures
                were given (Chrysozystide …): a tick each, shown in brackets
                after the name (plateparts.js, pictureLabel). */
@@ -4743,7 +4773,7 @@ export function mountPlates(host) {
         set.className = 'field question plate-corner-question';
         const on = (cell[key] ?? 'off') !== 'off';
         const legend = headTick(title, on, (now) => {
-            cell[key] = now ? start : 'off';
+            cell[key] = now ? cornerStart(cell, key, start) : 'off';
             render();
         });
         set.on = on;
