@@ -805,7 +805,8 @@
     object-fit: cover;
     border-radius: inherit;
 }
-.photo-window-strip .is-active { border-color: var(--accent); }
+/* --accent-mark while „Bearbeiten" greys the page (app.css), the accent otherwise. */
+.photo-window-strip .is-active { border-color: var(--accent-mark, var(--accent)); }
 /* „Hier hast du in dieser Ebene schon gemessen" — the dot sits ON the
    picture and therefore needs a ring in the strip's own surface: a
    photograph can be red, black or white in that corner and the mark has

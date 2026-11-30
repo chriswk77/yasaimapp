@@ -376,6 +376,13 @@
 :root.is-editing-picture:not(:has(#finds-fund:is([hidden], :not([data-tab="pictures"]), [data-area="key"], [data-area="microscope"]))):not(:has(:is(#microscope-window, #microscope-manage-window)[open])) body {
     --accent:       color-mix(in srgb, var(--accent-own) 25%, #525252);
     --accent-light: color-mix(in srgb, var(--accent-own) 25%, #7e7e7e);
+    /* WHAT IS CHOSEN STAYS FINDABLE (30.11.2026: „sehe ich in der
+       Sidebar das gewählte Bild nicht … kann es nicht unterscheiden von
+       nicht gewählten"). A quarter of the accent in grey is right for a
+       surface, but as a thin frame it was grey among grey. A mark — the
+       chosen picture of the strip — takes this one: more than half the
+       user's colour, still on the dimmed side of it. */
+    --accent-mark:  color-mix(in srgb, var(--accent-own) 65%, #8a8a8a);
 }
 
 * { box-sizing: border-box; }
