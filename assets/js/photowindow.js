@@ -655,8 +655,17 @@ export function mountPhotoWindow(host) {
     /** Arm it again on the picture just shown — only while the window is
      *  open: the first picture of a window starts with no tool. */
     function toolKeep(tool) {
+        /* AND ACROSS A DELETED PICTURE (01.12.2026: „nach dem Löschen des
+           Fotos ist auch das ausgewählte Messwerkzeug weg"). Deleting closes
+           the window, and a closed window has no tool to hand on — so the
+           delete keeps it here, for the ONE picture that follows
+           (galleryPlace), and the next opening of anything else forgets it. */
+        if (!tool && toolAfterDelete?.key === pictureKey()) tool = toolAfterDelete.tool;
+        toolAfterDelete = null;
         if (tool && photoWindow.open && measureMode === null) measureStart(tool);
     }
+    /** The tool armed when a picture was deleted, and the picture it is for. */
+    let toolAfterDelete = null;
 
     /* The magnification controls.
      *
@@ -12610,10 +12619,28 @@ export function mountPhotoWindow(host) {
             tile.querySelector('img, a')?.click();
             return true;
         };
-        if (go()) return;
-        const on = () => { if (go()) document.removeEventListener('gallerydrawn', on); };
+        /* THE PLACE IS HELD THROUGH EVERY DRAWING, not only the first
+           (01.12.2026: „der Scrollbalken wandert wieder ganz nach oben").
+           The gallery stands in two steps — the voucher photos at once, the
+           cloud recordings after the cloud has answered —, and between the
+           two the list is short and the browser pulls its scroll back to
+           the top. The picture was already open by then, so the old wait
+           had ended and nobody put the list back. Now every drawing of the
+           next seconds scrolls it back — until the hand moves the list
+           itself, which is a new place of its own. */
+        let opened = go();
+        const scroller = place.scroller;
+        const stop = () => {
+            document.removeEventListener('gallerydrawn', on);
+            for (const type of ['wheel', 'pointerdown', 'keydown']) scroller?.removeEventListener(type, stop);
+        };
+        const on = () => {
+            if (!opened) opened = go();
+            else if (scroller?.isConnected) scroller.scrollTop = place.top;
+        };
         document.addEventListener('gallerydrawn', on);
-        setTimeout(() => document.removeEventListener('gallerydrawn', on), 15000);
+        for (const type of ['wheel', 'pointerdown', 'keydown']) scroller?.addEventListener(type, stop, { passive: true });
+        setTimeout(stop, 15000);
     }
 
     /** All measured structures of the find under the CURRENT label —
@@ -17858,6 +17885,10 @@ export function mountPhotoWindow(host) {
 
         const pointId = host.pointId();
         const place = galleryPlace(`cloud:${f.id}`);
+        // Kept BEFORE closing: the Fundbrowser may open the next picture
+        // in the very moment the window closes (finds.js, viewerIdle).
+        const tool = armedTool();
+        toolAfterDelete = tool && place?.next ? { tool, key: place.next } : null;
         host.pictureNext?.(place?.next);
         photoWindow.close();
 
@@ -17891,6 +17922,10 @@ export function mountPhotoWindow(host) {
         })) return;
 
         const place = galleryPlace(`photo:${f.id}`);
+        // Kept BEFORE closing: the Fundbrowser may open the next picture
+        // in the very moment the window closes (finds.js, viewerIdle).
+        const tool = armedTool();
+        toolAfterDelete = tool && place?.next ? { tool, key: place.next } : null;
         host.pictureNext?.(place?.next);
         photoWindow.close();
         try {
