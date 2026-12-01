@@ -285,6 +285,14 @@ function icon_stock_all(): array
             'stroke' => 2,
         ],
 
+        /* The key that takes the last digit back — the arrow-shaped key
+           with a cross in it, as on every keyboard and phone. The number
+           pad of the calibration window (01.12.2026). */
+        'backspace' => [
+            'path'   => '<path d="M9 5h10a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7Z"/><path d="m12 9.5 5 5"/><path d="m17 9.5-5 5"/>',
+            'stroke' => 2,
+        ],
+
         /* A plain arrow to the right — „take this over there". The time
            filter's small button between „von" and „bis" (timerange.js),
            18.09.2026: „einfach nur ein kleiner Pfeil, der

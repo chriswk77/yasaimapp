@@ -802,15 +802,12 @@ function photo_window_render(): void
         <form id="photo-scale-form">
             <h2><?= h(t('Maßstab setzen')) ?></h2>
             <p class="hint-text" id="photo-scale-hint"><?= h(t('Wie lang ist die gezogene Strecke wirklich?')) ?></p>
-            <?php /* BUTTONS INSTEAD OF TYPING (07.10.2026: „ein paar Knöpfe
-                 mit üblichen Zahlen. Eins, zwei, fünf, zehn, zwanzig,
-                 fünfzig, hundert … und dann die Einheiten nicht im
-                 Dropdown-Menü, sondern als Knopf zum Auswählen. Das spart
-                 Zeit"). The units stand in sight beside the number, as
-                 three buttons of the field's height; the usual lengths a
-                 ruler or a micrometer slide is marked with sit under it
-                 and fill the number in. The hidden field keeps the factor
-                 the form has always read. */ ?>
+            <?php /* BUTTONS INSTEAD OF TYPING (07.10.2026: „die Einheiten
+                 nicht im Dropdown-Menü, sondern als Knopf zum Auswählen.
+                 Das spart Zeit"). The units stand in sight beside the
+                 number, as three buttons of the field's height; the number
+                 pad sits under it. The hidden field keeps the factor the
+                 form has always read. */ ?>
             <div class="field">
                 <label for="photo-scale-value"><?= h(t('Länge')) ?></label>
                 <div class="photo-scale-entry">
@@ -830,10 +827,28 @@ function photo_window_render(): void
                     </div>
                     <input type="hidden" id="photo-scale-unit" value="10000">
                 </div>
-                <div class="photo-scale-quick" role="group" aria-label="<?= h(t('Übliche Längen')) ?>">
-                    <?php foreach ([1, 2, 5, 10, 20, 50, 100] as $n): ?>
-                        <button type="button" class="button subtle small" data-value="<?= $n ?>"><?= $n ?></button>
+                <?php /* A NUMBER PAD INSTEAD OF THE USUAL LENGTHS (01.12.2026:
+                     „statt den vorgegebenen Werten … ein Nummernfeld von 1
+                     bis 0, um das per Maus zu klicken"). The row 1, 2, 5 …
+                     100 only ever held round numbers; the pad types any
+                     length without the hand leaving the mouse. A key writes
+                     where the field's caret stands and replaces what is
+                     selected there — so the length remembered from the last
+                     picture (photowindow.js, openScaleWindow) is overwritten
+                     by the first key. „Leeren" empties the whole field (the
+                     same day: „einen Button, mit dem ich diesen Wert dann
+                     löschen kann, dass ich alles mit der Maus erledigen
+                     kann") — the cross inside the field does the same, but
+                     is small and far from the hand. Only where there is a mouse: a touch
+                     screen brings its own number keys with the field. */ ?>
+                <div class="photo-scale-pad" role="group" aria-label="<?= h(t('Ziffern')) ?>">
+                    <?php foreach (['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', ','] as $key): ?>
+                        <button type="button" class="button subtle" data-key="<?= $key ?>"><?= $key ?></button>
                     <?php endforeach; ?>
+                    <button type="button" class="button subtle" data-key="back"
+                            title="<?= h(t('Letzte Ziffer löschen')) ?>" aria-label="<?= h(t('Letzte Ziffer löschen')) ?>"><?= icon('backspace') ?></button>
+                    <button type="button" class="button subtle" data-key="clear"
+                            title="<?= h(t('Die ganze Länge löschen')) ?>"><?= h(t('Leeren')) ?></button>
                 </div>
                 <?php /* A COIN IN THE PICTURE (the same day: „wenn man
                      sonst nichts hat, legt man manchmal ein Euro-Stück ins Bild

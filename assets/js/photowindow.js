@@ -17264,10 +17264,22 @@ export function mountPhotoWindow(host) {
         const unitField  = document.getElementById('photo-scale-unit');
         const existing   = photoInWindow?.scale ?? null;
 
-        // A fresh line answers afresh; only the unit is worth guessing, and
-        // the previous calibration is the best guess there is.
-        valueField.value = '';
-        if (existing) {
+        /* THE LAST LENGTH OF THIS FIND COMES BACK (01.12.2026: „innerhalb
+           einer Art, die ich gerade offen habe, … beim nächsten Bild soll
+           dann der Wert wieder drinstehen" — and the unit with it). The
+           pictures of one find are mostly taken against the same ruler or
+           the same mark, so number and unit stand ready, selected: one
+           click on „Übernehmen" takes them, the first key of the pad or
+           the keyboard writes over them. Another find starts empty — its
+           pictures may be of anything. Kept in this window only, not on
+           the account: a length is a habit of the hour, not a setting. */
+        const last = scaleLast?.point === host.pointId() ? scaleLast : null;
+        valueField.value = last?.value ?? '';
+        if (last) {
+            unitField.value = last.unit;
+        } else if (existing) {
+            // Without one, the unit is the only thing worth guessing, and
+            // the picture's own calibration is the best guess there is.
             unitField.value = existing.um >= 10000 ? '10000'
                             : existing.um >= 1000 ? '1000' : '1';
         }
@@ -17277,7 +17289,10 @@ export function mountPhotoWindow(host) {
         document.getElementById('photo-scale-remove').hidden = existing === null;
         scaleWindow.showModal();
         valueField.focus();
+        valueField.select();
     }
+    /** The length last taken over, and the find it was taken on. */
+    let scaleLast = null;
 
     /** The unit buttons show the hidden field's factor as the chosen one. */
     function scaleUnitSync() {
@@ -17294,11 +17309,33 @@ export function mountPhotoWindow(host) {
             scaleUnitSync();
         });
     }
-    // A usual length fills the number in; Übernehmen stays the one that saves.
-    for (const b of document.querySelectorAll('#photo-scale-window [data-value]')) {
-        b.addEventListener('click', () => {
-            document.getElementById('photo-scale-value').value = b.dataset.value;
-        });
+    /* THE NUMBER PAD (photo_window.php says why). A key writes where the
+       field's caret stands and replaces what is selected there, exactly
+       as a key of the keyboard would; the press does not take the focus
+       from the field (mousedown), so the caret stays visible and the next
+       key lands behind the last. Übernehmen stays the one that saves. */
+    {
+        const field = document.getElementById('photo-scale-value');
+        for (const b of document.querySelectorAll('#photo-scale-window [data-key]')) {
+            b.addEventListener('mousedown', (e) => e.preventDefault());
+            b.addEventListener('click', () => {
+                const key = b.dataset.key;
+                const from = field.selectionStart ?? field.value.length;
+                const to = field.selectionEnd ?? from;
+                if (key === 'clear') {
+                    field.value = '';
+                } else if (key === 'back') {
+                    field.setRangeText('', from === to ? Math.max(0, from - 1) : from, to, 'end');
+                } else {
+                    // One comma per number — a second one would make it unreadable.
+                    const rest = field.value.slice(0, from) + field.value.slice(to);
+                    if (key === ',' && /[,.]/.test(rest)) return;
+                    field.setRangeText(key, from, to, 'end');
+                }
+                field.focus();
+                field.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+        }
     }
     // Numbers into the field the German way — „23,25", not „23.25".
     const scaleFieldNumber = v => String(v).replace('.', ',');
@@ -17456,6 +17493,11 @@ export function mountPhotoWindow(host) {
             document.getElementById('photo-scale-value').value).replace(',', '.'));
         const um = value * parseFloat(document.getElementById('photo-scale-unit').value);
         if (!Number.isFinite(um) || um <= 0) return;
+        scaleLast = {
+            point: host.pointId(),
+            value: String(document.getElementById('photo-scale-value').value).trim(),
+            unit:  document.getElementById('photo-scale-unit').value,
+        };
         try {
             await scaleStore({
                 line:   calibrating,

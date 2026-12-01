@@ -2171,8 +2171,12 @@ return [
         => 'Applied',
     'Einheit'
         => 'Unit',
-    'Übliche Längen'
-        => 'Usual lengths',
+    'Ziffern'
+        => 'Digits',
+    'Letzte Ziffer löschen'
+        => 'Delete the last digit',
+    'Die ganze Länge löschen'
+        => 'Delete the whole length',
     'Euro-Münze im Foto – die Strecke quer über die ganze Münze ziehen:'
         => 'A euro coin in the picture – draw the line across the whole coin:',
     'Euro-Münzen'

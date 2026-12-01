@@ -1442,7 +1442,24 @@
    chosen state in this window (the statistics' order row speaks alike). */
 .photo-scale-units { display: flex; gap: .25rem; }
 .photo-scale-units .is-active { border-color: var(--accent); color: var(--accent-light); }
-/* The usual lengths under the field, a row of chips. */
+/* The number pad under the field (photo_window.php): three columns of
+   digits, the zero two wide as on a keyboard's pad, and a fourth column
+   with the key that takes a digit back and the one that empties the
+   field, each two rows tall. The two are placed by row and column, so
+   the digits flow around them in the markup's order. Mouse only — a
+   touch screen opens its own number keys with the field. */
+.photo-scale-pad {
+    display: grid; grid-template-columns: repeat(3, 3rem) auto; gap: .3rem;
+    width: max-content; margin-top: .5rem;
+}
+.photo-scale-pad .button { justify-content: center; padding-inline: .6rem; }
+.photo-scale-pad [data-key="0"] { grid-column: span 2; }
+.photo-scale-pad [data-key="back"] { grid-column: 4; grid-row: 1 / span 2; height: auto; }
+.photo-scale-pad [data-key="clear"] { grid-column: 4; grid-row: 3 / span 2; height: auto; }
+@media (hover: none) {
+    .photo-scale-pad { display: none; }
+}
+/* The coins and one's own things under it, a row of chips. */
 .photo-scale-quick { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .5rem; }
 .photo-scale-quick .button { min-width: 2.6rem; justify-content: center; }
 .photo-scale-caption { margin: .8rem 0 0; font-size: .85rem; color: var(--text-quiet); }
