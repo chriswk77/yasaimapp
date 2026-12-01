@@ -1663,8 +1663,18 @@ function closeNow() {
         const fromMap = ref?.origin === location.origin && !ref.pathname.includes('/pages/');
         if (fromMap && history.length > 1) history.back();
         else location.href = START.baseUrl;
-    } else if (history.state?.fund) history.back();
+    } else if (history.state?.fund && !inShell()) history.back();
     else {
+        /* INSIDE THE FRAME PAGE NO history.back() (01.12.2026, a loop: a
+           friend's find, „Zeigen" to the map, the header back to the
+           Fundbrowser, the arrow — and the map again, and the Fundbrowser
+           again with the find still open, round and round). The frames
+           and the frame page write ONE history together, so the step
+           before is not this page's #fund but whatever happened last in
+           any of them — there it was the frame page's change to the map,
+           and „back" undid that instead of closing the find. The find
+           closes here by its own address, as the tiles' entry; the browser's
+           own back still walks the joint history step by step. */
         history.replaceState(null, '', location.pathname + location.search);
         route();
     }
