@@ -480,8 +480,8 @@ function icon_stock_all(): array
         'subject-size' => ['path' => '<path d="M2.5 11a5 4.5 0 0 1 10 0Z"/><path d="M6.1 11v9h2.8v-9"/><rect x="15" y="3" width="5.5" height="18" rx="1"/><path d="M15 7h2.6M15 11h1.6M15 15h2.6M15 19h1.6"/>'],
         // Habitat: trees on the ground
         'subject-habitat' => ['path' => '<path d="M2 20h20"/><path d="M7.5 3.5 3.5 15h8Z"/><path d="M7.5 15v5"/><path d="M16.5 8 13 16.5h7Z"/><path d="M16.5 16.5V20"/>'],
-        // Standort: the map pin
-        'subject-site' => ['path' => '<path d="M12 21s6.5-6.2 6.5-11a6.5 6.5 0 0 0-13 0c0 4.8 6.5 11 6.5 11Z"/><circle cx="12" cy="10" r="2.3"/>'],
+        // Substrat: the find on what it grows on — a small mushroom on a lying log
+        'subject-substrate' => ['path' => '<path d="M5 13.5h13.5M5 20.5h13.5"/><path d="M5 13.5a2.4 3.5 0 0 0 0 7"/><ellipse cx="18.5" cy="17" rx="2.4" ry="3.5"/><path d="M7 8.5a4.5 3.5 0 0 1 9 0Z"/><path d="M11.5 8.5v5"/>'],
         // Hutoberseite: the cap from above, umbo and scales
         'subject-cap-top' => ['path' => '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="1.8"/><path d="m7.6 8.3.9.8M15.7 7.9l-.6 1M17 14.4l-1-.2M9.2 16.3l.7-.8M12.4 5.8v1.2M6.4 13.2l1.1-.3"/>'],
         // Unterseite: the cap from below, gills round the stem

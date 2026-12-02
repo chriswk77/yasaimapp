@@ -427,6 +427,14 @@ $renamed = measure_style_read(json_encode(['photo_titles_macro' => ['Hauptmotiv'
 check($renamed['photo_titles_macro'] === ['Hauptmotiv', 'Makrochemie SPP', 'Eigenes', 'Studio', 'Sklerotium'],
     'A saved list with a renamed stock word reads the new word in its place, not twice');
 
+// „Standort" became „Substrat" (02.12.2026): in its place, and a list that had dropped the old word is not handed the new one.
+$site = measure_style_read(json_encode(['photo_titles_macro' => ['Belegfoto', 'Standort', 'Eigenes']]));
+check(array_slice($site['photo_titles_macro'], 0, 3) === ['Belegfoto', 'Substrat', 'Eigenes']
+    && count(array_keys($site['photo_titles_macro'], 'Substrat', true)) === 1 && !in_array('Standort', $site['photo_titles_macro'], true),
+    'A list saved with „Standort" reads „Substrat" in its place, once');
+check(!in_array('Substrat', measure_style_read(json_encode(['photo_titles_macro' => ['Belegfoto']]))['photo_titles_macro'], true),
+    'A list that had dropped „Standort" before the ledger does not get „Substrat" back');
+
 // ---------------------------------------------------------------------------
 // THE WHOLE PICTURE REPLACES ITS SHRUNK COPY (03.10.2026, the app's gallery
 // path) — and leaves a measured copy standing. Rows only: the copy's file

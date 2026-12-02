@@ -20,7 +20,9 @@ const SUBJECT_ICONS = {
     'studio':                   'subject-studio',
     'größenvergleich':          'subject-size',
     'habitat':                  'subject-habitat',
-    'standort':                 'subject-site',
+    'substrat':                 'subject-substrate',
+    // The old word until migration 0208 has renamed its pictures (photos.php, PHOTO_TITLES_RENAMED).
+    'standort':                 'subject-substrate',
     'hutoberseite':             'subject-cap-top',
     'unterseite':               'subject-cap-under',
     'schnittbild':              'subject-section',

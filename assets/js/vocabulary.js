@@ -151,7 +151,7 @@ const PLATE_MACRO = {
     'Kollektion': 'Collection',
     'Studio': 'Studio',
     'Größenvergleich': 'Scale',
-    'Standort': 'Site',
+    'Substrat': 'Substrate',
     'Hutoberseite': 'Pileus',
     'Unterseite': 'Hymenophore',
     'Schnittbild': 'Section',

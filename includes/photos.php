@@ -1576,9 +1576,19 @@ function cloud_file_scale_store(PDO $pdo, int $userId, int $fileId, ?array $scal
    find photographed at home under set light, before a plain background —
    neither the Hauptmotiv out in the woods nor the quick Belegfoto. A
    stock name, so it reaches saved lists through the ledger. */
+/* „SUBSTRAT", UNTIL 02.12.2026 „STANDORT" (asked that day what told
+   Habitat from Standort: nothing written down did — „Standort" had come
+   in with the first list as one of the names thought up, and in
+   mushroom German the two words mean the same). What was meant: Habitat
+   is the WIDE picture, the wood, the meadow, the bog's edge; the other
+   the NEAR one, the find where it stands with what it grows on — the
+   stump, the moss cushion, the cone. „Substrat" says that and cannot be
+   taken for the wide picture („benenne Standort in Substrat um"). Saved
+   lists carry the old word over (PHOTO_TITLES_RENAMED), the pictures are
+   renamed by migration 0208. */
 const PHOTO_TITLES_MACRO = [
     'Belegfoto',
-    'Hauptmotiv', 'Kollektion', 'Studio', 'Größenvergleich', 'Habitat', 'Standort', 'Hutoberseite',
+    'Hauptmotiv', 'Kollektion', 'Studio', 'Größenvergleich', 'Habitat', 'Substrat', 'Hutoberseite',
     'Unterseite', 'Schnittbild', 'Stielbasis', 'Velum', 'Detail',
     'Makrochemie', 'Sporenpulver', 'Makrochemie SPP', 'Exsikkat',
     /* SKLEROTIUM in both lists (18.11.2026: „Als Motivname fehlt,
@@ -1595,6 +1605,7 @@ const PHOTO_TITLES_MACRO = [
    The pictures that carry the old word are renamed by a migration. */
 const PHOTO_TITLES_RENAMED = [
     'Makrochemie Sporenpulver' => 'Makrochemie SPP',
+    'Standort' => 'Substrat',
 ];
 
 /* A STOCK NAME RETIRED: dropped from every saved list on reading. Without
@@ -2349,7 +2360,9 @@ function measure_style_read(mixed $stored): array
             continue;
         }
         // A renamed word that was known is known in its new form (PHOTO_TITLES_RENAMED).
-        $known = photo_titles_renamed(photo_titles_clean($d[$key . '_known'] ?? null)) ?? PHOTO_TITLES_KNOWN_BEFORE[$key];
+        // The baseline too: it is written out as it stood, old words and all, and a list
+        // that had dropped „Standort" must not be handed „Substrat" as a name it never met.
+        $known = photo_titles_renamed(photo_titles_clean($d[$key . '_known'] ?? null) ?? PHOTO_TITLES_KNOWN_BEFORE[$key]);
         $out[$key] = [...$list, ...photo_titles_unmet($list, $known, $stock)];
     }
     $out['photo_titles'] = photo_titles_both($out['photo_titles_macro'], $out['photo_titles_micro']);
