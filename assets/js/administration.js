@@ -560,6 +560,45 @@ onTabContent(mountArchiveViewers);
 // „Arbeitsnamen" under Einstellungen → Arten — the one window for new and change (workingnames.js).
 onTabContent(mountWorkingNames);
 
+/* A FORM THAT SAVES ITSELF (data-autosave) — first the DGfM „Genauigkeit"
+   (02.12.2026: its „Speichern" at the very foot was overlooked). A radio
+   sends the form in the background as „Speichern" would have, and a toast
+   says how it went; the page is not reloaded, so the eye stays on the row
+   just changed. The fields for a NEW name are left out: whoever is halfway
+   through typing a genus has not asked for it yet — „Hinzufügen" and
+   Enter still send them the old way, with the page answering. */
+onTabContent(function bindAutosave(root) {
+    for (const form of root.querySelectorAll('form[data-autosave]')) {
+        if (form.dataset.autosaveBound) continue;
+        form.dataset.autosaveBound = '1';
+        let timer = null;
+        let running = Promise.resolve();
+        form.addEventListener('change', e => {
+            if (!(e.target instanceof HTMLInputElement) || e.target.type !== 'radio') return;
+            clearTimeout(timer);
+            // A short breath, so three quick clicks are one request.
+            timer = setTimeout(() => {
+                const body = new FormData(form);
+                for (const key of [...body.keys()]) {
+                    if (key.startsWith('add_')) body.delete(key);
+                }
+                body.set('op', 'save');
+                running = running.then(async () => {
+                    try {
+                        // getAttribute, not form.action: the form's hidden
+                        // field NAMED „action" shadows the property.
+                        const r = await fetch(form.getAttribute('action'), { method: 'POST', body, credentials: 'same-origin' });
+                        if (!r.ok) throw new Error('HTTP ' + r.status);
+                        toast(t('Gespeichert.'));
+                    } catch {
+                        toast(t('Nicht gespeichert. Bitte lade die Seite neu und versuch es noch einmal.'), 'error');
+                    }
+                });
+            }, 250);
+        });
+    }
+});
+
 /* A BUTTON THAT OPENS A WINDOW of its tab (data-open-window="<id>") —
    „Gerät hinzufügen" under Geräte (28.09.2026). The window stands in the
    same section as its button, so it is visible whenever the button is.

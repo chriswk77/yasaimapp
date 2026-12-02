@@ -6814,8 +6814,14 @@ return [
         => 'Rules of your own for single species and groups need migration 0143 — it has not been applied yet.',
     'Das braucht die Migration 0129 — sie ist noch nicht eingespielt.'
         => 'This needs migration 0129 — it has not been applied yet.',
-    'Hier legst du fest, wie genau der Fundort deiner Funde an die Kartierung geht. Du kannst Gattungen und Arten ganz ausnehmen. Und du kannst Gruppen eine eigene Genauigkeit geben: Rote-Liste-Arten, Speisepilzen, einzelnen Gattungen und Arten. Für alle übrigen Funde gilt die Genauigkeit ganz unten.'
-        => 'Here you decide how precisely the place of your finds goes to the mapping. You can leave out genera and species entirely. And you can give groups a precision of their own: Red List species, edible mushrooms, single genera and species. All other finds take the precision at the very bottom.',
+    'Hier legst du fest, wie genau der Fundort deiner Funde an die Kartierung geht. Ganz oben steht der Standard. Er gilt für alle Funde.'
+        => 'Here you decide how precisely the place of your finds goes to the mapping. The standard stands at the very top. It holds for all finds.',
+    'Darunter machst du Ausnahmen davon: Du kannst Gattungen und Arten ganz ausnehmen. Und du kannst Rote-Liste-Arten, Speisepilzen, einzelnen Gattungen und Arten eine eigene Genauigkeit geben.'
+        => 'Below it you make exceptions: you can leave out genera and species entirely. And you can give Red List species, edible mushrooms, single genera and species a precision of their own.',
+    'Standard für alle Funde' => 'Standard for all finds',
+    'Ausnahmen vom Standard' => 'Exceptions to the standard',
+    'wie der Standard' => 'like the standard',
+    'Nicht gespeichert. Bitte lade die Seite neu und versuch es noch einmal.' => 'Not saved. Please reload the page and try again.',
     'Passen auf einen Fund mehrere Regeln, gilt immer die gröbste. Steht zum Beispiel „Boletus" auf Viertelquadrant und „Boletus regius" auf genau, geht auch der Königsröhrling nur auf den Viertelquadranten genau mit.'
         => 'If several rules fit a find, the coarsest always applies. If, for example, „Boletus" stands at quarter quadrant and „Boletus regius" at exact, the royal bolete too goes only as precisely as the quarter quadrant.',
     'Genaue Koordinaten sieht nur der Landeskoordinator. Die DGfM veröffentlicht sie nicht.'
@@ -6835,7 +6841,6 @@ return [
     'Rote-Liste-Arten' => 'Red List species',
     'Wähle für jede Stufe der Roten Liste, wie genau ihre Funde mitgehen.'
         => 'Choose for each category of the Red List how precisely its finds go along.',
-    'wie alle übrigen' => 'like all others',
     'So groß sind die Stufen:' => 'How large the steps are:',
     'Alle Speisepilze' => 'All edible mushrooms',
     'Alle Funde' => 'All finds',
@@ -6847,7 +6852,6 @@ return [
     'Einzelne Arten' => 'Single species',
     'Eine eigene Genauigkeit für eine Art. Sie gilt auch für ihre Varietäten und Formen.'
         => 'A precision of its own for a species. It applies to its varieties and forms too.',
-    'Alle übrigen Funde' => 'All other finds',
     'Wie genau soll der Fundort mitgehen?' => 'How precisely should the place go along?',
     '„%s" steht nicht als Art in der Artenliste der DGfM. Eine Art schreibst du mit zwei Wörtern, zum Beispiel „Boletus edulis".'
         => '„%s" is not a species in the DGfM\'s species list. You write a species with two words, for example „Boletus edulis".',

@@ -1784,7 +1784,7 @@ if ($mkReady):
             . '<span class="inline-choices" role="radiogroup" aria-label="' . h(t('Genauigkeit für %s', $label)) . '">';
         if ($withNone) {
             $out .= '<label class="choice-row"><input type="radio" name="' . h($field) . '" value=""'
-                . ($chosen === null ? ' checked' : '') . '> ' . h(t('wie alle übrigen')) . '</label>';
+                . ($chosen === null ? ' checked' : '') . '> ' . h(t('wie der Standard')) . '</label>';
         }
         foreach ($mkShort as $key => $text) {
             $out .= '<label class="choice-row"><input type="radio" name="' . h($field) . '" value="' . h($key) . '"'
@@ -1818,7 +1818,8 @@ if ($mkReady):
     <?php if (!$mkHasRules): ?>
         <p class="hint-text"><?= h(t('Eigene Regeln für einzelne Arten und Gruppen brauchen die Migration 0143 — sie ist noch nicht eingespielt.')) ?></p>
     <?php else: ?>
-    <p class="hint-text"><?= h(t('Hier legst du fest, wie genau der Fundort deiner Funde an die Kartierung geht. Du kannst Gattungen und Arten ganz ausnehmen. Und du kannst Gruppen eine eigene Genauigkeit geben: Rote-Liste-Arten, Speisepilzen, einzelnen Gattungen und Arten. Für alle übrigen Funde gilt die Genauigkeit ganz unten.')) ?></p>
+    <p class="hint-text"><?= h(t('Hier legst du fest, wie genau der Fundort deiner Funde an die Kartierung geht. Ganz oben steht der Standard. Er gilt für alle Funde.')) ?></p>
+    <p class="hint-text"><?= h(t('Darunter machst du Ausnahmen davon: Du kannst Gattungen und Arten ganz ausnehmen. Und du kannst Rote-Liste-Arten, Speisepilzen, einzelnen Gattungen und Arten eine eigene Genauigkeit geben.')) ?></p>
     <?php /* THE COARSEST STEP WINS (27.09.2026: „am gröbsten, am
          vorsichtigsten") — said with the one example that could be read
          the other way, a genus set coarse and one of its species fine. */ ?>
@@ -1836,7 +1837,16 @@ if ($mkReady):
         <?php endforeach; ?>
     </ul>
     <p class="hint-text small provider-currency"><?= h(t('Die Größen gelten für Hessen; im Norden sind die Blätter etwas schmaler, im Süden etwas breiter.')) ?></p>
-    <form method="post" action="<?= h(url('pages/administration.php') . '#dgfm-precision') ?>">
+    <?php /* THE STEPS SAVE THEMSELVES (02.12.2026: „Weil das Speichern
+         ganz unten ist, wird es vermutlich übersehen"). Every radio sends
+         the form in the background the moment it is clicked
+         (data-autosave, administration.js) and a toast says so — the page
+         stays where it is. A name typed into a field still waits for its
+         „Hinzufügen" or Enter, and a cross still reloads: both change the
+         rows on the page, a step does not. So the button at the foot went;
+         a „Speichern" under settings already saved would only invite the
+         doubt it was meant to settle. */ ?>
+    <form method="post" action="<?= h(url('pages/administration.php') . '#dgfm-precision') ?>" data-autosave>
         <?= csrf_field() ?>
         <input type="hidden" name="section" value="settings">
         <input type="hidden" name="action" value="mykis_rules">
@@ -1847,13 +1857,33 @@ if ($mkReady):
              below would remove an entry. Moved out of sight rather than
              hidden: a button that is not rendered may not count. */ ?>
         <button type="submit" name="op" value="save" class="offscreen" tabindex="-1" aria-hidden="true"></button>
+        <?php endif; ?>
+
+        <?php /* THE STANDARD FIRST, THE EXCEPTIONS AFTER IT (02.12.2026:
+             „Es muss oben vermerkt werden, dass das der Standard ist … Das
+             andere sind ja Ausnahmen"). The one step there was before the
+             rules (0129, 0130) stood last as „Alle übrigen Funde", and
+             whoever came here the first time read five exceptions before
+             the setting that decides how precise the mapping is at all.
+             The quarter is the default; finer only by one's own hand. ALL
+             STEPS IN SIGHT, radios and not a dropdown („sonst sieht man
+             nicht die anderen Optionen"); what each measures on the ground
+             stands once above. The exceptions' „wie der Standard" points
+             back up here. */ ?>
+        <div class="settings-group">
+            <?php if ($mkHasRules): ?><h3 class="list-label"><span class="step-number">1</span><?= h(t('Standard für alle Funde')) ?></h3><?php endif; ?>
+            <?= $mkStepRow(t('Alle Funde'), 'precision', $mkPrecision, false) ?>
+        </div>
+
+        <?php if ($mkHasRules): ?>
+        <p class="sub-label dgfm-exceptions"><?= h(t('Ausnahmen vom Standard')) ?></p>
 
         <div class="settings-group">
             <?php /* EVERY FILTER STEP NUMBERED, the number first
                  (28.09.2026: „jeden einzelnen Filterschritt durchnummerieren
                  … zuerst die Zahl, dann die Überschrift"). Literal numbers:
                  the six stand together or not at all (0143). */ ?>
-            <h3 class="list-label"><span class="step-number">1</span><?= h(t('Nicht melden')) ?></h3>
+            <h3 class="list-label"><span class="step-number">2</span><?= h(t('Nicht melden')) ?></h3>
             <p class="hint-text"><?= h(t('Funde dieser Gattungen und Arten gehen gar nicht an die Kartierung.')) ?></p>
             <p class="sub-label"><?= h(t('Gattungen')) ?></p>
             <?php foreach ($mkRules['exclude']['genera'] as $name): ?>
@@ -1875,7 +1905,7 @@ if ($mkReady):
              übrigen" for none — the categories with a threat or a doubt;
              „*" and „nb" say there is none. */ ?>
         <div class="settings-group">
-            <h3 class="list-label"><span class="step-number">2</span><?= h(t('Rote-Liste-Arten')) ?></h3>
+            <h3 class="list-label"><span class="step-number">3</span><?= h(t('Rote-Liste-Arten')) ?></h3>
             <p class="hint-text"><?= h(t('Wähle für jede Stufe der Roten Liste, wie genau ihre Funde mitgehen.')) ?></p>
             <?php foreach (MYKIS_RED_LIST as $cat): ?>
                 <?= $mkStepRow($cat . ' — ' . t(RED_LIST_NAMES[$cat] ?? $cat), 'rl_steps[' . $cat . ']', $mkRules['redlist'][$cat] ?? null, true) ?>
@@ -1883,13 +1913,13 @@ if ($mkReady):
         </div>
 
         <div class="settings-group">
-            <h3 class="list-label"><span class="step-number">3</span><?= h(t('Speisepilze')) ?></h3>
+            <h3 class="list-label"><span class="step-number">4</span><?= h(t('Speisepilze')) ?></h3>
             <p class="hint-text"><?= h(t('Speisepilz heißt: Die Art steht auf der Speisepilzliste der DGfM. Wer seine Speisepilzstellen nicht verraten möchte, stellt hier eine gröbere Stufe ein.')) ?></p>
             <?= $mkStepRow(t('Alle Speisepilze'), 'edible_step', $mkRules['edible'], true) ?>
         </div>
 
         <div class="settings-group">
-            <h3 class="list-label"><span class="step-number">4</span><?= h(t('Einzelne Gattungen')) ?></h3>
+            <h3 class="list-label"><span class="step-number">5</span><?= h(t('Einzelne Gattungen')) ?></h3>
             <p class="hint-text"><?= h(t('Eine eigene Genauigkeit für eine ganze Gattung.')) ?></p>
             <?php $i = 0; foreach ($mkRules['genera'] as $name => $step): ?>
                 <?= $mkRow((string) $name, 'genera[' . $i . ']', 'drop_genus', 'genus_step[' . $i++ . ']', $step) ?>
@@ -1898,7 +1928,7 @@ if ($mkReady):
         </div>
 
         <div class="settings-group">
-            <h3 class="list-label"><span class="step-number">5</span><?= h(t('Einzelne Arten')) ?></h3>
+            <h3 class="list-label"><span class="step-number">6</span><?= h(t('Einzelne Arten')) ?></h3>
             <p class="hint-text"><?= h(t('Eine eigene Genauigkeit für eine Art. Sie gilt auch für ihre Varietäten und Formen.')) ?></p>
             <?php $i = 0; foreach ($mkRules['species'] as $name => $step): ?>
                 <?= $mkRow((string) $name, 'species[' . $i . ']', 'drop_species', 'species_step[' . $i++ . ']', $step) ?>
@@ -1907,20 +1937,6 @@ if ($mkReady):
         </div>
         <?php endif; ?>
 
-        <?php /* HOW PRECISELY FOR EVERYTHING ELSE (0129, 0130) — the one step
-             there was before the rules. The quarter is the default and
-             stands first; finer only by one's own hand. ALL STEPS IN SIGHT,
-             radios and not a dropdown („sonst sieht man nicht die anderen
-             Optionen") — one line since 28.09.2026, like every other step;
-             what each measures on the ground stands once at the top. */ ?>
-        <div class="settings-group">
-            <?php if ($mkHasRules): ?><h3 class="list-label"><span class="step-number">6</span><?= h(t('Alle übrigen Funde')) ?></h3><?php endif; ?>
-            <?= $mkStepRow($mkHasRules ? t('Alle übrigen Funde') : t('Alle Funde'), 'precision', $mkPrecision, false) ?>
-        </div>
-
-        <div class="button-row right">
-            <button class="button subtle" type="submit" name="op" value="save" data-quiet-until-changed><?= icon('save') ?><?= h(t('Speichern')) ?></button>
-        </div>
     </form>
     </section>
 <?php endif; ?>

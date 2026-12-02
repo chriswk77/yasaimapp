@@ -2805,6 +2805,10 @@ form:has(input[name="consent"]:checked) .dgfm-after { display: block; }
 }
 .rule-adder { margin: .6rem 0 0; max-width: 32rem; }
 .sub-label { font-weight: 600; margin: 1rem 0 .3rem; }
+/* The line between the standard and its exceptions (Genauigkeit,
+   02.12.2026): air above it, so it reads as the head of what follows and
+   not as a tail of the standard's row. */
+.sub-label.dgfm-exceptions { margin-top: 2rem; }
 /* Rendered but out of sight — a button the Enter key needs and no eye
    (the DGfM rules form: Enter presses a form's FIRST submit button, and
    that must not be a row's cross). display:none may not count as a
