@@ -47,6 +47,7 @@ const WORDS = {
     'Pleurozystiden': ['Pleurocystidia', 'Pleuro'],
     'Kaulozystiden': ['Caulocystidia', 'Caulo'],
     'Pileozystiden': ['Pileocystidia', 'Pileo'],
+    'Huthaare': ['Pileipellis hairs'],
     'HDS (Hutdeckschicht)': ['Pileipellis'],
     'Velum Hut': ['Velum pileus'],
     'Velum Stiel': ['Velum stipe'],
@@ -84,6 +85,7 @@ const WORDS = {
     'Generative Hyphe': ['Generative hypha'],
     'Skeletthyphe': ['Skeletal hypha'],
     'Bindehyphe': ['Binding hypha'],
+    'Setalhyphe': ['Setal hypha'],
 };
 
 const key = (word) => String(word ?? '').trim().toLowerCase();

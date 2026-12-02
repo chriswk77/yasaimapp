@@ -1706,11 +1706,17 @@ function photo_titles_renamed(?array $list): ?array
    one „Velum", a picture of the whole fruit body shows both at once. The
    plain word stays in the micro list as well — it is the one name shared
    with macro (above, 09.11.2026) and the name of every veil picture taken
-   so far — and stands under „Allgemein", like the plain clamps. */
+   so far — and stands under „Allgemein", like the plain clamps.
+
+   „HUTHAARE" (02.12.2026): the hairs of a hairy cap skin, which had been
+   filed under „Pileozystiden" — the measuring layer of the same name
+   says why (photowindow.js, MEASURE_COLUMNS). Under the cap, beside the
+   pileocystidia. Setae are no name of their own: a kind, set as a mark
+   while measuring. */
 const PHOTO_TITLES_MICRO = [
     'Übersichtsschnitt',
     'Sporen', 'Konidien', 'Basidien', 'Cheilozystiden', 'Pleurozystiden',
-    'Kaulozystiden', 'Pileozystiden', 'HDS (Hutdeckschicht)', 'Velum',
+    'Kaulozystiden', 'Pileozystiden', 'Huthaare', 'HDS (Hutdeckschicht)', 'Velum',
     'Velum Hut', 'Velum Stiel',
     'Hymenium', 'Asci', 'Paraphysen', 'Randhaare', 'Excipulum', 'Schnallen',
     'Schnallen Hymenium', 'Schnallen Hut', 'Schnallen Stiel',
@@ -1773,7 +1779,7 @@ const PHOTO_TITLES_MICRO_GROUPS = [
         'general'   => ['Übersichtsschnitt', 'Konidien', 'Sklerotium', 'Schnallen', 'Velum'],
         'hymenium'  => ['Hymenium', 'Sporen', 'Basidien', 'Cheilozystiden', 'Pleurozystiden',
                         'Schnallen Hymenium', 'Hyphen hymenial'],
-        'cap'       => ['HDS (Hutdeckschicht)', 'Pileozystiden', 'Velum Hut', 'Hyphen Kontext', 'Schnallen Hut'],
+        'cap'       => ['HDS (Hutdeckschicht)', 'Pileozystiden', 'Huthaare', 'Velum Hut', 'Hyphen Kontext', 'Schnallen Hut'],
         'stem'      => ['Kaulozystiden', 'Velum Stiel', 'Hyphen Stiel', 'Schnallen Stiel'],
         'hyphae'    => ['Hyphen hymenial', 'Hyphen Kontext', 'Hyphen Stiel', 'Myzel', 'Schnallen'],
         'polypores' => ['Hyphen hymenial', 'Hyphen Kontext', 'Schnallen'],

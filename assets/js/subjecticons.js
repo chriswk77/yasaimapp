@@ -44,6 +44,7 @@ const SUBJECT_ICONS = {
     'cheilozystiden':           'subject-cheilocystidia',
     'pleurozystiden':           'subject-pleurocystidia',
     'pileozystiden':            'subject-pileocystidia',
+    'huthaare':                 'subject-pileipellis-hairs',
     'kaulozystiden':            'subject-caulocystidia',
     'hds (hutdeckschicht)':     'subject-cuticle',
     'hds':                      'subject-cuticle',

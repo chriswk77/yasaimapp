@@ -20,6 +20,7 @@ const VOCABULARY = [
     'Pleurozystiden' => ['Pleurocystidia', 'Pleuro'],
     'Kaulozystiden' => ['Caulocystidia', 'Caulo'],
     'Pileozystiden' => ['Pileocystidia', 'Pileo'],
+    'Huthaare' => ['Pileipellis hairs'],
     'HDS (Hutdeckschicht)' => ['Pileipellis'],
     'Velum Hut' => ['Velum pileus'],
     'Velum Stiel' => ['Velum stipe'],
@@ -57,6 +58,7 @@ const VOCABULARY = [
     'Generative Hyphe' => ['Generative hypha'],
     'Skeletthyphe' => ['Skeletal hypha'],
     'Bindehyphe' => ['Binding hypha'],
+    'Setalhyphe' => ['Setal hypha'],
 ];
 
 /** A stored word as it is shown: international where the table knows it, else as it was typed. */

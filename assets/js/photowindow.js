@@ -12303,7 +12303,7 @@ export function mountPhotoWindow(host) {
     const MEASURE_COLUMNS = [
         ['macro', () => t('Makro'), ['Lamellen', 'Poren']],
         ['basidio', () => t('Basidiomycota'), ['Basidien', 'Cheilozystiden', 'Pleurozystiden', 'Kaulozystiden',
-            'Pileozystiden', 'Velum', 'Capillitium']],
+            'Pileozystiden', 'Huthaare', 'Velum', 'Capillitium']],
         ['asco', () => t('Ascomycota'), ['Asci', 'Paraphysen', 'Randhaare', 'Excipulum']],
         /* THE HYPHAE BY THEIR PLACE, THEIR KIND AS THE MARK
            (18.11.2026, after sorting it out: „Hyphenbreite in der Lamelle,
@@ -12328,6 +12328,16 @@ export function mountPhotoWindow(host) {
            word says where. Measures stored under the old word in its few
            hours stand under „Weitere". The picture names carry the same
            words (photos.php, PHOTO_TITLES_MICRO). */
+        /* „HUTHAARE" (02.12.2026, at Crinipellis scabella: „einige Pilze
+           haben ja Härchen, Seten etc. auf der Huthaut … Momentan lasse ich
+           das unter Pileocystidia laufen … Mit Pileocystidia erwartet man
+           ja eigentlich was anderes hinter dem Namen"). The hairs of a
+           hairy cap skin — Crinipellis, Inocybe, Flammulina — are no
+           cystidia; under „Pileozystiden" they mixed one span out of two
+           structures and wore the wrong word on the plate. A place of its
+           own, shown „Pileipellis hairs" (vocabulary.js); not plain
+           „Pileipellis", which is already the picture name of the cap's
+           skin. Stem hairs stay out until one is wanted. */
         ['hyphae', () => t('Hyphen'), ['Hyphen hymenial', 'Hyphen Hutdeckschicht', 'Hyphen Stiel', 'Hyphen Kontext', 'Myzel']],
     ];
     const MEASURE_STRUCTURES = [...MEASURE_SHARED, ...MEASURE_COLUMNS.flatMap(([, , names]) => names)];
@@ -12348,12 +12358,25 @@ export function mountPhotoWindow(host) {
        the kinds a key asks about; a word of one's own joins them with
        „+ eigenes" and is offered again wherever the find already holds it.
        User content like the layer names: German, stored verbatim. */
-    const CYSTIDIA_KINDS = ['Chrysozystide', 'Gloeozystide', 'Lamprozystide'];
-    // The hyphal system's three kinds, offered at every place of hyphae (MEASURE_COLUMNS, 'hyphae').
-    const HYPHA_KINDS = ['Generative Hyphe', 'Skeletthyphe', 'Bindehyphe'];
+    /* „SETA" IS A MARK, NOT A LAYER (02.12.2026: „Seten können auch
+       einige Tintlinge haben und Marasmius hat auch Seten in der Huthaut",
+       and to the choice „bau es mit dem Merkmal"). Setae sit on the cap of
+       a Coprinellus, in the cap skin and on the stem of a Marasmius, in the
+       hymenium of Hymenochaete and Phellinus — a KIND that turns up at many
+       places, so the cystidia's rule holds: each place keeps its own span,
+       „Kaulozystiden · Seta" apart from „Huthaare · Seta". The one
+       bend: a polypore's hymenial setae go under „Pleurozystiden", the
+       cells in the face of the hymenium, though it has no gills. A layer
+       „Seten" was the other offer and would have run cap and stem into one
+       span — the very fault the hairs under „Pileozystiden" had. The
+       setal hyphae of the context are a kind of hypha (HYPHA_KINDS). */
+    const CYSTIDIA_KINDS = ['Chrysozystide', 'Gloeozystide', 'Lamprozystide', 'Seta'];
+    // The hyphal system's three kinds, offered at every place of hyphae (MEASURE_COLUMNS, 'hyphae'), and the setal hypha.
+    const HYPHA_KINDS = ['Generative Hyphe', 'Skeletthyphe', 'Bindehyphe', 'Setalhyphe'];
     const MEASURE_MARKS = {
         Cheilozystiden: CYSTIDIA_KINDS, Pleurozystiden: CYSTIDIA_KINDS,
         Kaulozystiden: CYSTIDIA_KINDS, Pileozystiden: CYSTIDIA_KINDS,
+        Huthaare: ['Seta'],
         'Hyphen hymenial': HYPHA_KINDS, 'Hyphen Hutdeckschicht': HYPHA_KINDS, 'Hyphen Stiel': HYPHA_KINDS,
         'Hyphen Kontext': HYPHA_KINDS, Myzel: HYPHA_KINDS,
     };
@@ -13686,6 +13709,8 @@ export function mountPhotoWindow(host) {
                genau einfach nur mal die Köpfchenbreite messen kann"). */
             Paraphysen: ['cutout', 'cystid', 'path', 'line'],
             Randhaare: ['cutout', 'line', 'path'],
+            // Length by width like the pileocystidia, the long and wavy one with the path.
+            Huthaare: ['rect', 'cutout', 'line', 'path'],
             'Hyphen hymenial': hyphae, 'Hyphen Hutdeckschicht': hyphae, 'Hyphen Stiel': hyphae,
             'Hyphen Kontext': hyphae, Myzel: hyphae,
         };
