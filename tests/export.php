@@ -555,21 +555,21 @@ echo "\nThe MykIS sheet\n";
     check($at($t, 'bestimmer') === 'Sebastian Schröder und Volker Maier', 'two people in one field are not turned round');
     check($at($t, 'Qualität') === 'mikroskopisch sicher' && $at($t, 'beleg_nr') === '11234' && $at($t, 'Beleg') === 'ja',
         'certainty as we write it, voucher number and its „ja"');
-    /* WITHOUT A VOUCHER NUMBER THE FIND NUMBER GOES (26.09.2026:
-       „der Eintrag darin gewinnt immer … ansonsten … die Fundnummer") —
-       its own, or the „Y-" mark; „Beleg: ja" stays the field's alone. */
+    /* A FIND NUMBER IS NO VOUCHER NUMBER (02.12.2026): without the
+       field „Beleg-Nr." the column stays empty, whatever number the find
+       carries; „Beleg: ja" stays the field's and the tick's alone. */
     $numbered = array_combine(MYKIS_COLUMNS, mykis_row(['find_number' => 'wk-00554', 'id' => 3111] + $sure, 'X'));
-    check($numbered['beleg_nr'] === 'wk-00554' && $numbered['Beleg'] === '',
-        'no voucher number: the find number stands in its place — and claims no voucher');
+    check($numbered['beleg_nr'] === '' && $numbered['Beleg'] === '',
+        'no voucher number: the find number does not stand in its place');
     $marked = array_combine(MYKIS_COLUMNS, mykis_row(['find_number' => null, 'id' => 3112] + $sure, 'X'));
-    check($marked['beleg_nr'] === 'Y-3112', 'without a number of its own the find\'s „Y-" mark goes, as everywhere');
+    check($marked['beleg_nr'] === '', 'nor the „Y-" mark of a find without a number');
     $both = array_combine(MYKIS_COLUMNS, mykis_row(['find_number' => 'wk-00554', 'id' => 3111,
         'extra' => (object) (['Beleg-Nr.' => 'HB-77'] + (array) $sure['extra'])] + $sure, 'X'));
     check($both['beleg_nr'] === 'HB-77' && $both['Beleg'] === 'ja', 'an entered voucher number always wins');
     $kept = array_combine(MYKIS_COLUMNS, mykis_row(['find_number' => 'wk-00554', 'id' => 3111,
         'extra' => (object) (['Beleg aufbewahrt' => 'ja'] + (array) $sure['extra'])] + $sure, 'X'));
-    check($kept['beleg_nr'] === 'wk-00554' && $kept['Beleg'] === 'ja',
-        'the tick „Beleg aufbewahrt" says „Beleg: ja" — under the find number, which stands on the voucher');
+    check($kept['beleg_nr'] === '' && $kept['Beleg'] === 'ja',
+        'the tick „Beleg aufbewahrt" says „Beleg: ja" — without a number nobody entered');
     check(mykis_name('Urlaub 2019') === null && mykis_name('Ramariopsis cf. luteo-ochracea') === ['Ramariopsis', 'cf. luteo-ochracea'],
         'a place is no name, a „cf." is');
     $file = export_build([$sure], 'mykis', 'YASAIMAPP', ['holder' => 'Schröder, Sebastian']);

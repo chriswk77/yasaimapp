@@ -773,23 +773,15 @@ function mykis_row(array $p, string $holder, ?string $precision = null): array
     $day     = substr((string) ($p['found_at'] ?? ''), 0, 10);
     $extra   = (array) ($p['extra'] ?? []);
     $field   = static fn(string $key): string => trim((string) ($extra[$key] ?? ''));
-    /* THE VOUCHER NUMBER: what stands in the field „Beleg-Nr.", and where
-       nothing stands, the find's number (26.09.2026: „der
-       Eintrag darin gewinnt immer … ansonsten kannst du da die Fundnummer
-       eintragen" — he means to write the find number on his vouchers). A
-       voucher system brought in by an import keeps its numbers in the
-       field, and they win. The find's number is its own or, without one,
-       the „Y-" mark every other place shows — the automatic delivery
-       reads points_load(), which carries no mark, so it is made here.
-       „Beleg: ja" follows what the finder said, never the find number
-       alone — a number on every find would claim a voucher for each: an
-       entered voucher number, or the tick „Beleg aufbewahrt" (26.09.2026). */
+    /* THE VOUCHER NUMBER IS THE FIELD „Beleg-Nr." AND NOTHING ELSE
+       (02.12.2026: „Eine Belegnummer ist keine Fundnummer … Die haben wir
+       eine eigene Kategorie für"). From 26.09.2026 the find's number stood
+       in where the field was empty; that made every find look numbered as
+       a voucher, and a coordinator could not tell a herbarium number from
+       a running count. Empty field, empty column. „Beleg: ja" follows what
+       the finder said: an entered voucher number, or the tick „Beleg
+       aufbewahrt" (26.09.2026). */
     $voucher = $field('Beleg-Nr.');
-    $number  = trim((string) ($p['find_number'] ?? ''));
-    if ($number === '' && (int) ($p['id'] ?? 0) > 0) {
-        require_once __DIR__ . '/find_number.php';
-        $number = find_number_fallback((int) $p['id']);
-    }
     $date    = implode('.', array_reverse(explode('-', $day)));
     $region  = strtoupper(trim((string) ($p['region'] ?? '')));
 
@@ -833,7 +825,7 @@ function mykis_row(array $p, string $holder, ?string $precision = null): array
         'substrat_text'  => $ecology,
         // „ex cultura, bestimmt am …" — empty for a find from the field.
         'art_bemerkung'  => collection_note($p),
-        'beleg_nr'       => $voucher !== '' ? $voucher : $number,
+        'beleg_nr'       => $voucher,
         // Pictures on this server, or recordings in the cloud — counted by
         // points_load(), listed by the export's loader.
         'Foto_Zeichnung' => ($p['photos'] ?? []) !== [] || ($p['recordings_list'] ?? []) !== []
