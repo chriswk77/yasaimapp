@@ -1399,9 +1399,7 @@ function point_haystack(array $p): string
         $parts[] = (string) ($p['region'] ?? '');
         $parts[] = (string) ($p['country'] ?? '');
     }
-    if (!empty($p['place_name'])) {
-        $parts[] = (string) $p['place_name'];
-    }
+    // No Ortslage since 02.12.2026 — shown nowhere, so not searched (haystack.js says why).
     if (!empty($p['protected_area'])) {
         $parts[] = (string) $p['protected_area'];
     }

@@ -47,8 +47,9 @@ export function pointHaystack(point) {
     // "mittenwald" finds the find, "bay" everything from Bavaria — and both
     // are closer to what someone actually types than a sheet number.
     if (point.municipality) parts.push(point.municipality, point.region ?? '', point.country ?? '');
-    // The Ortslage beside it (0206): „goldsteintal" finds what lies there.
-    if (point.place_name) parts.push(point.place_name);
+    /* No Ortslage (02.12.2026): it is shown nowhere any more, and a find
+       turning up for a name it never shows would leave one puzzled. Its
+       twin in data.php went the same day. */
     // The protected area likewise: "altkönig" finds all finds from the
     // area, and that is exactly the question one asks of a find stock —
     // what did I find there.
