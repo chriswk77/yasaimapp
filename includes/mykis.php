@@ -745,18 +745,26 @@ function mykis_taxref(mixed $references): bool
 }
 
 /**
- * The Ortslage of a find — at the Sechzehntelquadrant and exact only, and only
- * where somebody building the sheet has named the database
- * (place_names_source).
+ * The Ortslage of a find — at the Sechzehntelquadrant and exact only.
+ * THE DISTRICT FIRST, THE FIELD NAME AFTER IT (02.12.2026, migration 0209:
+ * „Rambach, Goldsteintal", the way the maintainer's own file names always
+ * carried it): the Ortsteil inside the municipality, as the find keeps it
+ * (municipality.php, district_get), then the nearest field name, hamlet,
+ * wood or peak within a kilometre — the latter only where somebody building
+ * the sheet has named the database (place_names_source). Either alone where
+ * the other is missing.
  */
 function mykis_place_name(array $p, string $level): string
 {
-    $pdo = place_names_source();
-    if ($pdo === null || !in_array($level, ['q64', 'exact'], true)
-        || !is_numeric($p['lat'] ?? null) || !is_numeric($p['lon'] ?? null)) {
+    if (!in_array($level, ['q64', 'exact'], true)) {
         return '';
     }
-    return place_name_at($pdo, (float) $p['lat'], (float) $p['lon']);
+    $parts = [trim((string) ($p['district'] ?? ''))];
+    $pdo = place_names_source();
+    if ($pdo !== null && is_numeric($p['lat'] ?? null) && is_numeric($p['lon'] ?? null)) {
+        $parts[] = place_name_at($pdo, (float) $p['lat'], (float) $p['lon']);
+    }
+    return implode(', ', array_filter($parts, static fn ($part) => $part !== ''));
 }
 
 /**
@@ -1923,10 +1931,11 @@ function mykis_coordinator_mail(array $coordinators, array $files, int $part, in
                DGfM treats exact places better than any mail could say. */
             . "Messtischblatt bis zum Sechzehntelquadranten.\n\n"
             // OpenStreetMap's licence (ODbL) asks for its source by name.
-            . (place_names_source() === null ? '' : "Bei Findern, die den Sechzehntelquadranten oder genaue Koordinaten "
-                . "abgeben, steht in „BASIS_ortslage“ der nächste Flurname, Weiler oder Wald im Umkreis von "
-                . "einem Kilometer, nach OpenStreetMap ("
-                . PLACE_NAME_CREDIT . ").\n\n")
+            . "Bei Findern, die den Sechzehntelquadranten oder genaue Koordinaten abgeben, steht in "
+                . "„BASIS_ortslage“ der Ortsteil"
+                . (place_names_source() === null ? '' : " und der nächste Flurname, Weiler oder Wald im Umkreis von "
+                    . "einem Kilometer")
+                . ", nach OpenStreetMap (" . PLACE_NAME_CREDIT . ").\n\n"
             . "Fragen zu einem Fund richten Sie bitte direkt an den Finder, unter der Adresse oben. "
             . ($whom !== '' ? "Eine Antwort auf diese Mail geht an $whom, zuständig für den Versand.\n\n" : "\n")
             . "Neue Funde kommen zweimal im Jahr, Anfang Juni und Anfang Dezember, weil Sie "

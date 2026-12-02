@@ -61,6 +61,8 @@ return [
         => '%d areas deleted elsewhere — tiles removed.',
     '%d Gemeinden eingetragen'
         => '%d municipalities recorded',
+    '%d Ortsteile nachgesehen'
+        => '%d districts looked up',
     '%d gewählt'
         => '%d selected',
     '%d Höhen eingetragen'
@@ -3647,6 +3649,8 @@ return [
         => 'coming later',
     'noch nicht gefragt'
         => 'not yet asked',
+    'Ortsteil noch nicht gefragt'
+        => 'District not yet asked',
     'Noch nichts.'
         => 'Nothing yet.',
     'Noch nichts gemessen.'

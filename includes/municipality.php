@@ -306,25 +306,22 @@ function municipality_name(array $response): ?string
 }
 
 /**
- * Municipality for a coordinate.
+ * ONE ANSWER OF NOMINATIM'S REVERSE SEARCH at a zoom level — the
+ * municipality asks at 10, the district at 13 (district_get). One request
+ * for both shapes, so the identifier and the language stand in one place.
  *
- * @return array{country:string, region:?string, municipality:string}
- * @throws NoMunicipality    if no municipality lies there
- * @throws RuntimeException if the service does not answer
+ * accept-language=de fetches the German name where OSM has one. That is
+ * not mere convenience: "Biel/Bienne" is named just so, with a slash,
+ * and a slash in a folder name is no longer a municipality but one more
+ * level. In German, simply "Biel" comes back.
+ *
+ * @throws RuntimeException if the service does not answer usefully
  */
-function municipality_get(float $lat, float $lon): array
+function municipality_reverse(float $lat, float $lon, int $zoom): array
 {
-    // zoom=10 is the level of the municipality. Without it Nominatim
-    // answers at house-number level and includes streets and field names
-    // that we neither need nor want to know.
-    //
-    // accept-language=de fetches the German name where OSM has one. That is
-    // not mere convenience: "Biel/Bienne" is named just so, with a slash,
-    // and a slash in a folder name is no longer a municipality but one more
-    // level. In German, simply "Biel" comes back.
     $url = MUNICIPALITY_URL . '?' . http_build_query([
         'format'          => 'jsonv2',
-        'zoom'            => 10,
+        'zoom'            => $zoom,
         'accept-language' => 'de',
         'lat'             => $lat,
         'lon'             => $lon,
@@ -347,6 +344,22 @@ function municipality_get(float $lat, float $lon): array
     if (!is_array($d)) {
         throw new RuntimeException(t('Der Ortsdienst hat unverständlich geantwortet.'));
     }
+    return $d;
+}
+
+/**
+ * Municipality for a coordinate.
+ *
+ * @return array{country:string, region:?string, municipality:string}
+ * @throws NoMunicipality    if no municipality lies there
+ * @throws RuntimeException if the service does not answer
+ */
+function municipality_get(float $lat, float $lon): array
+{
+    // zoom=10 is the level of the municipality. Without it Nominatim
+    // answers at house-number level and includes streets and field names
+    // that we neither need nor want to know.
+    $d = municipality_reverse($lat, $lon, 10);
 
     // Nominatim reports "nothing found" with an error field and status
     // 200 — not with an HTTP error. Open sea looks like this.
@@ -569,4 +582,109 @@ function municipality_record(PDO $pdo, int $userId, int $pointId, bool $silent =
     }
 
     return $result;
+}
+
+/* ===========================================================================
+   THE DISTRICT — the Ortsteil inside the municipality (02.12.2026, migration
+   0209: „Rambach würde vermutlich auch gar nicht ermittelt, weil Rambach
+   zur Gemeinde Wiesbaden gehört. Die Gemeinden … das sind ja oftmals große
+   Verwaltungsbezirke und nicht kleine Dörfer").
+
+   BY ITS BOUNDARY, NOT BY ITS NEAREST CENTRE. The first plan took the
+   nearest village centre within three kilometres; in the Taunus three
+   kilometres of wood often lie between a find and any village, and the
+   find would have stayed plain „Wiesbaden". Nominatim at zoom 13 answers
+   by the Ortsteil's boundary where OpenStreetMap has one — measured that
+   day: a forest point more than three kilometres north of Rambach's centre
+   came back „Rambach", two points west of it „Neuhof" and „Wehen", both in
+   Taunusstein.
+
+   SHOWN AFTER THE MUNICIPALITY, NEVER FILED: the folders of the pictures
+   keep country, state and municipality. It is the first part of the DGfM
+   Ortslage too (mykis.php, mykis_place_name).
+
+   ASKED IN THE BACKGROUND, NOT WHILE SAVING. A second request to Nominatim
+   would hold every new find a further second; the five-minute run
+   (municipalities_run) fills new finds first and the stock behind them.
+
+     NULL  not asked yet (new, moved, or before the backfill reached it)
+     ''    asked, and no district other than the municipality itself
+   =========================================================================== */
+
+/** Whether migration 0209 is in — the code goes live before it. */
+function district_ready(PDO $pdo): bool
+{
+    return column_exists($pdo, 'map_points', 'district');
+}
+
+/**
+ * The district out of a zoom-13 answer, or '' — the finest named part of
+ * the municipality that is not the municipality itself. A municipality that
+ * IS its village („Arenshausen") answers with its own name and has none;
+ * a town's quarter comes as suburb or city_district. Hamlets are left to
+ * the field names of the Ortslage (place_names.php).
+ */
+function district_name(array $response, string $municipality): string
+{
+    $address = $response['address'] ?? [];
+    $own = mb_strtolower(trim($municipality));
+    foreach (['village', 'suburb', 'city_district', 'borough', 'town'] as $field) {
+        $value = trim((string) ($address[$field] ?? ''));
+        if ($value !== '' && mb_strtolower($value) !== $own) {
+            return $value;
+        }
+    }
+    return '';
+}
+
+/**
+ * The district of a coordinate.
+ *
+ * @throws RuntimeException if the service does not answer
+ */
+function district_get(float $lat, float $lon, string $municipality): string
+{
+    $d = municipality_reverse($lat, $lon, 13);
+    // Open sea and no-man's-land: nothing, and that is an answer.
+    return isset($d['error']) ? '' : district_name($d, $municipality);
+}
+
+/**
+ * Ask for a find's district and keep it. A service that does not answer
+ * leaves NULL — the next run asks again.
+ *
+ * @return bool whether something was recorded
+ */
+function district_record(PDO $pdo, int $pointId): bool
+{
+    $stmt = $pdo->prepare('SELECT lat, lon, municipality, municipality_source FROM map_points WHERE id = ?');
+    $stmt->execute([$pointId]);
+    $p = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($p === false) {
+        return false;
+    }
+    // Without a municipality there is nothing to lie inside of.
+    $name = '';
+    if ($p['municipality_source'] !== 'none' && is_numeric($p['lat']) && is_numeric($p['lon'])) {
+        try {
+            $name = district_get((float) $p['lat'], (float) $p['lon'], (string) ($p['municipality'] ?? ''));
+        } catch (RuntimeException $e) {
+            return false;
+        }
+    }
+    // updated_at untouched, as with the municipality: a derivation, not the user's change.
+    $pdo->prepare('UPDATE map_points SET district = ? WHERE id = ?')->execute([$name, $pointId]);
+    return true;
+}
+
+/** Finds whose district has not been asked yet — those with their municipality settled. */
+function districts_pending(PDO $pdo): int
+{
+    if (!district_ready($pdo)) {
+        return 0;
+    }
+    return (int) $pdo->query(
+        'SELECT COUNT(*) FROM map_points
+          WHERE deleted_at IS NULL AND district IS NULL AND municipality_source IS NOT NULL'
+    )->fetchColumn();
 }

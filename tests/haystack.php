@@ -43,7 +43,7 @@ function check(bool $b, string $what): void
 }
 
 /** The fields that belong in the haystack. One list, two tests. */
-const FIELDS = ['title', 'note', 'mtb', 'municipality', 'region', 'country',
+const FIELDS = ['title', 'note', 'mtb', 'municipality', 'district', 'region', 'country',
                 'protected_area', 'extra'];
 
 echo "The PHP side takes every field in:\n";
@@ -53,6 +53,7 @@ $point = [
     'mtb'          => '5716',
     'mtb_quadrant' => '442',
     'municipality'     => 'PRUEFGEMEINDE',
+    'district'     => 'PRUEFORTSTEIL',
     'region'   => 'PRUEFLAND',
     'country'        => 'PRUEFSTAAT',
     'protected_area' => 'Naturschutzgebiet PRUEFGEBIET',
@@ -60,7 +61,7 @@ $point = [
 ];
 $haystack = point_haystack($point);
 
-foreach (['prueftitel', 'pruefnotiz', '5716', 'pruefgemeinde', 'pruefland',
+foreach (['prueftitel', 'pruefnotiz', '5716', 'pruefgemeinde', 'pruefortsteil', 'pruefland',
           'pruefstaat', 'pruefgebiet', 'pruefsubstrat', 'pruefeins', 'pruefzwei'] as $word) {
     check(str_contains($haystack, $word), "„$word\" stands in the haystack");
 }

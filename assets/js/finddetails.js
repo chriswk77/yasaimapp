@@ -23,11 +23,18 @@ import { sporePrintRead } from './findtraits.js';
    NO ORTSLAGE BEHIND IT ANY MORE (02.12.2026: „Anzeigen braucht man sie
    nicht mehr"). From 27.11.2026 the nearest field name followed after one
    more comma; it lives on only in the DGfM delivery, which looks it up
-   from the coordinate itself (mykis.php, mykis_place_name). */
-export function placeWritten(path) {
+   from the coordinate itself (mykis.php, mykis_place_name).
+   THE DISTRICT FOLLOWS INSTEAD (0209, the same evening: „Ortsteil fände ich
+   sogar interessant, wenn der mir mit angezeigt würde") — „DE,HE,
+   Wiesbaden, Rambach". The server leaves it empty where it is the
+   municipality itself (municipality.php, district_name); like the Ortslage
+   before it, it is said and never filed. */
+export function placeWritten(path, district = '') {
     const [country, land, ...place] = path.split('/');
-    return land === undefined ? country
+    const written = land === undefined ? country
         : place.length ? `${country},${land}, ${place.join(', ')}` : `${country},${land}`;
+    const extra = String(district ?? '').trim();
+    return extra && written ? `${written}, ${extra}` : written;
 }
 
 /**

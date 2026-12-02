@@ -513,6 +513,9 @@ echo "\nThe MykIS sheet\n";
     check(mykis_place_name(['lat' => 50.0, 'lon' => 8.0], 'exact') === ''
         && $at(mykis_row($sure, 'X', 'exact'), 'BASIS_ortslage') === '',
         'without names in the database the Ortslage stays empty');
+    check(mykis_place_name(['lat' => 50.0, 'lon' => 8.0, 'district' => 'Rambach'], 'exact') === 'Rambach'
+        && mykis_place_name(['lat' => 50.0, 'lon' => 8.0, 'district' => 'Rambach'], 'q16') === '',
+        'the district alone where no field name is to be had — and only at the finer levels');
     check(mykis_lists_store('{"hosts": [["Fagus sylvatica"]], "organ": ["Laubstreu"]}') === null
         && mykis_lists_store('kein JSON') === null && is_file($path) === $hadFile,
         'a file that is not the lists is refused and nothing written');

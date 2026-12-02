@@ -204,6 +204,23 @@ check(municipality_name([
 ]) === 'Richtig', 'with a foreign type village wins, not municipality');
 
 // ---------------------------------------------------------------------------
+echo "\nThe district inside the municipality (0209)\n";
+
+// The answers as Nominatim gave them at zoom 13 on 02.12.2026, for forest
+// points in the Taunus.
+check(district_name(['address' => ['village' => 'Rambach', 'city' => 'Wiesbaden']], 'Wiesbaden') === 'Rambach',
+    'Rambach in Wiesbaden — by its boundary, three kilometres out in the wood');
+check(district_name(['address' => ['village' => 'Wehen', 'municipality' => 'Taunusstein']], 'Taunusstein') === 'Wehen',
+    'Wehen in Taunusstein');
+check(district_name(['address' => ['village' => 'Arenshausen', 'municipality' => 'Hanstein-Rusteberg']], 'Arenshausen') === '',
+    'a municipality that is its village has no district — not „Arenshausen, Arenshausen"');
+check(district_name(['address' => ['suburb' => 'Sonnenberg', 'city_district' => 'Ost', 'city' => 'Wiesbaden']], 'Wiesbaden') === 'Sonnenberg',
+    'in town the quarter, the finer of the two');
+check(district_name(['address' => ['hamlet' => 'Tannenhof', 'city' => 'Wiesbaden']], 'Wiesbaden') === '',
+    'a hamlet is no district — it is the Ortslage\'s business');
+check(district_name([], 'Wiesbaden') === '', 'nothing answered, nothing kept');
+
+// ---------------------------------------------------------------------------
 echo "\nThree pieces become a path\n";
 
 check(municipality_folder('DE', 'BAY', 'Mittenwald') === 'DE/BAY/Mittenwald',

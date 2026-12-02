@@ -1118,7 +1118,8 @@ function autolists_refresh(PDO $pdo, int $userId, int $pointId): void
         'SELECT id, title, note, extra, extra_species, found_at, created_at, lat, lon,
                 elevation_m, mtb, mtb_quadrant, municipality, region, country, protected_area,
                 find_number'
-        . (place_names_point_ready($pdo) ? ', place_name' : '') . '
+        . (place_names_point_ready($pdo) ? ', place_name' : '')
+        . (district_ready($pdo) ? ', district' : '') . '
            FROM map_points WHERE id = ? AND user_id = ?'
     );
     $stmt->execute([$pointId, $userId]);
@@ -1220,7 +1221,8 @@ function autolists_compute(PDO $pdo, int $userId): array
         'SELECT id, title, note, extra, extra_species, found_at, created_at, lat, lon,
                 deleted_at, elevation_m, mtb, mtb_quadrant, municipality, region, country,
                 protected_area, find_number'
-        . (place_names_point_ready($pdo) ? ', place_name' : '') . '
+        . (place_names_point_ready($pdo) ? ', place_name' : '')
+        . (district_ready($pdo) ? ', district' : '') . '
            FROM map_points WHERE user_id = ?'
     );
     $stmt->execute([$userId]);
@@ -1400,6 +1402,10 @@ function point_haystack(array $p): string
         $parts[] = (string) ($p['country'] ?? '');
     }
     // No Ortslage since 02.12.2026 — shown nowhere, so not searched (haystack.js says why).
+    // The district is shown, so it is searched: „rambach" finds what lies there (0209).
+    if (!empty($p['district'])) {
+        $parts[] = (string) $p['district'];
+    }
     if (!empty($p['protected_area'])) {
         $parts[] = (string) $p['protected_area'];
     }
@@ -1708,6 +1714,9 @@ function point_prepare(array $p, array $lists, array $photos = [], array $redLis
         'municipality'            => $p['municipality'] ?? null,
         'region'          => $p['region'] ?? null,
         'country'               => $p['country'] ?? null,
+        // The district inside the municipality (0209, municipality.php):
+        // „Rambach" in Wiesbaden — said after it, never part of the folder.
+        'district'            => ($p['district'] ?? '') !== '' ? $p['district'] : null,
         // The Ortslage (0206): the nearest field name, hamlet, wood or
         // peak within a kilometre — said after the municipality, never part
         // of the folder (place_names.php).
@@ -3066,6 +3075,12 @@ function point_update(PDO $pdo, int $userId, int $pointId, array $data): bool
             }
             // The Ortslage belongs to the coordinate just as much.
             place_name_record($pdo, $pointId);
+            /* And the district (0209): emptied, so the five-minute run asks
+               anew — not asked here, a second Nominatim request would hold
+               the save a further second (municipality.php says why). */
+            if (district_ready($pdo)) {
+                $pdo->prepare('UPDATE map_points SET district = NULL WHERE id = ?')->execute([$pointId]);
+            }
 
             // The protected area belongs to the coordinate likewise:
             // whoever drags a find out of the nature reserve must not keep

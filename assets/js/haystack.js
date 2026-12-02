@@ -49,7 +49,9 @@ export function pointHaystack(point) {
     if (point.municipality) parts.push(point.municipality, point.region ?? '', point.country ?? '');
     /* No Ortslage (02.12.2026): it is shown nowhere any more, and a find
        turning up for a name it never shows would leave one puzzled. Its
-       twin in data.php went the same day. */
+       twin in data.php went the same day. The district IS shown, after the
+       municipality (0209): „rambach" finds what lies there. */
+    if (point.district) parts.push(point.district);
     // The protected area likewise: "altkönig" finds all finds from the
     // area, and that is exactly the question one asks of a find stock —
     // what did I find there.

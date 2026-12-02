@@ -65,16 +65,24 @@ function municipalities_pending(PDO $pdo): int
  * loop for both, or the two would drift apart in the one part that really
  * matters here: the full second of pause Nominatim's usage rules demand.
  *
- * @return array{fetched: int, without: int, failed: int}
+ * AND THE DISTRICT AFTER IT (02.12.2026, migration 0209, municipality.php):
+ * what time is left asks for the Ortsteil — the newest finds first, so a
+ * find made today shows its Ortsteil within minutes, and the stock trickles
+ * in behind it. Inside this loop and not a job of its own, because it is the
+ * same service and the same second of pause: two jobs would each keep the
+ * pace and together break it.
+ *
+ * @return array{fetched: int, without: int, failed: int, districts: int}
  */
 function municipalities_run(PDO $pdo, float $deadline): array
 {
     $fetched = 0;
     $without = 0;
     $failed  = 0;
+    $districts = 0;
 
     if (!municipalities_ready($pdo)) {
-        return compact('fetched', 'without', 'failed');
+        return compact('fetched', 'without', 'failed', 'districts');
     }
 
     // Keep LIMIT small: more than one chunk can manage would only be ballast
@@ -120,7 +128,27 @@ function municipalities_run(PDO $pdo, float $deadline): array
         usleep(MUNICIPALITIES_PAUSE_MS * 1000);
     }
 
-    return compact('fetched', 'without', 'failed');
+    if (district_ready($pdo) && microtime(true) < $deadline) {
+        $ids = $pdo->query(
+            'SELECT id FROM map_points
+              WHERE deleted_at IS NULL AND district IS NULL AND municipality_source IS NOT NULL
+              ORDER BY id DESC
+              LIMIT 100'
+        )->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($ids as $id) {
+            if (microtime(true) >= $deadline) {
+                break;
+            }
+            if (district_record($pdo, (int) $id)) {
+                $districts++;
+            } else {
+                $failed++;
+            }
+            usleep(MUNICIPALITIES_PAUSE_MS * 1000);
+        }
+    }
+
+    return compact('fetched', 'without', 'failed', 'districts');
 }
 
 /**
@@ -149,15 +177,16 @@ function municipalities_process(PDO $pdo): ?array
             : t('Kein Punkt trägt ein veraltetes Kürzel.')];
     }
 
-    ['fetched' => $fetched, 'without' => $without, 'failed' => $failed]
+    ['fetched' => $fetched, 'without' => $without, 'failed' => $failed, 'districts' => $districts]
         = municipalities_run($pdo, microtime(true) + MUNICIPALITIES_SECONDS);
 
     $parts = [];
     if ($fetched) $parts[] = t('%d Gemeinden eingetragen', $fetched);
+    if ($districts) $parts[] = t('%d Ortsteile nachgesehen', $districts);
     if ($without) $parts[] = t('%d ohne Gemeinde (Meer, Niemandsland)', $without);
     if ($failed)  $parts[] = t('%d fehlgeschlagen (kommen beim nächsten Lauf wieder dran)', $failed);
 
-    $openCount = municipalities_pending($pdo);
+    $openCount = municipalities_pending($pdo) + districts_pending($pdo);
     return [
         $openCount === 0 ? 'success' : 'hint',
         ($parts === [] ? t('Nichts zu tun.') : implode(' · ', $parts))
@@ -228,6 +257,9 @@ function municipalities_render(PDO $pdo, ?array $message): void
         <tr><th><?= h(t('verschiedene Gemeinden')) ?></th><td><?= (int) $counts['municipalities'] ?></td></tr>
         <tr><th><?= h(t('ohne Gemeinde (Meer, Niemandsland)')) ?></th><td><?= (int) $counts['without_any'] ?></td></tr>
         <tr><th><?= h(t('noch nicht gefragt')) ?></th><td><?= (int) $counts['still_open'] ?></td></tr>
+        <?php if (district_ready($pdo)): ?>
+        <tr><th><?= h(t('Ortsteil noch nicht gefragt')) ?></th><td><?= districts_pending($pdo) ?></td></tr>
+        <?php endif; ?>
         <tr><th><?= h(t('Punkte insgesamt')) ?></th><td><?= (int) $counts['total'] ?></td></tr>
     </table>
 </div>

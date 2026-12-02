@@ -2609,14 +2609,16 @@ export function mountPointWindow(host) {
            from now. */
         if (point.folder || point.ablage) {
             const path = point.folder || point.ablage;
-            const shown = placeWritten(path);
+            const shown = placeWritten(path, point.district);
             const piece = document.createElement('span');
             piece.className = 'fact-place';
             piece.textContent = shown;
             piece.title = path + ' — ' + t('Staat / Landesteil / Gemeinde — das Ablageschema der Belegfotos');
             parts.push(piece.outerHTML);
-            /* No Ortslage behind the place since 02.12.2026 — it goes only
-               into the DGfM delivery (finddetails.js, placeWritten). */
+            /* The district behind the place, no Ortslage since 02.12.2026 —
+               that goes only into the DGfM delivery (finddetails.js,
+               placeWritten). The hint names the folder, which the district
+               never joins. */
             row(t('Ort'), shown, t('Ordner der Belegfotos: %s', path), 'place');
         }
 
