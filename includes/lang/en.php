@@ -11075,4 +11075,113 @@ return [
         => 'Ortslagen taken over: %d names. %d finds already have their locality, the other %d follow in the next few minutes.',
     'Die Datei ist größer, als dieser Server annimmt (%s). Es wurde nichts übernommen.'
         => 'The file is larger than this server accepts (%s). Nothing was taken over.',
+    // SEVERAL FIND BOOKS (find_books.php, publication_content.php, findpublish.js, 02.12.2026)
+    'Die neue Lizenz gilt nur für neue Kopien. Was schon heruntergeladen wurde, bleibt unter der alten Lizenz nutzbar.'
+        => 'The new licence holds only for new copies. Whatever was downloaded already stays usable under the old licence.',
+    'Mit einem Fundbuch zeigst du Funde auf deiner eigenen Homepage.'
+        => 'With a find book you show finds on your own homepage.',
+    'Deine Homepage holt sich jede Tafel einmal ab und zeigt sie dann selbst. Was sie außer der Tafel bekommt, stellst du hier für jedes Fundbuch ein. Was du ausschaltest, verlässt YASAIMAPP nicht.'
+        => 'Your homepage fetches each plate once and then shows it itself. What it gets besides the plate you set here for each find book. Whatever you switch off never leaves YASAIMAPP.',
+    'Mehrere Fundbücher und ihre Einstellungen gibt es, sobald die Migration 0210 eingespielt ist.'
+        => 'Several find books and their settings become available once migration 0210 is applied.',
+    'Weiteres Fundbuch'
+        => 'Another find book',
+    'Für eine zweite Homepage, zum Beispiel mit einem anderen Fundbuch oder unter einer anderen Lizenz.'
+        => 'For a second homepage, for example with another find book or under another licence.',
+    'Adresse der Homepage'
+        => 'Address of the homepage',
+    'Eingerichtet am %s.'
+        => 'Set up on %s.',
+    'Die Homepage hat zuletzt am %s nachgefragt.'
+        => 'The homepage last asked on %s.',
+    'Die Homepage hat noch nie nachgefragt.'
+        => 'The homepage has never asked yet.',
+    'Fundbuch: %s'
+        => 'Find book: %s',
+    'Das Fundbuch hat sich noch nicht vorgestellt; darum stehen hier alle Einstellungen.'
+        => 'The find book has not introduced itself yet, so every setting is shown here.',
+    'Sie steht auch in jeder Tafel, als Stelle für Nachfragen zur Lizenz.'
+        => 'It is also written into every plate, as the place to ask about the licence.',
+    'Unter welcher Lizenz stehen die Tafeln hier?'
+        => 'Under which licence are the plates here?',
+    'Eine Lizenz lässt sich nicht zurücknehmen: Was jemand schon heruntergeladen hat, darf er weiter so nutzen. Eine neue Lizenz gilt nur für neue Kopien.'
+        => 'A licence cannot be taken back: whoever has downloaded something may keep using it that way. A new licence holds only for new copies.',
+    'Bisher: %s'
+        => 'So far: %s',
+    'Welche Funde zeigt es?'
+        => 'Which finds does it show?',
+    'Nur Funde, die du an der Weltkugel freigegeben hast — und davon nur die mit dieser Bestimmungssicherheit:'
+        => 'Only finds you released at the globe — and of those only the ones with this certainty of identification:',
+    'auch Funde ohne Namen bis zur Art, zum Beispiel nur die Gattung oder „cf."'
+        => 'also finds without a name down to the species, for example only the genus or “cf.”',
+    'Welche Angaben zum Fund zeigt es?'
+        => 'Which details of the find does it show?',
+    'Notiz (eigentlich nur für dich)'
+        => 'Note (really just for you)',
+    'Eigene Felder deiner Listen — ein neues bleibt aus, bis du es hier anhakst:'
+        => 'Your lists\' own fields — a new one stays off until you tick it here:',
+    'Schlüsselwege'
+        => 'Key paths',
+    'Wie genau zeigt es den Fundort?'
+        => 'How exactly does it show the find spot?',
+    'Mit der genauen Koordinate findet jeder die Stelle wieder — auch die von seltenen und geschützten Arten.'
+        => 'With the exact coordinate anybody can find the spot again — also that of rare and protected species.',
+    'eigene Farben statt der des Fundbuchs'
+        => 'own colours instead of the find book\'s',
+    'Grund'
+        => 'Background',
+    'Akzent'
+        => 'Accent',
+    'Wer betreibt die Homepage?'
+        => 'Who runs the homepage?',
+    'Für Impressum und Datenschutz. Leer lassen, wenn das Fundbuch sie schon selbst kennt.'
+        => 'For the legal notice and the privacy statement. Leave empty if the find book knows them already.',
+    'Anschrift'
+        => 'Address',
+    'Kommentare'
+        => 'Comments',
+    'Besucher dürfen Kommentare schreiben'
+        => 'Visitors may write comments',
+    'Dieses Fundbuch gibt es nicht mehr.'
+        => 'This find book no longer exists.',
+    'Eine Angabe für das Impressum ist zu lang.'
+        => 'An entry for the legal notice is too long.',
+    'Die E-Mail-Adresse für das Impressum stimmt so nicht.'
+        => 'The e-mail address for the legal notice is not right.',
+    'Jeder darf die Tafel mit deinem Namen weitergeben und verwenden, auch gewerblich.'
+        => 'Anybody may pass the plate on and use it with your name, commercially too.',
+    'Jeder darf die Tafel mit deinem Namen weitergeben und verwenden, auch gewerblich, aber nur unter derselben Lizenz.'
+        => 'Anybody may pass the plate on and use it with your name, commercially too, but only under the same licence.',
+    'Jeder darf die Tafel mit deinem Namen weitergeben, aber nicht verkaufen.'
+        => 'Anybody may pass the plate on with your name, but not sell it.',
+    'Jeder darf die Tafel mit deinem Namen weitergeben, aber nicht verkaufen, und nur unter derselben Lizenz.'
+        => 'Anybody may pass the plate on with your name, but not sell it, and only under the same licence.',
+    'Jeder darf die Tafel mit deinem Namen weitergeben, aber weder verkaufen noch verändern.'
+        => 'Anybody may pass the plate on with your name, but neither sell nor change it.',
+    'Niemand darf die Tafel ohne deine Erlaubnis verwenden.'
+        => 'Nobody may use the plate without your permission.',
+    'Diese Tafel steht auf %s unter %s. Die strengere Lizenz auf %s schützt sie nicht: Jeder kann sie dort frei holen.'
+        => 'This plate stands on %s under %s. The stricter licence on %s does not protect it: anybody can fetch it freely there.',
+    'Lizenz %s: %s'
+        => 'Licence %s: %s',
+    'Fotos von anderen auf dieser Tafel — hake jeden an, der hier einverstanden ist:'
+        => 'Photos by others on this plate — tick everybody who agrees here:',
+    'Die Tafel wird auf %s veröffentlicht.'
+        => 'The plate will be published on %s.',
+    'Die Tafel wird auf %s nicht mehr veröffentlicht.'
+        => 'The plate will no longer be published on %s.',
+    'Veröffentlicht. Die Homepage zeigt es nach ihrem nächsten Abholen.'
+        => 'Published. The homepage shows it after its next fetch.',
+    'Land und Bundesland'
+        => 'Country and state',
+    'dazu die Gemeinde'
+        => 'plus the municipality',
+    'dazu das Messtischblatt'
+        => 'plus the map sheet (MTB)',
+    'dazu das Viertel des Messtischblatts'
+        => 'plus the quarter of the map sheet',
+    'dazu die Koordinate, auf etwa 1 km gerundet'
+        => 'plus the coordinate, rounded to about 1 km',
+    'dazu die genaue Koordinate'
+        => 'plus the exact coordinate',
 ];

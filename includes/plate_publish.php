@@ -216,26 +216,33 @@ function plate_publish_set(PDO $pdo, int $userId, int $plateId, bool $on, string
 
 /**
  * Which of these finds are out, for a list that marks them (the
- * Fundbrowser's tiles): the maker's own released plates among $pointIds,
- * each as 'shown' or — where a photographer is not confirmed yet —
- * 'waiting'. Finds without a released plate of his are not in the answer.
- * Empty before migration 0201.
+ * Fundbrowser's tiles): the maker's own plates among $pointIds that are
+ * ticked in some find book of his, each as 'shown' where a book shows it
+ * or — where every ticked book still waits for a photographer — 'waiting'.
+ * Finds ticked nowhere are not in the answer. Empty before migration 0201.
+ * Since 0210 the sum over his find books (find_books.php).
  *
  * @param int[] $pointIds
  * @return array<int, 'shown'|'waiting'>
  */
 function plate_publish_points(PDO $pdo, int $userId, array $pointIds): array
 {
+    require_once __DIR__ . '/find_books.php';
     $pointIds = array_values(array_unique(array_map('intval', $pointIds)));
     if ($pointIds === [] || !plate_publish_ready($pdo)) {
         return [];
     }
     $in = implode(',', array_fill(0, count($pointIds), '?'));
-    $stmt = $pdo->prepare("SELECT * FROM map_plates WHERE user_id = ? AND published_at IS NOT NULL AND point_id IN ($in)");
+    $stmt = $pdo->prepare("SELECT * FROM map_plates WHERE user_id = ? AND point_id IN ($in)");
     $stmt->execute([$userId, ...$pointIds]);
     $out = [];
     foreach ($stmt as $plate) {
-        $out[(int) $plate['point_id']] = plate_publish_state($pdo, $plate)['shown'] ? 'shown' : 'waiting';
+        $books = find_book_plate_state($pdo, $plate)['books'];
+        if (array_filter($books, static fn(array $b): bool => $b['shown'])) {
+            $out[(int) $plate['point_id']] = 'shown';
+        } elseif (array_filter($books, static fn(array $b): bool => $b['published'])) {
+            $out[(int) $plate['point_id']] = 'waiting';
+        }
     }
     return $out;
 }

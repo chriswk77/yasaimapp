@@ -60,8 +60,16 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/plate_publish.php';
+require_once __DIR__ . '/find_books.php';
 
-const PUBLICATION_VERSION = 1;
+/**
+ * The newest version this server answers in (docs/fundbuch-schnittstelle.md).
+ * 1: one find book per account, everything fixed (25.11.2026). 2: several
+ * find books, each with its settings, its licence and its ticks, and a
+ * package that says what it is (02.12.2026). A GET without the package's
+ * word is still answered in 1.
+ */
+const PUBLICATION_VERSION = 2;
 /** Long edge of a tile, and the most a plate page keeps — it is text and lines, so it stays large. */
 const PUBLICATION_EDGE_SMALL = 720;
 const PUBLICATION_EDGE_LARGE = 2600;
@@ -102,7 +110,7 @@ const PUBLICATION_COUNTRY_NAMES = [
 
 function publication_ready(PDO $pdo): bool
 {
-    return table_exists($pdo, 'map_publications') && plate_publish_ready($pdo);
+    return find_books_any_ready($pdo);
 }
 
 /** The account's find book, or null. */
@@ -137,8 +145,9 @@ function publication_site_label(PDO $pdo, ?array $user): ?string
     if ($user === null) {
         return null;
     }
-    $book = publication_of($pdo, (int) $user['id']);
-    return $book !== null ? publication_host((string) $book['site_url']) : null;
+    // Several since 0210 — the first names them; the find's head lists each.
+    $book = find_books_of($pdo, (int) $user['id'])[0] ?? null;
+    return $book !== null ? publication_host($book['site_url']) : null;
 }
 
 /** The site's host as the find's head names it („example.org"). */
@@ -199,23 +208,36 @@ function publication_remove(PDO $pdo, int $userId): void
 // ---------------------------------------------------------------------------
 
 /**
- * The released finds of an account, read from the database alone — no
- * cloud. Each plate page carries the name its files have at the find book
- * (`k`, a hash of WHICH page in WHICH state and under WHICH credit: a
- * redrawn plate, a changed addition makes a new name, so no visitor's
- * browser keeps the old picture — and nothing in it says where the page
- * lies in the cloud) and the id to ask this server for it (`id`).
+ * The finds a find book shows, read from the database alone — no cloud —,
+ * in the shape of version 2 (docs/fundbuch-schnittstelle.md, 6.1): only
+ * what is ticked for THIS book and switched on in ITS settings. What is off
+ * is not in the answer at all, so a package cannot show it.
+ *
+ * Each plate page carries the name its files have at the find book (`k`, a
+ * hash of WHICH page in WHICH state under WHICH credit and licence: a
+ * redrawn plate, a changed addition, a new licence make a new name, so no
+ * visitor's browser keeps the old picture — and nothing in it says where
+ * the page lies in the cloud) and the id to ask this server for it (`id`).
+ *
+ * `notes` say to the owner why a TICKED find is missing; an unticked one is
+ * not missing, it was never meant.
  *
  * @return array{finds: list<array>, notes: list<string>}
  */
-function publication_plan(PDO $pdo, int $userId, string $siteUrl): array
+function publication_plan(PDO $pdo, array $book): array
 {
     require_once __DIR__ . '/species.php';
     require_once __DIR__ . '/point_keyings.php';
 
+    $userId = $book['user_id'];
+    $settings = $book['settings'];
+    $siteUrl = $book['site_url'];
+    $licence = find_book_licence($pdo, $book, 'plates');
     $notes = [];
+    $hasDistrict = column_exists($pdo, 'map_points', 'district');
     $q = $pdo->prepare(
-        'SELECT p.id, p.title, p.found_at, p.municipality, p.region, p.country, p.mtb, p.find_number, p.extra_species, p.extra, p.mtb_quadrant, p.elevation_m, p.protected_area
+        'SELECT p.id, p.title, p.found_at, p.municipality, p.region, p.country, p.mtb, p.find_number, p.extra_species, p.extra,
+                p.mtb_quadrant, p.elevation_m, p.protected_area, p.note, p.lat, p.lon' . ($hasDistrict ? ', p.district' : '') . '
            FROM map_points p
           WHERE p.user_id = ? AND p.deleted_at IS NULL
             AND EXISTS (SELECT 1 FROM map_plates pl JOIN map_plate_images i ON i.plate_id = pl.id
@@ -232,24 +254,35 @@ function publication_plan(PDO $pdo, int $userId, string $siteUrl): array
     $ids = array_keys($points);
     $in  = implode(',', array_fill(0, count($ids), '?'));
 
-    /* ONLY WHAT WAS RELEASED, UNDER ITS LICENCE (plate_publish.php). Asked
-       anew on every call, so a friend's picture added after the release
-       takes the plate out until he is confirmed. */
+    /* ONLY WHAT IS TICKED FOR THIS BOOK, UNDER ITS LICENCE (find_books.php).
+       Asked anew on every call, so a friend's picture added after the
+       release takes the plate out until he agrees to this book too. */
     $rights = [];
     $q = $pdo->prepare("SELECT * FROM map_plates WHERE user_id = ? AND point_id IN ($in)");
     $q->execute([$userId, ...$ids]);
     foreach ($q as $plate) {
-        $state = plate_publish_state($pdo, $plate);
-        $point = $points[(int) $plate['point_id']];
-        if (!$state['shown']) {
-            $waiting = array_map(static fn(array $o): string => $o['name'],
-                array_filter($state['others'], static fn(array $o): bool => !$o['cleared']));
-            $notes[] = sprintf('%s „%s": %s', publication_find_label($point), trim((string) $point['title']), !$state['published']
-                ? 'Tafel nicht freigegeben.'
-                : 'Tafel wartet auf das Einverständnis von ' . implode(', ', $waiting) . '.');
+        $state = find_book_plate_state($pdo, $plate);
+        $here = null;
+        foreach ($state['books'] as $b) {
+            if ($b['id'] === $book['id']) {
+                $here = $b;
+            }
+        }
+        if ($here === null || !$here['published']) {
             continue;
         }
-        $rights[(int) $plate['id']] = publication_rights($state);
+        $point = $points[(int) $plate['point_id']];
+        if (!$here['shown']) {
+            $waiting = array_map(static fn(array $o): string => $o['name'],
+                array_filter($state['others'], static fn(array $o): bool => !in_array($o['id'], $here['cleared'], true)));
+            $notes[] = sprintf('%s „%s": Tafel wartet auf das Einverständnis von %s.',
+                publication_find_label($point), trim((string) $point['title']), implode(', ', $waiting));
+            continue;
+        }
+        $rights[(int) $plate['id']] = [
+            'by' => $state['credit'], 'licence' => $licence['name'], 'code' => $licence['code'],
+            'url' => $licence['url'], 'note' => $state['note'],
+        ];
     }
 
     // The plate pages, in the plate's own order.
@@ -269,7 +302,8 @@ function publication_plan(PDO $pdo, int $userId, string $siteUrl): array
             'k'  => publication_picture_key($r, $right, $siteUrl),
             'w'  => (int) $r['width'],
             'h'  => (int) $r['height'],
-            'rights' => $right,
+            'credit' => $right['by'],
+            'note'   => $right['note'],
         ];
     }
 
@@ -293,53 +327,116 @@ function publication_plan(PDO $pdo, int $userId, string $siteUrl): array
         if (($plates[$id] ?? []) === []) {
             continue;
         }
-        if ($p['ref'] === '') {
-            $notes[] = sprintf('%s „%s": kein Artbezug — nicht veröffentlicht.', publication_find_label($p), $title);
+        /* WHICH FINDS — a setting of the book since 02.12.2026 („Die
+           Bestimmungssicherheit machen wir als Einstellung"). Without a
+           species reference the name is open (a genus alone, „cf.",
+           „s. l."); those need „auch offene Namen". */
+        if ($p['ref'] === '' && !$settings['open_names']) {
+            $notes[] = sprintf('%s „%s": kein Name bis zur Art — in diesem Fundbuch nicht gezeigt.', publication_find_label($p), $title);
             continue;
         }
-        if (!in_array($p['certainty'], PUBLICATION_CERTAIN_LEVELS, true)) {
-            $notes[] = sprintf('%s „%s": Bestimmungssicherheit „%s" — nicht veröffentlicht.',
+        if (!in_array($p['certainty'], $settings['certainty'], true)) {
+            $notes[] = sprintf('%s „%s": Bestimmungssicherheit „%s" — in diesem Fundbuch nicht gezeigt.',
                 publication_find_label($p), $title, $p['certainty'] === '' ? 'leer' : $p['certainty']);
             continue;
         }
         $day = substr((string) ($p['found_at'] ?? ''), 0, 10);
-        $country = strtoupper(trim((string) ($p['country'] ?? '')));
-        $sheet = trim((string) ($p['mtb'] ?? ''));
-        $inGrid = $country === 'DE' && preg_match('/^\d{4}$/', $sheet) === 1;
-        $finds[] = [
-            'id'      => publication_find_label($p),
-            'name'    => $title,
-            'german'  => $german[$p['ref']] ?? '',
-            'genus'   => strtok($title, ' ') ?: $title,
-            'date'    => preg_match('/^\d{4}-\d{2}-\d{2}$/', $day) ? $day : '',
-            'place'   => trim((string) ($p['municipality'] ?? '')),
-            'state'   => PUBLICATION_STATE_NAMES[strtoupper(trim((string) ($p['region'] ?? '')))] ?? '',
-            'country' => PUBLICATION_COUNTRY_NAMES[$country] ?? $country,
-            'certainty' => $p['certainty'],
-            // The SHEET, four digits — and only in Germany, where the grid exists.
-            'mtb'     => $inGrid ? $sheet : '',
-            // Its QUARTER (1 NW, 2 NE, 3 SW, 4 SE) — the first digit of the stored quadrant, never the finer ones.
-            'quarter' => $inGrid && preg_match('/^([1-4])/', trim((string) ($p['mtb_quadrant'] ?? '')), $m) ? $m[1] : '',
-            'details' => publication_find_details($p),
-            'keyings' => publication_find_keyings($pdo, $userId, (int) $id),
-            'plates'  => array_map(static fn(array $pg): array => ['id' => $pg['id'], 'k' => $pg['k'], 'w' => $pg['w'], 'h' => $pg['h']], $plates[$id]),
-            // One plate per find and maker (plates.php), so one credit per find.
-            'rights'  => $plates[$id][0]['rights'],
+        $find = [
+            'id'     => find_book_field_on($settings, 'Fundnummer') ? publication_find_label($p) : 'f' . $id,
+            'name'   => $title,
+            'german' => $german[$p['ref']] ?? '',
+            'genus'  => strtok($title, ' ') ?: $title,
+            'date'   => preg_match('/^\d{4}-\d{2}-\d{2}$/', $day) ? $day : '',
+            'place'  => publication_find_place($p, $settings['place']),
+            'facts'  => publication_find_facts($p, $settings),
+            'plates' => $plates[$id],
         ];
+        $description = publication_find_description($p);
+        if ($settings['description'] && $description !== '') {
+            $find['description'] = $description;
+        }
+        if ($settings['keyings']) {
+            $find['keyings'] = publication_find_keyings($pdo, $userId, (int) $id);
+        }
+        $finds[] = $find;
     }
     usort($finds, static fn(array $a, array $b): int => [$b['date'], $b['id']] <=> [$a['date'], $a['id']]);
     return ['finds' => $finds, 'notes' => $notes];
 }
 
-/** A plate's credit as the find book shows it and the file carries it. */
-function publication_rights(array $state): array
+/**
+ * The same finds in the shape of version 1 — for a package that never
+ * learnt version 2 (a GET without its self-description). The book's
+ * settings hold here too, as far as version 1 can carry them: a field that
+ * is off is missing from `details`, the place stops at the sheet's quarter.
+ */
+function publication_plan_v1(PDO $pdo, array $book, array $plan): array
 {
-    return [
-        'by'      => $state['credit'],
-        'licence' => $state['licence'],
-        'url'     => $state['licence_url'],
-        'note'    => $state['note'],
+    $licence = find_book_licence($pdo, $book, 'plates');
+    $finds = [];
+    foreach ($plan['finds'] as $f) {
+        $details = [];
+        $certainty = '';
+        foreach ($f['facts'] as $fact) {
+            if ($fact[0] === PUBLICATION_CERTAIN_FIELD) {
+                $certainty = $fact[1];
+                continue;
+            }
+            $details[] = $fact;
+        }
+        if (isset($f['description'])) {
+            $details[] = [FIND_DESCRIPTION, $f['description']];
+        }
+        $first = $f['plates'][0];
+        $finds[] = [
+            'id' => $f['id'], 'name' => $f['name'], 'german' => $f['german'], 'genus' => $f['genus'], 'date' => $f['date'],
+            'place'   => $f['place']['municipality'] ?? '',
+            'state'   => $f['place']['state'] ?? '',
+            'country' => $f['place']['country'] ?? '',
+            'certainty' => $certainty,
+            'mtb'     => $f['place']['mtb'] ?? '',
+            'quarter' => $f['place']['quarter'] ?? '',
+            'details' => $details,
+            'keyings' => $f['keyings'] ?? [],
+            'plates'  => array_map(static fn(array $pg): array => ['id' => $pg['id'], 'k' => $pg['k'], 'w' => $pg['w'], 'h' => $pg['h']], $f['plates']),
+            'rights'  => ['by' => $first['credit'], 'licence' => $licence['name'], 'url' => $licence['url'], 'note' => $first['note']],
+        ];
+    }
+    return $finds;
+}
+
+/**
+ * The place in the book's step (find_books.php, FIND_BOOK_PLACE_LEVELS) —
+ * only the parts that step allows are in the answer. The SHEET exists only
+ * in Germany, where the grid is; its QUARTER is the first digit of the
+ * stored quadrant (1 NW, 2 NE, 3 SW, 4 SE), never the finer ones.
+ */
+function publication_find_place(array $p, int $level): array
+{
+    $country = strtoupper(trim((string) ($p['country'] ?? '')));
+    $sheet = trim((string) ($p['mtb'] ?? ''));
+    $inGrid = $country === 'DE' && preg_match('/^\d{4}$/', $sheet) === 1;
+    $place = [
+        'country' => PUBLICATION_COUNTRY_NAMES[$country] ?? $country,
+        'state'   => PUBLICATION_STATE_NAMES[strtoupper(trim((string) ($p['region'] ?? '')))] ?? '',
     ];
+    if ($level >= 2) {
+        $place['municipality'] = trim((string) ($p['municipality'] ?? ''));
+    }
+    if ($level >= 3) {
+        $place['mtb'] = $inGrid ? $sheet : '';
+    }
+    if ($level >= 4) {
+        $place['quarter'] = $inGrid && preg_match('/^([1-4])/', trim((string) ($p['mtb_quadrant'] ?? '')), $m) ? $m[1] : '';
+    }
+    if ($level >= 5 && $p['lat'] !== null && $p['lon'] !== null) {
+        // Two decimals: about 1.1 km north to south, less east to west — „auf etwa 1 km gerundet".
+        $digits = $level >= 6 ? 6 : 2;
+        $place['lat'] = round((float) $p['lat'], $digits);
+        $place['lon'] = round((float) $p['lon'], $digits);
+        $place['district'] = trim((string) ($p['district'] ?? ''));
+    }
+    return $place;
 }
 
 /** The name of a page's files at the find book — see publication_plan. $page: a row of map_plate_images. */
@@ -347,70 +444,83 @@ function publication_picture_key(array $page, array $rights, string $siteUrl): s
 {
     return substr(hash('sha256', implode('|', [
         'fundbuch', PUBLICATION_FORMAT, $page['plate_id'], $page['page'], $page['fileid'], $page['hash'], $page['updated_at'],
-        json_encode($rights, JSON_UNESCAPED_UNICODE), $siteUrl,
+        // Without the licence's code: its name says the same, and the names stay what version 1 made of them — no page is fetched twice for it.
+        json_encode(array_diff_key($rights, ['code' => true]), JSON_UNESCAPED_UNICODE), $siteUrl,
     ])), 0, 20);
 }
 
-/* EVERYTHING THE FIND SAYS, BUT WHERE IT LIES (20.11.2026: „Finder und
-   Bestimmer mit angeben. Einfach alles, was wir haben. Auch Schlüsselwege.
-   Jegliche Information, die da drin steht"). Every field of the find as
-   it is kept in `extra` — the fixed ones in the order the point
-   window shows them, then whatever a list adds of its own — and the
-   height and the protected area. THE COORDINATE STAYS HOME, and so
-   does the MTB quadrant: what this file adds of the place is the
-   municipality and the sheet, as decided when the site began. The
-   „Bestimmungssicherheit" is not repeated here; it has its own row.
-   THE NOTE STAYS HOME TOO (26.11.2026: „Wir machen nur noch Bemerkung
-   und Notizen sind intern"): the field „Bemerkung" — „Fundbeschreibung"
-   since the same day (find_fields.php) — is what one writes for others,
-   the point's note is one's own — so it is not even read.
-   THE DESCRIPTION COMES LAST, after the height and the protected area
-   (the same day: „oben einfach die kurzen Daten haben zum Fund. Und
-   unten unsere Fundbeschreibung, weil der Text kann ja länger sein"):
-   the short facts stand together, the long text below them. */
-const PUBLICATION_DETAIL_ORDER = ['Finder', 'Bestimmer', 'Anzahl / Menge', 'Substrat / Wirt', 'Begleitvegetation',
-    'Geruch', 'Geschmack', 'Sporenpulverfarbe', 'Beleg-Nr.', 'Beleg aufbewahrt'];
+/* EVERY FIELD THE FIND HAS, EACH ONLY WHERE THE BOOK LETS IT OUT
+   (20.11.2026: „Einfach alles, was wir haben"; 02.12.2026: „Das muss alles
+   als Einstellungen immer pro Fundbuch einzeln freigegeben werden
+   können"). Every field as it is kept in `extra` — the fixed ones in the
+   order the point window shows them, then whatever a list adds of its own
+   — and the point's own: the height, the protected area, the note. Each
+   goes through find_book_field_on(): by default the fixed and the point's
+   ones go out except the note („Notizen sind intern", 26.11.2026), a list's
+   own field only once it is ticked. THE COORDINATE is not a field: it goes
+   with the place's step (publication_find_place). The find number is not a
+   row either: it is the find's `id`. THE DESCRIPTION has a switch and a
+   key of its own (publication_find_description): it is prose and stands
+   last (26.11.2026: „oben einfach die kurzen Daten haben zum Fund. Und
+   unten unsere Fundbeschreibung"). */
+const PUBLICATION_DETAIL_ORDER = ['Finder', 'Bestimmer', PUBLICATION_CERTAIN_FIELD, 'Anzahl / Menge', 'Substrat / Wirt',
+    'Begleitvegetation', 'Geruch', 'Geschmack', 'Sporenpulverfarbe', 'Beleg-Nr.', 'Beleg aufbewahrt'];
 
-/** @return list<array{0: string, 1: string, 2?: string}> label, value, and for the spore print its colour */
-function publication_find_details(array $p): array
+/** The find's fields as one value each — a list joined, a yes/no in words. */
+function publication_field_text(mixed $v): string
+{
+    if (is_bool($v)) return $v ? 'ja' : 'nein';
+    if (is_array($v)) return implode(', ', array_filter(array_map(static fn($x) => is_scalar($x) ? trim((string) $x) : '', $v)));
+    return is_scalar($v) ? trim((string) $v) : '';
+}
+
+/** The find's `extra`, with the description under its present name (find_fields.php). */
+function publication_find_extra(array $p): array
 {
     require_once __DIR__ . '/find_fields.php';
     $extra = json_decode((string) ($p['extra'] ?? ''), true);
     $extra = is_array($extra) ? find_extra_carry($extra) : [];
-    unset($extra[PUBLICATION_CERTAIN_FIELD]);
     // Until migration 0203 a carried description stands under both keys — the old one is not said twice.
     if (array_key_exists(FIND_DESCRIPTION, $extra) && !find_description_moved()) {
         unset($extra[FIND_DESCRIPTION_FORMER]);
     }
-    $description = $extra[FIND_DESCRIPTION] ?? null;
+    return $extra;
+}
+
+/** @return list<array{0: string, 1: string, 2?: string}> label, value, and for the spore print its colour */
+function publication_find_facts(array $p, array $settings): array
+{
+    $extra = publication_find_extra($p);
     unset($extra[FIND_DESCRIPTION]);
-    $text = static function ($v): string {
-        if (is_bool($v)) return $v ? 'ja' : 'nein';
-        if (is_array($v)) return implode(', ', array_filter(array_map(static fn($x) => is_scalar($x) ? trim((string) $x) : '', $v)));
-        return is_scalar($v) ? trim((string) $v) : '';
-    };
     $out = [];
     $keys = [...array_intersect(PUBLICATION_DETAIL_ORDER, array_keys($extra)), ...array_diff(array_keys($extra), PUBLICATION_DETAIL_ORDER)];
     foreach ($keys as $key) {
-        $value = $text($extra[$key]);
-        if ($value === '') continue;
+        $key = (string) $key;
+        $value = publication_field_text($extra[$key]);
+        if ($value === '' || !find_book_field_on($settings, $key)) continue;
         // The spore print is stored as „group: words #rrggbb" (findtraits.js) — the words, and the colour as a square.
         if ($key === 'Sporenpulverfarbe' && preg_match('/^(.+?):\s*(.*?)\s*(#[0-9a-f]{6})$/i', $value, $m)) {
-            $out[] = [(string) $key, trim($m[2]) !== '' ? trim($m[2]) : trim($m[1]), strtoupper($m[3])];
+            $out[] = [$key, trim($m[2]) !== '' ? trim($m[2]) : trim($m[1]), strtoupper($m[3])];
             continue;
         }
-        $out[] = [(string) $key, $value];
+        $out[] = [$key, $value];
     }
-    if ($p['elevation_m'] !== null && $p['elevation_m'] !== '') {
+    if ($p['elevation_m'] !== null && $p['elevation_m'] !== '' && find_book_field_on($settings, 'Höhe')) {
         $out[] = ['Höhe', (int) round((float) $p['elevation_m']) . ' m'];
     }
-    if (trim((string) ($p['protected_area'] ?? '')) !== '') {
+    if (trim((string) ($p['protected_area'] ?? '')) !== '' && find_book_field_on($settings, 'Schutzgebiet')) {
         $out[] = ['Schutzgebiet', trim((string) $p['protected_area'])];
     }
-    if ($description !== null && $text($description) !== '') {
-        $out[] = [FIND_DESCRIPTION, $text($description)];
+    if (trim((string) ($p['note'] ?? '')) !== '' && find_book_field_on($settings, 'Notiz')) {
+        $out[] = ['Notiz', trim((string) $p['note'])];
     }
     return $out;
+}
+
+/** The find's description, or '' — whether it goes out is the book's switch. */
+function publication_find_description(array $p): string
+{
+    return publication_field_text(publication_find_extra($p)[FIND_DESCRIPTION] ?? null);
 }
 
 /**
@@ -469,8 +579,10 @@ function publication_find_label(array $p): string
  * @param string $id  „t<plate>-<page>" as the plan names it
  * @return array{k: string, large: string, small: string}|null  null: no such released page of this account
  */
-function publication_picture(PDO $pdo, int $userId, string $siteUrl, string $id): ?array
+function publication_picture(PDO $pdo, array $book, string $id): ?array
 {
+    $userId = $book['user_id'];
+    $siteUrl = $book['site_url'];
     if (!preg_match('/^t(\d+)-(\d+)$/', $id, $m)) {
         return null;
     }
@@ -480,8 +592,13 @@ function publication_picture(PDO $pdo, int $userId, string $siteUrl, string $id)
     if ($plate === false) {
         return null;
     }
-    $state = plate_publish_state($pdo, $plate);
-    if (!$state['shown']) {
+    // Ticked for THIS book and everybody agreed to it — else this book does not get it.
+    $state = find_book_plate_state($pdo, $plate);
+    $shown = false;
+    foreach ($state['books'] as $b) {
+        $shown = $shown || ($b['id'] === $book['id'] && $b['shown']);
+    }
+    if (!$shown) {
         return null;
     }
     $stmt = $pdo->prepare('SELECT i.*, i.plate_id FROM map_plate_images i WHERE i.plate_id = ? AND i.page = ?');
@@ -504,7 +621,9 @@ function publication_picture(PDO $pdo, int $userId, string $siteUrl, string $id)
     }
     $bytes = storage_file_bytes($storage, (string) $page['fileid'], 120_000_000);
 
-    $rights = publication_rights($state);
+    $licence = find_book_licence($pdo, $book, 'plates');
+    $rights = ['by' => $state['credit'], 'licence' => $licence['name'], 'code' => $licence['code'],
+               'url' => $licence['url'], 'note' => $state['note']];
     $xmp = publication_xmp($rights, trim((string) $point['title']), substr((string) $point['found_at'], 0, 4), $siteUrl);
     ['large' => $large, 'small' => $small] = publication_picture_make($bytes, $xmp);
     return ['k' => publication_picture_key($page, $rights, $siteUrl), 'large' => $large, 'small' => $small];
@@ -581,7 +700,14 @@ function publication_xmp(array $rights, string $title, string $year, string $sit
     $x = static fn(string $s): string => htmlspecialchars($s, ENT_XML1 | ENT_QUOTES, 'UTF-8');
     $names = implode(', ', $rights['by']);
     $more = $siteUrl . 'impressum.php#lizenz';
-    $terms = $rights['licence'] . ' — ' . $rights['url'] . '. Kommerzielle Nutzung auf Anfrage: ' . $more
+    /* THE TERMS FOLLOW THE BOOK'S LICENCE (find_books.php, 02.12.2026).
+       A licence that keeps money out says where to ask for it — the
+       maintainer's own wish for his CC BY-NC; „Alle Rechte vorbehalten"
+       says where to ask at all; an open one needs no asking. */
+    $code = (string) ($rights['code'] ?? '');
+    $terms = $rights['licence'] . ($rights['url'] !== '' ? ' — ' . $rights['url'] : '')
+        . (str_contains($code, '-NC') ? '. Kommerzielle Nutzung auf Anfrage: ' . $more
+            : ($rights['url'] === '' ? '. Nutzung auf Anfrage: ' . $more : ''))
         . ($rights['note'] !== '' ? '. ' . $rights['note'] : '');
     $creators = implode('', array_map(static fn(string $n): string => '<rdf:li>' . $x($n) . '</rdf:li>', $rights['by']));
     return '<?xpacket begin="' . "\u{FEFF}" . '" id="W5M0MpCehiHzreSzNTczkc9d"?>'
@@ -592,9 +718,9 @@ function publication_xmp(array $rights, string $title, string $year, string $sit
         . '<dc:creator><rdf:Seq>' . $creators . '</rdf:Seq></dc:creator>'
         . '<dc:rights><rdf:Alt><rdf:li xml:lang="x-default">' . $x('© ' . ($year !== '' ? $year . ' ' : '') . $names . ' · ' . $rights['licence']) . '</rdf:li></rdf:Alt></dc:rights>'
         . '<xmpRights:Marked>True</xmpRights:Marked>'
-        . '<xmpRights:WebStatement>' . $x($rights['url']) . '</xmpRights:WebStatement>'
+        . ($rights['url'] !== '' ? '<xmpRights:WebStatement>' . $x($rights['url']) . '</xmpRights:WebStatement>' : '')
         . '<xmpRights:UsageTerms><rdf:Alt><rdf:li xml:lang="x-default">' . $x($terms) . '</rdf:li></rdf:Alt></xmpRights:UsageTerms>'
-        . '<cc:license rdf:resource="' . $x($rights['url']) . '"/>'
+        . ($rights['url'] !== '' ? '<cc:license rdf:resource="' . $x($rights['url']) . '"/>' : '')
         . '<cc:attributionName>' . $x($names) . '</cc:attributionName>'
         . '<cc:morePermissions rdf:resource="' . $x($more) . '"/>'
         . '</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>';

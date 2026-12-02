@@ -32,10 +32,12 @@ if ($me === null) {
 }
 $userId = (int) $me['id'];
 
-/* RELEASING FOR ONE'S FIND BOOK (plate_publish.php, publication.php,
-   25.11.2026) — only for an account that has one, and only on its own
-   plates; for everybody else the answer carries no `publish` and the find's
-   head shows nothing (findpublish.js). */
+/* RELEASING FOR ONE'S FIND BOOKS (find_books.php; one per account from
+   25.11.2026, several since 02.12.2026) — only for an account that has
+   one, and only on its own plates; for everybody else the answer carries no
+   `publish` and the find's head shows nothing (findpublish.js). `publish`
+   holds the plate's addition, its other photographers, and per find book
+   its tick, the consents for it, whether it shows there and its licence. */
 require_once __DIR__ . '/../../includes/publication.php';
 $publishSite = publication_site_label($pdo, $me);
 $publishing = $publishSite !== null;
@@ -49,7 +51,7 @@ if ($method === 'GET') {
             if ($plate['mine']) {
                 $stmt = $pdo->prepare('SELECT * FROM map_plates WHERE id = ?');
                 $stmt->execute([$plate['id']]);
-                $plate['publish'] = plate_publish_state($pdo, $stmt->fetch()) + ['site' => $publishSite];
+                $plate['publish'] = find_book_plate_state($pdo, $stmt->fetch());
             }
         }
         unset($plate);
@@ -109,13 +111,34 @@ if (($input['action'] ?? '') === 'publish') {
     if (!$publishing) {
         json_error(t('Veröffentlichen gibt es hier nicht.'), 403);
     }
+    $plateId = (int) ($input['id'] ?? 0);
+    $cleared = is_array($input['cleared'] ?? null) ? $input['cleared'] : [];
     try {
-        $state = plate_publish_set($pdo, $userId, (int) ($input['id'] ?? 0), (bool) ($input['on'] ?? false),
-            (string) ($input['note'] ?? ''), is_array($input['cleared'] ?? null) ? $input['cleared'] : []);
+        if (find_books_ready($pdo)) {
+            find_book_plate_set($pdo, $userId, (int) ($input['book'] ?? 0), $plateId, (bool) ($input['on'] ?? false), $cleared);
+        } else {
+            // Before migration 0210: the one find book, released on the plate itself — its addition kept as it is.
+            $plate = find_book_own_plate($pdo, $userId, $plateId);
+            plate_publish_set($pdo, $userId, $plateId, (bool) ($input['on'] ?? false), (string) ($plate['licence_note'] ?? ''), $cleared);
+        }
     } catch (InvalidArgumentException $e) {
         json_error(error_for_user($e), 422);
     }
-    json_response(['publish' => $state + ['site' => $publishSite]]);
+    json_response(['publish' => find_book_plate_state($pdo, find_book_own_plate($pdo, $userId, $plateId))]);
+}
+
+// The licence's addition — the plate's, in every find book.
+if (($input['action'] ?? '') === 'publish_note') {
+    if (!$publishing) {
+        json_error(t('Veröffentlichen gibt es hier nicht.'), 403);
+    }
+    $plateId = (int) ($input['id'] ?? 0);
+    try {
+        find_book_plate_note($pdo, $userId, $plateId, (string) ($input['note'] ?? ''));
+    } catch (InvalidArgumentException $e) {
+        json_error(error_for_user($e), 422);
+    }
+    json_response(['publish' => find_book_plate_state($pdo, find_book_own_plate($pdo, $userId, $plateId))]);
 }
 
 /* A NAME OF PICTURE CUTOUTS RENAMED in the photo window (22.11.2026) —

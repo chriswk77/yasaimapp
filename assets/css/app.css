@@ -6794,6 +6794,9 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
 .finds-publish-menu input[type="text"] { width: 100%; }
 .finds-publish-state { margin: 0; font-size: .85rem; color: var(--text-quiet); }
 .finds-publish-state:empty { display: none; }
+/* Inside a find book's block it is an answer like the others — indented with them. */
+.field.question > .finds-publish-state { margin-left: 1.6rem; }
+#finds-publish-books > .field + .field { margin-top: .9rem; }
 @media (hover: hover) {
     .finds-fund-actions #d-center:hover { background: var(--show); color: #fff; box-shadow: none; }
 }
@@ -8156,3 +8159,11 @@ kbd {
 /* Einstellungen → Fundbuch (publication_content.php): where the find book stands, with the green tick of a thing in order. */
 .publication-state { display: flex; flex-wrap: wrap; gap: .25rem .5rem; align-items: baseline; color: var(--text-quiet); }
 .publication-state .icon { color: var(--ok); align-self: center; }
+
+/* Einstellungen → Fundbuch, one block per find book (publication_content.php). */
+.find-book-colours { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; margin-top: .4rem; }
+.find-book-colours label { display: inline-flex; align-items: center; gap: .5rem; }
+.find-book-colours input[type="color"] { width: 2.4rem; height: var(--field-height-small); padding: 2px; }
+.find-book-rare { margin-top: 1.2rem; }
+/* The find's head: the line that says a stricter licence protects nothing (findpublish.js). */
+.finds-publish-warning { color: var(--warn); }

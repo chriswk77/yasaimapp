@@ -70,6 +70,7 @@ names of the applied migrations keep their German — they are the ledger.
 | `cronjobs/` | the unattended twins of the administration's chunk buttons — each job calls the SAME `*_run()` loop its tab does, so nothing can drift apart. FIVE FILES: access, lock and time budget in `_frame.php`, every job as a function in `_jobs.php`, and one bundle per cadence, named by it — `every_5_minutes.php`, `hourly.php`, `daily.php` (CRON_GROUPS) —, each one cron entry with ONE shared 100-second budget, because manitu allows five entries, calls a script by its path with nothing after it and cuts each call at 120 seconds. A new job joins the bundle of its cadence; only a new cadence becomes a new file (01.10.2026) |
 | `migrations/` | numbered `.sql`, run in name order — file names are the applied-migration ledger and NEVER rename |
 | `tests/` | `php tests/x.php` or `node tests/x.mjs`; green means the last line is `All good.` |
+| `docs/` | contracts for those who build against YASAIMAPP from outside — `fundbuch-schnittstelle.md`, the find book interface a package speaks (in German: its readers are the find book builders). Not deployed, like every `.md` |
 
 **AT THE DESK AN AREA'S PAGE RUNS INSIDE A FRAME** (25.11.2026:
 „mach die Rahmenseite zum normalen Eingang"). The map, the Fundbrowser, a

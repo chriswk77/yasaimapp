@@ -1,0 +1,345 @@
+# Die Fundbuch-Schnittstelle — Entwurf für Version 2
+
+Stand: 02.12.2026. Gebaut ist Stufe 1 (mehrere Fundbücher, Version 2, Migration 0210); Kommentare und Bilder folgen.
+
+Diese Beschreibung ist zugleich das, was jemand braucht, der ein eigenes
+Fundbuch bauen will. Wo „heute" steht, ist Version 1 gemeint, wie sie live
+läuft (`api/v1/publication.php`, `includes/publication.php`).
+
+
+## 1. Worum es geht
+
+Ein **Fundbuch** zeigt Funde aus YASAIMAPP auf einer eigenen Homepage.
+
+| Begriff | Bedeutung |
+|---|---|
+| **Paket** | Ein fertiges Fundbuch-Design: ein kleiner Ordner PHP ohne Datenbank, mit eigenem Repository. Es hat eine Ausrichtung — eher Tafeln, eher viele Bilder, oder beides — und muss nicht alles können. |
+| **Fundbuch** | Ein installiertes Paket auf einer Homepage: Paket + Adresse + eigener Schlüssel + Einstellungen. Ein Konto hat meist eines, selten zwei. |
+| **Freigabe** | Der Haken an einem Fund, dass seine Tafel (später: welche Bilder) in genau diesem Fundbuch erscheint. |
+
+Was bleibt wie heute:
+
+- **Das Paket holt, YASAIMAPP reicht einmal durch.** Jede Tafelseite wird
+  einmal aus der Cloud geholt, fertig gemacht und durchgereicht; danach
+  liegt sie auf der Homepage. Kein Besucher der Homepage erreicht
+  YASAIMAPP, und auf dem YASAIMAPP-Server bleibt nichts liegen.
+- **Ein eigener Schlüssel pro Fundbuch**, kein Gerätetoken. Er öffnet nur
+  das, was für dieses Fundbuch freigegeben ist. YASAIMAPP kennt nur seinen
+  Hashwert.
+- **Ein Vertrag:** Felder kommen hinzu, keines wird umbenannt. Ein Paket,
+  das vor einem Jahr installiert wurde, läuft weiter.
+
+
+## 2. Der wichtigste Grundsatz
+
+**YASAIMAPP schickt nur, was freigegeben UND eingeschaltet ist.**
+
+Ist im Fundbuch der Schlüsselweg ausgeschaltet, steht er nicht in der
+Antwort — er verlässt den Server gar nicht. Ein Paket kann also nichts
+zeigen, was sein Besitzer nicht für genau dieses Fundbuch erlaubt hat.
+Deshalb ist auch ein selbstgebautes Paket kein Risiko: Es bekommt nicht
+mehr als ein Paket aus dem Katalog.
+
+Für alle Fundbücher gleich bleibt nur der Rahmen: eigener Fund, nicht im
+Papierkorb, für dieses Fundbuch angehakt, alle anderen Fotografen
+einverstanden. Welche Bestimmungen gezeigt werden, ist eine Einstellung
+des Fundbuchs (Abschnitt 4; heute fest: nur sichere, nur bis zur Art).
+
+
+## 3. Was ein Paket über sich sagt
+
+Jedes Paket trägt eine Datei `fundbuch.json` und schickt ihren Inhalt bei
+jeder Abfrage mit (Abschnitt 6). YASAIMAPP merkt sich die letzte und zeigt
+beim Einrichten genau die Einstellungen, die das Paket kann.
+
+```json
+{
+  "package":  "tafelbuch",
+  "name":     "Tafelbuch",
+  "version":  "2.0.0",
+  "api":      [2],
+  "homepage": "https://github.com/…/tafelbuch",
+  "shows":    ["plates"],
+  "supports": ["facts", "description", "keyings",
+               "place", "colours", "operator"]
+}
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `package` | Kennung, nur `a–z`, `0–9`, `-`. |
+| `name`, `version`, `homepage` | Für die Anzeige in YASAIMAPP. |
+| `api` | Welche Versionen dieser Schnittstelle das Paket spricht. YASAIMAPP antwortet in der höchsten gemeinsamen. |
+| `shows` | Was das Paket zeigt: `plates` (Tafeln), später `pictures` (Bilder). |
+| `supports` | Welche Einstellungen es umsetzt — nur Namen aus der Liste in Abschnitt 4. Unbekannte Namen werden übergangen. |
+
+**Die Liste der Einstellungen legt YASAIMAPP fest, nicht das Paket.** Ein
+Paket kann keine eigenen Schalter erfinden; es sagt nur, welche der
+bekannten es versteht. So bleibt das Einstellungsfenster in YASAIMAPP
+einfach und für jedes Paket gleich gebaut.
+
+
+## 4. Die Einstellungen eines Fundbuchs (in YASAIMAPP)
+
+Einstellungen → Fundbuch, ein Abschnitt pro Fundbuch. Es erscheint nur,
+was das Paket unter `supports` nennt.
+
+| Einstellung | `supports` | Werte | Vorgabe |
+|---|---|---|---|
+| Adresse der Homepage | — | `https://…/` | — |
+| Schlüssel | — | neu erzeugen, einmal gezeigt | — |
+| Paket | — | aus der letzten Selbstbeschreibung; vor dem ersten Kontakt „wartet auf die Homepage" | — |
+| Welche Funde | — | Haken pro Bestimmungssicherheit, dazu „auch offene Namen" — siehe unten | nur sichere, nur bis zur Art |
+| Angaben | `facts` | **ein Haken pro Feld** — siehe unten | alle an, nur die Notiz aus |
+| Fundbeschreibung | `description` | an/aus | an |
+| Schlüsselwege | `keyings` | an/aus | an |
+| Ort | `place` | Stufe, siehe unten | Messtischblatt-Viertel |
+| Farben | `colours` | Grund, Akzent, Schrift | die des Pakets |
+| Betreiber | `operator` | Name, Anschrift, E-Mail für Impressum und Datenschutz | leer — dann nimmt das Paket seine eigenen Angaben |
+| Kommentare | `comments` | an/aus — Stufe 2, Abschnitt 9; erscheint nur, wenn das Paket es ausdrücklich kann | aus |
+| Lizenz Tafeln | — (wenn `shows` `plates` enthält) | Liste unten | CC BY-NC 4.0 |
+| Lizenz Bilder | — (wenn `shows` `pictures` enthält) | Liste unten | CC BY-NC 4.0 |
+
+**Angaben, jede einzeln** (02.12.2026: „Das muss alles als Einstellungen
+immer pro Fundbuch einzeln freigegeben werden können"). Jedes Feld, das
+YASAIMAPP an einem Fund sammelt, ist ein eigener Haken:
+
+- die festen Felder: Finder, Bestimmer, Bestimmungssicherheit,
+  Anzahl / Menge, Substrat / Wirt, Begleitvegetation, Geruch, Geschmack,
+  Sporenpulverfarbe, Beleg aufbewahrt, Beleg-Nr.;
+- vom Punkt: Höhe, Schutzgebiet, Fundnummer, **Notiz** — die Notiz ist
+  intern gedacht und darum als einzige von Haus aus aus;
+- die **eigenen Felder der Listen**: jedes Feld, das in einer Liste des
+  Kontos vorkommt, mit seinem Namen. Kommt ein neues hinzu, ist es in
+  jedem Fundbuch erst einmal aus — was neu ist, geht nicht ungefragt
+  hinaus.
+
+Fundbeschreibung und Schlüsselwege haben eigene Haken, weil ein Paket sie
+anders setzt als eine Zeile mit Etikett und Wert (die Beschreibung als
+Fließtext am Ende, der Schlüsselweg als Folge von Schritten).
+
+**Welche Funde:** Ein Haken pro Stufe der Bestimmungssicherheit —
+makroskopisch sicher, mikroskopisch sicher, genetisch sicher (von Haus aus
+an), unsicher, unbestimmt (aus). Dazu „auch offene Namen": Funde, deren
+Name nicht bis zur Art reicht oder offen ist — nur die Gattung, „cf.",
+„aff.", „s. l.", „agg." (von Haus aus aus). Ein Fund, der durch diese
+Regel fällt, steht in `notes` (Abschnitt 6.1), damit der Besitzer sieht,
+warum ein angehakter Fund fehlt.
+
+**Ort, in Stufen** (jede schließt die vorigen ein):
+
+1. Land und Bundesland
+2. Gemeinde
+3. Messtischblatt
+4. Messtischblatt-Viertel, etwa 5,5 × 5,5 km — so wie heute und wie die
+   DGfM ihre Funde zeigt
+5. Koordinate, auf etwa 1 km gerundet, dazu der Ortsteil
+6. genaue Koordinate — mit Warnhinweis: seltene und geschützte Arten
+   werden damit für jeden auffindbar
+
+**Lizenzen:** CC BY 4.0 · CC BY-SA 4.0 · CC BY-NC 4.0 · CC BY-NC-SA 4.0 ·
+CC BY-NC-ND 4.0 · „Alle Rechte vorbehalten" (für eine Seite mit Login oder
+Bezahlschranke). Jede Änderung kommt in eine **Lizenz-Chronik** des
+Fundbuchs: ab wann welche Lizenz galt.
+
+**Hinweise statt Sperren** (eine CC-Lizenz lässt sich für Kopien, die
+schon draußen sind, nicht zurücknehmen; für neue Kopien darf sie sich
+ändern, und dieselbe Tafel darf woanders unter anderen Bedingungen stehen):
+
+- Wird die Lizenz eines Fundbuchs verschärft: „Was schon heruntergeladen
+  wurde, bleibt unter der alten Lizenz nutzbar. Die neue gilt nur für neue
+  Kopien."
+- Steht eine Tafel in zwei Fundbüchern unter verschiedenen Lizenzen, im
+  Weltkugel-Menü: „Diese Tafel steht auf example.org schon unter CC BY.
+  Die strengere Lizenz hier schützt sie nicht, weil jeder sie dort frei
+  holen kann."
+
+
+## 5. Die Freigabe am Fund
+
+Das Weltkugel-Menü im Kopf des Fundes im Fundbrowser:
+
+- **Ein Haken pro Fundbuch:** „Auf example.org zeigen". Meist einer,
+  selten zwei.
+- **Der Zusatz zur Lizenz bleibt an der Tafel** (z. B. „Foto unten rechts
+  mit freundlicher Genehmigung") und gilt in jedem Fundbuch.
+- **Das Einverständnis der anderen Fotografen gilt pro Tafel UND pro
+  Fundbuch.** Wer der einen Seite zugestimmt hat, hat damit keiner
+  anderen zugestimmt. Fehlt eines, bleibt die Tafel in diesem Fundbuch
+  draußen, in den anderen nicht.
+- Wie heute: Kommt nach der Freigabe ein Bild eines weiteren Fotografen auf
+  die Tafel, verschwindet sie aus jedem Fundbuch, bis er bestätigt ist.
+
+
+## 6. Die Abfragen
+
+Alle unter `<YASAIMAPP>/api/v1/publication.php`. Der Schlüssel steht im
+Kopf `X-Fundbuch-Key: …` (oder `Authorization: Bearer …`; `?key=` nur für
+Hosts, die keinen Kopf senden können — in der Adresse landet er in jedem
+Zugriffsprotokoll).
+
+### 6.1 Die Fundliste — `POST publication.php`
+
+Der Inhalt der Anfrage ist die Selbstbeschreibung des Pakets
+(`fundbuch.json`, Abschnitt 3). Ein POST, weil sie bei jeder Runde
+mitkommt und so in YASAIMAPP immer aktuell ist.
+
+**Ein GET ohne Inhalt bleibt Version 1** und antwortet wie heute — so
+laufen Pakete weiter, die noch nichts von Version 2 wissen.
+
+Antwort:
+
+```json
+{
+  "v": 2,
+  "book": {
+    "url": "https://example.org/",
+    "settings": {
+      "colours": { "ground": "#0e110f", "accent": "#d9b26a", "text": "#ece8de" },
+      "comments": false
+    },
+    "operator": { "name": "…", "address": "…", "mail": "…" },
+    "licences": {
+      "plates": { "code": "CC BY-NC 4.0", "url": "https://creativecommons.org/licenses/by-nc/4.0/deed.de" }
+    }
+  },
+  "finds": [
+    {
+      "id": "F-00042",
+      "name": "Leotia lubrica",
+      "german": "Grünes Gallertkäppchen",
+      "genus": "Leotia",
+      "date": "2026-10-04",
+      "place": { "country": "Deutschland", "state": "Hessen", "municipality": "Musterdorf",
+                 "mtb": "5716", "quarter": "2" },
+      "facts": [["Finder", "…"], ["Bestimmer", "…"],
+                ["Bestimmungssicherheit", "makroskopisch sicher"],
+                ["Substrat / Wirt", "Quercus robur"],
+                ["Sporenpulverfarbe", "weiß bis creme", "#F3E9D2"]],
+      "description": "Alter Eichenbestand …",
+      "keyings": [{ "book": "…", "keys": ["…"], "steps": ["1a", "4b"],
+                    "result": "Leotia lubrica", "remarks": ["…"], "by": "" }],
+      "plates": [{ "id": "t12-1", "k": "3f9a…", "w": 1654, "h": 2339,
+                   "credit": ["…"], "note": "" }]
+    }
+  ],
+  "notes": ["…"]
+}
+```
+
+- **Was ausgeschaltet ist, fehlt ganz** — kein leeres Feld, kein `null`.
+  Ein Paket fragt also `if (isset($find['keyings']))`, nicht nach einer
+  Einstellung.
+- `place` enthält genau die Teile der eingestellten Stufe; bei den
+  Koordinaten-Stufen kommen `lat`, `lon` und `district` (der Ortsteil)
+  hinzu.
+- `book.settings` enthält nur, was das Paket unter `supports` nennt;
+  `book.operator` ist `null`, solange der Besitzer nichts eingetragen hat.
+- `facts` sind die eingeschalteten Angaben, je `[Etikett, Wert]` (bei der
+  Sporenpulverfarbe dazu die Farbe als `#rrggbb`), in der Reihenfolge
+  des Punktfensters. Ein Paket zeigt sie, wie sie kommen; es muss kein
+  Feld kennen, auch kein eigenes Feld einer Liste.
+- `description` ist die Fundbeschreibung, getrennt, weil sie Fließtext
+  ist. `keyings` die Schlüsselwege.
+- `id` ist die Fundnummer, wenn sie eingeschaltet ist, sonst `f` und eine
+  Zahl. Sie bildet die Adresse eines Fundes auf der Homepage — wer die
+  Fundnummer später aus- oder einschaltet, ändert diese Adressen.
+- Gegenüber heute: `details` und `certainty` gehen in `facts` auf,
+  `description` ist herausgelöst. `rights` wandert aufgeteilt nach
+  `book.licences` (die Lizenz) und an die Tafel (`credit`, `note`).
+- `notes` sagt dem Besitzer, warum ein angehakter Fund fehlt (keine
+  sichere Bestimmung, ein Fotograf nicht bestätigt …). Ein Paket zeigt sie
+  nur hinter seinem eigenen Schlüssel, nie Besuchern.
+
+### 6.2 Eine Tafelseite — `GET publication.php?file=<id>`
+
+Wie heute: in einer Antwort beide Größen — die Länge der kleinen Datei als
+zehn Ziffern und ein Zeilenumbruch, die kleine Datei (720 px), die große
+(unverändert aus der Cloud, höchstens 2600 px). Der Kopf
+`X-Fundbuch-File` wiederholt das `k` der Seite.
+
+`k` ist der Name der Datei auf der Homepage und **ändert sich, sobald sich
+der Inhalt ändert** — die Tafel, ihr Zusatz, die Namen darauf, und neu
+auch die Lizenz des Fundbuchs, denn sie steht in den Datei-Infos (XMP).
+Ein Paket holt also genau dann neu, wenn ein `k` neu ist, und räumt Dateien
+weg, deren `k` in keiner Liste mehr vorkommt.
+
+Später, mit `pictures`: `?file=p<id>` für ein Bild, gleiche Form.
+
+
+## 7. Der Katalog
+
+Eine Liste in YASAIMAPP (`includes/find_book_packages.php`): Kennung,
+Name, ein Satz, was das Paket zeigt, und das Repository zum Herunterladen.
+Beim Einrichten eines Fundbuchs steht sie da als „Diese Fundbücher gibt
+es".
+
+Ein Paket, das nicht im Katalog steht, funktioniert trotzdem: Man richtet
+das Fundbuch mit seiner Adresse ein, das Paket stellt sich beim ersten
+Abholen selbst vor, und die passenden Einstellungen erscheinen.
+
+**Ein Paket installieren** heißt dann nur noch: den Ordner auf den
+Webspace laden und den Schlüssel in `inc/fundbuch-key.php` schreiben.
+Impressum, Datenschutz und Farben kommen aus YASAIMAPP.
+
+
+## 8. In der Datenbank
+
+- **`map_find_books`** ersetzt `map_publications`: `id`, `user_id`,
+  `site_url`, `key_hash`, `package` (die letzte Selbstbeschreibung als
+  JSON), `settings` (JSON), `operator` (JSON), `created_at`,
+  `last_fetch_at`. Mehrere Zeilen pro Konto.
+- **`map_find_book_licences`**: `book_id`, `kind` (`plates`/`pictures`),
+  `licence`, `from` — die Chronik; die jüngste Zeile gilt.
+- **`map_find_book_plates`**: `book_id`, `plate_id`, `released_at`,
+  `cleared_users` (JSON) — die Haken am Fund und das Einverständnis pro
+  Fundbuch.
+- An `map_plates` bleibt `licence_note` (der Zusatz). `published_at`,
+  `licence` und `cleared_users` dort werden nicht mehr gelesen.
+
+**Der Umzug** übernimmt das bestehende Fundbuch als erste Zeile mit
+**demselben Schlüssel-Hash** — die Homepage läuft ohne neuen Schlüssel
+weiter — und jede heute veröffentlichte Tafel als Haken in diesem
+Fundbuch, samt ihrem Einverständnis. Lizenz: CC BY-NC 4.0 ab dem Tag der
+ersten Veröffentlichung.
+
+
+## 9. Ausblick: Kommentare (Stufe 2)
+
+Nur für Pakete mit `comments` und wenn im Fundbuch eingeschaltet.
+
+- `POST publication.php?comment` mit `find`, `name`, `text`. Das Paket
+  reicht den Kommentar eines Besuchers weiter, **ohne dessen IP-Adresse**.
+- Er erscheint sofort; der Besitzer bearbeitet und löscht ihn in
+  YASAIMAPP, die Änderung kommt mit der nächsten Liste (`comments` am
+  Fund).
+- Schutz:
+  - im Paket: unsichtbares Feld, Mindestzeit, Bremse pro Besucher;
+  - in YASAIMAPP: keine Links und Mail-Adressen; Wortlisten (die Spamliste
+    `splorp/wordpress-comment-blacklist`, MIT, und
+    `LDNOOBW`, CC BY 4.0, dazu eine eigene) nur auf ganze Wörter. Was
+    sie treffen, landet in „Abgefangen" statt gelöscht zu werden —
+    *Phallus impudicus* —, nach 30 Tagen verschwindet es.
+
+
+## 10. Was sich für das bestehende Paket ändert
+
+- Es schickt seine Selbstbeschreibung und liest Version 2.
+- Farben, Betreiber und Lizenz kommen aus der Antwort; die festen Angaben
+  in `inc/config.php` entfallen. Damit enthält das Repository keine
+  persönlichen Daten mehr und kann als öffentliches Paket „Tafelbuch"
+  für alle dienen; die eigene Homepage ist nur noch eine Installation
+  davon (Paket + Schlüssel).
+- Es zeigt, was in der Antwort steht, und lässt weg, was fehlt.
+
+
+## 11. Entschieden (02.12.2026)
+
+1. **Angaben:** jedes gesammelte Feld ein eigener Haken pro Fundbuch,
+   auch die Notiz und die eigenen Felder der Listen.
+2. **Ort:** die sechs Stufen, auch die genaue Koordinate.
+3. **Bestimmungssicherheit:** eine Einstellung pro Fundbuch.
+4. **Lizenzen:** die sechs reichen vorerst.
+5. **Name des ersten Pakets:** „Tafelbuch".
+6. **Reihenfolge:** erst Umbau und Version 2 mit dem bestehenden Paket als
+   Beweis (sichtbar ändert sich nichts), dann Kommentare, dann Bilder.

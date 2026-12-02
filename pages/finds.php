@@ -241,23 +241,19 @@ page_header(t('Fundbrowser'), [
                          (findpublish.js, draw). */ ?>
                     <button type="button" class="symbol-button small" id="finds-publish-toggle"
                             aria-haspopup="true" aria-expanded="false" aria-controls="finds-publish-menu"><?= icon('globe') ?></button>
+                    <?php /* ONE BLOCK PER FIND BOOK (02.12.2026, migration 0210):
+                         its tick, its licence, and — where the plate carries
+                         somebody else's picture — his consent for THAT book.
+                         findpublish.js draws them; the addition below is the
+                         plate's and holds in every book. */ ?>
                     <div class="finds-publish-menu" id="finds-publish-menu" hidden>
-                        <fieldset class="field question">
-                            <legend id="finds-publish-question"></legend>
-                            <label class="choice-row"><input type="checkbox" id="finds-publish-on"><span><?= h(t('Tafel veröffentlichen')) ?></span></label>
-                            <p class="hint-text small" id="finds-publish-licence"></p>
-                        </fieldset>
-                        <fieldset class="field question" id="finds-publish-others" hidden>
-                            <legend><?= h(t('Fotos von anderen auf dieser Tafel')) ?></legend>
-                            <div id="finds-publish-people"></div>
-                            <p class="hint-text small"><?= h(t('Hake jeden an, der einverstanden ist. Vorher geht die Tafel nicht hinaus.')) ?></p>
-                        </fieldset>
+                        <div id="finds-publish-books"></div>
+                        <p class="hint-text small finds-publish-warning" id="finds-publish-warning" hidden></p>
                         <div class="field">
                             <label for="finds-publish-note"><?= h(t('Zusatz zur Lizenz')) ?></label>
                             <input type="text" id="finds-publish-note" maxlength="500"
                                    placeholder="<?= h(t('z. B. Foto unten links mit freundlicher Genehmigung')) ?>">
                         </div>
-                        <p class="finds-publish-state" id="finds-publish-state" aria-live="polite"></p>
                     </div>
                 </div>
                 <?php endif; ?>

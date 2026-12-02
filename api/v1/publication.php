@@ -4,8 +4,16 @@
  * plate page once (includes/publication.php says what a find book is, what
  * is public, and why the pictures pass through here instead of lying here).
  *
- *   GET publication.php                    the released finds
- *     → {v, site, finds: [{id, name, german, genus, date, place, state,
+ *   POST publication.php                   the finds of this find book in
+ *                                          version 2 — the request's body is
+ *                                          the package's fundbuch.json
+ *     → {v: 2, book: {url, settings: {colours, comments}, operator,
+ *        licences: {plates: {code, name, url}}}, finds: [{id, name, german,
+ *        genus, date, place: {…}, facts, description?, keyings?, plates:
+ *        [{id, k, w, h, credit, note}]}], notes: [string]}
+ *   GET publication.php                    the same in version 1, for a
+ *                                          package that never learnt 2
+ *     → {v: 1, site, finds: [{id, name, german, genus, date, place, state,
  *        country, certainty, mtb, quarter, details, keyings, rights,
  *        plates: [{id, k, w, h}]}], notes: [string]}
  *   GET publication.php?file=<plate id>    one plate page, both sizes in
@@ -14,6 +22,8 @@
  *                                          feed, the small file, the large
  *                                          file. The header X-Fundbuch-File
  *                                          repeats the page's `k`.
+ *
+ * The whole contract, for whoever builds a package: docs/fundbuch-schnittstelle.md.
  *
  * THE KEY COMES IN A HEADER — „X-Fundbuch-Key: …" — or as „Authorization:
  * Bearer …"; ?key= stays for a host whose PHP can send neither. A header
@@ -53,7 +63,8 @@ require_once __DIR__ . '/../../includes/publication.php';
 header('Cache-Control: no-store');
 header_remove('Set-Cookie');
 
-if (strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
+$method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+if ($method !== 'GET' && $method !== 'POST') {
     json_error('Methode nicht unterstützt.', 405);
 }
 if (!publication_ready($pdo)) {
@@ -62,17 +73,15 @@ if (!publication_ready($pdo)) {
 
 $key = (string) ($_SERVER['HTTP_X_FUNDBUCH_KEY'] ?? token_from_request() ?? $_GET['key'] ?? '');
 // hash_equals is not needed: the key is looked up by its hash, and a wrong one finds no row.
-$book = publication_by_key($pdo, trim($key));
+$book = find_book_by_key($pdo, trim($key));
 if ($book === null) {
     json_error('Kein oder falscher Schlüssel.', 403);
 }
-$userId = (int) $book['user_id'];
-$site = (string) $book['site_url'];
 
 $file = (string) ($_GET['file'] ?? '');
 if ($file !== '') {
     try {
-        $picture = publication_picture($pdo, $userId, $site, $file);
+        $picture = publication_picture($pdo, $book, $file);
     } catch (Throwable $e) {
         error_log('publication ' . $file . ': ' . $e->getMessage());
         json_error('Die Tafel ließ sich nicht aus der Cloud holen.', 502);
@@ -87,11 +96,42 @@ if ($file !== '') {
     exit;
 }
 
-$pdo->prepare('UPDATE map_publications SET last_fetch_at = NOW() WHERE user_id = ?')->execute([$userId]);
-$plan = publication_plan($pdo, $userId, $site);
+/* THE PACKAGE SAYS WHAT IT IS — its fundbuch.json as the body of a POST.
+   Kept with the book, so the settings show only what it can do; and only a
+   package that names version 2 gets it. A body that is no such word is
+   taken as silence, not as an error: version 1 still answers. */
+$package = null;
+if ($method === 'POST') {
+    $raw = (string) file_get_contents('php://input', false, null, 0, 20_000);
+    $package = find_book_package_clean(json_decode($raw, true));
+}
+find_book_touch($pdo, $book, $package);
+if ($package !== null) {
+    $book['package'] = $package;    // what it said just now, not what it said last time
+}
+$plan = publication_plan($pdo, $book);
+
+if ($package === null || !in_array(2, $package['api'], true)) {
+    json_response([
+        'v'     => 1,
+        'site'  => $book['site_url'],
+        'finds' => publication_plan_v1($pdo, $book, $plan),
+        'notes' => $plan['notes'],
+    ]);
+}
+$licence = find_book_licence($pdo, $book, 'plates');
 json_response([
-    'v'     => PUBLICATION_VERSION,
-    'site'  => $site,
+    'v'    => 2,
+    'book' => [
+        'url'      => $book['site_url'],
+        'settings' => (object) array_filter([
+            'colours'  => find_book_supports($book, 'colours') ? $book['settings']['colours'] : null,
+            'comments' => find_book_supports($book, 'comments') ? $book['settings']['comments'] : null,
+        ], static fn($v): bool => $v !== null),
+        // Only what the owner filled in; without it the package keeps its own.
+        'operator' => $book['operator'],
+        'licences' => ['plates' => $licence],
+    ],
     'finds' => $plan['finds'],
     'notes' => $plan['notes'],
 ]);

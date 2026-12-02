@@ -1,20 +1,26 @@
-/* THE FIND ON THE PUBLIC SITE — the button in the Fundbrowser's find head
-   and its menu (pages/finds.php, includes/plate_publish.php).
+/* THE FIND IN ONE'S FIND BOOKS — the globe in the Fundbrowser's find head
+   and its menu (pages/finds.php, includes/find_books.php).
 
    IN THE HEAD, NOT IN THE PLATE WINDOW (25.11.2026: „Positionieren würde
    ich es gerne woanders. Und zwar allgemeiner, ein Fund direkt in der
    Kopfzeile. Mit einem vielleicht Dropdown für den Zusatz"). A maker has
    one plate per find (plates.php), so the find's release is its plate's.
-   The button says where the find stands — published, not published, or
-   waiting for somebody's consent —, the menu holds the tick, every other
-   photographer as a tick of his own, and the addition to the licence.
 
-   The markup stands only for the account that owns the site; the button
-   shows only where the open find has a plate of his. Every change goes to
-   the server at once (plates.php, action publish) and is answered with a
-   toast; the server refuses a release while a photographer is unconfirmed,
-   and the menu goes back to what is true. The site takes it up within the
-   hour (its cron job). */
+   ONE BLOCK PER FIND BOOK (02.12.2026: „Ich würde tatsächlich dann pro
+   Fundbuch machen … Fundbuch 1 zeigt mir die Tafel an, Fundbuch 2 die
+   Tafel nicht"). Each holds its tick, the licence the plate carries there,
+   and every other photographer's consent FOR THAT BOOK — a consent is to a
+   use, not to every homepage. An account has one book, seldom two, so the
+   menu stays short. The addition to the licence is the plate's and stands
+   once, below. Where one plate stands in two books under licences of
+   different openness, a line says that the stricter one protects nothing:
+   a CC licence cannot be taken back, everybody fetches the open copy.
+
+   The globe's colour sums it up: green where some book shows the plate,
+   orange where one is ticked but waits for a consent. Every change goes to
+   the server at once (plates.php) and is answered with a toast; the server
+   refuses a release while a photographer is unconfirmed, and the menu goes
+   back to what is true. A find book takes it up on its next round. */
 
 import { request } from './api.js';
 import { toast } from './toast.js';
@@ -24,13 +30,25 @@ import { personName } from './names.js';
 const box = document.getElementById('finds-publish');
 const toggle = document.getElementById('finds-publish-toggle');
 const menu = document.getElementById('finds-publish-menu');
-const on = document.getElementById('finds-publish-on');
+const books = document.getElementById('finds-publish-books');
+const warning = document.getElementById('finds-publish-warning');
 const note = document.getElementById('finds-publish-note');
-const people = document.getElementById('finds-publish-people');
 
 let pointId = 0;
 let plateId = 0;
 let state = null;
+
+/** What a licence lets others do, in one plain sentence — by its code (find_books.php, FIND_BOOK_LICENCES). */
+function licenceWords(code) {
+    switch (code) {
+        case 'CC BY 4.0': return t('Jeder darf die Tafel mit deinem Namen weitergeben und verwenden, auch gewerblich.');
+        case 'CC BY-SA 4.0': return t('Jeder darf die Tafel mit deinem Namen weitergeben und verwenden, auch gewerblich, aber nur unter derselben Lizenz.');
+        case 'CC BY-NC 4.0': return t('Jeder darf die Tafel mit deinem Namen weitergeben, aber nicht verkaufen.');
+        case 'CC BY-NC-SA 4.0': return t('Jeder darf die Tafel mit deinem Namen weitergeben, aber nicht verkaufen, und nur unter derselben Lizenz.');
+        case 'CC BY-NC-ND 4.0': return t('Jeder darf die Tafel mit deinem Namen weitergeben, aber weder verkaufen noch verändern.');
+        default: return t('Niemand darf die Tafel ohne deine Erlaubnis verwenden.');
+    }
+}
 
 /** The open find changed (finds.js drawFund) — or none is open (0). */
 export async function publishFind(id) {
@@ -52,7 +70,7 @@ export async function publishFind(id) {
     }
     if (id !== pointId) return;
     const mine = (answer?.plates ?? []).find(p => p.mine && p.publish);
-    if (!mine) {
+    if (!mine || !mine.publish.books.length) {
         box.hidden = true;
         menuShow(false);
         return;
@@ -63,61 +81,134 @@ export async function publishFind(id) {
     box.hidden = false;
 }
 
+/** The sum over all books: null (nowhere), 'waiting' (ticked, a consent missing) or 'shown'. */
+function summary() {
+    if (state.books.some(b => b.shown)) return 'shown';
+    return state.books.some(b => b.published) ? 'waiting' : null;
+}
+
 function draw() {
-    const waiting = state.others.filter(o => !o.cleared).map(o => personName(o.name));
-    const word = !state.published ? t('Nicht veröffentlicht')
-        : waiting.length > 0 ? t('Wartet auf Einverständnis') : t('Veröffentlicht');
-    // No word on the button any more — the globe's colour says it, the tooltip in words.
-    toggle.classList.toggle('is-published', state.shown);
-    toggle.classList.toggle('is-waiting', state.published && !state.shown);
+    const sum = summary();
+    const word = sum === 'shown' ? t('Veröffentlicht') : sum === 'waiting' ? t('Wartet auf Einverständnis') : t('Nicht veröffentlicht');
+    // No word on the button — the globe's colour says it, the tooltip in words.
+    toggle.classList.toggle('is-published', sum === 'shown');
+    toggle.classList.toggle('is-waiting', sum === 'waiting');
     toggle.title = word;
     toggle.setAttribute('aria-label', word);
 
-    document.getElementById('finds-publish-question').textContent = t('Auf %s zeigen?', state.site || t('der öffentlichen Seite'));
-    on.checked = state.published;
-    document.getElementById('finds-publish-licence').textContent =
-        t('Lizenz %s: Jeder darf die Tafel mit deinem Namen weitergeben, aber nicht verkaufen.', state.licence);
-    document.getElementById('finds-publish-others').hidden = state.others.length === 0;
-    people.replaceChildren(...state.others.map(o => {
-        const l = document.createElement('label');
-        l.className = 'choice-row';
-        const tick = document.createElement('input');
-        tick.type = 'checkbox';
-        tick.value = String(o.id);
-        tick.checked = o.cleared;
-        tick.addEventListener('change', () => send(t('Gespeichert.')));
-        const words = document.createElement('span');
-        words.textContent = t('%s ist einverstanden', personName(o.name));
-        l.append(tick, words);
-        return l;
-    }));
+    books.replaceChildren(...state.books.map(drawBook));
+
+    /* THE MORE OPEN LICENCE IS WHAT EVERYBODY GETS. Said once, below the
+       books, only where one plate stands in two of them under licences of
+       different openness. */
+    const out = state.books.filter(b => b.published);
+    const open = out.reduce((a, b) => (!a || b.licence.open > a.licence.open ? b : a), null);
+    const strict = out.find(b => open && b.licence.open < open.licence.open);
+    warning.hidden = !strict;
+    warning.textContent = strict
+        ? t('Diese Tafel steht auf %s unter %s. Die strengere Lizenz auf %s schützt sie nicht: Jeder kann sie dort frei holen.',
+            open.site, open.licence.name, strict.site)
+        : '';
     if (document.activeElement !== note) note.value = state.note;
-    document.getElementById('finds-publish-state').textContent = !state.published ? ''
-        : waiting.length > 0 ? t('Noch nicht zu sehen: %s muss erst einverstanden sein.', waiting.join(', '))
-        : t('Veröffentlicht. Änderungen erscheinen innerhalb einer Stunde.');
 }
 
-async function send(said) {
+function drawBook(b) {
+    const set = document.createElement('fieldset');
+    set.className = 'field question';
+    const legend = document.createElement('legend');
+    legend.textContent = t('Auf %s zeigen?', b.site);
+    const row = document.createElement('label');
+    row.className = 'choice-row';
+    const tick = document.createElement('input');
+    tick.type = 'checkbox';
+    tick.checked = b.published;
+    const words = document.createElement('span');
+    words.textContent = t('Tafel veröffentlichen');
+    row.append(tick, words);
+    const licence = document.createElement('p');
+    licence.className = 'hint-text small';
+    licence.textContent = t('Lizenz %s: %s', b.licence.name, licenceWords(b.licence.code));
+    set.append(legend, row, licence);
+
+    // Every other photographer, his consent for THIS book.
+    const consent = [];
+    if (state.others.length) {
+        const head = document.createElement('p');
+        head.className = 'hint-text small';
+        head.textContent = t('Fotos von anderen auf dieser Tafel — hake jeden an, der hier einverstanden ist:');
+        set.append(head);
+        for (const o of state.others) {
+            const l = document.createElement('label');
+            l.className = 'choice-row';
+            const agree = document.createElement('input');
+            agree.type = 'checkbox';
+            agree.value = String(o.id);
+            agree.checked = b.cleared.includes(o.id);
+            const name = document.createElement('span');
+            name.textContent = t('%s ist einverstanden', personName(o.name));
+            l.append(agree, name);
+            set.append(l);
+            consent.push(agree);
+        }
+    }
+    const cleared = () => consent.filter(x => x.checked).map(x => Number(x.value));
+    tick.addEventListener('change', () => send(b.id, tick.checked, cleared(), tick.checked
+        ? t('Die Tafel wird auf %s veröffentlicht.', b.site)
+        : t('Die Tafel wird auf %s nicht mehr veröffentlicht.', b.site)));
+    // A consent is stored with the tick: ticked books save at once, an unticked one keeps it for its tick.
+    for (const x of consent) {
+        x.addEventListener('change', () => { if (tick.checked) send(b.id, true, cleared(), t('Gespeichert.')); });
+    }
+
+    const waiting = state.others.filter(o => !b.cleared.includes(o.id)).map(o => personName(o.name));
+    const line = document.createElement('p');
+    line.className = 'finds-publish-state';
+    line.setAttribute('aria-live', 'polite');
+    line.textContent = !b.published ? ''
+        : waiting.length ? t('Noch nicht zu sehen: %s muss erst einverstanden sein.', waiting.join(', '))
+        : t('Veröffentlicht. Die Homepage zeigt es nach ihrem nächsten Abholen.');
+    set.append(line);
+    return set;
+}
+
+async function send(bookId, on, cleared, said) {
     const id = plateId;
     if (!id) return;
-    const cleared = [...people.querySelectorAll('input:checked')].map(x => Number(x.value));
     try {
         const answer = await request('plates.php', {
             method: 'POST',
-            body: JSON.stringify({ action: 'publish', id, on: on.checked, note: note.value, cleared }),
+            body: JSON.stringify({ action: 'publish', id, book: bookId, on, cleared }),
         });
         if (id === plateId) state = answer.publish;
         toast(said, 'success');
-        /* Whoever shows the find elsewhere on the page follows at once — the
-           Fundbrowser's tile carries a mark for a published find (finds.js). */
-        const now = answer.publish;
-        document.dispatchEvent(new CustomEvent('publish:changed', { detail: {
-            pointId, state: !now.published ? null : now.shown ? 'shown' : 'waiting',
-        } }));
+        announce();
     } catch (e) {
         toast(e.message || t('Das ließ sich nicht speichern.'), 'error');
     }
     if (id === plateId && state) draw();
+}
+
+async function sendNote() {
+    const id = plateId;
+    if (!id) return;
+    try {
+        const answer = await request('plates.php', {
+            method: 'POST',
+            body: JSON.stringify({ action: 'publish_note', id, note: note.value }),
+        });
+        if (id === plateId) state = answer.publish;
+        toast(t('Zusatz gespeichert.'), 'success');
+    } catch (e) {
+        toast(e.message || t('Das ließ sich nicht speichern.'), 'error');
+    }
+    if (id === plateId && state) draw();
+}
+
+/* Whoever shows the find elsewhere on the page follows at once — the
+   Fundbrowser's tile carries a mark for a published find (finds.js). The
+   state is the sum over the books: null, 'waiting' or 'shown'. */
+function announce() {
+    document.dispatchEvent(new CustomEvent('publish:changed', { detail: { pointId, state: summary() } }));
 }
 
 function menuShow(open) {
@@ -140,10 +231,7 @@ if (box) {
             toggle.focus();
         }
     }, true);
-    on.addEventListener('change', () => send(on.checked
-        ? t('Die Tafel wird veröffentlicht. Sie erscheint innerhalb einer Stunde.')
-        : t('Die Tafel wird nicht mehr veröffentlicht. Sie verschwindet innerhalb einer Stunde.')));
-    note.addEventListener('change', () => send(t('Zusatz gespeichert.')));
+    note.addEventListener('change', sendNote);
     /* A plate made or changed in the tab „Tafeln" may be the find's first,
        or carry somebody else's picture now (plates.js, save). */
     document.addEventListener('plates:saved', (e) => {
