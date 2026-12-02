@@ -658,6 +658,33 @@ echo "\nThe MykIS sheet\n";
         'the sheets split into mails at a sheet\'s border; one too large goes alone');
     check(array_map('count', mykis_parts(array_fill(0, 20, $blob(1)), MYKIS_MAIL_MAX_BYTES, MYKIS_FILES_PER_MAIL)) === [15, 5],
         'twenty sheets are two mails: fifteen, then five');
+    /* THE PLAN KEEPS THE COUNT ACROSS CALLS (02.12.2026): a call stops
+       between two mails, and the next sends the next part of the SAME plan
+       — „Teil 2 von 3" stays part two of three. */
+    $three = [mykis_finder_entry(['id' => 21] + $anna, [[$sure, 8]]),
+              mykis_finder_entry(['id' => 22] + $finn, [[$sure, 8]]),
+              mykis_finder_entry(['id' => 23, 'first_name' => 'Ida', 'last_name' => 'Zeller', 'email' => 'ida@example.org'], [[$sure, 8]])];
+    $plan = mykis_plan_make($three, 'Hessen', '2026-12-01', '2026-12-01 00:00:00', 1, MYKIS_MAIL_MAX_BYTES, 1);
+    check(count($plan['parts']) === 3 && count($plan['sheets']) === 3
+        && $plan['sheets'][1]['name'] === 'Funde-Hessen-2026-12-01-Datei-2.csv' && $plan['sheets'][2]['of'] === 3
+        && $plan['sheets'][0]['finders'] === [22] && $plan['sheets'][2]['finders'] === [23],
+        'a plan: three sheets in three mails, the finders in the order of their names, by id');
+    $all = [21 => true, 22 => true, 23 => true];
+    check(mykis_plan_next($plan, $all) === 0, 'the first part goes first');
+    $plan['parts'][0]['sent'] = '2026-12-01 01:00:00';
+    check(mykis_plan_next($plan, [21 => true, 23 => true]) === 1,
+        'the next call sends part two of the same plan');
+    check(mykis_plan_next($plan, [23 => true]) === 2, 'a part whose finders all went is passed over');
+    check(mykis_plan_next($plan, [99 => true]) === null && mykis_plan_next($plan, []) === null,
+        'a finder the plan does not know waits for the next plan');
+    // The copies wait only for the finder's own finds, and one call.
+    check(mykis_copies_due([1, 2, 3], [2 => true], [3 => true]) === [1],
+        'a copy goes when the finder\'s finds all went, and not in the call they left');
+    // The second failure in a row tells the administrator — once.
+    $st = [];
+    $told = [mykis_failure_count($st, 'to:x', 'a'), mykis_failure_count($st, 'to:x', 'b'), mykis_failure_count($st, 'to:x', 'c')];
+    check($told === [false, true, false] && $st['failures']['to:x']['count'] === 3 && $st['failures']['to:x']['text'] === 'c',
+        'the first failure is quiet, the second writes to the administrator, the third not again');
     $confirmation = mykis_confirmation_mail($anna, [
         ['state' => 'Hessen', 'name' => 'Harald Zühlsdorf', 'email' => 'pilze-hessen@dgfm-ev.de', 'count' => 2],
         ['state' => 'Bayern', 'name' => 'Peter Karasch', 'email' => 'pilze-bayern@dgfm-ev.de', 'count' => 1],

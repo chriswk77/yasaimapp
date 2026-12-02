@@ -9,7 +9,7 @@
  * zugestimmt haben". The list itself is the DGfM's, taken from its page
  * with the role addresses it publishes; nobody without a tick gets a mail.
  *
- * THE SAME LOOP AS THE CRON JOB (cronjobs/daily.php), the rule of
+ * THE SAME LOOP AS THE CRON JOB (cronjobs/hourly.php), the rule of
  * cronjobs/: the button runs mykis_deliver() for everything that waits,
  * the cron job for what was there on the 1st of June or December.
  */
@@ -101,7 +101,15 @@ function mykis_process(PDO $pdo, int $userId): ?array
                 : t('Ortslagen übernommen: %d Namen.', $count)];
 
         case 'deliver':
+            /* THE CRON JOB'S LOCK (02.12.2026): the delivery runs every hour
+               now, and a press at that minute would send the same part a
+               second time. GET_LOCK is released with the connection. */
+            $lock = $pdo->query("SELECT GET_LOCK('map_cron_mykis', 0)")->fetchColumn();
+            if ((int) $lock !== 1) {
+                return ['hint', t('Der Versand läuft gerade. Versuch es in ein paar Minuten noch einmal.')];
+            }
             $done = mykis_deliver($pdo, null, microtime(true) + 60);
+            $pdo->query("SELECT RELEASE_LOCK('map_cron_mykis')");
             if ($done['mails'] === 0 && $done['confirmations'] === 0 && $done['failed'] === 0) {
                 return ['hint', t('Es wartet nichts.')];
             }
@@ -156,7 +164,7 @@ function mykis_render(PDO $pdo, ?array $message): void
     <?= h(t('Zweimal im Jahr, Anfang Juni und Anfang Dezember, gehen die eigenen Pilzfunde der Finder, die eingewilligt haben, an die Landeskoordination ihres Bundeslandes — als Tabellen für MykIS, jeder Fund nur einmal, so genau, wie jeder Finder es gewählt hat: ohne Wahl nur der Quadrant des Messtischblatts, auf Wunsch feiner bis zu genauen Koordinaten, die die DGfM nicht veröffentlicht. Eine Sammelmail je Landeskoordination, alle Finder in einer gemeinsamen Tabelle — bei sehr vielen Funden in mehreren etwa gleich großen, jeder Finder ganz in einer; danach bekommt jeder Finder, der es angekreuzt hat, eine Kopie seiner Tabellen. Antworten der Koordination gehen an den ersten Administrator.')) ?>
 </p>
 <p class="hint-text">
-    <?= h(t('Es bekommt nur, wer zugestimmt hat: den Haken setzt du, sobald die Zusage da ist. Unbeaufsichtigt läuft der Versand über cronjobs/daily.php — höchstens 20 Mails je Aufruf, der Rest beim nächsten; außerhalb von Juni und Dezember tut er nichts.')) ?>
+    <?= h(t('Es bekommt nur, wer zugestimmt hat: den Haken setzt du, sobald die Zusage da ist. Unbeaufsichtigt läuft der Versand jede Stunde über cronjobs/hourly.php — höchstens 20 Mails je Aufruf, der Rest beim nächsten; außerhalb von Juni und Dezember tut er nichts.')) ?>
 </p>
 
 <div class="table-frame">
@@ -220,6 +228,33 @@ function mykis_render(PDO $pdo, ?array $message): void
         <button class="button small subtle" type="submit" <?= $waiting === 0 && $unconfirmed === 0 ? 'disabled' : '' ?>><?= h(t('Jetzt senden')) ?></button>
     </form>
 </div>
+<?php
+/* THE LAST CALL AND WHAT WENT WRONG (02.12.2026: „wird das gemeldet") —
+   a state, so it stands in the flow and not as a toast: it is the answer
+   to „why did my copy not come". The delivery keeps it in
+   data/mykis/state.json (mykis_state_read). */
+$mkState = mykis_state_read();
+$mkMails = $mkState['last_mails'] ?? null;
+$mkCopies = $mkState['last_copies'] ?? null;
+?>
+<?php if ($mkMails !== null): ?>
+    <p class="hint-text small"><?= h(t('Zuletzt an die Landeskoordination: %s, %d Mail(s) mit %s Funden.',
+        date('d.m.Y H:i', strtotime((string) $mkMails['at'])), (int) $mkMails['mails'], number_format((int) $mkMails['finds'], 0, ',', '.'))) ?></p>
+<?php endif; ?>
+<?php if ($mkCopies !== null): ?>
+    <p class="hint-text small"><?= h(t('Zuletzt Kopien an Finder: %s, %d Kopie(n).',
+        date('d.m.Y H:i', strtotime((string) $mkCopies['at'])), (int) $mkCopies['copies'])) ?></p>
+<?php endif; ?>
+<?php if ((int) ($mkState['last_run']['open'] ?? 0) > 0): ?>
+    <p class="hint-text small"><?= h(t('Der Rest folgt im nächsten Lauf, jede Stunde.')) ?></p>
+<?php endif; ?>
+<?php if (!empty($mkState['running'])): ?>
+    <p class="hint-text small"><?= h(t('Ein Versand läuft gerade, seit %s.', date('H:i', strtotime((string) $mkState['running'])))) ?></p>
+<?php endif; ?>
+<?php foreach ($mkState['failures'] ?? [] as $mkFailure): ?>
+    <p class="hint-text small is-failed"><?= h(t('%s Fehlgeschlagen: %d-mal, zuletzt am %s.', (string) $mkFailure['text'],
+        (int) $mkFailure['count'], date('d.m.Y H:i', strtotime((string) ($mkFailure['last'] ?? $mkFailure['since']))))) ?></p>
+<?php endforeach; ?>
 <div class="column-header">
     <p class="hint-text"><?= h(t('Wie die Mail an eine Landeskoordination aussieht: ein Beispiel mit zwanzig erfundenen Findern in Hessen, an deine eigene Adresse, als „[Beispiel]“ markiert.')) ?></p>
     <form method="post" action="<?= h($target) ?>">

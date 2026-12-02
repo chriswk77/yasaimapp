@@ -123,7 +123,7 @@
  *     point would be a false one), under a scientific name.
  *
  * AND SINCE 0127 IT GOES OUT BY ITSELF: twice a year the delivery run
- * (mykis_deliver, by cron in cronjobs/daily.php) mails each finder's new
+ * (mykis_deliver, by cron in cronjobs/hourly.php) mails each finder's new
  * sheet to the coordinator of the state — both having agreed.
  */
 
@@ -1011,11 +1011,13 @@ function mykis_coordinator_for(array $coordinators, array $point): ?array
  * when nothing is due.
  *
  * TWICE A YEAR, EARLY IN JUNE AND EARLY IN DECEMBER
- * (25.09.2026). The cron job may run every day: in June and December it
+ * (25.09.2026). The cron job runs every hour (since 02.12.2026; daily
+ * before, and a big first delivery took days): in June and December it
  * delivers what was there on the 1st, and for the rest of the month it
  * finds nothing left — a find added on the 15th waits for the next
  * half-year instead of trickling after in a mail of its own. A run cut
- * short by its time budget simply goes on the next day.
+ * short by its time budget simply goes on the next hour. Outside those
+ * two months the job reads the calendar and nothing else.
  */
 function mykis_cutoff(DateTimeImmutable $now): ?string
 {
@@ -1242,18 +1244,154 @@ function mykis_pending(PDO $pdo, ?string $cutoff): array
 }
 
 /**
- * Send what waits — the one loop behind the administration's button and
- * the cron job (cronjobs/daily.php).
+ * WHERE THE DELIVERY KEEPS ITS PLANS AND ITS LAST REPORT — on the server
+ * only, beside the uploaded lists (data/mykis/, which git ignores). A file
+ * and not a table (02.12.2026): what it holds is the state of one running
+ * half-year and the account of the last call, nothing a find or a user
+ * owns, and the delivery must not wait for a migration.
+ */
+function mykis_state_path(): string
+{
+    return dirname(__DIR__) . '/data/mykis/state.json';
+}
+
+/** @return array{plans?: array, last_run?: array, running?: ?string, failures?: array} */
+function mykis_state_read(): array
+{
+    $text = is_file(mykis_state_path()) ? (string) file_get_contents(mykis_state_path()) : '';
+    $state = $text === '' ? null : json_decode($text, true);
+    return is_array($state) ? $state : [];
+}
+
+function mykis_state_write(array $state): void
+{
+    $dir = dirname(mykis_state_path());
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0775, true);
+    }
+    @file_put_contents(mykis_state_path(), json_encode($state, JSON_UNESCAPED_UNICODE), LOCK_EX);
+}
+
+/**
+ * THE PLAN OF ONE ADDRESS (02.12.2026: „damit wir das 100-Sekunden-Fenster
+ * niemals überschreiten"). Until that day all parts of a coordinator's
+ * delivery went in ONE call whatever the clock said, so that „Teil 2 von
+ * 5" never started a new count — and five mails of five megabytes could
+ * outrun the host's 120 seconds, which kills the call without a word. Now
+ * the call stops BETWEEN two mails when its time is up, and the plan keeps
+ * the count: it is made once from what waits, says which finders go into
+ * which sheet under which file name and which sheets into which mail, and
+ * the next call sends the next unsent part of the SAME plan. A finder is
+ * stored by id, not his finds: a part is built afresh from what of his
+ * still waits, so a find that became certain meanwhile simply rides along.
+ * Finders who were not there when the plan was made wait for the plan
+ * after it.
  *
- * FIRST THE COORDINATORS, THEN THE FINDERS, AND NEVER BOTH IN ONE CALL:
- * the copies start only in a call that found no coordinator mail left to
- * send, so there is always at least one call's interval between the
- * sheets and the word that they went („ein bisschen
- * zeitversetzt").
+ * @param array[] $entries mykis_finder_entry() of the finders waiting
+ * @return array{round: string, day: string, sheets: array[], parts: array[]}
+ */
+function mykis_plan_make(array $entries, string $label, string $day, string $round,
+                         int $maxFinds = MYKIS_FINDS_PER_FILE, int $maxBytes = MYKIS_MAIL_MAX_BYTES,
+                         int $maxFiles = MYKIS_FILES_PER_MAIL): array
+{
+    $files = mykis_packages($entries, $label, $day, $maxFinds);
+    $sheets = array_map(static fn(array $f): array => [
+        'name'    => $f['name'],
+        'number'  => $f['number'],
+        'of'      => $f['of'],
+        'finders' => array_map(static fn(array $e): int => (int) $e['finder']['id'], $f['finders']),
+    ], $files);
+    // mykis_parts keeps the files' order, so the parts are runs of sheet indexes.
+    $parts = [];
+    $next = 0;
+    foreach (mykis_parts($files, $maxBytes, $maxFiles) as $part) {
+        $parts[] = ['sheets' => range($next, $next + count($part) - 1), 'sent' => null];
+        $next += count($part);
+    }
+    return ['round' => $round, 'day' => $day, 'sheets' => $sheets, 'parts' => $parts];
+}
+
+/** The first part of a plan not yet sent that still has a finder waiting — or null. */
+function mykis_plan_next(array $plan, array $waiting): ?int
+{
+    foreach ($plan['parts'] as $i => $part) {
+        if ($part['sent'] !== null) {
+            continue;
+        }
+        foreach ($part['sheets'] as $s) {
+            foreach ($plan['sheets'][$s]['finders'] as $id) {
+                if (isset($waiting[$id])) {
+                    return $i;
+                }
+            }
+        }
+    }
+    return null;
+}
+
+/**
+ * Whose copy may go now (02.12.2026: „wird das immer zusammen die
+ * Bestätigungsmail erstellt"). Until that day every copy waited until no
+ * coordinator mail at all was left, so one address that would not take
+ * its mail held back every finder in Germany. Now a finder waits only for
+ * HIS finds: none of them may still wait for a coordinator, and none may
+ * have left in THIS call — the breath between the sheets and the word
+ * that they went („ein bisschen zeitversetzt") stays.
+ *
+ * @param int[] $finders  the finders with an open copy
+ * @param array<int, true> $waiting  finders with finds still waiting
+ * @param array<int, true> $sentNow  finders whose finds left in this call
+ * @return int[]
+ */
+function mykis_copies_due(array $finders, array $waiting, array $sentNow): array
+{
+    return array_values(array_filter($finders,
+        static fn(int $id): bool => !isset($waiting[$id]) && !isset($sentNow[$id])));
+}
+
+/**
+ * A failure counted — and the administrator told on the SECOND in a row
+ * (02.12.2026: „wird das gemeldet und wird die Mail dann wiederholt").
+ * The first may be a passing hiccup of the mail server, and the next call
+ * tries again anyway; the second is a pattern. One mail per failure, not
+ * one per hour: 'notified' holds until the thing works again.
+ *
+ * @return bool whether the administrator is to be told now
+ */
+function mykis_failure_count(array &$state, string $key, string $text): bool
+{
+    $f = $state['failures'][$key] ?? ['count' => 0, 'since' => date('Y-m-d H:i:s'), 'notified' => false];
+    $f['count']++;
+    $f['text'] = $text;
+    $f['last'] = date('Y-m-d H:i:s');
+    $tell = $f['count'] >= 2 && !$f['notified'];
+    if ($tell) {
+        $f['notified'] = true;
+    }
+    $state['failures'][$key] = $f;
+    return $tell;
+}
+
+/**
+ * Send what waits — the one loop behind the administration's button and
+ * the cron job (cronjobs/hourly.php). The caller holds the lock
+ * 'map_cron_mykis': two calls at once would send the same part twice.
+ *
+ * FIRST THE COORDINATORS, PART BY PART, THEN THE COPIES — a finder's copy
+ * as soon as all his finds went and at least one call lies between
+ * (mykis_copies_due). Every mail is booked the moment it left, the plan
+ * and the account are written after every mail, so a call the host cuts
+ * off loses at most the one mail in flight.
  *
  * A COPY ONLY FOR WHOEVER TICKED IT (0131). A finder without the tick has
  * their delivery booked as settled right away — nothing waits for a mail
  * that will never go, and the administration counts only real copies.
+ *
+ * WHAT WENT WRONG IS KEPT: the last call's account and every failure stand
+ * in the administration (DGfM-Kartierung), and the second failure of the
+ * same kind in a row writes to the administrator. A call that died — the
+ * host's limit, a fatal error — cannot say so itself; it leaves its
+ * 'running' mark, and the next call finds it and counts it.
  *
  * @return array{mails: int, finds: int, confirmations: int, failed: int, open: int}
  */
@@ -1262,6 +1400,23 @@ function mykis_deliver(PDO $pdo, ?string $cutoff, float $deadline): array
     require_once __DIR__ . '/mail.php';
     place_names_source($pdo, true);
     $done = ['mails' => 0, 'finds' => 0, 'confirmations' => 0, 'failed' => 0, 'open' => 0];
+    $state = mykis_state_read();
+    $tell = [];
+    /* A CALL THAT DIED IS TOLD AT ONCE, not on the second: the host cut
+       it off or it fell over, and the one mail in flight may have gone
+       without being booked — a coordinator may get it twice. Worth a word
+       the first time. */
+    if (!empty($state['running'])) {
+        mykis_failure_count($state, 'aborted', sprintf('Der Versand vom %s wurde mittendrin abgebrochen. Eine Mail kann deshalb doppelt angekommen sein.',
+            date('d.m.Y H:i', strtotime((string) $state['running']))));
+        if (empty($state['failures']['aborted']['notified'])) {
+            $state['failures']['aborted']['notified'] = true;
+            $tell[] = $state['failures']['aborted']['text'];
+        }
+    }
+    $state['running'] = date('Y-m-d H:i:s');
+    mykis_state_write($state);
+
     $sent = 0;
     // At least one mail per call, whatever the clock says — a call that
     // sends nothing because it started late never finishes.
@@ -1279,29 +1434,58 @@ function mykis_deliver(PDO $pdo, ?string $cutoff, float $deadline): array
            VALUES (?, ?, NOW(), IF(? = 1, NULL, NOW()))'
         : 'INSERT IGNORE INTO map_mykis_deliveries (point_id, coordinator_id, delivered_at) VALUES (?, ?, NOW())');
     $operator = mykis_operator($pdo);
-    $day = date('Y-m-d');
+    // The half-year a plan belongs to; the button's „everything" is a round of its own.
+    $round = $cutoff ?? 'all';
+    $plans = $state['plans'] ?? [];
+    $waitingFinders = [];   // finders with finds still waiting after this call
+    $sentNow = [];          // finders whose finds left in this call
 
     $pending = mykis_pending($pdo, $cutoff);
     foreach ($pending as $address) {
-        // A coordinator's parts belong together — they go in one call, or
-        // the numbering „Teil 1 von 2" would start over in the next.
-        if ($full()) {
-            $done['open']++;
-            continue;
-        }
-        // Every finder of this address in shared sheets, named after the states it looks after.
+        $key = strtolower($address['email']);
+        // The states this address looks after, for the file names.
         $label = implode(' ', array_unique(array_map(static fn(array $c): string =>
             MYKIS_STATES[$c['region']] ?? (string) $c['region'], $address['coordinators'])));
-        $files = mykis_packages(array_map(static fn(array $entry): array =>
-            mykis_finder_entry($entry['finder'], $entry['points']), $address['finders']), $label, $day);
-        $parts = mykis_parts($files, MYKIS_MAIL_MAX_BYTES, MYKIS_FILES_PER_MAIL);
-        foreach ($parts as $i => $part) {
-            $breathe();
+        $waiting = [];
+        foreach ($address['finders'] as $entry) {
+            $waiting[(int) $entry['finder']['id']] = $entry;
+        }
+        $built = [];   // mykis_finder_entry per finder, made once per call
+        $entryOf = static function (int $id) use (&$built, &$waiting): array {
+            return $built[$id] ??= mykis_finder_entry($waiting[$id]['finder'], $waiting[$id]['points']);
+        };
+        while ($waiting !== []) {
+            if ($full()) {
+                $done['open']++;
+                break;
+            }
+            $plan = $plans[$key] ?? null;
+            $i = $plan !== null && ($plan['round'] ?? null) === $round ? mykis_plan_next($plan, $waiting) : null;
+            if ($i === null) {
+                $plan = mykis_plan_make(array_map($entryOf, array_keys($waiting)), $label, date('Y-m-d'), $round);
+                $i = mykis_plan_next($plan, $waiting);
+                if ($i === null) {
+                    break;   // nothing to send after all — cannot happen with finders waiting
+                }
+            }
+            // This part's sheets, rebuilt from what of their finders still waits.
+            $files = [];
+            foreach ($plan['parts'][$i]['sheets'] as $s) {
+                $sheet = $plan['sheets'][$s];
+                $finders = array_map($entryOf, array_values(array_filter($sheet['finders'],
+                    static fn(int $id): bool => isset($waiting[$id]))));
+                if ($finders === []) {
+                    continue;
+                }
+                $files[] = ['name' => $sheet['name'], 'type' => 'text/csv; charset=utf-8',
+                            'content' => mykis_csv(array_merge(...array_map(static fn(array $e): array => $e['rows'], $finders))),
+                            'finders' => $finders, 'number' => $sheet['number'], 'of' => $sheet['of']];
+            }
             // The states THIS mail carries finds from — an address may look
             // after two, and one of them may have nothing to send (a split
             // state waits); naming it would announce finds that are not there.
             $used = [];
-            foreach ($part as $file) {
+            foreach ($files as $file) {
                 foreach ($file['finders'] as $entry) {
                     foreach ($entry['points'] as [, $coordinatorId]) {
                         $used[$coordinatorId] = true;
@@ -1310,22 +1494,30 @@ function mykis_deliver(PDO $pdo, ?string $cutoff, float $deadline): array
             }
             $shown = array_values(array_filter($address['coordinators'],
                 static fn(array $c): bool => isset($used[(int) $c['id']]))) ?: $address['coordinators'];
-            $mail = mykis_coordinator_mail($shown, $part, $i + 1, count($parts), $operator);
+            $breathe();
+            $mail = mykis_coordinator_mail($shown, $files, $i + 1, count($plan['parts']), $operator);
             $ok = mail_send($address['email'], $mail['subject'], $mail['body'], [
                 'reply_to'    => $operator['email'] ?? '',
                 'attachments' => array_map(static fn(array $f): array =>
-                    ['name' => $f['name'], 'type' => $f['type'], 'content' => $f['content']], $part),
+                    ['name' => $f['name'], 'type' => $f['type'], 'content' => $f['content']], $files),
             ]);
             if (!$ok) {
                 // Not booked, so it waits for the next call — a mail that did
                 // not leave must not count as delivered.
                 $done['failed']++;
+                if (mykis_failure_count($state, 'to:' . $key, sprintf('Die Mail an %s (%s) ließ sich nicht senden.',
+                        $address['email'], $label))) {
+                    $tell[] = $state['failures']['to:' . $key]['text'];
+                }
+                $plans[$key] = $plan;
                 break;
             }
+            unset($state['failures']['to:' . $key]);
             $sent++;
             $done['mails']++;
-            foreach ($part as $file) {
+            foreach ($files as $file) {
                 foreach ($file['finders'] as $entry) {
+                    $id = (int) $entry['finder']['id'];
                     $copy = mykis_wants_copy($entry['finder']) ? 1 : 0;
                     foreach ($entry['points'] as [$p, $coordinatorId]) {
                         $record->execute($confirmReady
@@ -1333,93 +1525,147 @@ function mykis_deliver(PDO $pdo, ?string $cutoff, float $deadline): array
                             : [(int) $p['id'], $coordinatorId]);
                     }
                     $done['finds'] += count($entry['points']);
+                    $sentNow[$id] = true;
+                    unset($waiting[$id]);
                 }
             }
+            $plan['parts'][$i]['sent'] = date('Y-m-d H:i:s');
+            $plans[$key] = $plan;
+            $state['plans'] = $plans;
+            mykis_state_write($state);
+        }
+        if ($waiting === []) {
+            unset($plans[$key]);
+        }
+        foreach (array_keys($waiting) as $id) {
+            $waitingFinders[$id] = true;
         }
     }
+    // A plan of an address that has nothing waiting any more is done.
+    $live = array_flip(array_map(static fn(array $a): string => strtolower($a['email']), $pending));
+    $plans = array_intersect_key($plans, $live);
 
-    if ($pending !== [] || !$confirmReady) {
-        return $done;
-    }
-
-    /* THE COPIES: one mail per finder who asked for it, what went where,
-       with the very sheets the coordinators received — written in the
-       finder's own language, the one mail here that goes to a user. */
-    $coordinators = array_column(mykis_coordinators($pdo), null, 'id');
-    $waiting = $pdo->query('SELECT d.point_id, d.coordinator_id, p.user_id
-                              FROM map_mykis_deliveries d JOIN map_points p ON p.id = d.point_id
-                             WHERE d.confirmed_at IS NULL')->fetchAll();
-    $byFinder = [];
-    foreach ($waiting as $row) {
-        $byFinder[(int) $row['user_id']][(int) $row['coordinator_id']][] = (int) $row['point_id'];
-    }
-    $confirm = $pdo->prepare('UPDATE map_mykis_deliveries SET confirmed_at = NOW() WHERE point_id = ?');
-    $finders = array_column($pdo->query(
-        'SELECT id, email, first_name, last_name' . (column_exists($pdo, 'map_users', 'lang') ? ', lang' : '')
-        . (column_exists($pdo, 'map_users', 'mykis_precision') ? ', mykis_precision' : '')
-        . (mykis_copy_ready($pdo) ? ', mykis_copy' : '')
-        . (mykis_rules_ready($pdo) ? ', mykis_rules' : '')
-        . ' FROM map_users')->fetchAll(), null, 'id');
-
-    foreach ($byFinder as $userId => $perCoordinator) {
-        if ($full()) {
-            $done['open']++;
-            continue;
+    if ($confirmReady) {
+        /* THE COPIES: one mail per finder who asked for it, what went where,
+           with the very sheets the coordinators received — written in the
+           finder's own language, the one mail here that goes to a user. */
+        $coordinators = array_column(mykis_coordinators($pdo), null, 'id');
+        $open = $pdo->query('SELECT d.point_id, d.coordinator_id, p.user_id
+                               FROM map_mykis_deliveries d JOIN map_points p ON p.id = d.point_id
+                              WHERE d.confirmed_at IS NULL')->fetchAll();
+        $byFinder = [];
+        foreach ($open as $row) {
+            $byFinder[(int) $row['user_id']][(int) $row['coordinator_id']][] = (int) $row['point_id'];
         }
-        $finder = $finders[$userId] ?? null;
-        if ($finder === null) {
-            continue;
-        }
-        if (!mykis_wants_copy($finder)) {
-            // Booked while the tick was on, and taken off since — settled
-            // without a mail, as if it had never been on.
+        $confirm = $pdo->prepare('UPDATE map_mykis_deliveries SET confirmed_at = NOW() WHERE point_id = ?');
+        $finders = array_column($pdo->query(
+            'SELECT id, email, first_name, last_name' . (column_exists($pdo, 'map_users', 'lang') ? ', lang' : '')
+            . (column_exists($pdo, 'map_users', 'mykis_precision') ? ', mykis_precision' : '')
+            . (mykis_copy_ready($pdo) ? ', mykis_copy' : '')
+            . (mykis_rules_ready($pdo) ? ', mykis_rules' : '')
+            . ' FROM map_users')->fetchAll(), null, 'id');
+        $day = date('Y-m-d');
+
+        foreach (mykis_copies_due(array_keys($byFinder), $waitingFinders, $sentNow) as $userId) {
+            $perCoordinator = $byFinder[$userId];
+            $finder = $finders[$userId] ?? null;
+            if ($finder === null) {
+                continue;
+            }
+            if (!mykis_wants_copy($finder)) {
+                // Booked while the tick was on, and taken off since — settled
+                // without a mail, as if it had never been on.
+                foreach ($perCoordinator as $ids) {
+                    foreach ($ids as $id) {
+                        $confirm->execute([$id]);
+                    }
+                }
+                continue;
+            }
+            if ($full()) {
+                $done['open']++;
+                continue;
+            }
+            $points = array_column(mykis_points($pdo, $userId), null, 'id');
+            $holder = mykis_holder($finder);
+            $files = [];
+            $lines = [];
+            foreach ($perCoordinator as $coordinatorId => $ids) {
+                $coordinator = $coordinators[$coordinatorId] ?? null;
+                $rows = [];
+                foreach ($ids as $id) {
+                    if (isset($points[$id])) {
+                        // At today's precision — a finder who changed it between
+                        // the sheet and this mail sees the new step; rare, and
+                        // the coordinator's copy is the one that counts.
+                        $rows[] = mykis_row($points[$id], $holder, mykis_step($points[$id],
+                            mykis_rules_read($finder['mykis_rules'] ?? null), mykis_precision($finder['mykis_precision'] ?? null)));
+                    }
+                }
+                $stateName = $coordinator === null ? '' : (MYKIS_STATES[$coordinator['region']] ?? $coordinator['region']);
+                $lines[] = ['state' => $stateName, 'name' => $coordinator['name'] ?? '', 'email' => $coordinator['email'] ?? '',
+                            'count' => count($ids)];
+                if ($rows !== []) {
+                    $files[] = ['name' => mykis_file_name($stateName, $day), 'type' => 'text/csv; charset=utf-8',
+                                'content' => mykis_csv($rows)];
+                }
+            }
+            $breathe();
+            $before = lang_current();
+            lang_force(isset($finder['lang'], LANGUAGES[$finder['lang']]) ? (string) $finder['lang'] : 'de');
+            $mail = mykis_confirmation_mail($finder, $lines);
+            lang_force($before);
+            if (!mail_send((string) $finder['email'], $mail['subject'], $mail['body'], ['attachments' => $files])) {
+                $done['failed']++;
+                if (mykis_failure_count($state, 'copy:' . $userId, sprintf('Die Kopie an %s ließ sich nicht senden.',
+                        trim($finder['first_name'] . ' ' . $finder['last_name'])))) {
+                    $tell[] = $state['failures']['copy:' . $userId]['text'];
+                }
+                continue;
+            }
+            unset($state['failures']['copy:' . $userId]);
+            $sent++;
             foreach ($perCoordinator as $ids) {
                 foreach ($ids as $id) {
                     $confirm->execute([$id]);
                 }
             }
-            continue;
+            $done['confirmations']++;
+            $state['plans'] = $plans;
+            mykis_state_write($state);
         }
-        $points = array_column(mykis_points($pdo, $userId), null, 'id');
-        $holder = mykis_holder($finder);
-        $files = [];
-        $lines = [];
-        foreach ($perCoordinator as $coordinatorId => $ids) {
-            $coordinator = $coordinators[$coordinatorId] ?? null;
-            $rows = [];
-            foreach ($ids as $id) {
-                if (isset($points[$id])) {
-                    // At today's precision — a finder who changed it between
-                    // the sheet and this mail sees the new step; rare, and
-                    // the coordinator's copy is the one that counts.
-                    $rows[] = mykis_row($points[$id], $holder, mykis_step($points[$id],
-                        mykis_rules_read($finder['mykis_rules'] ?? null), mykis_precision($finder['mykis_precision'] ?? null)));
-                }
-            }
-            $state = $coordinator === null ? '' : (MYKIS_STATES[$coordinator['region']] ?? $coordinator['region']);
-            $lines[] = ['state' => $state, 'name' => $coordinator['name'] ?? '', 'email' => $coordinator['email'] ?? '',
-                        'count' => count($ids)];
-            if ($rows !== []) {
-                $files[] = ['name' => mykis_file_name($state, $day), 'type' => 'text/csv; charset=utf-8',
-                            'content' => mykis_csv($rows)];
-            }
-        }
-        $breathe();
-        $before = lang_current();
-        lang_force(isset($finder['lang'], LANGUAGES[$finder['lang']]) ? (string) $finder['lang'] : 'de');
-        $mail = mykis_confirmation_mail($finder, $lines);
-        lang_force($before);
-        if (!mail_send((string) $finder['email'], $mail['subject'], $mail['body'], ['attachments' => $files])) {
-            $done['failed']++;
-            continue;
-        }
-        $sent++;
-        foreach ($perCoordinator as $ids) {
-            foreach ($ids as $id) {
-                $confirm->execute([$id]);
-            }
-        }
-        $done['confirmations']++;
+    }
+
+    // A death before stays on the page until a call has nothing left to
+    // do — then it no longer matters for this half-year.
+    if ($done['open'] === 0 && $done['failed'] === 0 && $waitingFinders === []) {
+        unset($state['failures']['aborted']);
+    }
+    $state['plans'] = $plans;
+    $state['running'] = null;
+    // The account of the last call that DID something — an idle hour in
+    // December must not wipe out what the administration should show.
+    $state['checked_at'] = date('Y-m-d H:i:s');
+    if ($done['mails'] + $done['confirmations'] + $done['failed'] > 0) {
+        $state['last_run'] = ['at' => date('Y-m-d H:i:s'), 'by' => $cutoff === null ? 'button' : 'cron'] + $done;
+    }
+    // What the administration shows: the last coordinator mails and the
+    // last copies each on their own line — they leave in different calls.
+    if ($done['mails'] > 0) {
+        $state['last_mails'] = ['at' => date('Y-m-d H:i:s'), 'mails' => $done['mails'], 'finds' => $done['finds']];
+    }
+    if ($done['confirmations'] > 0) {
+        $state['last_copies'] = ['at' => date('Y-m-d H:i:s'), 'copies' => $done['confirmations']];
+    }
+    if (($state['failures'] ?? []) === []) {
+        unset($state['failures']);
+    }
+    mykis_state_write($state);
+
+    if ($tell !== [] && ($operator['email'] ?? '') !== '') {
+        $text = implode("\n", array_map(static fn(string $line): string => '- ' . $line, $tell));
+        mail_send((string) $operator['email'], t('DGfM-Versand: Es gibt ein Problem'),
+            t("Beim Versand an die DGfM-Kartierung ist etwas schiefgegangen:\n\n%s\n\nDer Versand versucht es jede Stunde weiter. Den Stand siehst du in der Verwaltung unter DGfM-Kartierung.", $text));
     }
     return $done;
 }

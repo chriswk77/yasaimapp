@@ -279,19 +279,21 @@ function cron_job_login_attempts(PDO $pdo, float $deadline): array
  *
  * HOURLY: the species sweep FIRST — it takes no deadline and is done in
  * seconds, and named later it could start after the copies had spent the
- * time; then the cloud copies with the rest.
+ * time; then the DGfM delivery (here since 02.12.2026: once a day, with
+ * a share of the daily call, the first big delivery and a thousand
+ * finders' copies would have taken weeks; outside June and December it
+ * only reads the calendar); then the cloud copies with the rest.
  *
  * DAILY, BEST SHORTLY AFTER MIDNIGHT: the failed logins older than a week
  * go first (one statement, 20.11.2026); the rain picture's window moves at
- * midnight (made later, it shows yesterday's fortnight all day), the DGfM
- * delivery only reads the calendar outside June and December, the older
+ * midnight (made later, it shows yesterday's fortnight all day), the older
  * pictures' index takes its few seconds, and the backup comes LAST and takes what the two left — nearly the whole call;
  * what it does not finish it continues the next night, as before.
  */
 const CRON_GROUPS = [
     'every_5_minutes' => ['cloud_moves', 'elevation', 'municipalities', 'protected_areas', 'place_names', 'cloud_names', 'picture_stamps', 'thumbs', 'sidecar_move'],
-    'hourly'   => ['species', 'cloud_copies'],
-    'daily'    => ['login_attempts', 'cloud_names_all', 'rain', 'mykis', 'picture_archives', 'backup'],
+    'hourly'   => ['species', 'mykis', 'cloud_copies'],
+    'daily'    => ['login_attempts', 'cloud_names_all', 'rain', 'picture_archives', 'backup'],
 ];
 
 /**
@@ -530,7 +532,7 @@ function cron_job_mykis(PDO $pdo, float $deadline): array
         $parts[] = $done['confirmations'] . ' Kopie' . ($done['confirmations'] === 1 ? '' : 'n') . ' an Finder';
     }
     if ($done['failed'] > 0) {
-        // Not recorded as delivered — they wait for tomorrow's run.
+        // Not recorded as delivered — they wait for the next hour's run.
         $parts[] = $done['failed'] . ' Mail' . ($done['failed'] === 1 ? '' : 's') . ' ließ sich nicht senden';
     }
     return ['parts' => $parts, 'open' => $done['open']];

@@ -6702,8 +6702,17 @@ return [
     '%d weitere warten noch — die Zeit war um.' => '%d more are still waiting — time was up.',
     'Zweimal im Jahr, Anfang Juni und Anfang Dezember, gehen die eigenen Pilzfunde der Finder, die eingewilligt haben, an die Landeskoordination ihres Bundeslandes — als Tabellen für MykIS, jeder Fund nur einmal, so genau, wie jeder Finder es gewählt hat: ohne Wahl nur der Quadrant des Messtischblatts, auf Wunsch feiner bis zu genauen Koordinaten, die die DGfM nicht veröffentlicht. Eine Sammelmail je Landeskoordination, alle Finder in einer gemeinsamen Tabelle — bei sehr vielen Funden in mehreren etwa gleich großen, jeder Finder ganz in einer; danach bekommt jeder Finder, der es angekreuzt hat, eine Kopie seiner Tabellen. Antworten der Koordination gehen an den ersten Administrator.'
         => 'Twice a year, early in June and early in December, the own fungus finds of every finder who agreed go to the coordinator of their state — as sheets for MykIS, each find once, as precisely as each finder chose — without a choice only the quadrant of the map sheet, finer on request up to exact coordinates, which the DGfM does not publish. One collective mail per coordinator, every finder in one shared sheet — with very many finds in several of about the same size, each finder whole in one; afterwards every finder who ticked it gets a copy of their sheets. Replies from the coordinators go to the first administrator.',
-    'Es bekommt nur, wer zugestimmt hat: den Haken setzt du, sobald die Zusage da ist. Unbeaufsichtigt läuft der Versand über cronjobs/daily.php — höchstens 20 Mails je Aufruf, der Rest beim nächsten; außerhalb von Juni und Dezember tut er nichts.'
-        => 'Only coordinators who agreed receive anything: tick them once their consent is in. Unattended, the delivery runs through cronjobs/daily.php — at most 20 mails per call, the rest with the next; outside June and December it does nothing.',
+    'Der Versand läuft gerade. Versuch es in ein paar Minuten noch einmal.' => 'The delivery is running right now. Try again in a few minutes.',
+    'Zuletzt an die Landeskoordination: %s, %d Mail(s) mit %s Funden.' => 'Last to the state coordination: %s, %d mail(s) with %s finds.',
+    'Zuletzt Kopien an Finder: %s, %d Kopie(n).' => 'Last copies to finders: %s, %d copy(ies).',
+    'Der Rest folgt im nächsten Lauf, jede Stunde.' => 'The rest follows in the next run, every hour.',
+    'Ein Versand läuft gerade, seit %s.' => 'A delivery is running right now, since %s.',
+    '%s Fehlgeschlagen: %d-mal, zuletzt am %s.' => '%s Failed: %d times, last on %s.',
+    'DGfM-Versand: Es gibt ein Problem' => 'DGfM delivery: there is a problem',
+    "Beim Versand an die DGfM-Kartierung ist etwas schiefgegangen:\n\n%s\n\nDer Versand versucht es jede Stunde weiter. Den Stand siehst du in der Verwaltung unter DGfM-Kartierung."
+        => "Something went wrong in the delivery to the DGfM mapping:\n\n%s\n\nThe delivery keeps trying every hour. You see the state in the administration under DGfM-Kartierung.",
+    'Es bekommt nur, wer zugestimmt hat: den Haken setzt du, sobald die Zusage da ist. Unbeaufsichtigt läuft der Versand jede Stunde über cronjobs/hourly.php — höchstens 20 Mails je Aufruf, der Rest beim nächsten; außerhalb von Juni und Dezember tut er nichts.'
+        => 'Only coordinators who agreed receive anything: tick them once their consent is in. Unattended, the delivery runs every hour through cronjobs/hourly.php — at most 20 mails per call, the rest with the next; outside June and December it does nothing.',
     'Grenze Nord/Süd noch offen — Funde von hier warten.' => 'North/south line not settled yet — finds from here wait.',
     'Messtischblätter ab %dxx' => 'MTB sheets %dxx and south',
     'Messtischblätter bis %dxx' => 'MTB sheets up to %dxx',

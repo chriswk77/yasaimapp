@@ -1,7 +1,7 @@
 <?php
 /**
  * Once a day, ONE cron entry: the old failed logins go, then the rain
- * picture, the DGfM delivery and the backup among others
+ * picture, the older pictures' index and the backup among others
  * (CRON_GROUPS['daily'] in _jobs.php — what each costs stands there).
  *
  *   php cronjobs/daily.php [--seconds=100]
@@ -9,7 +9,7 @@
  *
  * SHORTLY AFTER MIDNIGHT: the rain picture's window moves at midnight —
  * made later, the picture shows yesterday's fortnight all day. The order is
- * rain, DGfM, backup: the first two are done in seconds, the backup takes
+ * rain, then the rest, backup last: the others are done in seconds, the backup takes
  * the rest of the call's 100 seconds and goes on the next night with what
  * it did not finish.
  *
