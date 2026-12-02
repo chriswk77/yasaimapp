@@ -1711,12 +1711,23 @@ function photo_titles_renamed(?array $list): ?array
    „HUTHAARE" (02.12.2026): the hairs of a hairy cap skin, which had been
    filed under „Pileozystiden" — the measuring layer of the same name
    says why (photowindow.js, MEASURE_COLUMNS). Under the cap, beside the
-   pileocystidia. Setae are no name of their own: a kind, set as a mark
-   while measuring. */
+   pileocystidia.
+
+   „SETEN" BY THEIR PLACE (the same day: „Seta kann ich jetzt aber nicht
+   als Mikroskopiername wählen … wir würden das Pileocystidia nennen. Und
+   unter dem Namen alles speichern. Das finde ich eigentlich nicht so
+   optimal"). While measuring a seta is a MARK at the place's layer
+   (photowindow.js, CYSTIDIA_KINDS) — but a picture has no mark, and a
+   picture of setae filed as „Pileozystiden" is looked for under the
+   wrong word, in the rails and in the cloud alike. So the clamps' way:
+   „Seten Hymenium" (Hymenochaete, Phellinus — under the polypores too),
+   „Seten Hut" (Coprinellus, Marasmius), „Seten Stiel", and the plain word
+   under „Allgemein" for the mount without a place. */
 const PHOTO_TITLES_MICRO = [
     'Übersichtsschnitt',
     'Sporen', 'Konidien', 'Basidien', 'Cheilozystiden', 'Pleurozystiden',
-    'Kaulozystiden', 'Pileozystiden', 'Huthaare', 'HDS (Hutdeckschicht)', 'Velum',
+    'Kaulozystiden', 'Pileozystiden', 'Huthaare', 'Seten', 'Seten Hymenium', 'Seten Hut', 'Seten Stiel',
+    'HDS (Hutdeckschicht)', 'Velum',
     'Velum Hut', 'Velum Stiel',
     'Hymenium', 'Asci', 'Paraphysen', 'Randhaare', 'Excipulum', 'Schnallen',
     'Schnallen Hymenium', 'Schnallen Hut', 'Schnallen Stiel',
@@ -1776,13 +1787,13 @@ const PHOTO_TITLES_MICRO_GROUPS = [
         'hyphae'    => ['Hyphen Stiel', 'Myzel'],
     ],
     'basidio' => [
-        'general'   => ['Übersichtsschnitt', 'Konidien', 'Sklerotium', 'Schnallen', 'Velum'],
+        'general'   => ['Übersichtsschnitt', 'Konidien', 'Sklerotium', 'Schnallen', 'Velum', 'Seten'],
         'hymenium'  => ['Hymenium', 'Sporen', 'Basidien', 'Cheilozystiden', 'Pleurozystiden',
-                        'Schnallen Hymenium', 'Hyphen hymenial'],
-        'cap'       => ['HDS (Hutdeckschicht)', 'Pileozystiden', 'Huthaare', 'Velum Hut', 'Hyphen Kontext', 'Schnallen Hut'],
-        'stem'      => ['Kaulozystiden', 'Velum Stiel', 'Hyphen Stiel', 'Schnallen Stiel'],
+                        'Seten Hymenium', 'Schnallen Hymenium', 'Hyphen hymenial'],
+        'cap'       => ['HDS (Hutdeckschicht)', 'Pileozystiden', 'Huthaare', 'Seten Hut', 'Velum Hut', 'Hyphen Kontext', 'Schnallen Hut'],
+        'stem'      => ['Kaulozystiden', 'Seten Stiel', 'Velum Stiel', 'Hyphen Stiel', 'Schnallen Stiel'],
         'hyphae'    => ['Hyphen hymenial', 'Hyphen Kontext', 'Hyphen Stiel', 'Myzel', 'Schnallen'],
-        'polypores' => ['Hyphen hymenial', 'Hyphen Kontext', 'Schnallen'],
+        'polypores' => ['Hyphen hymenial', 'Hyphen Kontext', 'Seten Hymenium', 'Schnallen'],
         'gasteroid' => ['Capillitium'],
     ],
 ];

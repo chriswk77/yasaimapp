@@ -45,6 +45,11 @@ const SUBJECT_ICONS = {
     'pleurozystiden':           'subject-pleurocystidia',
     'pileozystiden':            'subject-pileocystidia',
     'huthaare':                 'subject-pileipellis-hairs',
+    // One drawing for every place, as the clamps have (below).
+    'seten':                    'subject-setae',
+    'seten hymenium':           'subject-setae',
+    'seten hut':                'subject-setae',
+    'seten stiel':              'subject-setae',
     'kaulozystiden':            'subject-caulocystidia',
     'hds (hutdeckschicht)':     'subject-cuticle',
     'hds':                      'subject-cuticle',
