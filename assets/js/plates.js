@@ -1566,12 +1566,34 @@ export function mountPlates(host) {
        prevents the default). A stroke sideways alone is no zoom and still
        scrolls. Moving a zoomed page: drag in the grey around it, or hold
        the space bar and drag anywhere (stagePan below). */
+    /* ONE DRAWING PER FRAME, NOT PER NOTCH (02.12.2026: „bei der Tafel
+       kollidiert bei mir gerade in Firefox das Zoomen mit dem Scrollen, wenn
+       ich am Mausrad drehe"). Every notch drew the whole page anew, pictures
+       and all, and a wheel sends many events in a row. Firefox scrolls on a
+       thread of its own and waits only a short while for the page to say
+       „not you" (preventDefault); with the page still drawing the last
+       notch, it stopped waiting and scrolled as well — zoom and scroll at
+       once. Now each event only says no and adds its step, and the page is
+       drawn once per frame with the sum, at the last pointer position. */
+    let wheelZoom = null;   // {step, x, y} until the next frame
     stage.addEventListener('wheel', (e) => {
         if (e.defaultPrevented || (!e.ctrlKey && Math.abs(e.deltaY) < 1)) return;
         e.preventDefault();
         const unit = e.deltaMode === 1 ? .05 : e.deltaMode === 2 ? 1 : .002;
-        const step = Math.min(1, Math.max(-1, -e.deltaY * unit * (e.ctrlKey ? 10 : 1)));
-        zoomTo(view * 2 ** step, e.clientX, e.clientY);
+        const step = -e.deltaY * unit * (e.ctrlKey ? 10 : 1);
+        if (wheelZoom) {
+            wheelZoom.step += step;
+            wheelZoom.x = e.clientX;
+            wheelZoom.y = e.clientY;
+            return;
+        }
+        wheelZoom = { step, x: e.clientX, y: e.clientY };
+        requestAnimationFrame(() => {
+            const w = wheelZoom;
+            wheelZoom = null;
+            // Never more than doubling or halving in one frame, as before per event.
+            zoomTo(view * 2 ** Math.min(1, Math.max(-1, w.step)), w.x, w.y);
+        });
     }, { passive: false });
 
     /* THE HAND THAT MOVES A ZOOMED PAGE, since the wheel no longer scrolls
@@ -3008,16 +3030,35 @@ export function mountPlates(host) {
 
     /* --- The cutout: wheel zooms, dragging moves ----------------------- */
     function panAndZoom(el, cell, ctx) {
+        /* The same once per frame as the page's wheel above, and the same
+           units: a Firefox that counts in LINES (three per notch) moved the
+           cutout by a hair per notch where pixels move it by a step. */
+        let pending = null;   // {px, x, y} until the next frame
         el.addEventListener('wheel', (e) => {
             // Shut, the wheel is the page's, not the picture's.
             if (framing !== cell) return;
             e.preventDefault();
+            const px = e.deltaY * (e.deltaMode === 1 ? 25 : e.deltaMode === 2 ? 500 : 1);
+            if (pending) {
+                pending.px += px;
+                pending.x = e.clientX;
+                pending.y = e.clientY;
+                return;
+            }
+            pending = { px, x: e.clientX, y: e.clientY };
+            requestAnimationFrame(() => {
+                const w = pending;
+                pending = null;
+                if (framing === cell) wheelCutout(w.px, w.x, w.y);
+            });
+        }, { passive: false });
+        function wheelCutout(deltaY, clientX, clientY) {
             const r = el.getBoundingClientRect();
-            const mx = e.clientX - r.left, my = e.clientY - r.top;
+            const mx = clientX - r.left, my = clientY - r.top;
             const aspect = aspectOf(el.picture.pic, el.picture.e);
             const g = cutout(cell, r.width, r.height, aspect);
             const u = (mx - g.left) / g.pw, v = (my - g.top) / g.ph;
-            cell.z = clamp(cell.z * Math.exp(-e.deltaY * .0015), 1, 40);
+            cell.z = clamp(cell.z * Math.exp(-deltaY * .0015), 1, 40);
             const g2 = cutout({ ...cell, cx: .5, cy: .5 }, r.width, r.height, aspect);
             // The spot under the pointer stays under the pointer.
             cell.cx = (g2.W / 2 - (mx - u * g2.pw)) / g2.pw;
@@ -3025,7 +3066,7 @@ export function mountPlates(host) {
             settle(cell, r.width, r.height, aspect);
             layoutCell(el, ctx);
             saveSync();
-        }, { passive: false });
+        }
         /* THE SECOND DOUBLE CLICK, the one that closes the open cutout, lands
            HERE and not on the picture's own (render): the drag below captures
            the pointer to the cell, and the click events follow the capture. */
