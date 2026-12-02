@@ -81,7 +81,7 @@ einfach und für jedes Paket gleich gebaut.
 
 ## 4. Die Einstellungen eines Fundbuchs (in YASAIMAPP)
 
-Einstellungen → Fundbuch, ein Abschnitt pro Fundbuch. Es erscheint nur,
+Einstellungen → Fundbuch, ein Tab pro Fundbuch, die Einstellungen darin als Kacheln. Es erscheint nur,
 was das Paket unter `supports` nennt.
 
 | Einstellung | `supports` | Werte | Vorgabe |
@@ -95,7 +95,7 @@ was das Paket unter `supports` nennt.
 | Schlüsselwege | `keyings` | an/aus | an |
 | Ort | `place` | Stufe, siehe unten | Messtischblatt-Viertel |
 | Farben | `colours` | Grund, Akzent, Schrift | die des Pakets |
-| Betreiber | `operator` | Name, Anschrift, Telefon, E-Mail für Impressum und Datenschutz | leer — dann nimmt das Paket seine eigenen Angaben |
+| Betreiber | `operator` | Name, Anschrift, Telefon, E-Mail für Impressum und Datenschutz — **einmal für alle Fundbücher des Kontos** | leer — dann nimmt das Paket seine eigenen Angaben |
 | Kommentare | `comments` | an/aus — Abschnitt 9; erscheint nur, wenn das Paket es ausdrücklich kann | aus |
 | Lizenz Tafeln | — (wenn `shows` `plates` enthält) | Liste unten | CC BY-NC 4.0 |
 | Lizenz Bilder | — (wenn `shows` `pictures` enthält) | Liste unten | CC BY-NC 4.0 |

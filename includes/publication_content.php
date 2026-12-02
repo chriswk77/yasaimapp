@@ -5,11 +5,12 @@
  * interface: docs/fundbuch-schnittstelle.md).
  *
  * SORTED BY WEIGHT (CLAUDE.md): what a find book is and what goes out
- * first; then each find book — where it stands, then what it shows, in the
- * order one decides it (licence, which finds, which fields, how exact the
- * place, then the look and the Impressum one sets once), its save at the
- * foot; then the two steps one takes rarely, a new key and ending it; last
- * the form for one more find book.
+ * first; then a tab per find book — where it stands, then what it shows as
+ * tiles in the order one decides it (licence, which finds, how exact the
+ * place, which fields, comments, the look, the address), its save at the
+ * foot, the visitors' comments, and last the two steps one takes rarely, a
+ * new key and ending it; a last tab for one more find book; below the
+ * tabs the Impressum, one for all of them.
  *
  * ONLY WHAT THE PACKAGE CAN DO stands under a find book: a package says
  * what it understands (find_book_supports). One that has not spoken yet
@@ -92,6 +93,12 @@ function publication_process(PDO $pdo, int $userId): array
                 }
                 $state['message'] = t('Gespeichert.');
                 break;
+            case 'fundbuch_operator':
+                if ($new) {
+                    find_book_operator_save($pdo, $userId, $_POST);
+                    $state['message'] = t('Gespeichert. Deine Homepages zeigen es nach dem nächsten Abholen.');
+                }
+                break;
             case 'fundbuch_new_key':
                 if ($new) {
                     if (find_book_get($pdo, $userId, $bookId) !== null) {
@@ -146,11 +153,22 @@ function publication_state(?array $set = null): array
     return $state;
 }
 
-/** The tab's panel — inside the settings' own tab bar (settings_content.php). */
+/**
+ * The tab's panel — inside the settings' own tab bar (settings_content.php).
+ *
+ * ONE TAB PER FIND BOOK, ITS SETTINGS AS TILES (02.12.2026: „jedes
+ * Fundbuch bekommt einen eigenen Tab und darunter die Einstellungen … für
+ * die Desktop-Ansicht etwas schöner gestalten. Nebeneinander in einzelnen
+ * Kacheln"). A find book is a homepage of its own, so it gets a tab the
+ * way a picture archive does (archives_content.php); its questions stand
+ * side by side, each in a tile, and fall into one column only where the
+ * window is narrow. The last tab sets up one more find book. Who runs the
+ * homepages is one answer for all of them and stands below the tabs.
+ */
 function publication_render(PDO $pdo, int $userId): void
 {
     $state = publication_state();
-    $target = url('pages/administration.php') . '#fundbuch';
+    $base = url('pages/administration.php');
     $books = find_books_of($pdo, $userId);
     $new = find_books_ready($pdo);
 
@@ -163,7 +181,6 @@ function publication_render(PDO $pdo, int $userId): void
     }
     ?>
     <div class="settings-group">
-        <h3 class="list-label"><?= h(t('Fundbuch')) ?></h3>
         <p><?= h(t('Mit einem Fundbuch zeigst du Funde auf deiner eigenen Homepage.')) ?>
            <?= h(t('Dort erscheint nur, was du freigibst: Öffne einen Fund im Fundbrowser und klicke oben auf den Knopf mit der Weltkugel.')) ?></p>
         <p><?= h(t('Deine Homepage holt sich jede Tafel einmal ab und zeigt sie dann selbst. Was sie außer der Tafel bekommt, stellst du hier für jedes Fundbuch ein. Was du ausschaltest, verlässt YASAIMAPP nicht.')) ?></p>
@@ -172,31 +189,30 @@ function publication_render(PDO $pdo, int $userId): void
         <?php endif; ?>
     </div>
 
-    <?php foreach ($books as $book): ?>
-    <?php publication_render_book($pdo, $userId, $book, $target); ?>
-    <?php publication_render_comments($pdo, $userId, $book, $target); ?>
-    <?php endforeach; ?>
-
-    <?php if ($new || $books === []): ?>
-    <div class="settings-group">
-        <h3 class="list-label"><?= h($books === [] ? t('Fundbuch einrichten') : t('Weiteres Fundbuch')) ?></h3>
-        <?php if ($books !== []): ?>
-        <p><?= h(t('Für eine zweite Homepage, zum Beispiel mit einem anderen Fundbuch oder unter einer anderen Lizenz.')) ?></p>
+    <?php if ($books === []): ?>
+    <?php publication_render_create($base . '#fundbuch', true); ?>
+    <?php else: ?>
+    <div class="tab" role="tablist" aria-label="<?= h(t('Fundbücher')) ?>">
+        <?php foreach ($books as $book): ?>
+        <button type="button" role="tab" id="tab-fundbuch-<?= $book['id'] ?>" aria-controls="section-fundbuch-<?= $book['id'] ?>"
+                data-anchor="fundbuch-<?= $book['id'] ?>"><?= icon('globe') ?><?= h(publication_host($book['site_url'])) ?></button>
+        <?php endforeach; ?>
+        <?php if ($new): ?>
+        <button type="button" role="tab" id="tab-fundbuch-new" aria-controls="section-fundbuch-new"
+                data-anchor="fundbuch-new"><?= icon('plus') ?><?= h(t('Weiteres Fundbuch')) ?></button>
         <?php endif; ?>
-        <form method="post" action="<?= h($target) ?>">
-            <?= csrf_field() ?>
-            <input type="hidden" name="section" value="settings">
-            <input type="hidden" name="action" value="fundbuch_create">
-            <div class="field">
-                <label for="publication-url-new"><?= h(t('Adresse der Homepage')) ?></label>
-                <input type="text" id="publication-url-new" name="site_url" required maxlength="250" inputmode="url"
-                       placeholder="https://beispiel.de/">
-            </div>
-            <div class="button-row right">
-                <button type="submit" class="button subtle" data-quiet-until-changed><?= h(t('Fundbuch einrichten')) ?></button>
-            </div>
-        </form>
     </div>
+    <?php foreach ($books as $i => $book): ?>
+    <section id="section-fundbuch-<?= $book['id'] ?>" role="tabpanel" aria-labelledby="tab-fundbuch-<?= $book['id'] ?>"<?= $i > 0 ? ' hidden' : '' ?>>
+        <?php publication_render_book($pdo, $userId, $book, $base . '#fundbuch-' . $book['id']); ?>
+    </section>
+    <?php endforeach; ?>
+    <?php if ($new): ?>
+    <section id="section-fundbuch-new" role="tabpanel" aria-labelledby="tab-fundbuch-new" hidden>
+        <?php publication_render_create($base . '#fundbuch', false); ?>
+    </section>
+    <?php publication_render_operator($pdo, $userId, $books, $base . '#fundbuch'); ?>
+    <?php endif; ?>
     <?php endif; ?>
 
     <?php if ($state['key'] !== null): ?>
@@ -217,7 +233,7 @@ function publication_render(PDO $pdo, int $userId): void
             <?php /* A DOOR, NOT A CLOSE: the page under the window answers a
                  post, and a reload would mint the next key. */ ?>
             <div class="dialog-footer">
-                <a class="button" href="<?= h(url('pages/administration.php')) ?>?fundbuch=1#fundbuch"><?= h(t('Fertig')) ?></a>
+                <a class="button" href="<?= h($base) ?>?fundbuch=1#fundbuch"><?= h(t('Fertig')) ?></a>
             </div>
         </form>
     </dialog>
@@ -225,13 +241,88 @@ function publication_render(PDO $pdo, int $userId): void
     <?php
 }
 
-/** One find book: where it stands, what it shows, and its key. */
+/** The form for one more find book — the last tab, or the whole panel while there is none. */
+function publication_render_create(string $target, bool $first): void
+{
+    ?>
+    <div class="settings-group">
+        <?php if ($first): ?>
+        <h3 class="list-label"><?= h(t('Fundbuch einrichten')) ?></h3>
+        <?php else: ?>
+        <p><?= h(t('Für eine zweite Homepage, zum Beispiel mit einem anderen Fundbuch oder unter einer anderen Lizenz.')) ?></p>
+        <?php endif; ?>
+        <form method="post" action="<?= h($target) ?>">
+            <?= csrf_field() ?>
+            <input type="hidden" name="section" value="settings">
+            <input type="hidden" name="action" value="fundbuch_create">
+            <div class="field">
+                <label for="publication-url-new"><?= h(t('Adresse der Homepage')) ?></label>
+                <input type="text" id="publication-url-new" name="site_url" required maxlength="250" inputmode="url"
+                       placeholder="https://beispiel.de/">
+            </div>
+            <div class="button-row right">
+                <button type="submit" class="button subtle" data-quiet-until-changed><?= h(t('Fundbuch einrichten')) ?></button>
+            </div>
+        </form>
+    </div>
+    <?php
+}
+
+/**
+ * Who runs the homepages — one answer for every find book (find_books.php,
+ * find_book_operator_of). Only where some package asks for it.
+ */
+function publication_render_operator(PDO $pdo, int $userId, array $books, string $target): void
+{
+    $asks = array_filter($books, static fn(array $b): bool => !$b['legacy'] && find_book_supports($b, 'operator'));
+    if ($asks === []) {
+        return;
+    }
+    $op = find_book_operator_of($pdo, $userId) ?? [];
+    ?>
+    <div class="settings-group find-book-operator">
+        <h3 class="list-label"><?= h(t('Impressum und Datenschutz – für alle Fundbücher')) ?></h3>
+        <p><?= h(t('Name, Anschrift, Telefon und E-Mail stehen im Impressum und in der Datenschutzerklärung jeder deiner Homepages. Leer lassen, wenn das Fundbuch sie schon selbst kennt.')) ?></p>
+        <form method="post" action="<?= h($target) ?>">
+            <?= csrf_field() ?>
+            <input type="hidden" name="section" value="settings">
+            <input type="hidden" name="action" value="fundbuch_operator">
+            <div class="find-book-operator-fields">
+                <div class="field">
+                    <label for="fundbuch-op-name"><?= h(t('Name')) ?></label>
+                    <input type="text" id="fundbuch-op-name" name="operator_name" maxlength="120" value="<?= h((string) ($op['name'] ?? '')) ?>">
+                </div>
+                <div class="field">
+                    <label for="fundbuch-op-address"><?= h(t('Anschrift')) ?></label>
+                    <textarea id="fundbuch-op-address" name="operator_address" maxlength="400"><?= h((string) ($op['address'] ?? '')) ?></textarea>
+                </div>
+                <div class="field">
+                    <label for="fundbuch-op-phone"><?= h(t('Telefon')) ?></label>
+                    <input type="tel" id="fundbuch-op-phone" name="operator_phone" maxlength="60" value="<?= h((string) ($op['phone'] ?? '')) ?>">
+                </div>
+                <div class="field">
+                    <label for="fundbuch-op-mail"><?= h(t('E-Mail')) ?></label>
+                    <input type="email" id="fundbuch-op-mail" name="operator_mail" maxlength="160" value="<?= h((string) ($op['mail'] ?? '')) ?>">
+                </div>
+            </div>
+            <div class="button-row right">
+                <button type="submit" class="button subtle" data-quiet-until-changed><?= h(t('Speichern')) ?></button>
+            </div>
+        </form>
+    </div>
+    <?php
+}
+
+/**
+ * One find book's tab: where it stands, its settings as tiles with the
+ * save at their foot, the visitors' comments, and last the two rare steps
+ * — a new key, ending it.
+ */
 function publication_render_book(PDO $pdo, int $userId, array $book, string $target): void
 {
     $id = $book['id'];
     $s = $book['settings'];
     $pkg = $book['package'];
-    $host = publication_host($book['site_url']);
     $prefix = 'fundbuch-' . $id . '-';
     $licence = find_book_licence($pdo, $book);
     $history = find_book_licence_history($pdo, $book);
@@ -241,162 +332,157 @@ function publication_render_book(PDO $pdo, int $userId, array $book, string $tar
             . '<input type="hidden" name="book" value="' . $id . '">';
     };
     ?>
-    <div class="settings-group find-book">
-        <h3 class="list-label"><?= h($host) ?></h3>
-        <p class="publication-state"><?= icon('check') ?><?= h(t('Eingerichtet am %s.', date('d.m.Y', strtotime($book['created_at'])))) ?>
-            <?= h($book['last_fetch_at'] !== null
-                ? t('Die Homepage hat zuletzt am %s nachgefragt.', date('d.m.Y, H:i', strtotime($book['last_fetch_at'])))
-                : t('Die Homepage hat noch nie nachgefragt.')) ?>
-            <?php if ($pkg !== null): ?>
-            <?= h(t('Fundbuch: %s', trim($pkg['name'] . ' ' . $pkg['version']))) ?>
-            <?php elseif (!$book['legacy']): ?>
-            <?= h(t('Das Fundbuch hat sich noch nicht vorgestellt; darum stehen hier alle Einstellungen.')) ?>
-            <?php endif; ?>
-        </p>
+    <p class="publication-state"><?= icon('check') ?><?= h(t('Eingerichtet am %s.', date('d.m.Y', strtotime($book['created_at'])))) ?>
+        <?= h($book['last_fetch_at'] !== null
+            ? t('Die Homepage hat zuletzt am %s nachgefragt.', date('d.m.Y, H:i', strtotime($book['last_fetch_at'])))
+            : t('Die Homepage hat noch nie nachgefragt.')) ?>
+        <?php if ($pkg !== null): ?>
+        <?= h(t('Fundbuch: %s', trim($pkg['name'] . ' ' . $pkg['version']))) ?>
+        <?php elseif (!$book['legacy']): ?>
+        <?= h(t('Das Fundbuch hat sich noch nicht vorgestellt; darum stehen hier alle Einstellungen.')) ?>
+        <?php endif; ?>
+    </p>
 
-        <form method="post" action="<?= h($target) ?>" id="<?= h($prefix) ?>form">
-            <?= $hidden('fundbuch_settings') ?>
-            <div class="field">
-                <label for="<?= h($prefix) ?>url"><?= h(t('Adresse der Homepage')) ?></label>
-                <input type="text" id="<?= h($prefix) ?>url" name="site_url" required maxlength="250" inputmode="url"
-                       value="<?= h($book['site_url']) ?>">
-                <p class="hint-text small"><?= h(t('Sie steht auch in jeder Tafel, als Stelle für Nachfragen zur Lizenz.')) ?></p>
+    <form method="post" action="<?= h($target) ?>" id="<?= h($prefix) ?>form">
+        <?= $hidden('fundbuch_settings') ?>
+        <div class="find-book-tiles">
+            <?php if (!$book['legacy']): ?>
+            <div class="find-book-tile">
+                <fieldset class="field question">
+                    <legend><?= h(t('Unter welcher Lizenz stehen die Tafeln hier?')) ?></legend>
+                    <?php foreach (FIND_BOOK_LICENCES as $code => [$name, $url]): ?>
+                    <label class="choice-row"><input type="radio" name="licence_plates" value="<?= h($code) ?>"<?= $code === $licence['code'] ? ' checked' : '' ?>>
+                        <span><?= h($name) ?> <span class="choice-note"><?= h(t(FIND_BOOK_LICENCE_WORDS[$code])) ?></span></span></label>
+                    <?php endforeach; ?>
+                    <p class="hint-text small"><?= h(t('Eine Lizenz lässt sich nicht zurücknehmen: Was jemand schon heruntergeladen hat, darf er weiter so nutzen. Eine neue Lizenz gilt nur für neue Kopien.')) ?></p>
+                    <?php if (count($history) > 1): ?>
+                    <p class="provider-currency"><?= h(t('Bisher: %s', implode(' · ', array_map(
+                        static fn(array $r): string => (FIND_BOOK_LICENCES[$r['licence']][0] ?? $r['licence']) . ' ' . t('ab %s', date('d.m.Y', strtotime($r['from']))),
+                        $history)))) ?></p>
+                    <?php endif; ?>
+                </fieldset>
             </div>
 
-            <?php if (!$book['legacy']): ?>
-            <fieldset class="field question">
-                <legend><?= h(t('Unter welcher Lizenz stehen die Tafeln hier?')) ?></legend>
-                <?php foreach (FIND_BOOK_LICENCES as $code => [$name, $url]): ?>
-                <label class="choice-row"><input type="radio" name="licence_plates" value="<?= h($code) ?>"<?= $code === $licence['code'] ? ' checked' : '' ?>>
-                    <span><?= h($name) ?></span></label>
-                <?php endforeach; ?>
-                <p class="hint-text small"><?= h(t('Eine Lizenz lässt sich nicht zurücknehmen: Was jemand schon heruntergeladen hat, darf er weiter so nutzen. Eine neue Lizenz gilt nur für neue Kopien.')) ?></p>
-                <?php if (count($history) > 1): ?>
-                <p class="provider-currency"><?= h(t('Bisher: %s', implode(' · ', array_map(
-                    static fn(array $r): string => (FIND_BOOK_LICENCES[$r['licence']][0] ?? $r['licence']) . ' ' . t('ab %s', date('d.m.Y', strtotime($r['from']))),
-                    $history)))) ?></p>
-                <?php endif; ?>
-            </fieldset>
-
-            <fieldset class="field question">
-                <legend><?= h(t('Welche Funde zeigt es?')) ?></legend>
-                <p class="hint-text small"><?= h(t('Nur Funde, die du an der Weltkugel freigegeben hast — und davon nur die mit dieser Bestimmungssicherheit:')) ?></p>
-                <?php foreach (find_book_certainty_levels() as $level): ?>
-                <label class="choice-row"><input type="checkbox" name="certainty[]" value="<?= h($level) ?>"<?= in_array($level, $s['certainty'], true) ? ' checked' : '' ?>>
-                    <span><?= h($level) ?></span></label>
-                <?php endforeach; ?>
-                <label class="choice-row"><input type="checkbox" name="open_names" value="1"<?= $s['open_names'] ? ' checked' : '' ?>>
-                    <span><?= h(t('auch Funde ohne Namen bis zur Art, zum Beispiel nur die Gattung oder „cf."')) ?></span></label>
-            </fieldset>
-
-            <?php if (find_book_supports($book, 'facts')): ?>
-            <fieldset class="field question">
-                <legend><?= h(t('Welche Angaben zum Fund zeigt es?')) ?></legend>
-                <?php foreach (find_book_fixed_fields() as $field): ?>
-                <label class="choice-row"><input type="checkbox" name="fields[<?= h($field) ?>]" value="1"<?= find_book_field_on($s, $field) ? ' checked' : '' ?>>
-                    <span><?= h($field === 'Notiz' ? t('Notiz (eigentlich nur für dich)') : $field) ?></span></label>
-                <?php endforeach; ?>
-                <?php
-                $own = array_values(array_unique([...find_book_own_fields($pdo, $userId),
-                    ...array_diff(array_keys($s['fields']), find_book_fixed_fields())]));
-                sort($own);
-                if ($own !== []): ?>
-                <p class="hint-text small"><?= h(t('Eigene Felder deiner Listen — ein neues bleibt aus, bis du es hier anhakst:')) ?></p>
-                <?php foreach ($own as $field): ?>
-                <label class="choice-row"><input type="checkbox" name="fields[<?= h($field) ?>]" value="1"<?= find_book_field_on($s, $field) ? ' checked' : '' ?>>
-                    <span><?= h($field) ?></span></label>
-                <?php endforeach; ?>
-                <?php endif; ?>
-                <?php if (find_book_supports($book, 'description')): ?>
-                <label class="choice-row"><input type="checkbox" name="description" value="1"<?= $s['description'] ? ' checked' : '' ?>>
-                    <span><?= h(FIND_DESCRIPTION) ?></span></label>
-                <?php endif; ?>
-                <?php if (find_book_supports($book, 'keyings')): ?>
-                <label class="choice-row"><input type="checkbox" name="keyings" value="1"<?= $s['keyings'] ? ' checked' : '' ?>>
-                    <span><?= h(t('Schlüsselwege')) ?></span></label>
-                <?php endif; ?>
-            </fieldset>
-            <?php endif; ?>
+            <div class="find-book-tile">
+                <fieldset class="field question">
+                    <legend><?= h(t('Welche Funde zeigt es?')) ?></legend>
+                    <p class="hint-text small"><?= h(t('Nur Funde, die du an der Weltkugel freigegeben hast — und davon nur die mit dieser Bestimmungssicherheit:')) ?></p>
+                    <?php foreach (find_book_certainty_levels() as $level): ?>
+                    <label class="choice-row"><input type="checkbox" name="certainty[]" value="<?= h($level) ?>"<?= in_array($level, $s['certainty'], true) ? ' checked' : '' ?>>
+                        <span><?= h($level) ?></span></label>
+                    <?php endforeach; ?>
+                    <label class="choice-row"><input type="checkbox" name="open_names" value="1"<?= $s['open_names'] ? ' checked' : '' ?>>
+                        <span><?= h(t('auch Funde ohne Namen bis zur Art, zum Beispiel nur die Gattung oder „cf."')) ?></span></label>
+                </fieldset>
+            </div>
 
             <?php if (find_book_supports($book, 'place')): ?>
-            <fieldset class="field question">
-                <legend><?= h(t('Wie genau zeigt es den Fundort?')) ?></legend>
-                <?php foreach (FIND_BOOK_PLACE_LEVELS as $level => $words): ?>
-                <label class="choice-row"><input type="radio" name="place" value="<?= $level ?>"<?= $level === $s['place'] ? ' checked' : '' ?>>
-                    <span><?= h(t($words)) ?></span></label>
-                <?php endforeach; ?>
-                <p class="hint-text small"><?= h(t('Mit der genauen Koordinate findet jeder die Stelle wieder — auch die von seltenen und geschützten Arten.')) ?></p>
-            </fieldset>
+            <div class="find-book-tile">
+                <fieldset class="field question">
+                    <legend><?= h(t('Wie genau zeigt es den Fundort?')) ?></legend>
+                    <?php foreach (FIND_BOOK_PLACE_LEVELS as $level => $words): ?>
+                    <label class="choice-row"><input type="radio" name="place" value="<?= $level ?>"<?= $level === $s['place'] ? ' checked' : '' ?>>
+                        <span><?= h(t($words)) ?></span></label>
+                    <?php endforeach; ?>
+                    <p class="hint-text small"><?= h(t('Mit der genauen Koordinate findet jeder die Stelle wieder — auch die von seltenen und geschützten Arten.')) ?></p>
+                </fieldset>
+            </div>
+            <?php endif; ?>
+
+            <?php if (find_book_supports($book, 'facts')): ?>
+            <div class="find-book-tile is-wide">
+                <fieldset class="field question">
+                    <legend><?= h(t('Welche Angaben zum Fund zeigt es?')) ?></legend>
+                    <div class="find-book-ticks">
+                    <?php foreach (find_book_fixed_fields() as $field): ?>
+                    <label class="choice-row"><input type="checkbox" name="fields[<?= h($field) ?>]" value="1"<?= find_book_field_on($s, $field) ? ' checked' : '' ?>>
+                        <span><?= h($field === 'Notiz' ? t('Notiz (eigentlich nur für dich)') : $field) ?></span></label>
+                    <?php endforeach; ?>
+                    <?php if (find_book_supports($book, 'description')): ?>
+                    <label class="choice-row"><input type="checkbox" name="description" value="1"<?= $s['description'] ? ' checked' : '' ?>>
+                        <span><?= h(FIND_DESCRIPTION) ?></span></label>
+                    <?php endif; ?>
+                    <?php if (find_book_supports($book, 'keyings')): ?>
+                    <label class="choice-row"><input type="checkbox" name="keyings" value="1"<?= $s['keyings'] ? ' checked' : '' ?>>
+                        <span><?= h(t('Schlüsselwege')) ?></span></label>
+                    <?php endif; ?>
+                    </div>
+                    <?php
+                    $own = array_values(array_unique([...find_book_own_fields($pdo, $userId),
+                        ...array_diff(array_keys($s['fields']), find_book_fixed_fields())]));
+                    sort($own);
+                    if ($own !== []): ?>
+                    <p class="hint-text small"><?= h(t('Eigene Felder deiner Listen — ein neues bleibt aus, bis du es hier anhakst:')) ?></p>
+                    <div class="find-book-ticks">
+                    <?php foreach ($own as $field): ?>
+                    <label class="choice-row"><input type="checkbox" name="fields[<?= h($field) ?>]" value="1"<?= find_book_field_on($s, $field) ? ' checked' : '' ?>>
+                        <span><?= h($field) ?></span></label>
+                    <?php endforeach; ?>
+                    </div>
+                    <?php endif; ?>
+                </fieldset>
+            </div>
+            <?php endif; ?>
+
+            <?php if ($pkg !== null && in_array('comments', $pkg['supports'], true)): ?>
+            <div class="find-book-tile">
+                <fieldset class="field question">
+                    <legend><?= h(t('Kommentare')) ?></legend>
+                    <label class="choice-row"><input type="checkbox" name="comments" value="1"<?= $s['comments'] ? ' checked' : '' ?>>
+                        <span><?= h(t('Besucher dürfen Kommentare schreiben')) ?></span></label>
+                    <p class="hint-text small"><?= h(t('Ein Kommentar steht sofort auf der Homepage, mit dem Namen, den der Besucher eingibt. Links und E-Mail-Adressen werden abgelehnt. Kommentare mit Schimpfwörtern oder Werbung landen unten bei „Abgefangen".')) ?></p>
+                </fieldset>
+            </div>
             <?php endif; ?>
 
             <?php if (find_book_supports($book, 'colours')):
                 $c = $s['colours'] ?? ['ground' => '#0e110f', 'accent' => '#d9b26a', 'text' => '#ece8de']; ?>
-            <fieldset class="field question">
-                <legend><?= h(t('Farben')) ?></legend>
-                <label class="choice-row"><input type="checkbox" name="own_colours" value="1"<?= $s['colours'] !== null ? ' checked' : '' ?>>
-                    <span><?= h(t('eigene Farben statt der des Fundbuchs')) ?></span></label>
-                <div class="find-book-colours">
-                    <label><input type="color" name="ground" value="<?= h($c['ground']) ?>"> <?= h(t('Grund')) ?></label>
-                    <label><input type="color" name="accent" value="<?= h($c['accent']) ?>"> <?= h(t('Akzent')) ?></label>
-                    <label><input type="color" name="text" value="<?= h($c['text']) ?>"> <?= h(t('Schrift')) ?></label>
-                </div>
-            </fieldset>
-            <?php endif; ?>
-
-            <?php if (find_book_supports($book, 'operator')):
-                $op = $book['operator'] ?? []; ?>
-            <fieldset class="field question">
-                <legend><?= h(t('Wer betreibt die Homepage?')) ?></legend>
-                <p class="hint-text small"><?= h(t('Für Impressum und Datenschutz. Leer lassen, wenn das Fundbuch sie schon selbst kennt.')) ?></p>
-                <div class="field">
-                    <label for="<?= h($prefix) ?>op-name"><?= h(t('Name')) ?></label>
-                    <input type="text" id="<?= h($prefix) ?>op-name" name="operator_name" maxlength="120" value="<?= h((string) ($op['name'] ?? '')) ?>">
-                </div>
-                <div class="field">
-                    <label for="<?= h($prefix) ?>op-address"><?= h(t('Anschrift')) ?></label>
-                    <textarea id="<?= h($prefix) ?>op-address" name="operator_address" maxlength="400"><?= h((string) ($op['address'] ?? '')) ?></textarea>
-                </div>
-                <div class="field">
-                    <label for="<?= h($prefix) ?>op-phone"><?= h(t('Telefon')) ?></label>
-                    <input type="tel" id="<?= h($prefix) ?>op-phone" name="operator_phone" maxlength="60" value="<?= h((string) ($op['phone'] ?? '')) ?>">
-                </div>
-                <div class="field">
-                    <label for="<?= h($prefix) ?>op-mail"><?= h(t('E-Mail')) ?></label>
-                    <input type="email" id="<?= h($prefix) ?>op-mail" name="operator_mail" maxlength="160" value="<?= h((string) ($op['mail'] ?? '')) ?>">
-                </div>
-            </fieldset>
-            <?php endif; ?>
-
-            <?php if ($pkg !== null && in_array('comments', $pkg['supports'], true)): ?>
-            <fieldset class="field question">
-                <legend><?= h(t('Kommentare')) ?></legend>
-                <label class="choice-row"><input type="checkbox" name="comments" value="1"<?= $s['comments'] ? ' checked' : '' ?>>
-                    <span><?= h(t('Besucher dürfen Kommentare schreiben')) ?></span></label>
-                <p class="hint-text small"><?= h(t('Ein Kommentar steht sofort auf der Homepage, mit dem Namen, den der Besucher eingibt. Links und E-Mail-Adressen werden abgelehnt. Kommentare mit Schimpfwörtern oder Werbung landen unten bei „Abgefangen".')) ?></p>
-            </fieldset>
-            <?php endif; ?>
-            <?php endif; ?>
-
-            <div class="button-row right">
-                <button type="submit" class="button subtle" data-quiet-until-changed><?= h(t('Speichern')) ?></button>
+            <div class="find-book-tile">
+                <fieldset class="field question">
+                    <legend><?= h(t('Farben')) ?></legend>
+                    <label class="choice-row"><input type="checkbox" name="own_colours" value="1"<?= $s['colours'] !== null ? ' checked' : '' ?>>
+                        <span><?= h(t('eigene Farben statt der des Fundbuchs')) ?></span></label>
+                    <div class="find-book-colours">
+                        <label><input type="color" name="ground" value="<?= h($c['ground']) ?>"> <?= h(t('Grund')) ?></label>
+                        <label><input type="color" name="accent" value="<?= h($c['accent']) ?>"> <?= h(t('Akzent')) ?></label>
+                        <label><input type="color" name="text" value="<?= h($c['text']) ?>"> <?= h(t('Schrift')) ?></label>
+                    </div>
+                </fieldset>
             </div>
-        </form>
+            <?php endif; ?>
+            <?php endif; ?>
 
-        <div class="button-row find-book-rare">
-            <?php /* THE QUESTION STANDS ON THE FORM, never on the button: dialogs.js
-                 asks for form[data-confirm] alone. On the button it was
-                 silent from 02.12.2026 until the comments, the same evening. */ ?>
-            <form method="post" action="<?= h($target) ?>" data-confirm-button="<?= h(t('Neuen Schlüssel erzeugen')) ?>"
-                  data-confirm="<?= h(t('Einen neuen Schlüssel erzeugen? Der alte gilt dann sofort nicht mehr. Deine Homepage bekommt erst wieder neue Funde, wenn du dort den neuen Schlüssel einträgst.')) ?>">
-                <?= $hidden('fundbuch_new_key') ?>
-                <button type="submit" class="button subtle"><?= icon('key') ?><?= h(t('Neuen Schlüssel erzeugen')) ?></button>
-            </form>
-            <form method="post" action="<?= h($target) ?>" data-confirm-danger data-confirm-button="<?= h(t('Fundbuch entfernen')) ?>"
-                  data-confirm="<?= h(t('Das Fundbuch entfernen? Der Schlüssel gilt dann nicht mehr, und deine Homepage bekommt keine neuen Funde. Was schon auf deiner Homepage liegt, bleibt dort, bis du es dort löschst.')) ?>">
-                <?= $hidden('fundbuch_remove') ?>
-                <button type="submit" class="button danger"><?= icon('delete') ?><?= h(t('Fundbuch entfernen')) ?></button>
-            </form>
+            <div class="find-book-tile">
+                <fieldset class="field question">
+                    <legend><?= h(t('Adresse der Homepage')) ?></legend>
+                    <input type="text" id="<?= h($prefix) ?>url" name="site_url" required maxlength="250" inputmode="url"
+                           aria-label="<?= h(t('Adresse der Homepage')) ?>" value="<?= h($book['site_url']) ?>">
+                    <p class="hint-text small"><?= h(t('Sie steht auch in jeder Tafel, als Stelle für Nachfragen zur Lizenz.')) ?></p>
+                </fieldset>
+            </div>
         </div>
+
+        <div class="button-row right">
+            <button type="submit" class="button subtle" data-quiet-until-changed><?= h(t('Speichern')) ?></button>
+        </div>
+    </form>
+
+    <?php publication_render_comments($pdo, $userId, $book, $target); ?>
+
+    <div class="button-row find-book-rare">
+        <?php /* THE QUESTION STANDS ON THE FORM, never on the button: dialogs.js
+             asks for form[data-confirm] alone. On the button it was
+             silent from 02.12.2026 until the comments, the same evening. */ ?>
+        <form method="post" action="<?= h($target) ?>" data-confirm-button="<?= h(t('Neuen Schlüssel erzeugen')) ?>"
+              data-confirm="<?= h(t('Einen neuen Schlüssel erzeugen? Der alte gilt dann sofort nicht mehr. Deine Homepage bekommt erst wieder neue Funde, wenn du dort den neuen Schlüssel einträgst.')) ?>">
+            <?= $hidden('fundbuch_new_key') ?>
+            <button type="submit" class="button subtle"><?= icon('key') ?><?= h(t('Neuen Schlüssel erzeugen')) ?></button>
+        </form>
+        <form method="post" action="<?= h($target) ?>" data-confirm-danger data-confirm-button="<?= h(t('Fundbuch entfernen')) ?>"
+              data-confirm="<?= h(t('Das Fundbuch entfernen? Der Schlüssel gilt dann nicht mehr, und deine Homepage bekommt keine neuen Funde. Was schon auf deiner Homepage liegt, bleibt dort, bis du es dort löschst.')) ?>">
+            <?= $hidden('fundbuch_remove') ?>
+            <button type="submit" class="button danger"><?= icon('delete') ?><?= h(t('Fundbuch entfernen')) ?></button>
+        </form>
     </div>
     <?php
 }
@@ -436,7 +522,7 @@ function publication_render_comments(PDO $pdo, int $userId, array $book, string 
         . ($c['edited_at'] !== null ? ' · ' . t('von dir geändert') : '');
     ?>
     <div class="settings-group find-book-comments">
-        <h3 class="list-label"><?= h(t('Kommentare auf %s', publication_host($book['site_url']))) ?></h3>
+        <h3 class="list-label"><?= h(t('Kommentare')) ?></h3>
         <?php if (!$book['settings']['comments']): ?>
         <p><?= h(t('Kommentare sind ausgeschaltet. Du schaltest sie oben bei diesem Fundbuch ein.')) ?></p>
         <?php else: ?>

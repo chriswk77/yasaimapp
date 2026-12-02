@@ -11207,8 +11207,6 @@ return [
         => 'A comment appears on the homepage at once, with the name the visitor types. Links and mail addresses are refused. Comments with swear words or advertising end up below under “Caught”.',
     'Kommentar'
         => 'Comment',
-    'Kommentare auf %s'
-        => 'Comments on %s',
     'Kommentare sind ausgeschaltet. Du schaltest sie oben bei diesem Fundbuch ein.'
         => 'Comments are switched off. You switch them on above, at this find book.',
     'Name und Text dürfen nicht leer sein. Zum Entfernen gibt es den Papierkorb.'
@@ -11217,4 +11215,25 @@ return [
         => 'No comments yet.',
     'von dir geändert'
         => 'changed by you',
+    // Find book tabs, shared legal notice, licence words (02.12.2026)
+    'Fundbücher'
+        => 'Find books',
+    'Impressum und Datenschutz – für alle Fundbücher'
+        => 'Legal notice and privacy – for all find books',
+    'Name, Anschrift, Telefon und E-Mail stehen im Impressum und in der Datenschutzerklärung jeder deiner Homepages. Leer lassen, wenn das Fundbuch sie schon selbst kennt.'
+        => 'Name, address, phone and mail appear in the legal notice and the privacy statement of each of your homepages. Leave them empty if the find book already knows them itself.',
+    'Gespeichert. Deine Homepages zeigen es nach dem nächsten Abholen.'
+        => 'Saved. Your homepages show it after the next fetch.',
+    'Jeder darf die Tafel nutzen und verändern, auch für Geld – wenn er dich als Urheber nennt.'
+        => 'Anyone may use and change the plate, also for money – if they name you as the author.',
+    'Wie CC BY. Wer die Tafel verändert, muss das Ergebnis aber unter dieselbe Lizenz stellen.'
+        => 'Like CC BY. But whoever changes the plate must put the result under the same licence.',
+    'Jeder darf die Tafel nutzen und verändern, wenn er dich nennt – aber nicht, um damit Geld zu verdienen.'
+        => 'Anyone may use and change the plate if they name you – but not to make money with it.',
+    'Wie CC BY-NC. Wer die Tafel verändert, muss das Ergebnis unter dieselbe Lizenz stellen.'
+        => 'Like CC BY-NC. Whoever changes the plate must put the result under the same licence.',
+    'Jeder darf die Tafel unverändert weitergeben, wenn er dich nennt – nicht verändern, nicht für Geld.'
+        => 'Anyone may pass the plate on unchanged if they name you – no changes, not for money.',
+    'Niemand darf die Tafel ohne deine Erlaubnis verwenden. Ansehen ja, mitnehmen nein.'
+        => 'Nobody may use the plate without your permission. Looking yes, taking no.',
 ];

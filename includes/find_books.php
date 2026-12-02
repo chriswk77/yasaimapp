@@ -40,6 +40,21 @@ const FIND_BOOK_LICENCES = [
 const FIND_BOOK_LICENCE_DEFAULT = 'CC BY-NC 4.0';
 
 /**
+ * WHAT EACH LICENCE ALLOWS, in one plain sentence behind its name
+ * (02.12.2026: „ich kenne die nicht auswendig und ich schätze, viele
+ * kennen die auch nicht auswendig"). Said from the side of whoever finds
+ * the plate, because that is what the owner decides about.
+ */
+const FIND_BOOK_LICENCE_WORDS = [
+    'CC BY 4.0'       => 'Jeder darf die Tafel nutzen und verändern, auch für Geld – wenn er dich als Urheber nennt.',
+    'CC BY-SA 4.0'    => 'Wie CC BY. Wer die Tafel verändert, muss das Ergebnis aber unter dieselbe Lizenz stellen.',
+    'CC BY-NC 4.0'    => 'Jeder darf die Tafel nutzen und verändern, wenn er dich nennt – aber nicht, um damit Geld zu verdienen.',
+    'CC BY-NC-SA 4.0' => 'Wie CC BY-NC. Wer die Tafel verändert, muss das Ergebnis unter dieselbe Lizenz stellen.',
+    'CC BY-NC-ND 4.0' => 'Jeder darf die Tafel unverändert weitergeben, wenn er dich nennt – nicht verändern, nicht für Geld.',
+    'ARR'             => 'Niemand darf die Tafel ohne deine Erlaubnis verwenden. Ansehen ja, mitnehmen nein.',
+];
+
+/**
  * How open a licence is, for the warning when one plate stands in two find
  * books under different ones: the more open one is what everybody can get.
  * Higher is more open. SA and NC and ND each take something away; ARR all.
@@ -222,10 +237,11 @@ function find_book_create(PDO $pdo, int $userId, string $typedUrl): string
 {
     $url = publication_url($typedUrl);
     $key = bin2hex(random_bytes(32));
+    $operator = find_book_operator_of($pdo, $userId);   // one for the account — see find_book_operator_of
     $pdo->beginTransaction();
     try {
-        $pdo->prepare('INSERT INTO map_find_books (user_id, site_url, key_hash, created_at) VALUES (?, ?, ?, NOW())')
-            ->execute([$userId, $url, hash('sha256', $key)]);
+        $pdo->prepare('INSERT INTO map_find_books (user_id, site_url, key_hash, operator, created_at) VALUES (?, ?, ?, ?, NOW())')
+            ->execute([$userId, $url, hash('sha256', $key), $operator !== null ? json_encode($operator, JSON_UNESCAPED_UNICODE) : null]);
         $id = (int) $pdo->lastInsertId();
         $pdo->prepare("INSERT INTO map_find_book_licences (book_id, kind, licence, valid_from) VALUES (?, 'plates', ?, NOW())")
             ->execute([$id, FIND_BOOK_LICENCE_DEFAULT]);
@@ -235,6 +251,45 @@ function find_book_create(PDO $pdo, int $userId, string $typedUrl): string
         throw $e;
     }
     return $key;
+}
+
+/**
+ * WHO RUNS THE HOMEPAGES — ONE FOR THE WHOLE ACCOUNT (02.12.2026: „Das
+ * müsste doch im Prinzip für alle Fundbücher gleich sein"). Name, address,
+ * phone and mail stand in every Impressum, and it is the same person on
+ * every homepage. Kept in each find book's own column all the same, the
+ * same value in every row: the answer of the API reads it from the book
+ * as before, no migration was needed, and a new find book takes it over
+ * from the others (find_book_create).
+ *
+ * @return ?array{name: string, address: string, phone: string, mail: string}
+ */
+function find_book_operator_of(PDO $pdo, int $userId): ?array
+{
+    foreach (find_books_of($pdo, $userId) as $b) {
+        if ($b['operator'] !== null) {
+            return $b['operator'];
+        }
+    }
+    return null;
+}
+
+/** Stores who runs the homepages, for every find book of the account. Throws InvalidArgumentException for the user. */
+function find_book_operator_save(PDO $pdo, int $userId, array $in): void
+{
+    $op = [];
+    foreach (['name' => 120, 'address' => 400, 'phone' => 60, 'mail' => 160] as $k => $max) {
+        $v = trim(str_replace("\r", '', (string) ($in['operator_' . $k] ?? '')));
+        if (mb_strlen($v) > $max) {
+            throw new InvalidArgumentException(t('Eine Angabe für das Impressum ist zu lang.'));
+        }
+        $op[$k] = $v;
+    }
+    if ($op['mail'] !== '' && filter_var($op['mail'], FILTER_VALIDATE_EMAIL) === false) {
+        throw new InvalidArgumentException(t('Die E-Mail-Adresse für das Impressum stimmt so nicht.'));
+    }
+    $pdo->prepare('UPDATE map_find_books SET operator = ? WHERE user_id = ?')
+        ->execute([implode('', $op) !== '' ? json_encode($op, JSON_UNESCAPED_UNICODE) : null, $userId]);
 }
 
 /** A new key for a find book — the old one stops working that moment. Returns the key, shown once. */
@@ -386,21 +441,6 @@ function find_book_settings_save(PDO $pdo, int $userId, int $bookId, array $in):
     $pdo->prepare('UPDATE map_find_books SET settings = ? WHERE id = ? AND user_id = ?')
         ->execute([json_encode($s, JSON_UNESCAPED_UNICODE), $bookId, $userId]);
 
-    if (find_book_supports($book, 'operator')) {
-        $op = [];
-        foreach (['name' => 120, 'address' => 400, 'phone' => 60, 'mail' => 160] as $k => $max) {
-            $v = trim(str_replace("\r", '', (string) ($in['operator_' . $k] ?? '')));
-            if (mb_strlen($v) > $max) {
-                throw new InvalidArgumentException(t('Eine Angabe für das Impressum ist zu lang.'));
-            }
-            $op[$k] = $v;
-        }
-        if ($op['mail'] !== '' && filter_var($op['mail'], FILTER_VALIDATE_EMAIL) === false) {
-            throw new InvalidArgumentException(t('Die E-Mail-Adresse für das Impressum stimmt so nicht.'));
-        }
-        $pdo->prepare('UPDATE map_find_books SET operator = ? WHERE id = ? AND user_id = ?')
-            ->execute([implode('', $op) !== '' ? json_encode($op, JSON_UNESCAPED_UNICODE) : null, $bookId, $userId]);
-    }
 
     $url = publication_url((string) ($in['site_url'] ?? $book['site_url']));
     $pdo->prepare('UPDATE map_find_books SET site_url = ? WHERE id = ? AND user_id = ?')->execute([$url, $bookId, $userId]);

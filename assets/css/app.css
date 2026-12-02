@@ -8176,3 +8176,41 @@ kbd {
 .find-book-comment-text { margin: .2rem 0 0; white-space: normal; }
 .find-book-comment .item-name { margin: .3rem 0 0; }
 .find-book-comments-caught { margin: 1.4rem 0 .3rem; }
+
+/* ONE FIND BOOK'S SETTINGS AS TILES (publication_content.php, 02.12.2026:
+   „Nebeneinander in einzelnen Kacheln, eben schön und nicht
+   Handyansicht"). Each question in a tile of its own, as many side by
+   side as the width holds, one column on the phone. The tiles of a row
+   share their height, so the grid reads as a grid. The fields tile spans
+   the row: its ticks run in columns instead of one long list. */
+.find-book-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    gap: 1rem;
+    margin: 1rem 0;
+}
+.find-book-tile {
+    min-width: 0;
+    padding: .9rem 1rem 1rem;
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+.find-book-tile.is-wide { grid-column: 1 / -1; }
+.find-book-tile > .field { margin: 0; }
+.find-book-tile input[type="text"] { width: 100%; }
+/* The address is the answer to its question, indented like the answers in the other tiles. */
+.find-book-tile .field.question > input[type="text"] { margin-left: 1.6rem; width: calc(100% - 1.6rem); }
+.find-book-ticks { columns: 15rem; column-gap: 1.5rem; }
+.find-book-ticks > .choice-row { break-inside: avoid; }
+/* The licence's plain sentence behind its name — quieter, so the names stay a column one can scan. */
+.choice-note { display: block; font-size: .85rem; color: var(--text-quiet); }
+.find-book-operator-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    gap: 0 1rem;
+}
+.find-book-operator { margin-top: 2rem; }
+.find-book-operator-fields > .field { margin-top: 0; }
+/* With a sentence under its name the radio stands at the name, not halfway down the sentence. */
+.choice-row:has(.choice-note) { align-items: flex-start; }
+.choice-row:has(.choice-note) > input { margin-top: .2rem; }
