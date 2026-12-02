@@ -76,6 +76,10 @@ const OVERPAN = 0.35;
  * @param {() => number} [options.minScale]  how far below „fitted" (1) one may zoom out, asked
  *        each time — „Bearbeiten" lets the picture shrink so an ellipse far
  *        beyond its edge can be reached (07.11.2026); 1 everywhere else
+ * @param {() => boolean} [options.loose]  asked each time: whether the FITTED picture may be
+ *        pushed about as well, by the same slack a magnified one has (OVERPAN)
+ *        — the photo window, where hints and marks lie over the picture's top
+ *        edge (02.12.2026); everywhere else a fitted picture rests in the middle
  * @param {() => string} [options.tail]  a transform written AFTER the zoom's, on the image
  *        only — the microscope's webcam picture mirrored (microscope.js): last
  *        in the chain it turns the picture in place, so a drag still moves
@@ -94,6 +98,18 @@ const OVERPAN = 0.35;
  */
 export function bind(frame, image, options = {}) {
     const on = () => options.active?.() !== false;
+    /* A FITTED PICTURE MAY BE PUSHED TOO, where the caller says so
+       (02.12.2026: „dass ich quasi um das Bild einen Freirahmen habe, dass
+       ich es etwas weiter nach unten schieben kann, dass es weg vom oberen
+       Rand ist … dass mir die Merkmaltexte nicht mehr über dem Bild
+       liegen"). The slack was the magnified picture's alone: fitted, a
+       picture's top edge lay under the mark row and the tool's hint, and
+       nothing moved it out. Now a drag moves the fitted picture by the same
+       slack. ZOOMING OUT still lands in the middle — coming down from a
+       magnification one wants the whole picture, not a remembered shift —
+       and so does every new picture (reset). Below fitted it stays centred
+       as before. */
+    const loose = () => options.loose?.() === true;
     // The state: scale and translation in screen points, measured from the
     // center of the frame.
     let s = 1, tx = 0, ty = 0;
@@ -175,7 +191,7 @@ export function bind(frame, image, options = {}) {
            under anything, and the recentring further down would undo it
            in the same breath. Magnified, the slack is what lets a border
            come clear of the scale bar — see OVERPAN. */
-        const slack = s > 1.001 ? Math.min(r.width, r.height) * OVERPAN : 0;
+        const slack = s > 1.001 || (s > .999 && loose()) ? Math.min(r.width, r.height) * OVERPAN : 0;
 
         const overX = Math.max(0, (b * s - r.width)  / 2) + slack;
         const overY = Math.max(0, (h * s - r.height) / 2) + slack;
@@ -293,7 +309,11 @@ export function bind(frame, image, options = {}) {
 
         // At scale 1 the image belongs in the center — otherwise it would
         // stand askew after zooming out. Smaller still, it stays there too.
-        if (s <= 1.001) { if (s > .999) s = 1; tx = 0; ty = 0; }
+        // A plain drag of the fitted picture is the one exception (loose).
+        if (s <= 1.001) {
+            if (s > .999) s = 1;
+            if (!(s === 1 && !start.pinching && start.s > .999 && start.s <= 1.001 && loose())) { tx = 0; ty = 0; }
+        }
 
         clamp();
         apply();
@@ -370,7 +390,8 @@ export function bind(frame, image, options = {}) {
         const f = s / previous;
         tx = mx - (mx - tx) * f;
         ty = my - (my - ty) * f;
-        if (s <= 1.001) { if (s > .999) s = 1; tx = 0; ty = 0; }
+        // A wheel turned further out on a picture that is fitted already leaves a shifted one where it is (loose).
+        if (s <= 1.001) { if (s > .999) s = 1; if (!(s === 1 && previous <= 1.001 && previous > .999 && loose())) { tx = 0; ty = 0; } }
 
         clamp();
         apply();

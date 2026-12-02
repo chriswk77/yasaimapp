@@ -430,6 +430,8 @@ export function mountPhotoWindow(host) {
            ellipse that only darkens the edges reaches far past the picture,
            and its line must be within reach — down to a seventh. */
         minScale: () => (developMode ? .15 : 1),
+        // The fitted picture can be pushed out from under the marks and hints at its top (imagezoom.js, loose) — not while editing.
+        loose: () => !developMode,
     });
 
     /* THE PICTURE WANDERS WHEN THE POINTER WAITS AT ITS EDGE
