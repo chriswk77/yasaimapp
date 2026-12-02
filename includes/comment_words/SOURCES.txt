@@ -1,0 +1,26 @@
+The word lists the comments of a find book are held against
+(includes/find_book_comments.php). Fetched 02.12.2026, unchanged.
+
+spam.txt
+  Comment Blacklist for WordPress, by Grant Hutchinson
+  https://github.com/splorp/wordpress-comment-blacklist
+  The MIT License (MIT), Copyright (c) 2011-2026 Grant Hutchinson.
+  Permission is hereby granted, free of charge, to any person obtaining a
+  copy of this software and associated documentation files (the
+  "Software"), to deal in the Software without restriction, including
+  without limitation the rights to use, copy, modify, merge, publish,
+  distribute, sublicense, and/or sell copies of the Software, and to permit
+  persons to whom the Software is furnished to do so, subject to the
+  following conditions: The above copyright notice and this permission
+  notice shall be included in all copies or substantial portions of the
+  Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+  EXPRESS OR IMPLIED.
+
+rude-de.txt, rude-en.txt
+  List of Dirty, Naughty, Obscene, and Otherwise Bad Words, by Shutterstock
+  https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words
+  Creative Commons Attribution 4.0 International (CC BY 4.0),
+  https://creativecommons.org/licenses/by/4.0/
+
+own.txt     our own additions, one word or phrase per line
+allow.txt   words of the trade the lists would catch: never a reason

@@ -30,7 +30,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/find_books.php';
+require_once __DIR__ . '/find_book_comments.php';
 
 /** Whether this account sees the Fundbuch tab — see the head. */
 function publication_offered(PDO $pdo, ?array $user): bool
@@ -104,6 +104,22 @@ function publication_process(PDO $pdo, int $userId): array
                     $state['message'] = t('Der neue Schlüssel ist da. Der alte gilt nicht mehr.');
                 }
                 break;
+            /* THE OWNER'S HAND ON THE COMMENTS (find_book_comments.php) —
+               each step checks by the join that the comment is on one of
+               his own find books. */
+            case 'fundbuch_comment_save':
+                find_book_comment_edit($pdo, $userId, (int) ($_POST['comment'] ?? 0),
+                    (string) ($_POST['name'] ?? ''), (string) ($_POST['text'] ?? ''));
+                $state['message'] = t('Der Kommentar ist geändert. Auf der Homepage steht er so nach dem nächsten Abholen.');
+                break;
+            case 'fundbuch_comment_release':
+                find_book_comment_release($pdo, $userId, (int) ($_POST['comment'] ?? 0));
+                $state['message'] = t('Der Kommentar ist freigegeben. Auf der Homepage steht er nach dem nächsten Abholen.');
+                break;
+            case 'fundbuch_comment_delete':
+                find_book_comment_delete($pdo, $userId, (int) ($_POST['comment'] ?? 0));
+                $state['message'] = t('Der Kommentar ist gelöscht. Von der Homepage verschwindet er beim nächsten Abholen.');
+                break;
             case 'fundbuch_remove':
                 $new ? find_book_remove($pdo, $userId, $bookId) : publication_remove($pdo, $userId);
                 $state['message'] = t('Das Fundbuch ist entfernt. Deine Homepage bekommt keine neuen Funde mehr.');
@@ -158,6 +174,7 @@ function publication_render(PDO $pdo, int $userId): void
 
     <?php foreach ($books as $book): ?>
     <?php publication_render_book($pdo, $userId, $book, $target); ?>
+    <?php publication_render_comments($pdo, $userId, $book, $target); ?>
     <?php endforeach; ?>
 
     <?php if ($new || $books === []): ?>
@@ -355,6 +372,7 @@ function publication_render_book(PDO $pdo, int $userId, array $book, string $tar
                 <legend><?= h(t('Kommentare')) ?></legend>
                 <label class="choice-row"><input type="checkbox" name="comments" value="1"<?= $s['comments'] ? ' checked' : '' ?>>
                     <span><?= h(t('Besucher dürfen Kommentare schreiben')) ?></span></label>
+                <p class="hint-text small"><?= h(t('Ein Kommentar steht sofort auf der Homepage, mit dem Namen, den der Besucher eingibt. Links und E-Mail-Adressen werden abgelehnt. Kommentare mit Schimpfwörtern oder Werbung landen unten bei „Abgefangen".')) ?></p>
             </fieldset>
             <?php endif; ?>
             <?php endif; ?>
@@ -365,17 +383,118 @@ function publication_render_book(PDO $pdo, int $userId, array $book, string $tar
         </form>
 
         <div class="button-row find-book-rare">
-            <form method="post" action="<?= h($target) ?>">
+            <?php /* THE QUESTION STANDS ON THE FORM, never on the button: dialogs.js
+                 asks for form[data-confirm] alone. On the button it was
+                 silent from 02.12.2026 until the comments, the same evening. */ ?>
+            <form method="post" action="<?= h($target) ?>" data-confirm-button="<?= h(t('Neuen Schlüssel erzeugen')) ?>"
+                  data-confirm="<?= h(t('Einen neuen Schlüssel erzeugen? Der alte gilt dann sofort nicht mehr. Deine Homepage bekommt erst wieder neue Funde, wenn du dort den neuen Schlüssel einträgst.')) ?>">
                 <?= $hidden('fundbuch_new_key') ?>
-                <button type="submit" class="button subtle"
-                        data-confirm="<?= h(t('Einen neuen Schlüssel erzeugen? Der alte gilt dann sofort nicht mehr. Deine Homepage bekommt erst wieder neue Funde, wenn du dort den neuen Schlüssel einträgst.')) ?>"><?= icon('key') ?><?= h(t('Neuen Schlüssel erzeugen')) ?></button>
+                <button type="submit" class="button subtle"><?= icon('key') ?><?= h(t('Neuen Schlüssel erzeugen')) ?></button>
             </form>
-            <form method="post" action="<?= h($target) ?>">
+            <form method="post" action="<?= h($target) ?>" data-confirm-danger data-confirm-button="<?= h(t('Fundbuch entfernen')) ?>"
+                  data-confirm="<?= h(t('Das Fundbuch entfernen? Der Schlüssel gilt dann nicht mehr, und deine Homepage bekommt keine neuen Funde. Was schon auf deiner Homepage liegt, bleibt dort, bis du es dort löschst.')) ?>">
                 <?= $hidden('fundbuch_remove') ?>
-                <button type="submit" class="button danger"
-                        data-confirm="<?= h(t('Das Fundbuch entfernen? Der Schlüssel gilt dann nicht mehr, und deine Homepage bekommt keine neuen Funde. Was schon auf deiner Homepage liegt, bleibt dort, bis du es dort löschst.')) ?>"><?= icon('delete') ?><?= h(t('Fundbuch entfernen')) ?></button>
+                <button type="submit" class="button danger"><?= icon('delete') ?><?= h(t('Fundbuch entfernen')) ?></button>
             </form>
         </div>
+    </div>
+    <?php
+}
+
+/**
+ * THE COMMENTS OF ONE FIND BOOK, under its settings — only where its
+ * package can show them or some were written. The newest first, each as
+ * it stands on the homepage, with a field to correct it and the bucket;
+ * below them the caught ones, with „Freigeben".
+ *
+ * EVERY COMMENT IS A FORM OF ITS OWN, and the bucket belongs to a second,
+ * empty form outside (form="…"): HTML knows no nested forms, and with the
+ * bucket inside the save's form the Enter key in the name field would have
+ * been the first submit button — the bucket.
+ */
+function publication_render_comments(PDO $pdo, int $userId, array $book, string $target): void
+{
+    if ($book['legacy'] || !find_book_comments_ready($pdo)) {
+        return;
+    }
+    $count = find_book_comments_count($pdo, $book['id']);
+    $supported = $book['package'] !== null && in_array('comments', $book['package']['supports'], true);
+    if (!$supported && $count['shown'] + $count['caught'] === 0) {
+        return;
+    }
+    find_book_comments_sweep($pdo);
+    $shown = find_book_comments_of($pdo, $userId, $book['id'], false);
+    $caught = find_book_comments_of($pdo, $userId, $book['id'], true);
+    $prefix = 'fundbuch-' . $book['id'] . '-comment-';
+    $hidden = static function (string $action, int $comment) use ($book): string {
+        return csrf_field() . '<input type="hidden" name="section" value="settings">'
+            . '<input type="hidden" name="action" value="' . h($action) . '">'
+            . '<input type="hidden" name="book" value="' . $book['id'] . '">'
+            . '<input type="hidden" name="comment" value="' . $comment . '">';
+    };
+    $when = static fn(array $c): string => t('%1$s zu %2$s', date('d.m.Y, H:i', strtotime($c['created_at'])), $c['title'])
+        . ($c['edited_at'] !== null ? ' · ' . t('von dir geändert') : '');
+    ?>
+    <div class="settings-group find-book-comments">
+        <h3 class="list-label"><?= h(t('Kommentare auf %s', publication_host($book['site_url']))) ?></h3>
+        <?php if (!$book['settings']['comments']): ?>
+        <p><?= h(t('Kommentare sind ausgeschaltet. Du schaltest sie oben bei diesem Fundbuch ein.')) ?></p>
+        <?php else: ?>
+        <p><?= h(t('Ein Kommentar erscheint sofort auf deiner Homepage. Hier kannst du ihn ändern oder löschen; auf der Homepage siehst du das nach dem nächsten Abholen.')) ?></p>
+        <?php endif; ?>
+
+        <?php if ($shown === []): ?>
+        <p class="hint-text"><?= h(t('Noch keine Kommentare.')) ?></p>
+        <?php endif; ?>
+        <?php foreach ($shown as $c): $id = $prefix . $c['id']; ?>
+        <div class="item-row find-book-comment">
+            <form method="post" action="<?= h($target) ?>" class="item-text" id="<?= h($id) ?>">
+                <?= $hidden('fundbuch_comment_save', $c['id']) ?>
+                <p class="find-book-comment-when"><?= h($when($c)) ?></p>
+                <div class="field">
+                    <label for="<?= h($id) ?>-name"><?= h(t('Name')) ?></label>
+                    <input type="text" id="<?= h($id) ?>-name" name="name" required maxlength="80" value="<?= h($c['name']) ?>">
+                </div>
+                <div class="field">
+                    <label for="<?= h($id) ?>-text"><?= h(t('Kommentar')) ?></label>
+                    <textarea id="<?= h($id) ?>-text" name="text" required><?= h($c['text']) ?></textarea>
+                </div>
+                <div class="button-row right">
+                    <button type="submit" form="<?= h($id) ?>-delete" class="button danger"><?= icon('delete') ?><?= h(t('Löschen')) ?></button>
+                    <button type="submit" class="button subtle" data-quiet-until-changed><?= h(t('Speichern')) ?></button>
+                </div>
+            </form>
+        </div>
+        <?php endforeach; ?>
+
+        <?php if ($caught !== []): ?>
+        <h4 class="find-book-comments-caught"><?= h(t('Abgefangen')) ?></h4>
+        <p class="hint-text"><?= h(t('Diese Kommentare enthalten ein Wort aus einer Sperrliste. Sie stehen nicht auf der Homepage. Nach %d Tagen verschwinden sie von selbst.', FIND_BOOK_COMMENT_CAUGHT_DAYS)) ?></p>
+        <?php foreach ($caught as $c): $id = $prefix . $c['id']; ?>
+        <div class="item-row find-book-comment">
+            <div class="item-text">
+                <p class="find-book-comment-when"><?= h($when($c)) ?> · <?= h(t('Grund: %s', (string) $c['caught_reason'])) ?></p>
+                <p class="item-name"><?= h($c['name']) ?></p>
+                <p class="find-book-comment-text"><?= nl2br(h($c['text'])) ?></p>
+            </div>
+            <div class="button-row right">
+                <button type="submit" form="<?= h($id) ?>-delete" class="button danger"><?= icon('delete') ?><?= h(t('Löschen')) ?></button>
+                <form method="post" action="<?= h($target) ?>">
+                    <?= $hidden('fundbuch_comment_release', $c['id']) ?>
+                    <button type="submit" class="button subtle"><?= icon('check') ?><?= h(t('Freigeben')) ?></button>
+                </form>
+            </div>
+        </div>
+        <?php endforeach; ?>
+        <?php endif; ?>
+
+        <?php foreach ([...$shown, ...$caught] as $c): ?>
+        <form method="post" action="<?= h($target) ?>" id="<?= h($prefix . $c['id']) ?>-delete" hidden
+              data-confirm-danger data-confirm-button="<?= h(t('Löschen')) ?>"
+              data-confirm="<?= h(t('Den Kommentar von %s löschen? Er lässt sich nicht zurückholen.', $c['name'])) ?>">
+            <?= $hidden('fundbuch_comment_delete', $c['id']) ?>
+        </form>
+        <?php endforeach; ?>
     </div>
     <?php
 }

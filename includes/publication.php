@@ -60,7 +60,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/plate_publish.php';
-require_once __DIR__ . '/find_books.php';
+require_once __DIR__ . '/find_book_comments.php';
 
 /**
  * The newest version this server answers in (docs/fundbuch-schnittstelle.md).
@@ -222,7 +222,7 @@ function publication_remove(PDO $pdo, int $userId): void
  * `notes` say to the owner why a TICKED find is missing; an unticked one is
  * not missing, it was never meant.
  *
- * @return array{finds: list<array>, notes: list<string>}
+ * @return array{finds: list<array>, notes: list<string>, points?: array<string, int>} points: the public id of each find → its point
  */
 function publication_plan(PDO $pdo, array $book): array
 {
@@ -322,6 +322,7 @@ function publication_plan(PDO $pdo, array $book): array
     $german = $refs === [] ? [] : species_german_names($pdo, array_values(array_unique($refs)));
 
     $finds = [];
+    $pointOf = [];
     foreach ($points as $id => $p) {
         $title = trim((string) $p['title']);
         if (($plates[$id] ?? []) === []) {
@@ -363,9 +364,19 @@ function publication_plan(PDO $pdo, array $book): array
             $find['keyings'] = publication_find_keyings($pdo, $userId, (int) $id);
         }
         $finds[] = $find;
+        $pointOf[$find['id']] = (int) $id;
+    }
+    /* THE VISITORS' COMMENTS (find_book_comments.php) — under every find,
+       an empty list included, so a package can tell „none yet" from „not
+       switched on". Only where the book takes them. */
+    if ($finds !== [] && find_book_comments_open($pdo, $book)) {
+        $comments = find_book_comments_for($pdo, $book, array_values($pointOf));
+        foreach ($finds as $i => $f) {
+            $finds[$i]['comments'] = $comments[$pointOf[$f['id']]] ?? [];
+        }
     }
     usort($finds, static fn(array $a, array $b): int => [$b['date'], $b['id']] <=> [$a['date'], $a['id']]);
-    return ['finds' => $finds, 'notes' => $notes];
+    return ['finds' => $finds, 'notes' => $notes, 'points' => $pointOf];
 }
 
 /**

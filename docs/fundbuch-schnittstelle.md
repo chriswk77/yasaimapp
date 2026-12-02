@@ -1,6 +1,6 @@
 # Die Fundbuch-Schnittstelle — Entwurf für Version 2
 
-Stand: 02.12.2026. Gebaut ist Stufe 1 (mehrere Fundbücher, Version 2, Migration 0210); Kommentare und Bilder folgen.
+Stand: 02.12.2026. Gebaut sind Stufe 1 (mehrere Fundbücher, Version 2, Migration 0210) und Stufe 2 (Kommentare, Migration 0211); die Bilder folgen.
 
 Diese Beschreibung ist zugleich das, was jemand braucht, der ein eigenes
 Fundbuch bauen will. Wo „heute" steht, ist Version 1 gemeint, wie sie live
@@ -96,7 +96,7 @@ was das Paket unter `supports` nennt.
 | Ort | `place` | Stufe, siehe unten | Messtischblatt-Viertel |
 | Farben | `colours` | Grund, Akzent, Schrift | die des Pakets |
 | Betreiber | `operator` | Name, Anschrift, Telefon, E-Mail für Impressum und Datenschutz | leer — dann nimmt das Paket seine eigenen Angaben |
-| Kommentare | `comments` | an/aus — Stufe 2, Abschnitt 9; erscheint nur, wenn das Paket es ausdrücklich kann | aus |
+| Kommentare | `comments` | an/aus — Abschnitt 9; erscheint nur, wenn das Paket es ausdrücklich kann | aus |
 | Lizenz Tafeln | — (wenn `shows` `plates` enthält) | Liste unten | CC BY-NC 4.0 |
 | Lizenz Bilder | — (wenn `shows` `pictures` enthält) | Liste unten | CC BY-NC 4.0 |
 
@@ -220,7 +220,9 @@ Antwort:
       "keyings": [{ "book": "…", "keys": ["…"], "steps": ["1a", "4b"],
                     "result": "Leotia lubrica", "remarks": ["…"], "by": "" }],
       "plates": [{ "id": "t12-1", "k": "3f9a…", "w": 1654, "h": 2339,
-                   "credit": ["…"], "note": "" }]
+                   "credit": ["…"], "note": "" }],
+      "comments": [{ "id": 7, "name": "Anna", "text": "Schöner Fund!",
+                     "date": "2026-12-02T20:15:00+01:00" }]
     }
   ],
   "notes": ["…"]
@@ -249,6 +251,10 @@ Antwort:
 - Gegenüber heute: `details` und `certainty` gehen in `facts` auf,
   `description` ist herausgelöst. `rights` wandert aufgeteilt nach
   `book.licences` (die Lizenz) und an die Tafel (`credit`, `note`).
+- `comments` steht nur da, wenn das Fundbuch Kommentare annimmt
+  (Abschnitt 9) — dann an jedem Fund, auch leer: `[]` heißt „noch keiner",
+  ein fehlendes Feld „ausgeschaltet". Die ältesten zuerst; abgefangene
+  fehlen.
 - `notes` sagt dem Besitzer, warum ein angehakter Fund fehlt (keine
   sichere Bestimmung, ein Fotograf nicht bestätigt …). Ein Paket zeigt sie
   nur hinter seinem eigenen Schlüssel, nie Besuchern.
@@ -296,6 +302,9 @@ Impressum, Datenschutz und Farben kommen aus YASAIMAPP.
 - **`map_find_book_plates`**: `book_id`, `plate_id`, `released_at`,
   `cleared_users` (JSON) — die Haken am Fund und das Einverständnis pro
   Fundbuch.
+- **`map_find_book_comments`** (Migration 0211): `book_id`, `point_id`,
+  `name`, `text`, `created_at`, `edited_at`, `caught_at` und
+  `caught_reason` für die abgefangenen.
 - An `map_plates` bleibt `licence_note` (der Zusatz). `published_at`,
   `licence` und `cleared_users` dort werden nicht mehr gelesen.
 
@@ -306,22 +315,62 @@ Fundbuch, samt ihrem Einverständnis. Lizenz: CC BY-NC 4.0 ab dem Tag der
 ersten Veröffentlichung.
 
 
-## 9. Ausblick: Kommentare (Stufe 2)
+## 9. Kommentare
 
-Nur für Pakete mit `comments` und wenn im Fundbuch eingeschaltet.
+Nur für Pakete, die `comments` unter `supports` nennen, und nur, wenn der
+Besitzer sie bei diesem Fundbuch eingeschaltet hat. Ein Kommentar gehört
+zu dem Fundbuch, auf dem er geschrieben wurde — steht derselbe Fund in
+zwei Fundbüchern, hat jedes seine eigenen.
 
-- `POST publication.php?comment` mit `find`, `name`, `text`. Das Paket
-  reicht den Kommentar eines Besuchers weiter, **ohne dessen IP-Adresse**.
-- Er erscheint sofort; der Besitzer bearbeitet und löscht ihn in
-  YASAIMAPP, die Änderung kommt mit der nächsten Liste (`comments` am
-  Fund).
-- Schutz:
-  - im Paket: unsichtbares Feld, Mindestzeit, Bremse pro Besucher;
-  - in YASAIMAPP: keine Links und Mail-Adressen; Wortlisten (die Spamliste
-    `splorp/wordpress-comment-blacklist`, MIT, und
-    `LDNOOBW`, CC BY 4.0, dazu eine eigene) nur auf ganze Wörter. Was
-    sie treffen, landet in „Abgefangen" statt gelöscht zu werden —
-    *Phallus impudicus* —, nach 30 Tagen verschwindet es.
+**Schreiben — `POST publication.php?comment`** mit dem Schlüssel wie
+immer und diesem Inhalt:
+
+```json
+{ "find": "F-00042", "name": "Anna", "text": "Schöner Fund!" }
+```
+
+`find` ist die `id` des Fundes aus der Liste. **Die IP-Adresse des
+Besuchers gibt das Paket nicht weiter.** Antworten:
+
+| Antwort | heißt |
+|---|---|
+| `200 {"ok": true, "comment": {"id", "name", "text", "date"}}` | steht sofort; das Paket kann ihn gleich zeigen |
+| `200 {"ok": true, "held": true}` | abgefangen; der Besucher erfährt nur „wird geprüft" |
+| `422 {"error": "…"}` | abgelehnt; der Satz ist für den Besucher geschrieben (Link, Mail-Adresse, leer, zu lang) |
+| `403` | Kommentare sind in diesem Fundbuch aus |
+| `404` | diesen Fund zeigt das Fundbuch nicht (mehr) |
+
+Name höchstens 60, Text höchstens 2000 Zeichen.
+
+**Lesen:** mit der nächsten Liste, als `comments` am Fund (Abschnitt 6.1).
+Was der Besitzer ändert oder löscht, kommt so beim nächsten Abholen an.
+Ein Paket, das einen eben angenommenen Kommentar gleich zeigen will, hält
+ihn selbst bereit, bis die nächste Liste ihn bringt (das Tafelbuch:
+`inc/comments.php`).
+
+**Was YASAIMAPP prüft** (`includes/find_book_comments.php`):
+
+- **Abgelehnt:** Links und E-Mail-Adressen, leere oder zu lange Felder.
+- **Abgefangen:** ein ganzes Wort aus den Listen in
+  `includes/comment_words/` — die Spamliste
+  `splorp/wordpress-comment-blacklist` (MIT, nur ihre Einträge aus
+  reinen Wörtern; die Bruchstücke von Web-Adressen fingen „Fund" und
+  „Foto"), `LDNOOBW` deutsch und englisch (CC BY 4.0) und eine eigene.
+  `allow.txt` nimmt Wörter des Fachs aus („Stiel nackt", „in Rosetten").
+  Abgefangenes steht in Einstellungen → Fundbuch unter „Abgefangen", der
+  Besitzer gibt es frei oder löscht es; nach 30 Tagen verschwindet es.
+  Gemessen am 02.12.2026: an 7.195 Fundtexten fing die Liste nichts.
+
+**Was das Paket selbst tun sollte**, weil nur es den Besucher sieht: ein
+unsichtbares Feld, das nur ein Roboter ausfüllt; eine Mindestzeit
+zwischen Seitenaufruf und Absenden; eine Bremse pro Besucher. Das
+Tafelbuch: `comment.php` und `inc/comments.php` — fünf Versuche in zehn
+Minuten, zwanzig am Tag, die Adresse nur als Prüfsumme mit dem Salz des
+Tages, einen Tag lang.
+
+**Der Besitzer** sieht alle Kommentare eines Fundbuchs in Einstellungen →
+Fundbuch unter dessen Einstellungen, die neuesten zuerst, und ändert oder
+löscht sie dort.
 
 
 ## 10. Was sich für das bestehende Paket ändert

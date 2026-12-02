@@ -8167,3 +8167,12 @@ kbd {
 .find-book-rare { margin-top: 1.2rem; }
 /* The find's head: the line that says a stricter licence protects nothing (findpublish.js). */
 .finds-publish-warning { color: var(--warn); }
+
+/* THE COMMENTS OF A FIND BOOK (publication_content.php): each one a striped
+   row with its own form, the line saying when and on which find as meta
+   above it — smaller and fainter than what the visitor wrote. */
+.find-book-comment .field { margin: .4rem 0 0; }
+.find-book-comment-when { margin: 0; font-size: .85rem; color: var(--text-quiet); }
+.find-book-comment-text { margin: .2rem 0 0; white-space: normal; }
+.find-book-comment .item-name { margin: .3rem 0 0; }
+.find-book-comments-caught { margin: 1.4rem 0 .3rem; }

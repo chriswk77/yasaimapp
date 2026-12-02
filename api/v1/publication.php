@@ -10,12 +10,19 @@
  *     → {v: 2, book: {url, settings: {colours, comments}, operator,
  *        licences: {plates: {code, name, url}}}, finds: [{id, name, german,
  *        genus, date, place: {…}, facts, description?, keyings?, plates:
- *        [{id, k, w, h, credit, note}]}], notes: [string]}
+ *        [{id, k, w, h, credit, note}], comments?: [{id, name, text,
+ *        date}]}], notes: [string]}
  *   GET publication.php                    the same in version 1, for a
  *                                          package that never learnt 2
  *     → {v: 1, site, finds: [{id, name, german, genus, date, place, state,
  *        country, certainty, mtb, quarter, details, keyings, rights,
  *        plates: [{id, k, w, h}]}], notes: [string]}
+ *   POST publication.php?comment           a visitor's comment, the body
+ *                                          {find, name, text} — never the
+ *                                          visitor's address
+ *     → {ok: true, comment: {id, name, text, date}}   shown at once
+ *     → {ok: true, held: true}                         caught, waits for the owner
+ *     → 422 {error}                                    refused, the sentence is for the visitor
  *   GET publication.php?file=<plate id>    one plate page, both sizes in
  *                                          one answer: the small file's
  *                                          length as ten digits and a line
@@ -94,6 +101,30 @@ if ($file !== '') {
     header('Content-Length: ' . (11 + strlen($picture['small']) + strlen($picture['large'])));
     echo sprintf('%010d', strlen($picture['small'])), "\n", $picture['small'], $picture['large'];
     exit;
+}
+
+/* A VISITOR'S COMMENT (find_book_comments.php). Asked before the list:
+   its body is the comment, not the package's word. Only on a find this
+   book shows right now — the plan says which, so a find taken back or a
+   made-up id gets nothing. */
+if (isset($_GET['comment'])) {
+    if ($method !== 'POST') {
+        json_error('Methode nicht unterstützt.', 405);
+    }
+    if (!find_book_comments_open($pdo, $book)) {
+        json_error('Kommentare sind in diesem Fundbuch ausgeschaltet.', 403);
+    }
+    $in = json_decode((string) file_get_contents('php://input', false, null, 0, 20_000), true);
+    $plan = publication_plan($pdo, $book);
+    $pointId = is_array($in) ? ($plan['points'][(string) ($in['find'] ?? '')] ?? null) : null;
+    if ($pointId === null) {
+        json_error('Diesen Fund gibt es hier nicht.', 404);
+    }
+    $result = find_book_comment_add($pdo, $book, $pointId, (string) ($in['name'] ?? ''), (string) ($in['text'] ?? ''));
+    if ($result['refused'] !== null) {
+        json_error($result['refused'], 422);
+    }
+    json_response($result['caught'] ? ['ok' => true, 'held' => true] : ['ok' => true, 'comment' => $result['comment']]);
 }
 
 /* THE PACKAGE SAYS WHAT IT IS — its fundbuch.json as the body of a POST.

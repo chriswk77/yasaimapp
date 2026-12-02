@@ -11186,4 +11186,35 @@ return [
         => 'plus the exact coordinate',
     'Telefon'
         => 'Phone',
+    // Comments on a find book (02.12.2026)
+    '%1$s zu %2$s'
+        => '%1$s on %2$s',
+    'Abgefangen'
+        => 'Caught',
+    'Den Kommentar von %s löschen? Er lässt sich nicht zurückholen.'
+        => 'Delete the comment by %s? It cannot be brought back.',
+    'Der Kommentar ist freigegeben. Auf der Homepage steht er nach dem nächsten Abholen.'
+        => 'The comment is released. It appears on the homepage after the next fetch.',
+    'Der Kommentar ist gelöscht. Von der Homepage verschwindet er beim nächsten Abholen.'
+        => 'The comment is deleted. It disappears from the homepage with the next fetch.',
+    'Der Kommentar ist geändert. Auf der Homepage steht er so nach dem nächsten Abholen.'
+        => 'The comment is changed. The homepage shows it like this after the next fetch.',
+    'Diese Kommentare enthalten ein Wort aus einer Sperrliste. Sie stehen nicht auf der Homepage. Nach %d Tagen verschwinden sie von selbst.'
+        => 'These comments contain a word from a block list. They are not on the homepage. After %d days they disappear by themselves.',
+    'Ein Kommentar erscheint sofort auf deiner Homepage. Hier kannst du ihn ändern oder löschen; auf der Homepage siehst du das nach dem nächsten Abholen.'
+        => 'A comment appears on your homepage at once. Here you can change or delete it; the homepage shows that after the next fetch.',
+    'Ein Kommentar steht sofort auf der Homepage, mit dem Namen, den der Besucher eingibt. Links und E-Mail-Adressen werden abgelehnt. Kommentare mit Schimpfwörtern oder Werbung landen unten bei „Abgefangen".'
+        => 'A comment appears on the homepage at once, with the name the visitor types. Links and mail addresses are refused. Comments with swear words or advertising end up below under “Caught”.',
+    'Kommentar'
+        => 'Comment',
+    'Kommentare auf %s'
+        => 'Comments on %s',
+    'Kommentare sind ausgeschaltet. Du schaltest sie oben bei diesem Fundbuch ein.'
+        => 'Comments are switched off. You switch them on above, at this find book.',
+    'Name und Text dürfen nicht leer sein. Zum Entfernen gibt es den Papierkorb.'
+        => 'Name and text must not be empty. To remove a comment, use the bin.',
+    'Noch keine Kommentare.'
+        => 'No comments yet.',
+    'von dir geändert'
+        => 'changed by you',
 ];
