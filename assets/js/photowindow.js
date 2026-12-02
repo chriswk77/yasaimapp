@@ -12652,14 +12652,22 @@ export function mountPhotoWindow(host) {
            next seconds scrolls it back — until the hand moves the list
            itself, which is a new place of its own. */
         let opened = go();
+        let active = true;
         const scroller = place.scroller;
         const stop = () => {
+            active = false;
             document.removeEventListener('gallerydrawn', on);
             for (const type of ['wheel', 'pointerdown', 'keydown']) scroller?.removeEventListener(type, stop);
         };
         const on = () => {
             if (!opened) opened = go();
             else if (scroller?.isConnected) scroller.scrollTop = place.top;
+            /* AND ONCE MORE WHEN THE HOST HAS SORTED ITS RAIL (02.12.2026).
+               This event comes while the new tiles still stand all in one
+               list; the Fundbrowser hides the other groups a moment later
+               (finds.js, railGroups, on the mutation), and a list that
+               loses what stood above the view is moved by the browser. */
+            requestAnimationFrame(() => { if (active && scroller?.isConnected) scroller.scrollTop = place.top; });
         };
         document.addEventListener('gallerydrawn', on);
         for (const type of ['wheel', 'pointerdown', 'keydown']) scroller?.addEventListener(type, stop, { passive: true });

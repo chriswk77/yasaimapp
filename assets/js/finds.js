@@ -2308,6 +2308,22 @@ railNow.className = 'list-label finds-rail-now';
 railNow.hidden = true;
 gallery.before(railNow, railMenu);
 let railGroup = null;
+/* THE GROUP ONE WAS IN, WHILE A DRAWING DOES NOT HOLD IT (02.12.2026: a
+   Cheilozystiden picture deleted — „Tool wird übernommen, das nächste Bild
+   wird selektiert, aber … nach dem Neuladen bin ich bei Huthauthyphen in
+   der Sidebar"). The gallery stands in two steps: the voucher photos at
+   once, the cloud's recordings after the cloud has answered. Where the
+   group one works in holds recordings only, the first step does not hold
+   it — the choice fell to the first group that step had, and the second
+   step found that group present and left it there. The next picture was
+   long open by then, so nothing called the rail back. Now the lost group
+   is kept as a WISH and taken up again by the first drawing that holds
+   it. Any choice of one's own ends the wish, as does a picture that has
+   come and found its tile, and it does not outlive the drawings of one
+   refresh — a group whose last picture went must not pull the rail over
+   when a picture is given its name an hour later. */
+let railWish = null;
+const RAIL_WISH_MS = 20000;
 /* THREE WIDTHS (13.11.2026): narrow the one list; from the
    middle on a column of SYMBOLS alone (subjecticons.js), the name under the
    pointer as its title; wide, symbol and name. Every item carries both,
@@ -2333,7 +2349,16 @@ function railGroups() {
     /* An EMPTY drawing keeps the choice: the gallery is cleared before it is
        filled anew, and taken as „no groups" the choice fell to the first
        group — the Hauptmotive — before the pictures were back. */
-    if (names.length > 0 && !names.includes(railGroup)) railGroup = names[0];
+    if (railWish !== null && Date.now() - railWish.at > RAIL_WISH_MS) railWish = null;
+    if (names.length > 0) {
+        if (railWish !== null && names.includes(railWish.name)) {
+            railGroup = railWish.name;
+            railWish = null;
+        } else if (!names.includes(railGroup)) {
+            if (railGroup !== null) railWish ??= { name: railGroup, at: Date.now() };
+            railGroup = names[0];
+        }
+    }
     for (const n of names) {
         const item = document.createElement('button');
         item.type = 'button';
@@ -2347,10 +2372,12 @@ function railGroups() {
         item.addEventListener('click', () => railGroupShow(n));
         railMenu.append(item);
     }
-    railGroupShow(railGroup);
+    railGroupShow(railGroup, true);
 }
 
-function railGroupShow(name) {
+/** Show one group in the rail. `drawing`: the gallery's own redraw, which leaves a pending wish alone (railWish). */
+function railGroupShow(name, drawing = false) {
+    if (!drawing) railWish = null;
     railGroup = name;
     railNow.replaceChildren(...(name === null ? [] : [subjectIcon(name, name === t('Ohne Motivnamen') ? 'label' : null), vocab(name)]));
     for (const el of gallery.children) el.classList.toggle('is-off', name !== null && el.dataset.group !== name);
@@ -2378,6 +2405,8 @@ document.getElementById('photo-image').addEventListener('load', () => {
     markCurrent();
     // A picture of another group (from the plate, say): the menu follows it.
     const group = key ? gallery.querySelector(`[data-sort-key="${key}"]`)?.dataset.group : undefined;
+    // Its tile found: the picture decides, and a group wished for is forgotten (railWish).
+    if (group) railWish = null;
     if (group && group !== railGroup) railGroupShow(group);
 });
 photoWindowEl.addEventListener('close', () => markCurrent());
