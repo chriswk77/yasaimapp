@@ -14797,6 +14797,22 @@ export function mountPhotoWindow(host) {
         plotEl.style.height = kept > 0 ? kept + 'px' : '';
         plotEl.classList.toggle('is-sized', kept > 0);
     }
+    /* THE TWO FOLDS of the pane — numbers and distribution
+       (photo_window.php says why). Per device, both remembered in one
+       setting; the cut-outs never fold. */
+    for (const button of document.querySelectorAll('#photo-stats .photo-stats-head')) {
+        const group = button.closest('.photo-stats-group');
+        const fold = (folded) => {
+            group.classList.toggle('is-collapsed', folded);
+            button.setAttribute('aria-expanded', String(!folded));
+        };
+        fold((settings.get('statsFolds', null) ?? {})[button.dataset.fold] === true);
+        button.addEventListener('click', () => {
+            const folded = !group.classList.contains('is-collapsed');
+            fold(folded);
+            settings.set('statsFolds', { ...(settings.get('statsFolds', null) ?? {}), [button.dataset.fold]: folded });
+        });
+    }
     let plotDrag = null;   // {y, h}
     plotGrip.addEventListener('pointerdown', (e) => {
         if (e.button !== 0) return;

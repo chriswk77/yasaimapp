@@ -537,7 +537,16 @@ function photo_window_render(): void
                      Ausschnittsbilder plus die Einstellungen"): the numbers,
                      the distribution, the cut-outs with their sliders —
                      each a .photo-stats-group of its own. */ ?>
+                <?php /* NUMBERS AND DISTRIBUTION FOLD (02.12.2026: „die
+                     Verteilung zusammenklappbar machen … den Zahlenwert auch
+                     einklappbar machen? Manchmal will ich nur die Bilder").
+                     Each group's head is its fold, the triangle in front as
+                     everywhere; folded, the head alone stands and the
+                     cut-outs move up. Per device, like the pane's width
+                     (photowindow.js, statsFolds). The cut-outs below do not
+                     fold — they are what one folds the others for. */ ?>
                 <div class="photo-stats-group">
+                <h3><button type="button" class="photo-stats-head" data-fold="values" aria-expanded="true"><?= icon('fold-triangle', ['class' => 'collapse-triangle']) ?><?= h(t('Statistik')) ?></button></h3>
                 <div class="photo-stats-length" id="photo-stats-length" role="radiogroup"
                      aria-label="<?= h(t('Länge')) ?>" hidden>
                     <span><?= h(t('Länge')) ?></span>
@@ -553,7 +562,7 @@ function photo_window_render(): void
                 <div class="photo-stats-parts" id="photo-stats-parts" hidden></div>
                 </div>
                 <div class="photo-stats-group photo-stats-plot-group">
-                <h3 id="photo-stats-plot-title" hidden><?= h(t('Verteilung')) ?></h3>
+                <h3 id="photo-stats-plot-title" hidden><button type="button" class="photo-stats-head" data-fold="plot" aria-expanded="true"><?= icon('fold-triangle', ['class' => 'collapse-triangle']) ?><?= h(t('Verteilung')) ?></button></h3>
                 <svg id="photo-stats-plot" viewBox="0 0 220 150" hidden></svg>
                 <?php /* The cloud in two numbers under it (measurestats.js,
                      spreadText, 09.11.2026): count, spread, outliers. */ ?>

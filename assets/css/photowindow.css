@@ -999,6 +999,29 @@
     text-transform: uppercase;
     color: var(--text-quiet);
 }
+/* The head of a group is its fold (photo_window.php says why): the words
+   as the heading wears them, the triangle turned down while open. Folded,
+   the head alone stands — through a display of our own, because folding is
+   a STATE of the group, not a property of its children. */
+.photo-stats-head {
+    display: flex;
+    align-items: center;
+    gap: .3rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+    text-transform: inherit;
+    letter-spacing: inherit;
+}
+.photo-stats-head .collapse-triangle { transition: transform .15s ease; transform: rotate(90deg); }
+.photo-stats-group.is-collapsed .photo-stats-head .collapse-triangle { transform: none; }
+.photo-stats-group.is-collapsed > :not(h3) { display: none !important; }
+@media (hover: hover) {
+    .photo-stats-head:hover { color: var(--text); }
+}
 /* The spore cut-outs: upright in their long axis, no numbers on them
    (28.08.2026: „Ohne Maße, nur die Bilder") — and FRAMELESS,
    picture against picture without a dividing line („Bild an Bild ohne
