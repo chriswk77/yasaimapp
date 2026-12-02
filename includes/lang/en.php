@@ -6700,8 +6700,8 @@ return [
     '%d Mail(s) ließen sich nicht senden — sie warten auf den nächsten Lauf.'
         => '%d mail(s) could not be sent — they wait for the next run.',
     '%d weitere warten noch — die Zeit war um.' => '%d more are still waiting — time was up.',
-    'Zweimal im Jahr, Anfang Juni und Anfang Dezember, gehen die eigenen Pilzfunde der Finder, die eingewilligt haben, an die Landeskoordination ihres Bundeslandes — als Tabellen für MykIS, jeder Fund nur einmal, so genau, wie jeder Finder es gewählt hat: ohne Wahl nur der Viertelquadrant des Messtischblatts, auf Wunsch feiner bis zu genauen Koordinaten, die die DGfM nicht veröffentlicht. Eine Sammelmail je Landeskoordination, alle Finder in einer gemeinsamen Tabelle — bei sehr vielen Funden in mehreren etwa gleich großen, jeder Finder ganz in einer; danach bekommt jeder Finder, der es angekreuzt hat, eine Kopie seiner Tabellen. Antworten der Koordination gehen an den ersten Administrator.'
-        => 'Twice a year, early in June and early in December, the own fungus finds of every finder who agreed go to the coordinator of their state — as sheets for MykIS, each find once, as precisely as each finder chose — without a choice only the quarter quadrant of the map sheet, finer on request up to exact coordinates, which the DGfM does not publish. One collective mail per coordinator, every finder in one shared sheet — with very many finds in several of about the same size, each finder whole in one; afterwards every finder who ticked it gets a copy of their sheets. Replies from the coordinators go to the first administrator.',
+    'Zweimal im Jahr, Anfang Juni und Anfang Dezember, gehen die eigenen Pilzfunde der Finder, die eingewilligt haben, an die Landeskoordination ihres Bundeslandes — als Tabellen für MykIS, jeder Fund nur einmal, so genau, wie jeder Finder es gewählt hat: ohne Wahl nur der Quadrant des Messtischblatts, auf Wunsch feiner bis zu genauen Koordinaten, die die DGfM nicht veröffentlicht. Eine Sammelmail je Landeskoordination, alle Finder in einer gemeinsamen Tabelle — bei sehr vielen Funden in mehreren etwa gleich großen, jeder Finder ganz in einer; danach bekommt jeder Finder, der es angekreuzt hat, eine Kopie seiner Tabellen. Antworten der Koordination gehen an den ersten Administrator.'
+        => 'Twice a year, early in June and early in December, the own fungus finds of every finder who agreed go to the coordinator of their state — as sheets for MykIS, each find once, as precisely as each finder chose — without a choice only the quadrant of the map sheet, finer on request up to exact coordinates, which the DGfM does not publish. One collective mail per coordinator, every finder in one shared sheet — with very many finds in several of about the same size, each finder whole in one; afterwards every finder who ticked it gets a copy of their sheets. Replies from the coordinators go to the first administrator.',
     'Es bekommt nur, wer zugestimmt hat: den Haken setzt du, sobald die Zusage da ist. Unbeaufsichtigt läuft der Versand über cronjobs/daily.php — höchstens 20 Mails je Aufruf, der Rest beim nächsten; außerhalb von Juni und Dezember tut er nichts.'
         => 'Only coordinators who agreed receive anything: tick them once their consent is in. Unattended, the delivery runs through cronjobs/daily.php — at most 20 mails per call, the rest with the next; outside June and December it does nothing.',
     'Grenze Nord/Süd noch offen — Funde von hier warten.' => 'North/south line not settled yet — finds from here wait.',
@@ -6737,16 +6737,16 @@ return [
     'Das ist keine Datei mit Ortslagen — es wurde nichts übernommen.'
         => 'That is no file of Ortslagen — nothing was taken over.',
     'Ortslagen übernommen: %d Namen.' => 'Ortslagen taken over: %d names.',
-    'Die Ortslage ist der nächste Flurname, Weiler oder Wald im Umkreis von einem Kilometer. Sie kommt aus OpenStreetMap und geht nur bei Findern mit, die den 64stel-Quadranten oder genaue Koordinaten abgeben. Die Namen kommen als Datei, die am Rechner gebaut wird.'
-        => 'The Ortslage is the nearest field name, hamlet or wood within one kilometre. It comes from OpenStreetMap and goes along only for finders who hand over the 64th quadrant or exact coordinates. The names come as a file built on a desk computer.',
+    'Die Ortslage ist der nächste Flurname, Weiler oder Wald im Umkreis von einem Kilometer. Sie kommt aus OpenStreetMap und geht nur bei Findern mit, die den Sechzehntelquadranten oder genaue Koordinaten abgeben. Die Namen kommen als Datei, die am Rechner gebaut wird.'
+        => 'The Ortslage is the nearest field name, hamlet or wood within one kilometre. It comes from OpenStreetMap and goes along only for finders who hand over the sixteenth quadrant or exact coordinates. The names come as a file built on a desk computer.',
     'Ortslagen aus OpenStreetMap: %d Namen, Stand %s.' => 'Ortslagen from OpenStreetMap: %d names, as of %s.',
     'Ortslagen hochladen' => 'Upload Ortslagen',
     'Neue Ortslagen hochladen' => 'Upload new Ortslagen',
     'Bestätigt am %s' => 'Confirmed on %s',
     // How precisely a finder hands over their finds (0129)
-    'Viertelquadrant — etwa 5,5 × 6 km, ohne Koordinaten' => 'Quarter quadrant — about 5.5 × 6 km, no coordinates',
-    '16tel-Quadrant — etwa 2,8 × 3 km, ohne Koordinaten' => '16th quadrant — about 2.8 × 3 km, no coordinates',
-    '64stel-Quadrant — etwa 1,4 × 1,5 km, ohne Koordinaten' => '64th quadrant — about 1.4 × 1.5 km, no coordinates',
+    'Quadrant — etwa 5,5 × 6 km, ohne Koordinaten' => 'Quadrant — about 5.5 × 6 km, no coordinates',
+    'Viertelquadrant — etwa 2,8 × 3 km, ohne Koordinaten' => 'Quarter quadrant — about 2.8 × 3 km, no coordinates',
+    'Sechzehntelquadrant — etwa 1,4 × 1,5 km, ohne Koordinaten' => 'Sixteenth quadrant — about 1.4 × 1.5 km, no coordinates',
     'Genaue Koordinaten — auf etwa 3 m' => 'Exact coordinates — to about 3 m',
     'Die Größen gelten für Hessen; im Norden sind die Blätter etwas schmaler, im Süden etwas breiter.'
         => 'The sizes hold for Hessen; in the north the sheets are a little narrower, in the south a little wider.',
@@ -6822,13 +6822,13 @@ return [
     'Ausnahmen vom Standard' => 'Exceptions to the standard',
     'wie der Standard' => 'like the standard',
     'Nicht gespeichert. Bitte lade die Seite neu und versuch es noch einmal.' => 'Not saved. Please reload the page and try again.',
-    'Passen auf einen Fund mehrere Regeln, gilt immer die gröbste. Steht zum Beispiel „Boletus" auf Viertelquadrant und „Boletus regius" auf genau, geht auch der Königsröhrling nur auf den Viertelquadranten genau mit.'
-        => 'If several rules fit a find, the coarsest always applies. If, for example, „Boletus" stands at quarter quadrant and „Boletus regius" at exact, the royal bolete too goes only as precisely as the quarter quadrant.',
+    'Passen auf einen Fund mehrere Regeln, gilt immer die gröbste. Steht zum Beispiel „Boletus" auf Quadrant und „Boletus regius" auf genau, geht auch der Königsröhrling nur auf den Quadranten genau mit.'
+        => 'If several rules fit a find, the coarsest always applies. If, for example, „Boletus" stands at quadrant and „Boletus regius" at exact, the royal bolete too goes only as precisely as the quadrant.',
     'Genaue Koordinaten sieht nur der Landeskoordinator. Die DGfM veröffentlicht sie nicht.'
         => 'Only the state coordinator sees exact coordinates. The DGfM does not publish them.',
+    'Quadrant' => 'quadrant',
     'Viertelquadrant' => 'quarter quadrant',
-    '16tel' => '16th',
-    '64stel' => '64th',
+    'Sechzehntelquadrant' => 'sixteenth quadrant',
     'genau' => 'exact',
     'Genauigkeit für %s' => 'Precision for %s',
     '„%s" entfernen' => 'Remove „%s"',

@@ -614,7 +614,7 @@ echo "\nThe MykIS sheet\n";
     check(str_contains($mail['body'], 'Guten Tag Harald Zühlsdorf')
         && str_contains($mail['body'], 'in einer Tabelle mit den Spalten der MykIS-Importvorlage (mykdaten.xls), zum Öffnen in jedem Tabellenprogramm (Funde-Hessen-2026-12-01.csv)')
         && str_contains($mail['body'], 'Musterfrau, Anna <anna@example.org> — 2 Funde — genaue Koordinaten')
-        && str_contains($mail['body'], 'Horn, Finn <finn@example.org> — ein Fund — nur Messtischblatt bis zum 16tel'),
+        && str_contains($mail['body'], 'Horn, Finn <finn@example.org> — ein Fund — nur Messtischblatt bis zum Viertelquadranten'),
         'the collective mail lists every finder with address, count and precision');
     check($mail['subject'] === 'Pilzfunde für MykIS — Hessen (2 Finder, 3 Funde)' && !str_contains($mail['body'], 'Teil 1'),
         'its subject says state, finders and finds — ' . $mail['subject']);

@@ -30,8 +30,8 @@
  *
  * ONLY FOR FINDERS WHO HAND OVER THAT MUCH (27.11.2026, „alle drei Punkte
  * passen"): a field name within a kilometre tells the place about as
- * precisely as the 64th quadrant (1.4 × 1.5 km). Whoever chose the quarter
- * or the 16th would be given away by it, so mykis_row() asks only at 'q64'
+ * precisely as the Sechzehntelquadrant (1.4 × 1.5 km). Whoever chose the
+ * Quadrant or the Viertelquadrant would be given away by it, so mykis_row() asks only at 'q64'
  * and 'exact'.
  */
 

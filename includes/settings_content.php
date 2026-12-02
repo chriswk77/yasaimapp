@@ -1774,7 +1774,7 @@ if ($mkReady):
     $mkTyped = $state['mykis_typed'] ?? [];
     // The short names in the rows; the long ones, with the sizes, stand
     // once above the rules (see „So groß sind die Stufen").
-    $mkShort = ['q4' => t('Viertelquadrant'), 'q16' => t('16tel'), 'q64' => t('64stel'), 'exact' => t('genau')];
+    $mkShort = ['q4' => t('Quadrant'), 'q16' => t('Viertelquadrant'), 'q64' => t('Sechzehntelquadrant'), 'exact' => t('genau')];
     /* ONE LINE OF STEPS BEHIND A NAME (28.09.2026: „mach mir
        diese einzeilige Auswahl bei den restlichen auch") — the Red List's
        categories, the edible mushrooms, all other finds: the same row as a
@@ -1823,7 +1823,7 @@ if ($mkReady):
     <?php /* THE COARSEST STEP WINS (27.09.2026: „am gröbsten, am
          vorsichtigsten") — said with the one example that could be read
          the other way, a genus set coarse and one of its species fine. */ ?>
-    <p class="hint-text"><?= h(t('Passen auf einen Fund mehrere Regeln, gilt immer die gröbste. Steht zum Beispiel „Boletus" auf Viertelquadrant und „Boletus regius" auf genau, geht auch der Königsröhrling nur auf den Viertelquadranten genau mit.')) ?></p>
+    <p class="hint-text"><?= h(t('Passen auf einen Fund mehrere Regeln, gilt immer die gröbste. Steht zum Beispiel „Boletus" auf Quadrant und „Boletus regius" auf genau, geht auch der Königsröhrling nur auf den Quadranten genau mit.')) ?></p>
     <p class="hint-text"><?= h(t('Genaue Koordinaten sieht nur der Landeskoordinator. Die DGfM veröffentlicht sie nicht.')) ?></p>
     <?php endif; ?>
     <?php /* THE SIZES, ONCE, AT THE TOP (28.09.2026: „schreibe

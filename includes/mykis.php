@@ -56,7 +56,7 @@
  *     Wirt, where a reader had to cut the two apart again.
  *   - THE ORTSLAGE IS THE NEAREST FIELD NAME, hamlet, wood or peak from
  *     OpenStreetMap within a kilometre (27.11.2026, place_names.php) —
- *     and only for finders at the 64th quadrant or exact, because finer
+ *     and only for finders at the Sechzehntelquadrant or exact, because finer
  *     than that it would give away what a coarser choice kept back. The
  *     tour name was meant for it once, but on most finds it is
  *     „Tagestour".
@@ -182,18 +182,30 @@ const MYKIS_STATES = [
  * stood for an hour and went. Whoever never chose, or chose a step that is
  * gone, hands over the quarter; anything finer only by their own hand.
  *
+ * THE NAMES ARE THE MAPPERS' OWN (corrected 02.12.2026, after a
+ * coordinator wrote that he saw only quadrants and no Viertelquadranten).
+ * One digit is a QUADRANT, a quarter of the sheet; two digits a
+ * VIERTELQUADRANT, a quarter of that; three a SECHZEHNTELQUADRANT. Until
+ * that day every label stood one level too fine — the step with one
+ * digit was called „Viertelquadrant", and so did the mail that promised
+ * the coordinators „mindestens auf den Viertelquadranten genau". The
+ * sizes were right all along, and so were the data: whoever agreed saw
+ * „etwa 5,5 × 6 km" and handed over exactly that. So only the words
+ * moved; the keys q4/q16/q64 (a quarter, a sixteenth, a sixty-fourth of
+ * the sheet) and the floor stayed. The quote above means the one digit.
+ *
  * 'label' is the settings' wording (German, translated there), 'short' the
  * coordinators' — their mail is German always.
  */
 const MYKIS_PRECISIONS = [
     // From the least handed over to the most — the order the settings
     // offer them in, the default on top.
-    'q4'    => ['digits' => 1, 'label' => 'Viertelquadrant — etwa 5,5 × 6 km, ohne Koordinaten',
+    'q4'    => ['digits' => 1, 'label' => 'Quadrant — etwa 5,5 × 6 km, ohne Koordinaten',
+                'short' => 'nur Messtischblatt bis zum Quadranten'],
+    'q16'   => ['digits' => 2, 'label' => 'Viertelquadrant — etwa 2,8 × 3 km, ohne Koordinaten',
                 'short' => 'nur Messtischblatt bis zum Viertelquadranten'],
-    'q16'   => ['digits' => 2, 'label' => '16tel-Quadrant — etwa 2,8 × 3 km, ohne Koordinaten',
-                'short' => 'nur Messtischblatt bis zum 16tel'],
-    'q64'   => ['digits' => 3, 'label' => '64stel-Quadrant — etwa 1,4 × 1,5 km, ohne Koordinaten',
-                'short' => 'nur Messtischblatt bis zum 64stel'],
+    'q64'   => ['digits' => 3, 'label' => 'Sechzehntelquadrant — etwa 1,4 × 1,5 km, ohne Koordinaten',
+                'short' => 'nur Messtischblatt bis zum Sechzehntelquadranten'],
     'exact' => ['digits' => 3, 'label' => 'Genaue Koordinaten — auf etwa 3 m',
                 'short' => 'genaue Koordinaten'],
 ];
@@ -733,7 +745,7 @@ function mykis_taxref(mixed $references): bool
 }
 
 /**
- * The Ortslage of a find — at the 64th quadrant and exact only, and only
+ * The Ortslage of a find — at the Sechzehntelquadrant and exact only, and only
  * where somebody building the sheet has named the database
  * (place_names_source).
  */
@@ -1665,15 +1677,15 @@ function mykis_coordinator_mail(array $coordinators, array $files, int $part, in
             . "die sicher bestimmt sind — makroskopisch, mikroskopisch oder genetisch. Jeder Fund "
             . "kommt nur einmal.\n\n"
             . "Wie genau die Funde abgegeben werden, entscheidet jeder Finder selbst — mindestens "
-            . "auf den Viertelquadranten des Messtischblatts genau; die Liste oben nennt es. "
+            . "auf den Quadranten des Messtischblatts genau; die Liste oben nennt es. "
             . "Genaue Koordinaten stehen in Grad, Minuten und Sekunden, dazu das "
             /* NO WORD ABOUT WHAT THE COORDINATION MAY DO WITH THEM
                (26.11.2026: „Das ist ja peinlich. Das kann ich einem
                Landeskoordinator so nicht schreiben") — they know how the
                DGfM treats exact places better than any mail could say. */
-            . "Messtischblatt bis zum 64stel-Quadranten.\n\n"
+            . "Messtischblatt bis zum Sechzehntelquadranten.\n\n"
             // OpenStreetMap's licence (ODbL) asks for its source by name.
-            . (place_names_source() === null ? '' : "Bei Findern, die den 64stel-Quadranten oder genaue Koordinaten "
+            . (place_names_source() === null ? '' : "Bei Findern, die den Sechzehntelquadranten oder genaue Koordinaten "
                 . "abgeben, steht in „BASIS_ortslage“ der nächste Flurname, Weiler oder Wald im Umkreis von "
                 . "einem Kilometer, nach OpenStreetMap ("
                 . PLACE_NAME_CREDIT . ").\n\n")
