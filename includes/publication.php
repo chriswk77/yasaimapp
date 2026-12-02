@@ -351,6 +351,10 @@ function publication_plan(PDO $pdo, array $book): array
             'facts'  => publication_find_facts($p, $settings),
             'plates' => $plates[$id],
         ];
+        // The find number as a value of its own, so a package need not guess it out of `id`.
+        if (find_book_field_on($settings, 'Fundnummer') && trim((string) ($p['find_number'] ?? '')) !== '') {
+            $find['number'] = trim((string) $p['find_number']);
+        }
         $description = publication_find_description($p);
         if ($settings['description'] && $description !== '') {
             $find['description'] = $description;

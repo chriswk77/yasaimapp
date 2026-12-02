@@ -327,7 +327,7 @@ function publication_render_book(PDO $pdo, int $userId, array $book, string $tar
             <?php endif; ?>
 
             <?php if (find_book_supports($book, 'operator')):
-                $op = $book['operator'] ?? ['name' => '', 'address' => '', 'mail' => '']; ?>
+                $op = $book['operator'] ?? []; ?>
             <fieldset class="field question">
                 <legend><?= h(t('Wer betreibt die Homepage?')) ?></legend>
                 <p class="hint-text small"><?= h(t('Für Impressum und Datenschutz. Leer lassen, wenn das Fundbuch sie schon selbst kennt.')) ?></p>
@@ -338,6 +338,10 @@ function publication_render_book(PDO $pdo, int $userId, array $book, string $tar
                 <div class="field">
                     <label for="<?= h($prefix) ?>op-address"><?= h(t('Anschrift')) ?></label>
                     <textarea id="<?= h($prefix) ?>op-address" name="operator_address" maxlength="400"><?= h((string) ($op['address'] ?? '')) ?></textarea>
+                </div>
+                <div class="field">
+                    <label for="<?= h($prefix) ?>op-phone"><?= h(t('Telefon')) ?></label>
+                    <input type="tel" id="<?= h($prefix) ?>op-phone" name="operator_phone" maxlength="60" value="<?= h((string) ($op['phone'] ?? '')) ?>">
                 </div>
                 <div class="field">
                     <label for="<?= h($prefix) ?>op-mail"><?= h(t('E-Mail')) ?></label>

@@ -95,7 +95,7 @@ was das Paket unter `supports` nennt.
 | Schlüsselwege | `keyings` | an/aus | an |
 | Ort | `place` | Stufe, siehe unten | Messtischblatt-Viertel |
 | Farben | `colours` | Grund, Akzent, Schrift | die des Pakets |
-| Betreiber | `operator` | Name, Anschrift, E-Mail für Impressum und Datenschutz | leer — dann nimmt das Paket seine eigenen Angaben |
+| Betreiber | `operator` | Name, Anschrift, Telefon, E-Mail für Impressum und Datenschutz | leer — dann nimmt das Paket seine eigenen Angaben |
 | Kommentare | `comments` | an/aus — Stufe 2, Abschnitt 9; erscheint nur, wenn das Paket es ausdrücklich kann | aus |
 | Lizenz Tafeln | — (wenn `shows` `plates` enthält) | Liste unten | CC BY-NC 4.0 |
 | Lizenz Bilder | — (wenn `shows` `pictures` enthält) | Liste unten | CC BY-NC 4.0 |
@@ -198,7 +198,7 @@ Antwort:
       "colours": { "ground": "#0e110f", "accent": "#d9b26a", "text": "#ece8de" },
       "comments": false
     },
-    "operator": { "name": "…", "address": "…", "mail": "…" },
+    "operator": { "name": "…", "address": "…", "phone": "…", "mail": "…" },
     "licences": {
       "plates": { "code": "CC BY-NC 4.0", "url": "https://creativecommons.org/licenses/by-nc/4.0/deed.de" }
     }
@@ -244,6 +244,8 @@ Antwort:
 - `id` ist die Fundnummer, wenn sie eingeschaltet ist, sonst `f` und eine
   Zahl. Sie bildet die Adresse eines Fundes auf der Homepage — wer die
   Fundnummer später aus- oder einschaltet, ändert diese Adressen.
+  `number` steht nur da, wenn die Fundnummer eingeschaltet ist — ein Paket
+  zeigt sie von dort, nicht aus `id`.
 - Gegenüber heute: `details` und `certainty` gehen in `facts` auf,
   `description` ist herausgelöst. `rights` wandert aufgeteilt nach
   `book.licences` (die Lizenz) und an die Tafel (`credit`, `note`).

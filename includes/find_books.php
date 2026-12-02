@@ -388,7 +388,7 @@ function find_book_settings_save(PDO $pdo, int $userId, int $bookId, array $in):
 
     if (find_book_supports($book, 'operator')) {
         $op = [];
-        foreach (['name' => 120, 'address' => 400, 'mail' => 160] as $k => $max) {
+        foreach (['name' => 120, 'address' => 400, 'phone' => 60, 'mail' => 160] as $k => $max) {
             $v = trim(str_replace("\r", '', (string) ($in['operator_' . $k] ?? '')));
             if (mb_strlen($v) > $max) {
                 throw new InvalidArgumentException(t('Eine Angabe für das Impressum ist zu lang.'));

@@ -11184,4 +11184,6 @@ return [
         => 'plus the coordinate, rounded to about 1 km',
     'dazu die genaue Koordinate'
         => 'plus the exact coordinate',
+    'Telefon'
+        => 'Phone',
 ];
