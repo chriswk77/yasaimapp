@@ -7549,6 +7549,15 @@ body.page-content:has(.finds-fund:not([hidden])) > main.content { padding-top: 0
    field's columns. The key that stood behind the field is „Schlüsseln" in
    the find's bar since 20.11.2026 (finds.js). */
 #finds-fund #d-panel-text #d-keyings { grid-column: 2 / -1; }
+/* THE BOOK STANDS AT THE END OF „ART"'S LINE (02.12.2026, the button
+   that opens the typed keying way — pointwindow.js, wayShow). Here, where
+   the key moved up into the bar, it would otherwise fall under the field on
+   a line of its own; a third column gives it the row's right end, and it
+   is as tall as the line beside it. The ways under „Art" span it too. */
+#finds-fund #d-panel-text .field:not(.field-tick):has(> #d-key-way-open:not([hidden])) {
+    grid-template-columns: 11rem minmax(0, 1fr) auto;
+}
+#finds-fund #d-panel-text #d-key-way-open { grid-column: 3; grid-row: 1; align-self: end; }
 /* THE SUGGESTION LIST HANGS UNDER ITS FIELD, not over it
    (18.10.2026: „sitzt über der eigentlichen Eingabe, sodass ich nicht mehr
    sehe, was ich schreibe"). Absolutely placed in a grid, it took the whole

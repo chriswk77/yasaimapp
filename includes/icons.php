@@ -1028,6 +1028,18 @@ function icon_stock_all(): array
                     . '<path d="M11.1 12h9.4M17.4 12v3.4M20.5 12v2.6"/>',
         ],
 
+        /* THE WAY KEYED IN A BOOK (02.12.2026): the key above an open
+           book, with air between — the SAME key as „Schlüsseln", because it
+           is the same keying, only on paper. Drafted beside a closed book
+           with the key on its cover and an open one with a key on each
+           page; at button size the two keys were strokes, and the key
+           touching the book read as one blot. */
+        'key-book' => [
+            'path' => '<path d="M12 12C9.5 10.3 6 10.1 2.5 11v9.5c3.5-.9 7-.7 9.5 1 2.5-1.7 6-1.9 9.5-1V11c-3.5-.9-7-.7-9.5 1Z"/>'
+                    . '<path d="M12 12v9.5"/><circle cx="6.3" cy="4.4" r="2.6"/>'
+                    . '<path d="M8.9 4.4h11M17.4 4.4v2.2M20.2 4.4v1.8"/>',
+        ],
+
         // A spore, for the overview tables of spores in a key (Læssøe's
         // coprinoids, 18.10.2026: „vielleicht sogar mit einem
         // Sporensymbol"): the ellipse leaning as under the microscope, the

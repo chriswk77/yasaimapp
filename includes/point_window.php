@@ -183,6 +183,17 @@ function point_window_render(): void
                 <a class="symbol-button small detail-key" id="d-key" hidden
                    title="<?= h($keyTitle) ?>"
                    aria-label="<?= h($keyTitle) ?>"><?= icon('key') ?></a>
+                <?php /* THE BOOK OPENS THE WAY TYPED BY HAND (02.12.2026:
+                     „ich mag eigentlich diesen Schlüsselweg als Feld nicht.
+                     Es ist immer da, auch wenn ich quasi makroskopisch
+                     sicher bestimmt habe"). The field below stands only
+                     where a way is written; where none is, this button
+                     stands instead and opens it. A book with the key and
+                     not a second key: two keys side by side would ask which
+                     one is meant. pointwindow.js, wayShow. */ ?>
+                <button type="button" class="symbol-button small detail-key-way-open" id="d-key-way-open" hidden
+                        title="<?= h(t('Schlüsselweg aus dem Buch eintragen')) ?>"
+                        aria-label="<?= h(t('Schlüsselweg aus dem Buch eintragen')) ?>"><?= icon('key-book') ?></button>
                 <div class="detail-keyings" id="d-keyings" hidden></div>
             </div>
 
@@ -197,7 +208,9 @@ function point_window_render(): void
                  too and saves itself when it is left (pointwindow.js,
                  drawKeyings and saveWay). Hidden until the server has said
                  what stands there: an empty field shown too early would
-                 invite typing over a way that only had not arrived yet. */ ?>
+                 invite typing over a way that only had not arrived yet.
+                 AND HIDDEN WHILE EMPTY since 02.12.2026 — the book behind
+                 „Art" opens it, and leaving it empty folds it away again. */ ?>
             <div class="field" id="d-key-way-field" hidden>
                 <label for="d-key-way"><?= h(t('Schlüsselweg')) ?></label>
                 <textarea id="d-key-way" rows="1" maxlength="4000"></textarea>

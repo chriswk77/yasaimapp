@@ -9587,6 +9587,8 @@ return [
         => 'Key out',
     'Bestimmen — mit den Schlüsseln zur Art'
         => 'Identify — with the keys to the species',
+    'Schlüsselweg aus dem Buch eintragen'
+        => 'Write down the way keyed in a book',
     'Mein Weg'
         => 'My way',
     'noch keine Art bestätigt'

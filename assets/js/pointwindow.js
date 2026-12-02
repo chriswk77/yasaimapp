@@ -1908,6 +1908,25 @@ export function mountPointWindow(host) {
     }
     wayInput?.addEventListener('change', saveWay);
 
+    /* THE FIELD STANDS ONLY WHERE A WAY IS WRITTEN (02.12.2026: „ich mag
+       eigentlich diesen Schlüsselweg als Feld nicht. Es ist immer da, auch
+       wenn ich quasi makroskopisch sicher bestimmt habe"). Where none is,
+       the book behind „Art" stands instead and opens it, the cursor in it;
+       whoever leaves it empty folds it away again — after `change` has
+       saved the emptying, which fires before `blur`. */
+    const wayOpen = document.getElementById('d-key-way-open');
+    function wayShow(open) {
+        if (wayField) wayField.hidden = !open;
+        if (wayOpen) wayOpen.hidden = open;
+    }
+    wayOpen?.addEventListener('click', () => {
+        wayShow(true);
+        wayInput?.focus();
+    });
+    wayInput?.addEventListener('blur', () => {
+        if (wayInput.value.trim() === '' && !wayField.hidden) wayShow(false);
+    });
+
     /**
      * THE WAYS UNDER „ART", as small as they can be („möglichst
      * platzsparend"): one line a confirmed way — the book and the species it
@@ -1953,6 +1972,7 @@ export function mountPointWindow(host) {
             await saveWay();
             wayPoint = null;
             if (wayField) wayField.hidden = true;
+            if (wayOpen) wayOpen.hidden = true;
         }
         keyingsShown = id;
         keyingsBox.hidden = true;
@@ -1975,7 +1995,7 @@ export function mountPointWindow(host) {
                 wayInput.value = wayStored;
             }
             wayPoint = id;
-            wayField.hidden = false;
+            wayShow(wayInput.value.trim() !== '' || document.activeElement === wayInput);
         }
         /* „Zurück zum Schlüssel" while MY way here stands somewhere — a
            couplet or a result not yet confirmed. A way that ended in the
