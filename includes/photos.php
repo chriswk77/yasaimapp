@@ -1586,9 +1586,21 @@ function cloud_file_scale_store(PDO $pdo, int $userId, int $fileId, ?array $scal
    taken for the wide picture („benenne Standort in Substrat um"). Saved
    lists carry the old word over (PHOTO_TITLES_RENAMED), the pictures are
    renamed by migration 0208. */
+/* „ARRANGEMENT", UNTIL 03.12.2026 „KOLLEKTION" (that day:
+   „Eine Kollektion ist ja eine Aufsammlung. Aber was ich damit eigentlich
+   zeigen will, ist quasi eine Gruppe Pilze, die kann gestellt sein …
+   einen umlegt, dass man die Unterseite sieht, vielleicht einen
+   durchschneidet"). In mushroom German a Kollektion is what one gathered,
+   not the picture one lays out of it. „Drapiert", his first word, says
+   the same but is the only adjective among nouns, and a file name reads
+   „… Arrangement 1" more naturally than „… Drapiert 1"; „Stillleben"
+   sounded like painting. The meaning is the one of 30.09.2026 below:
+   several fruit bodies placed by hand, so the whole find is on one
+   picture. Saved lists carry the old word over (PHOTO_TITLES_RENAMED),
+   the pictures are renamed by migration 0212. */
 const PHOTO_TITLES_MACRO = [
     'Belegfoto',
-    'Hauptmotiv', 'Kollektion', 'Studio', 'Größenvergleich', 'Habitat', 'Substrat', 'Hutoberseite',
+    'Hauptmotiv', 'Arrangement', 'Studio', 'Größenvergleich', 'Habitat', 'Substrat', 'Hutoberseite',
     'Unterseite', 'Schnittbild', 'Stielbasis', 'Velum', 'Detail',
     'Makrochemie', 'Sporenpulver', 'Makrochemie SPP', 'Exsikkat',
     /* SKLEROTIUM in both lists (18.11.2026: „Als Motivname fehlt,
@@ -1606,6 +1618,7 @@ const PHOTO_TITLES_MACRO = [
 const PHOTO_TITLES_RENAMED = [
     'Makrochemie Sporenpulver' => 'Makrochemie SPP',
     'Standort' => 'Substrat',
+    'Kollektion' => 'Arrangement',
 ];
 
 /* A STOCK NAME RETIRED: dropped from every saved list on reading. Without

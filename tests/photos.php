@@ -355,10 +355,10 @@ check($fresh['photo_titles_macro'] === PHOTO_TITLES_MACRO && $fresh['photo_title
     'Without a saved list the stock stands, and the stock counts as known');
 
 // Saved before the ledger: Habitat and the rest were known and dropped,
-// Kollektion and Detail came later.
+// Kollektion (today Arrangement) and Detail came later.
 $old = json_encode(['photo_titles_macro' => ['Belegfoto', 'Hauptmotiv', 'Eigenes Wort']]);
 $read = measure_style_read($old);
-check($read['photo_titles_macro'] === ['Belegfoto', 'Hauptmotiv', 'Eigenes Wort', 'Kollektion', 'Studio',
+check($read['photo_titles_macro'] === ['Belegfoto', 'Hauptmotiv', 'Eigenes Wort', 'Arrangement', 'Studio',
                                         'Größenvergleich', 'Detail', 'Makrochemie', 'Makrochemie SPP', 'Sklerotium'],
     'A list saved before the ledger gets the names added since at its end, in stock order, not the ones it dropped');
 check($read['photo_titles_micro'] === PHOTO_TITLES_MICRO, 'The untouched micro list stays the stock');
@@ -381,9 +381,9 @@ check($again['photo_titles_macro'] === $read['photo_titles_macro'],
     'Written back and read again, nothing is added twice');
 
 $dropped = $read;
-$dropped['photo_titles_macro'] = ['Belegfoto', 'Hauptmotiv', 'Eigenes Wort', 'Kollektion', 'Makrochemie'];
+$dropped['photo_titles_macro'] = ['Belegfoto', 'Hauptmotiv', 'Eigenes Wort', 'Arrangement', 'Makrochemie'];
 $stored = measure_style_write($dropped);
-check(measure_style_read($stored)['photo_titles_macro'] === ['Belegfoto', 'Hauptmotiv', 'Eigenes Wort', 'Kollektion', 'Makrochemie'],
+check(measure_style_read($stored)['photo_titles_macro'] === ['Belegfoto', 'Hauptmotiv', 'Eigenes Wort', 'Arrangement', 'Makrochemie'],
     'A stock name deleted in the form stays deleted');
 check(json_decode($stored, true)['photo_titles_macro_known'] === PHOTO_TITLES_MACRO,
     'The saved list carries the stock it knew');
@@ -415,7 +415,7 @@ check($plated['plate'] === ['gutter' => 1.5, 'gutter_color' => '#000000', 'text_
 $noKnown = measure_style_write(['scale_color' => '#ff0000', 'scale_seam_color' => '#000000', 'line_color' => '#ff0000',
     'seam_color' => '#000000', 'font_px' => 16, 'photo_titles_macro' => ['Belegfoto']]);
 check(json_decode($noKnown, true)['photo_titles_macro_known'] === PHOTO_TITLES_KNOWN_BEFORE['photo_titles_macro']
-    && measure_style_read($noKnown)['photo_titles_macro'] === ['Belegfoto', 'Kollektion', 'Studio', 'Größenvergleich', 'Detail',
+    && measure_style_read($noKnown)['photo_titles_macro'] === ['Belegfoto', 'Arrangement', 'Studio', 'Größenvergleich', 'Detail',
                                                                'Makrochemie', 'Makrochemie SPP', 'Sklerotium'],
     'Without a known set the baseline decides, and the newer names still arrive');
 
@@ -434,6 +434,12 @@ check(array_slice($site['photo_titles_macro'], 0, 3) === ['Belegfoto', 'Substrat
     'A list saved with „Standort" reads „Substrat" in its place, once');
 check(!in_array('Substrat', measure_style_read(json_encode(['photo_titles_macro' => ['Belegfoto']]))['photo_titles_macro'], true),
     'A list that had dropped „Standort" before the ledger does not get „Substrat" back');
+// „Kollektion" became „Arrangement" (03.12.2026), the same way.
+$laid = measure_style_read(json_encode(['photo_titles_macro' => ['Hauptmotiv', 'Kollektion', 'Eigenes'],
+    'photo_titles_macro_known' => PHOTO_TITLES_KNOWN_BEFORE['photo_titles_macro']]));
+check(array_slice($laid['photo_titles_macro'], 0, 3) === ['Hauptmotiv', 'Arrangement', 'Eigenes']
+    && count(array_keys($laid['photo_titles_macro'], 'Arrangement', true)) === 1 && !in_array('Kollektion', $laid['photo_titles_macro'], true),
+    'A list saved with „Kollektion" reads „Arrangement" in its place, once');
 
 // ---------------------------------------------------------------------------
 // THE WHOLE PICTURE REPLACES ITS SHRUNK COPY (03.10.2026, the app's gallery

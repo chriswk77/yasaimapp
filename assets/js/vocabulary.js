@@ -141,14 +141,13 @@ export const vocabPhrase = (name) => String(name ?? '').split(' · ').map(vocab)
  * English description — „Habit" for the find in its place, „Hymenophore"
  * for the underside, whether gills, tubes or spines. A word the table does
  * not know (one of one's own) stands as typed, as everywhere. „Velum",
- * „Detail" and „Habitat" are the same word in both languages and need no
- * row; „Sklerotium" gets its Latin form here, where nobody has to tell a
+ * „Detail", „Habitat" and „Arrangement" are the same word in both
+ * languages and need no row; „Sklerotium" gets its Latin form here, where nobody has to tell a
  * macro picture from a micro one.
  */
 const PLATE_MACRO = {
     'Belegfoto': 'Voucher',
     'Hauptmotiv': 'Habit',
-    'Kollektion': 'Collection',
     'Studio': 'Studio',
     'Größenvergleich': 'Scale',
     'Substrat': 'Substrate',

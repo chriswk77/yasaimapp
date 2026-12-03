@@ -16,6 +16,8 @@ import { icon } from './icons.js';
 const SUBJECT_ICONS = {
     'belegfoto':                'photo',
     'hauptmotiv':               'subject-main',
+    'arrangement':              'subject-collection',
+    // The old word until migration 0212 has renamed its pictures (photos.php, PHOTO_TITLES_RENAMED).
     'kollektion':               'subject-collection',
     'studio':                   'subject-studio',
     'größenvergleich':          'subject-size',
