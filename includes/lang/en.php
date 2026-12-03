@@ -10984,62 +10984,18 @@ return [
     // Choosing photos in the gallery: move, name, medium, scale at once (picturepick.js, picture_move.php, 03.12.2026)
     'Mehrere Fotos auswählen, um sie zu verschieben oder gemeinsam zu benennen'
         => 'Choose several photos to move them or name them together',
-    'Hake die Fotos an.'
-        => 'Tick the photos.',
-    '1 Foto ausgewählt'
-        => '1 photo chosen',
-    '%d Fotos ausgewählt'
-        => '%d photos chosen',
     'Abwählen'
         => 'Untick',
-    'Keins'
-        => 'None',
-    'Alle Haken wegnehmen'
-        => 'Remove all ticks',
     '%d von %d gespeichert …'
         => '%d of %d saved …',
     '%d Fotos gespeichert, %d nicht. Versuch es noch einmal.'
         => '%d photos saved, %d not. Try again.',
-    '1 Foto: %s'
-        => '1 photo: %s',
-    '%d Fotos: %s'
-        => '%d photos: %s',
-    'Motivname für %s'
-        => 'Subject name for %s',
-    'Welcher Motivname?'
-        => 'Which subject name?',
-    'ohne Motivnamen'
-        => 'no subject name',
-    'Medium für %s'
-        => 'Medium for %s',
-    'Was du hier anhakst, gilt danach für alle ausgewählten Fotos. Ohne Haken haben sie kein Medium mehr.'
-        => 'What you tick here then applies to all chosen photos. With no tick they have no medium any more.',
-    'Medium gesetzt'
-        => 'medium set',
-    'Medium entfernt'
-        => 'medium removed',
-    'Maßstab für %s'
-        => 'Scale for %s',
-    'Welcher Maßstab?'
-        => 'Which scale?',
-    'Wähle einen Maßstab.'
-        => 'Choose a scale.',
-    'Maßstab entfernt'
-        => 'scale removed',
-    'Maßstab „%s“'
-        => 'scale “%s”',
-    'Du hast noch keine Maßstab-Vorlagen. Lege sie in der Verwaltung unter „Mikroskop“ an.'
-        => 'You have no scale presets yet. Create them in the administration under “Microscope”.',
     '%d der Fotos sind kleiner und anders beschnitten als das Eichbild von „%s“. YASAIMAPP rechnet sie so, als wären sie verkleinert. Das stimmt nur, wenn sie mit derselben Kamera aufgenommen sind.'
         => '%d of the photos are smaller and cut differently from the calibration picture of “%s”. YASAIMAPP treats them as if they were shrunk. That is only right if they were taken with the same camera.',
     'Diese auslassen'
         => 'Leave these out',
     'Nicht alle bekamen den Maßstab'
         => 'Not all got the scale',
-    '%d Fotos blieben ohne Maßstab, weil ihre Größe nicht zum Eichbild passt.'
-        => '%d photos were left without a scale because their size does not fit the calibration picture.',
-    '%d Fotos blieben ohne Maßstab. Bei manchen kennt YASAIMAPP die Bildgröße noch nicht: Öffne sie einmal groß und setze den Maßstab dort.'
-        => '%d photos were left without a scale. For some YASAIMAPP does not know the picture size yet: open them large once and set the scale there.',
     '%s in einen anderen Fund verschieben'
         => 'Move %s into another find',
     'Jedes Foto behält Name, Maßstab, Medium und Messungen. In der Cloud kommt es in den Ordner des neuen Funds.'
@@ -11054,10 +11010,6 @@ return [
         => 'Your finds could not be loaded.',
     'Kein Fund passt dazu.'
         => 'No find matches.',
-    'Fotos verschieben'
-        => 'Move photos',
-    '%s nach „%s“ verschieben?'
-        => 'Move %s to “%s”?',
     'Verschiebt …'
         => 'Moving …',
     'Das Verschieben ging nicht.'
@@ -11090,6 +11042,34 @@ return [
         => 'Somebody else took the picture.',
     'Das Bild liegt auf einer Tafel dieses Funds.'
         => 'The picture is on a plate of this find.',
+    'Was du hier wählst, gilt für alle ausgewählten Fotos. Was auf „Nicht ändern“ steht, bleibt, wie es ist.'
+        => 'What you choose here applies to all chosen photos. Whatever says “Leave as it is” stays as it is.',
+    'Nicht ändern'
+        => 'Leave as it is',
+    'Nicht ändern — Vorlagen legst du in der Verwaltung unter „Mikroskop“ an'
+        => 'Leave as it is — you create presets in the administration under “Microscope”',
+    'In einen anderen Fund verschieben'
+        => 'Move into another find',
+    'Nichts ausgewählt'
+        => 'Nothing chosen',
+    '1 ausgewählt'
+        => '1 chosen',
+    '%d ausgewählt'
+        => '%d chosen',
+    '%s ausgewählt'
+        => '%s chosen',
+    'Ohne Medium'
+        => 'No medium',
+    'Häufig'
+        => 'Common',
+    'Ohne Gerät'
+        => 'No device',
+    '1 Foto gespeichert'
+        => '1 photo saved',
+    '%d Fotos gespeichert'
+        => '%d photos saved',
+    '%d Fotos behielten ihren alten Maßstab. Entweder passt ihre Größe nicht zum Eichbild, oder YASAIMAPP kennt sie noch nicht: Öffne sie einmal groß und setze den Maßstab dort.'
+        => '%d photos kept their old scale. Either their size does not fit the calibration picture, or YASAIMAPP does not know it yet: open them large once and set the scale there.',
 
     // A FIND ON THE PUBLIC SITE (pages/finds.php, findpublish.js, plate_publish.php, 25.11.2026)
     'Veröffentlichen'

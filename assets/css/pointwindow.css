@@ -922,7 +922,10 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     column-gap: .5rem;
     align-items: start;
 }
-.photo-groups:has(> .photo-group-menu:not([hidden])) .photo-gallery :is(.is-off, .photo-group-title) { display: none; }
+/* `>` ON PURPOSE: only the gallery's own children are groups. A tick box in
+   a tile says is-off too (tickbox.js), and without it every empty box of
+   „Auswählen" vanished (03.12.2026). */
+.photo-groups:has(> .photo-group-menu:not([hidden])) .photo-gallery > :is(.is-off, .photo-group-title) { display: none; }
 /* The group one is in, over the whole width, sticking while the pictures
    scroll; the symbols stick just below it. A fixed height, so they know
    where. */
@@ -2056,30 +2059,28 @@ button.file-name { cursor: pointer; }
 /* „von Anna" steps right of the box while one chooses. */
 .photo-gallery.is-picking .photo-tile-by .photo-by { left: 2.3rem; max-width: calc(100% - 2.6rem); }
 
-/* THE BAR UNDER THE PICTURES sticks to the foot of what scrolls, so the
-   four things to do stay in reach under a long series. */
-.picture-pick-bar {
+/* THE FOOT UNDER THE PICTURES: one button, „3 ausgewählt", sticking to the
+   bottom of what scrolls, so it stays in reach under a long series. The
+   window it opens stands in gallery_windows.php (second draft, 03.12.2026:
+   „unten nur in der Fußzeile … einen Button"). It sits on the rail's own
+   ground, so the tiles scrolling under it do not show through. */
+.picture-pick-foot {
     position: sticky;
     bottom: 0;
     z-index: 2;
     display: flex;
-    flex-direction: column;
-    gap: .5rem;
     margin-top: .6rem;
-    padding: .6rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--ground-2);
+    padding: .5rem 0;
+    background: var(--ground);
 }
-.picture-pick-count { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-.picture-pick-actions { flex-wrap: wrap; }
-.picture-pick-foot { margin: 0; }
+.picture-pick-foot .button { flex: 1 1 auto; justify-content: center; font-variant-numeric: tabular-nums; }
 
-/* The windows of the batch: the question bold over its answers (app.css, .field.question). */
-.picture-pick-question { margin: 0 0 .4rem; font-weight: 700; color: var(--text); }
-.picture-pick-content { display: flex; flex-direction: column; gap: .6rem; }
-/* The answers indented under it — the rows by app.css's own rule, the heads among them here. */
-.picture-pick-content .field.question .list-label { margin: .5rem 0 .2rem 1.6rem; }
-.picture-pick-search, .picture-pick-select { width: 100%; }
-.picture-pick-problem { margin: 0; color: var(--error); }
+/* The window: the finds to move into, the chosen one with the surface and
+   the accent's hairline of a chosen row (CLAUDE.md). */
 .picture-pick-finds .suggestion { width: 100%; }
+.picture-pick-finds .suggestion.is-active {
+    background: color-mix(in srgb, var(--text) 9%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.picture-pick-window select { width: 100%; }
+.picture-pick-problem { margin: 0; color: var(--error); }

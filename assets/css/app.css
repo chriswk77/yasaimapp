@@ -7328,7 +7328,10 @@ body.page-content:has(.finds-fund:not([hidden])) > main.content { padding-top: 0
     border-radius: var(--radius);
     background: color-mix(in srgb, var(--text) 5%, transparent);
 }
-.finds-belege:has(> .finds-rail-menu:not([hidden])) .photo-gallery :is(.is-off, .photo-group-title) { display: none; }
+/* `>` ON PURPOSE: only the gallery's own children are groups. A tick box in
+   a tile says is-off too (tickbox.js), and without it every empty box of
+   „Auswählen" vanished (03.12.2026). */
+.finds-belege:has(> .finds-rail-menu:not([hidden])) .photo-gallery > :is(.is-off, .photo-group-title) { display: none; }
 /* The symbols alone: square items. */
 .finds-rail-menu .plate-strip-menu-item { width: 2.3rem; height: 2.3rem; padding: 0; justify-content: center; }
 .finds-rail-menu .plate-strip-menu-word { display: none; }

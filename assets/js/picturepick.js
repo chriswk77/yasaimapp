@@ -13,11 +13,19 @@
  * es langsam unübersichtlich wird") and not in the administration — to
  * choose fifty spore pictures one has to SEE them, and the gallery is where
  * they stand, grouped by their names. One quiet button „Auswählen" beside
- * „Hochladen" („ganz dezent"); only then the tiles get their boxes, and a
- * bar under the pictures offers what can be done with the choice. The
+ * „Hochladen" („ganz dezent"); only then the tiles get their boxes. The
  * pictures themselves still open large on a click — spores all look alike
  * in a thumbnail, and one looks before one ticks. A box with Shift ticks
  * everything between it and the last one ticked.
+ *
+ * WHAT TO DO WITH THEM IS ONE BUTTON AT THE FOOT, „3 ausgewählt", and ONE
+ * WINDOW behind it (the second draft, the same evening: „Ich würde unten
+ * nur in der Fußzeile … einen Button machen, 3 ausgewählt … erst dann geht
+ * das Fragefenster auf"). The first draft stood a box of four buttons under
+ * the pictures the whole time one chose, and read as a window of its own.
+ * In the window (gallery_windows.php) name, medium and scale are dropdowns
+ * that start on „Nicht ändern", saved together in one request per picture;
+ * the move turns the same window into the list of one's finds.
  *
  * ONE'S OWN FIND ONLY: the move takes one's own pictures from one's own
  * find into another (includes/picture_move.php says why), and the batch
@@ -33,7 +41,6 @@
 import { t } from './i18n.js';
 import { request } from './api.js';
 import { confirm, report } from './dialogs.js';
-import { icon } from './icons.js';
 import { tickBox } from './tickbox.js';
 import { MEDIA, mediaAlphabetical } from './media.js';
 import { presetFit, presetScale } from './presetfit.js';
@@ -42,10 +49,31 @@ import { readableDate } from './dates.js';
 
 /** How many saves run side by side — the server and the cloud behind it belong to someone else. */
 const PICK_PARALLEL = 3;
+/** How many finds the move's list shows at once — the search narrows the rest. */
+const PICK_FINDS_SHOWN = 80;
+/** „Nicht ändern" — the value every dropdown starts on. */
+const KEEP = '';
+/** „Ohne …" — the value that takes a name, medium or scale away. */
+const CLEAR = '-';
 
 export function mountPicturePick(host) {
     const { gallery, button } = host;
-    if (!gallery || !button) return { sync() {}, end() {} };
+    const $ = (id) => document.getElementById(id);
+    const win = $('picture-pick-window');
+    if (!gallery || !button || !win) return { sync() {}, end() {} };
+    const form = $('picture-pick-form');
+    const title = $('picture-pick-title');
+    const editView = $('picture-pick-edit');
+    const moveView = $('picture-pick-move');
+    const nameSelect = $('picture-pick-name');
+    const mediumSelect = $('picture-pick-medium');
+    const scaleSelect = $('picture-pick-scale');
+    const search = $('picture-pick-search');
+    const findsHint = $('picture-pick-finds-hint');
+    const findsList = $('picture-pick-finds');
+    const problem = $('picture-pick-problem');
+    const back = $('picture-pick-back');
+    const ok = $('picture-pick-ok');
 
     let picking = false;
     let pointId = 0;
@@ -53,47 +81,17 @@ export function mountPicturePick(host) {
     let lastKey = null;
     let busy = false;
 
-    /* THE BAR UNDER THE PICTURES, sticking to the foot of what scrolls
-       (pointwindow.css): the count, the four things to do, and the way out. */
-    const bar = document.createElement('div');
-    bar.className = 'picture-pick-bar';
-    bar.hidden = true;
-    const count = document.createElement('p');
-    count.className = 'picture-pick-count';
-    const actions = document.createElement('div');
-    actions.className = 'button-row picture-pick-actions';
-    const action = (iconName, word, act) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        /* Quiet like the rest of the gallery's buttons: four peers, none of
-           them more due than another, and four accent buttons in a row would
-           all shout and say nothing. */
-        b.className = 'button subtle small';
-        b.append(icon(iconName), word);
-        b.addEventListener('click', () => { if (!busy && picked.size) act(); });
-        actions.append(b);
-        return b;
-    };
-    action('move', t('Verschieben'), moveAsk);
-    action('label', t('Name'), nameAsk);
-    action('drop', t('Medium'), mediumAsk);
-    action('ruler', t('Maßstab'), scaleAsk);
+    /* THE FOOT: one button, sticking to the bottom of what scrolls
+       (pointwindow.css), that says how many are chosen and opens the window. */
     const foot = document.createElement('div');
-    foot.className = 'button-row right picture-pick-foot';
-    const none = document.createElement('button');
-    none.type = 'button';
-    none.className = 'button subtle small';
-    none.textContent = t('Keins');
-    none.title = t('Alle Haken wegnehmen');
-    none.addEventListener('click', () => { picked.clear(); lastKey = null; draw(); });
-    const done = document.createElement('button');
-    done.type = 'button';
-    done.className = 'button subtle small';
-    done.textContent = t('Fertig');
-    done.addEventListener('click', () => end());
-    foot.append(none, done);
-    bar.append(count, actions, foot);
-    gallery.after(bar);
+    foot.className = 'picture-pick-foot';
+    foot.hidden = true;
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'button';
+    open.addEventListener('click', () => { if (!busy && picked.size) windowOpen(); });
+    foot.append(open);
+    gallery.after(foot);
 
     button.addEventListener('click', () => (picking ? end() : begin()));
 
@@ -107,18 +105,21 @@ export function mountPicturePick(host) {
         picking = false;
         picked.clear();
         lastKey = null;
+        if (win.open) win.close();
         draw();
     }
 
     /** The tiles one can tick — every picture with a key, in the gallery's order. */
     const tiles = () => [...gallery.querySelectorAll('[data-picture]')];
 
+    const howMany = () => (picked.size === 1 ? t('1 Foto') : t('%d Fotos', picked.size));
+
     function draw() {
         button.classList.toggle('is-active', picking);
         button.setAttribute('aria-pressed', String(picking));
         gallery.classList.toggle('is-picking', picking);
         for (const old of gallery.querySelectorAll('.picture-pick-tick')) old.remove();
-        bar.hidden = !picking;
+        foot.hidden = !picking;
         if (!picking) {
             for (const tile of tiles()) tile.classList.remove('is-picked');
             return;
@@ -141,10 +142,11 @@ export function mountPicturePick(host) {
             box.addEventListener('pointerdown', (e) => e.stopPropagation());
             tile.append(box);
         }
-        count.textContent = picked.size === 0 ? t('Hake die Fotos an.')
-            : picked.size === 1 ? t('1 Foto ausgewählt') : t('%d Fotos ausgewählt', picked.size);
-        for (const b of actions.children) b.disabled = busy || picked.size === 0;
-        none.hidden = picked.size === 0;
+        if (!busy) {
+            open.textContent = picked.size === 0 ? t('Nichts ausgewählt')
+                : picked.size === 1 ? t('1 ausgewählt') : t('%d ausgewählt', picked.size);
+        }
+        open.disabled = busy || picked.size === 0;
     }
 
     /** A box pressed — with Shift, everything between it and the last one pressed takes its new state. */
@@ -185,16 +187,189 @@ export function mountPicturePick(host) {
         }).filter((p) => p.obj);
     }
 
+    /* --- The window ---------------------------------------------------------- */
+
+    const option = (parent, value, label) => {
+        const o = document.createElement('option');
+        o.value = value;
+        o.textContent = label;
+        parent.append(o);
+        return o;
+    };
+    const optgroup = (parent, label) => {
+        const g = document.createElement('optgroup');
+        g.label = label;
+        parent.append(g);
+        return g;
+    };
+
+    /* The three dropdowns are filled each time the window opens: the
+       account's names, scales and devices may have changed since. */
+    function fillName() {
+        nameSelect.textContent = '';
+        option(nameSelect, KEEP, t('Nicht ändern'));
+        option(nameSelect, CLEAR, t('Ohne Motivnamen'));
+        const style = host.measureStyle();
+        const groups = style.photo_titles_macro || style.photo_titles_micro
+            ? [[t('Makro'), style.photo_titles_macro], [t('Mikro'), style.photo_titles_micro]]
+            : [[t('Motivnamen'), style.photo_titles]];
+        for (const [label, words] of groups) {
+            if (!words?.length) continue;
+            const g = optgroup(nameSelect, label);
+            for (const w of words) option(g, w, vocab(w));
+        }
+    }
+    /* ONE MEDIUM per dropdown: a series lies in one medium; whoever needs
+       two on a picture sets them in the viewer. */
+    function fillMedium() {
+        mediumSelect.textContent = '';
+        option(mediumSelect, KEEP, t('Nicht ändern'));
+        option(mediumSelect, CLEAR, t('Ohne Medium'));
+        const common = optgroup(mediumSelect, t('Häufig'));
+        for (const m of MEDIA.filter((x) => x.common).sort(mediaAlphabetical)) option(common, m.key, m.short).title = m.name();
+        const more = optgroup(mediumSelect, t('Weitere'));
+        for (const m of MEDIA.filter((x) => !x.common).sort(mediaAlphabetical)) option(more, m.key, m.short).title = m.name();
+    }
+    function fillScale() {
+        scaleSelect.textContent = '';
+        const presets = host.start.photo_scales ?? [];
+        option(scaleSelect, KEEP, presets.length ? t('Nicht ändern')
+            : t('Nicht ändern — Vorlagen legst du in der Verwaltung unter „Mikroskop“ an'));
+        option(scaleSelect, CLEAR, t('Maßstab entfernen'));
+        const devices = new Map();
+        for (const p of presets) {
+            const name = p.device_id > 0 ? (p.device ?? t('Gerät')) : t('Ohne Gerät');
+            if (!devices.has(name)) devices.set(name, []);
+            devices.get(name).push(p);
+        }
+        for (const [device, items] of devices) {
+            const parent = devices.size > 1 ? optgroup(scaleSelect, device) : scaleSelect;
+            for (const p of items) option(parent, String(p.id), p.name);
+        }
+    }
+
+    let mode = 'edit';
+    let target = null;
+    let finds = null;
+
+    function windowOpen() {
+        fillName();
+        fillMedium();
+        fillScale();
+        target = null;
+        search.value = '';
+        show('edit');
+        win.showModal();
+        nameSelect.focus();
+    }
+
+    /* TWO VIEWS OF ONE WINDOW: the dropdowns, and the finds to move into.
+       The footer follows — „Abbrechen · Übernehmen" there, „Zurück ·
+       Verschieben" here —, so saving stays the last thing in either. */
+    function show(which) {
+        mode = which;
+        editView.hidden = which !== 'edit';
+        moveView.hidden = which !== 'move';
+        problem.hidden = true;
+        title.textContent = which === 'edit' ? t('%s ausgewählt', howMany())
+            : t('%s in einen anderen Fund verschieben', howMany());
+        back.textContent = which === 'edit' ? t('Abbrechen') : t('Zurück');
+        ok.textContent = which === 'edit' ? t('Übernehmen') : t('Verschieben');
+        okState();
+        if (which === 'move') {
+            findsLoad();
+            search.focus();
+        }
+    }
+    function okState() {
+        ok.disabled = mode === 'edit'
+            ? [nameSelect, mediumSelect, scaleSelect].every((s) => s.value === KEEP)
+            : target === null;
+    }
+    for (const s of [nameSelect, mediumSelect, scaleSelect]) s.addEventListener('change', okState);
+    $('picture-pick-move-open').addEventListener('click', () => show('move'));
+    back.addEventListener('click', () => (mode === 'move' ? show('edit') : win.close()));
+
+    /* THE FINDS, NEWEST FIRST (the maintainer: „eine Artenliste zeitlich
+       sortiert"): the Fundbrowser's stock, fetched once per page and kept,
+       one's own finds without the one the pictures stand on. A click marks
+       the target; „Verschieben" in the footer does it. */
+    async function findsLoad() {
+        if (finds === null) {
+            findsHint.textContent = t('Lädt deine Funde …');
+            findsHint.hidden = false;
+            try {
+                const answer = await request('finds.php');
+                finds = (answer.finds ?? []).filter((f) => f.own).map((f) => ({
+                    ...f,
+                    hay: [f.number, f.title, f.found_at, f.found_at ? readableDate(f.found_at) : '', f.place, f.tour]
+                        .filter(Boolean).join(' ').toLowerCase(),
+                }));
+                finds.sort((a, b) => String(b.sort_day ?? b.found_at ?? '').localeCompare(String(a.sort_day ?? a.found_at ?? ''))
+                    || b.id - a.id);
+            } catch {
+                findsHint.textContent = t('Deine Funde ließen sich nicht laden.');
+                return;
+            }
+        }
+        findsShow();
+    }
+    function findsShow() {
+        if (finds === null) return;
+        const here = host.pointId();
+        const words = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        const hits = finds.filter((f) => f.id !== here && words.every((w) => f.hay.includes(w)));
+        findsList.textContent = '';
+        for (const f of hits.slice(0, PICK_FINDS_SHOWN)) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'suggestion';
+            b.classList.toggle('is-active', target?.id === f.id);
+            b.append([f.number, f.title || t('Ohne Art')].filter(Boolean).join(' · '));
+            const data = document.createElement('span');
+            data.className = 'item-data';
+            data.textContent = [f.found_at ? readableDate(f.found_at) : '', f.place].filter(Boolean).join(' · ');
+            b.append(data);
+            b.addEventListener('click', () => {
+                target = f;
+                for (const other of findsList.children) other.classList.toggle('is-active', other === b);
+                okState();
+            });
+            findsList.append(b);
+        }
+        findsHint.textContent = hits.length ? '' : t('Kein Fund passt dazu.');
+        findsHint.hidden = hits.length > 0;
+    }
+    search.addEventListener('input', findsShow);
+    // Enter in the search must not send the form.
+    search.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (ok.disabled) return;
+        if (mode === 'edit') {
+            const values = { name: nameSelect.value, medium: mediumSelect.value, scale: scaleSelect.value };
+            win.close();
+            apply(values);
+        } else {
+            const to = target;
+            win.close();
+            move(to);
+        }
+    });
+
+    /* --- Doing it ------------------------------------------------------------ */
+
     /**
-     * One save per picture, a few side by side, the count in the bar while
-     * it runs. The doors are the viewer's own: a voucher photo through
-     * photos.php, a recording through cloud.php — each asks its rights.
-     * Resolves to how many went through and how many did not.
+     * One save per picture, a few side by side, the count on the foot button
+     * while it runs. The doors are the viewer's own: a voucher photo through
+     * photos.php, a recording through cloud.php — each asks its rights, and
+     * each takes name, medium and scale in one request.
      */
     async function batch(list, body, after) {
         busy = true;
         draw();
-        let ok = 0, failed = 0, next = 0;
+        let done = 0, failed = 0, next = 0;
         const at = host.pointId();
         const one = async () => {
             while (next < list.length) {
@@ -205,339 +380,87 @@ export function mountPicturePick(host) {
                     const answer = p.kind === 'cloud'
                         ? await request(`cloud.php?id=${at}&action=scale`, { method: 'POST', body: JSON.stringify({ file: p.id, ...fields }) })
                         : await request('photos.php', { method: 'POST', body: JSON.stringify({ id: p.id, ...fields, _methode: 'PATCH' }) });
-                    after(p, answer);
-                    ok++;
+                    after(p, answer, fields);
+                    done++;
                 } catch {
                     failed++;
                 }
-                count.textContent = t('%d von %d gespeichert …', ok + failed, list.length);
+                open.textContent = t('%d von %d gespeichert …', done + failed, list.length);
             }
         };
         await Promise.all(Array.from({ length: Math.min(PICK_PARALLEL, list.length) }, one));
         busy = false;
         host.redraw();
         draw();
-        return { ok, failed };
+        return { ok: done, failed };
     }
 
-    function batchSay(result, what) {
-        if (result.failed === 0) host.status(result.ok === 1 ? t('1 Foto: %s', what) : t('%d Fotos: %s', result.ok, what));
-        else host.status(t('%d Fotos gespeichert, %d nicht. Versuch es noch einmal.', result.ok, result.failed), true);
-    }
-
-    /* --- The windows --------------------------------------------------------
-       One small <dialog> per question, made when asked and gone when closed,
-       as dialogs.js's choose(): the question bold over its answers, the
-       buttons at the bottom, saving last (CLAUDE.md). Resolves to what the
-       form says, or null for „Abbrechen", Escape and the backdrop. */
-    function ask({ title, text, body, ok, read, opened }) {
-        return new Promise((resolve) => {
-            const f = document.createElement('dialog');
-            f.className = 'dialog picture-pick-window pinned-footer';
-            const form = document.createElement('form');
-            form.method = 'dialog';
-            const h = document.createElement('h2');
-            h.className = 'dialog-title';
-            h.textContent = title;
-            form.append(h);
-            if (text) {
-                const p = document.createElement('p');
-                p.className = 'dialog-text';
-                p.textContent = text;
-                form.append(p);
-            }
-            const content = document.createElement('div');
-            content.className = 'picture-pick-content';
-            content.append(...[].concat(body));
-            form.append(content);
-            const footer = document.createElement('div');
-            footer.className = 'dialog-footer';
-            const cancel = document.createElement('button');
-            cancel.type = 'button';
-            cancel.className = 'button subtle';
-            cancel.textContent = t('Abbrechen');
-            cancel.addEventListener('click', () => f.close());
-            footer.append(cancel);
-            let answer = null;
-            if (ok) {
-                const yes = document.createElement('button');
-                yes.type = 'submit';
-                yes.className = 'button';
-                yes.textContent = ok;
-                footer.append(yes);
-            }
-            form.append(footer);
-            form.addEventListener('submit', (e) => {
-                e.preventDefault();
-                answer = read(form);
-                if (answer !== undefined) f.close();
-            });
-            f.append(form);
-            f.addEventListener('close', () => { resolve(answer); f.remove(); });
-            document.body.append(f);
-            f.showModal();
-            // A window that closes on a choice of its own (the move): its way out.
-            opened?.((value) => { answer = value; f.close(); });
-            content.querySelector('input[type=search], select, input')?.focus();
-        });
-    }
-
-    const howMany = () => (picked.size === 1 ? t('1 Foto') : t('%d Fotos', picked.size));
-
-    /* NAME: the account's macro and micro names, as the viewer offers them,
-       shown international (vocabulary.js) and stored in German. */
-    async function nameAsk() {
-        const select = document.createElement('select');
-        select.className = 'picture-pick-select';
-        const add = (parent, value, label) => {
-            const o = document.createElement('option');
-            o.value = value;
-            o.textContent = label;
-            parent.append(o);
-        };
-        add(select, '', t('Ohne Motivnamen'));
-        const style = host.measureStyle();
-        const groups = [[t('Makro'), style.photo_titles_macro], [t('Mikro'), style.photo_titles_micro]];
-        if (!style.photo_titles_macro && !style.photo_titles_micro) groups.splice(0, 2, [t('Motivnamen'), style.photo_titles]);
-        for (const [label, words] of groups) {
-            if (!words?.length) continue;
-            const g = document.createElement('optgroup');
-            g.label = label;
-            for (const w of words) add(g, w, vocab(w));
-            select.append(g);
-        }
-        const first = chosen()[0]?.obj?.title;
-        if (first && [...select.options].some((o) => o.value === first)) select.value = first;
-        const field = question(t('Welcher Motivname?'), select);
-        const name = await ask({
-            title: t('Motivname für %s', howMany()),
-            body: field, ok: t('Übernehmen'),
-            read: () => select.value,
-        });
-        if (name === null) return;
-        const title = name === '' ? null : name;
-        batchSay(await batch(chosen(), () => ({ title }), (p, a) => { p.obj.title = a?.title ?? title; }),
-            title ? vocab(title) : t('ohne Motivnamen'));
-    }
-
-    /* MEDIUM: ticks, the common ones first and „Weitere" below, as the
-       microscope and the viewer list them. What is ticked REPLACES the
-       media of every chosen picture — nothing ticked takes them away. */
-    async function mediumAsk() {
-        const list = document.createElement('div');
-        list.className = 'picture-pick-media';
-        const firstMedia = new Set(chosen()[0]?.obj?.media ?? []);
-        const box = (m) => {
-            const label = document.createElement('label');
-            label.className = 'choice-row';
-            const input = document.createElement('input');
-            input.type = 'checkbox';
-            input.value = m.key;
-            input.checked = firstMedia.has(m.key);
-            label.append(input, ' ' + m.short);
-            label.title = m.name();
-            return label;
-        };
-        const common = document.createElement('div');
-        common.append(...MEDIA.filter((m) => m.common).sort(mediaAlphabetical).map(box));
-        const more = document.createElement('div');
-        const moreHead = document.createElement('p');
-        moreHead.className = 'list-label';
-        moreHead.textContent = t('Weitere');
-        more.append(moreHead, ...MEDIA.filter((m) => !m.common).sort(mediaAlphabetical).map(box));
-        list.append(common, more);
-        const media = await ask({
-            title: t('Medium für %s', howMany()),
-            text: t('Was du hier anhakst, gilt danach für alle ausgewählten Fotos. Ohne Haken haben sie kein Medium mehr.'),
-            body: question(t('Welches Medium?'), list), ok: t('Übernehmen'),
-            read: (form) => {
-                const on = new Set([...form.querySelectorAll('input[type=checkbox]:checked')].map((i) => i.value));
-                return MEDIA.map((m) => m.key).filter((k) => on.has(k));
-            },
-        });
-        if (media === null) return;
-        const value = media.length ? media : null;
-        batchSay(await batch(chosen(), () => ({ media: value }), (p, a) => { p.obj.media = a?.media ?? value; }),
-            value ? t('Medium gesetzt') : t('Medium entfernt'));
-    }
-
-    /* SCALE: one of the account's presets, grouped by device as in the
-       viewer's chooser. Each picture is stamped at its own size
-       (presetfit.js) — a stack at half size gets the preset's width, a
-       picture cut a little its own. Where the sizes do not fit either way
-       („mixed"), one question for all of them, as the viewer asks it for
-       one. A picture whose size is not known yet is left out and named. */
-    async function scaleAsk() {
-        const presets = host.start.photo_scales ?? [];
-        if (presets.length === 0) {
-            await report({ title: t('Maßstab'), text: t('Du hast noch keine Maßstab-Vorlagen. Lege sie in der Verwaltung unter „Mikroskop“ an.') });
-            return;
-        }
-        const list = document.createElement('div');
-        list.className = 'picture-pick-scales';
-        const devices = new Map();
-        for (const p of presets) {
-            const name = p.device_id > 0 ? (p.device ?? t('Gerät')) : '';
-            if (!devices.has(name)) devices.set(name, []);
-            devices.get(name).push(p);
-        }
-        const firstPreset = chosen()[0]?.obj?.scale?.preset_id ?? null;
-        for (const [device, items] of devices) {
-            if (devices.size > 1 && device) {
-                const head = document.createElement('p');
-                head.className = 'list-label';
-                head.textContent = device;
-                list.append(head);
-            }
-            for (const p of items) {
-                const label = document.createElement('label');
-                label.className = 'choice-row';
-                const input = document.createElement('input');
-                input.type = 'radio';
-                input.name = 'preset';
-                input.value = String(p.id);
-                input.checked = p.id === firstPreset;
-                label.append(input, ' ' + p.name);
-                list.append(label);
-            }
-        }
-        const clear = document.createElement('label');
-        clear.className = 'choice-row picture-pick-clear';
-        const clearInput = document.createElement('input');
-        clearInput.type = 'radio';
-        clearInput.name = 'preset';
-        clearInput.value = 'clear';
-        clear.append(clearInput, ' ' + t('Maßstab entfernen'));
-        list.append(clear);
-        const say = document.createElement('p');
-        say.className = 'picture-pick-problem';
-        say.hidden = true;
-        const value = await ask({
-            title: t('Maßstab für %s', howMany()),
-            body: [question(t('Welcher Maßstab?'), list), say], ok: t('Übernehmen'),
-            read: (form) => {
-                const v = form.querySelector('input[name=preset]:checked')?.value;
-                // A question left open turns red INSIDE its window (CLAUDE.md).
-                if (!v) { say.textContent = t('Wähle einen Maßstab.'); say.hidden = false; return undefined; }
-                return v;
-            },
-        });
-        if (value === null) return;
-        if (value === 'clear') {
-            batchSay(await batch(chosen(), () => ({ scale: null }), (p) => { p.obj.scale = null; }), t('Maßstab entfernt'));
-            return;
-        }
-        const preset = presets.find((p) => String(p.id) === value);
-        if (!preset) return;
-        const list2 = chosen();
+    /* NAME, MEDIUM AND SCALE AT ONCE. The scale is stamped at each picture's
+       own size (presetfit.js) — a stack at half size gets the preset's
+       width, a picture cut a little its own. Where the sizes do not fit
+       either way („mixed"), one question for all of them, as the viewer asks
+       it for one; a picture whose size is not known yet keeps its scale and
+       is named. */
+    async function apply({ name, medium, scale }) {
+        const list = chosen();
+        const preset = scale !== KEEP && scale !== CLEAR
+            ? (host.start.photo_scales ?? []).find((p) => String(p.id) === scale) ?? null : null;
         const size = (p) => [Number(p.obj.width) || 0, Number(p.obj.height) || 0];
-        const unknown = list2.filter((p) => !(size(p)[0] > 0));
-        const mixed = list2.filter((p) => size(p)[0] > 0 && presetFit(preset, ...size(p)).kind === 'mixed');
+        let unknown = 0;
         let skipMixed = false;
-        if (mixed.length) {
-            skipMixed = !await confirm({
-                title: t('Bildgröße weicht ab'),
-                text: t('%d der Fotos sind kleiner und anders beschnitten als das Eichbild von „%s“. YASAIMAPP rechnet sie so, als wären sie verkleinert. Das stimmt nur, wenn sie mit derselben Kamera aufgenommen sind.', mixed.length, preset.name),
-                button: t('Trotzdem anwenden'),
-                cancel: t('Diese auslassen'),
-            });
+        if (preset) {
+            unknown = list.filter((p) => !(size(p)[0] > 0)).length;
+            const mixed = list.filter((p) => size(p)[0] > 0 && presetFit(preset, ...size(p)).kind === 'mixed').length;
+            if (mixed) {
+                skipMixed = !await confirm({
+                    title: t('Bildgröße weicht ab'),
+                    text: t('%d der Fotos sind kleiner und anders beschnitten als das Eichbild von „%s“. YASAIMAPP rechnet sie so, als wären sie verkleinert. Das stimmt nur, wenn sie mit derselben Kamera aufgenommen sind.', mixed, preset.name),
+                    button: t('Trotzdem anwenden'),
+                    cancel: t('Diese auslassen'),
+                });
+                if (skipMixed) unknown += mixed;
+            }
         }
-        const result = await batch(list2, (p) => {
-            const [w, h] = size(p);
-            if (!(w > 0)) return null;
-            const fit = presetFit(preset, w, h);
-            if (fit.kind === 'mixed' && skipMixed) return null;
-            return { scale: presetScale(preset, fit, p.obj.scale?.corner ?? 'br') };
-        }, (p, a) => { p.obj.scale = a?.scale ?? p.obj.scale; });
-        batchSay(result, t('Maßstab „%s“', preset.name));
-        const left = unknown.length + (skipMixed ? mixed.length : 0);
-        if (left > 0) {
+        const result = await batch(list, (p) => {
+            const fields = {};
+            if (name !== KEEP) fields.title = name === CLEAR ? null : name;
+            if (medium !== KEEP) fields.media = medium === CLEAR ? null : [medium];
+            if (scale === CLEAR) fields.scale = null;
+            if (preset) {
+                const [w, h] = size(p);
+                const fit = w > 0 ? presetFit(preset, w, h) : null;
+                if (fit && !(fit.kind === 'mixed' && skipMixed)) fields.scale = presetScale(preset, fit, p.obj.scale?.corner ?? 'br');
+            }
+            return Object.keys(fields).length ? fields : null;
+        }, (p, a, fields) => {
+            if ('title' in fields) p.obj.title = a?.title ?? fields.title;
+            if ('media' in fields) p.obj.media = a?.media ?? fields.media;
+            if ('scale' in fields) p.obj.scale = a?.scale ?? fields.scale;
+        });
+        if (result.failed === 0) {
+            host.status(result.ok === 1 ? t('1 Foto gespeichert') : t('%d Fotos gespeichert', result.ok));
+        } else {
+            host.status(t('%d Fotos gespeichert, %d nicht. Versuch es noch einmal.', result.ok, result.failed), true);
+        }
+        if (unknown > 0) {
             await report({
                 title: t('Nicht alle bekamen den Maßstab'),
-                text: unknown.length
-                    ? t('%d Fotos blieben ohne Maßstab. Bei manchen kennt YASAIMAPP die Bildgröße noch nicht: Öffne sie einmal groß und setze den Maßstab dort.', left)
-                    : t('%d Fotos blieben ohne Maßstab, weil ihre Größe nicht zum Eichbild passt.', left),
+                text: t('%d Fotos behielten ihren alten Maßstab. Entweder passt ihre Größe nicht zum Eichbild, oder YASAIMAPP kennt sie noch nicht: Öffne sie einmal groß und setze den Maßstab dort.', unknown),
             });
         }
     }
 
-    /* MOVE: a search over one's own finds — the Fundbrowser's stock,
-       fetched when the window opens —, the finds of the same day first,
-       since a series laid on the wrong find mostly belongs to a find of the
-       same walk. A click on a find asks once more and moves. */
-    async function moveAsk() {
-        const input = document.createElement('input');
-        input.type = 'search';
-        input.className = 'picture-pick-search';
-        input.placeholder = t('Fundnummer, Art, Datum oder Ort');
-        input.autocomplete = 'off';
-        const results = document.createElement('div');
-        results.className = 'suggestion-list picture-pick-finds';
-        const hint = document.createElement('p');
-        hint.className = 'hint-text small';
-        hint.textContent = t('Lädt deine Funde …');
-        let finds = [];
+    async function move(to) {
+        if (!to) return;
         const here = host.pointId();
-        const day = host.pointDay();
-        let choose = null;
-        const show = () => {
-            const q = input.value.trim().toLowerCase();
-            const words = q.split(/\s+/).filter(Boolean);
-            const hits = finds.filter((f) => words.every((w) => f.hay.includes(w)));
-            results.textContent = '';
-            for (const f of hits.slice(0, 40)) {
-                const b = document.createElement('button');
-                b.type = 'button';
-                b.className = 'suggestion';
-                b.append([f.number, f.title || t('Ohne Art')].filter(Boolean).join(' · '));
-                const data = document.createElement('span');
-                data.className = 'item-data';
-                data.textContent = [f.found_at ? readableDate(f.found_at) : '', f.place].filter(Boolean).join(' · ');
-                b.append(data);
-                b.addEventListener('click', () => choose?.(f));
-                results.append(b);
-            }
-            hint.textContent = hits.length ? '' : t('Kein Fund passt dazu.');
-            hint.hidden = hits.length > 0;
-        };
-        input.addEventListener('input', show);
-        const waiting = ask({
-            title: t('%s in einen anderen Fund verschieben', howMany()),
-            text: t('Jedes Foto behält Name, Maßstab, Medium und Messungen. In der Cloud kommt es in den Ordner des neuen Funds.'),
-            body: [question(t('In welchen Fund?'), input), hint, results],
-            read: () => undefined,
-            opened: (pick) => { choose = pick; },
-        });
-        try {
-            const answer = await request('finds.php');
-            finds = (answer.finds ?? []).filter((f) => f.own && f.id !== here).map((f) => ({
-                ...f,
-                hay: [f.number, f.title, f.found_at, f.found_at ? readableDate(f.found_at) : '', f.place, f.tour]
-                    .filter(Boolean).join(' ').toLowerCase(),
-            }));
-            // The same day first, then the newest.
-            const sameDay = (f) => day !== '' && String(f.found_at ?? '').slice(0, 10) === day;
-            finds.sort((a, b) => (sameDay(b) - sameDay(a))
-                || String(b.sort_day ?? '').localeCompare(String(a.sort_day ?? '')));
-            show();
-        } catch {
-            hint.textContent = t('Deine Funde ließen sich nicht laden.');
-        }
-        const target = await waiting;
-        if (!target) return;
-        if (!await confirm({
-            title: t('Fotos verschieben'),
-            text: t('%s nach „%s“ verschieben?', howMany(), [target.number, target.title].filter(Boolean).join(' ')),
-            button: t('Verschieben'),
-        })) return;
         busy = true;
         draw();
-        count.textContent = t('Verschiebt …');
+        open.textContent = t('Verschiebt …');
         let answer = null;
         try {
             answer = await request('picture_move.php', {
                 method: 'POST',
-                body: JSON.stringify({ from: here, to: target.id, pictures: chosen().map((p) => p.key) }),
+                body: JSON.stringify({ from: here, to: to.id, pictures: chosen().map((p) => p.key) }),
             });
         } catch (err) {
             busy = false;
@@ -548,10 +471,12 @@ export function mountPicturePick(host) {
         busy = false;
         const moved = answer?.moved ?? [];
         for (const key of moved) picked.delete(key);
-        await host.moved(moved, target.id);
+        // The target's count of pictures changed; the list is fetched anew next time.
+        finds = null;
+        await host.moved(moved, to.id);
         if (moved.length) {
-            host.status(moved.length === 1 ? t('1 Foto ist jetzt bei „%s“.', target.number)
-                : t('%d Fotos sind jetzt bei „%s“.', moved.length, target.number));
+            host.status(moved.length === 1 ? t('1 Foto ist jetzt bei „%s“.', to.number)
+                : t('%d Fotos sind jetzt bei „%s“.', moved.length, to.number));
         }
         const refused = answer?.refused ?? [];
         if (refused.length) {
@@ -559,21 +484,10 @@ export function mountPicturePick(host) {
             for (const r of refused) reasons.set(r.reason, (reasons.get(r.reason) ?? 0) + 1);
             await report({
                 title: refused.length === 1 ? t('1 Foto blieb hier') : t('%d Fotos blieben hier', refused.length),
-                text: [...reasons].map(([reason, n]) => `${n} × ${reason}`).join(' '),
+                text: [...reasons].map(([reason, n]) => `${n} × ${reason}`).join('\n'),
             });
         }
         draw();
-    }
-
-    /** A question and its answer beneath it (CLAUDE.md, „a question is as large as its answers"). */
-    function question(words, answer) {
-        const field = document.createElement('div');
-        field.className = 'field question';
-        const q = document.createElement('p');
-        q.className = 'picture-pick-question';
-        q.textContent = words;
-        field.append(q, answer);
-        return field;
     }
 
     return { sync, end };

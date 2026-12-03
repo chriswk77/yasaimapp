@@ -37,6 +37,57 @@ function gallery_windows_render(): void
         </form>
     </dialog>
 
+    <?php /* WHAT TO DO WITH THE CHOSEN PICTURES (03.12.2026, picturepick.js):
+         ONE window, opened from the button „3 ausgewählt" at the foot of the
+         gallery — not a box of four buttons standing in the sidebar the whole
+         time („das würde ich aber auch gar nicht in so ein großes Fenster
+         packen"). Name, medium and scale are three dropdowns that start on
+         „Nicht ändern", so one changes only what one touches and saves all
+         of it at once; the move is a button that turns the same window into
+         the choice of the find, newest first. */ ?>
+    <dialog class="form-window picture-pick-window pinned-footer" id="picture-pick-window">
+        <form method="dialog" id="picture-pick-form">
+            <h2 id="picture-pick-title"></h2>
+
+            <div class="picture-pick-view" id="picture-pick-edit">
+                <p class="hint-text"><?= h(t('Was du hier wählst, gilt für alle ausgewählten Fotos. Was auf „Nicht ändern“ steht, bleibt, wie es ist.')) ?></p>
+                <div class="field">
+                    <label for="picture-pick-name"><?= h(t('Motivname')) ?></label>
+                    <select id="picture-pick-name"></select>
+                </div>
+                <div class="field">
+                    <label for="picture-pick-medium"><?= h(t('Medium')) ?></label>
+                    <select id="picture-pick-medium"></select>
+                </div>
+                <div class="field">
+                    <label for="picture-pick-scale"><?= h(t('Maßstab')) ?></label>
+                    <select id="picture-pick-scale"></select>
+                </div>
+                <div class="button-row">
+                    <button type="button" class="button subtle" id="picture-pick-move-open"><?= icon('move') ?><?= h(t('In einen anderen Fund verschieben')) ?></button>
+                </div>
+            </div>
+
+            <div class="picture-pick-view" id="picture-pick-move" hidden>
+                <p class="hint-text"><?= h(t('Jedes Foto behält Name, Maßstab, Medium und Messungen. In der Cloud kommt es in den Ordner des neuen Funds.')) ?></p>
+                <div class="field">
+                    <label for="picture-pick-search"><?= h(t('In welchen Fund?')) ?></label>
+                    <input type="search" id="picture-pick-search" autocomplete="off"
+                           placeholder="<?= h(t('Fundnummer, Art, Datum oder Ort')) ?>">
+                </div>
+                <p class="hint-text small" id="picture-pick-finds-hint"></p>
+                <div class="suggestion-list picture-pick-finds" id="picture-pick-finds"></div>
+            </div>
+
+            <p class="picture-pick-problem" id="picture-pick-problem" hidden></p>
+
+            <div class="dialog-footer">
+                <button type="button" class="button subtle" id="picture-pick-back"><?= h(t('Abbrechen')) ?></button>
+                <button type="submit" class="button" id="picture-pick-ok"><?= h(t('Übernehmen')) ?></button>
+            </div>
+        </form>
+    </dialog>
+
     <dialog class="form-window sequence-window pinned-footer" id="sequence-window">
         <form method="dialog" id="sequence-form">
             <h2><?= h(t('Sequenz hinzufügen')) ?></h2>
