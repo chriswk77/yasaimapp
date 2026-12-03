@@ -1323,6 +1323,35 @@ export function mountPhotoWindow(host) {
         developRedraw();
     }
 
+    /* „AUSRICHTEN" KEEPS THE ZOOM (03.12.2026: „wird mir beim Klick
+       auf Ausrichten wieder das ganze Bild angezeigt und nicht eben der Stand
+       übernommen, wo ich vorher war, also in welcher Zoom-Stufe und an
+       welcher Position"). One zooms in to find the edge the line is to run
+       along — the tool used to throw that away on opening, and again once
+       the line had turned the picture, just when one wants to see whether
+       the edge now stands straight. The view itself changes under the
+       change (the cut picture, then the whole turned one, then the cut
+       again at a new angle), so the zoom's own numbers mean nothing
+       afterwards: what is kept is the PICTURE PIXEL in the frame's middle
+       and how many screen points one picture pixel takes. Not fitted
+       before, or not magnified after (the whole picture already shows it
+       that large), the view simply stands fitted, as before. „Zuschneiden,
+       Drehen" still starts from the whole: it changes the frame's own size
+       (is-crop-stage), and its job is to see the whole picture. */
+    function zoomHeld(change) {
+        const was = photoZoom.stufe();
+        const r = photoFrame.getBoundingClientRect();
+        const mid = was > 1.001 && r.width ? clientNatural(r.left + r.width / 2, r.top + r.height / 2) : null;
+        const size = viewScale() * was;
+        change();
+        if (!mid) { photoZoom.reset(); return; }
+        const s = size / viewScale();
+        if (!(s > 1.001)) { photoZoom.reset(); return; }
+        const q = pictureView ? pictureView.toView(mid.p) : mid.p;
+        // setView takes the place as a share of the magnified picture, measured from its middle.
+        photoZoom.setView({ s, x: .5 - q[0] / (viewW() || 1), y: .5 - q[1] / (viewH() || 1) });
+    }
+
     /* WHO MAY CHANGE WHAT IS OPEN. The photographer's own edits: he, and
        nobody through a share — `measure` reaches scale, measures and name,
        never his edits (11.11.2026: „Alles beim Besitzer"; the
@@ -2913,6 +2942,14 @@ export function mountPhotoWindow(host) {
        „Masken" takes the masks' lines off the picture. */
     /** A geometry tool taken up or laid down — its button, and R for „Zuschneiden, Drehen" (photoKeys). */
     function geoToolToggle(name) {
+        // „Ausrichten" taken up or laid down keeps the zoom (zoomHeld) — not where it comes from or goes to the crop's room.
+        if (name === 'level' && !(cropEditing && geoTool === 'crop')) {
+            zoomHeld(() => geoToolSwitch(name, false));
+            return;
+        }
+        geoToolSwitch(name, true);
+    }
+    function geoToolSwitch(name, fit) {
         if (cropEditing && geoTool === name) {
             cropEditing = false;
             cropBefore = null;
@@ -2926,7 +2963,7 @@ export function mountPhotoWindow(host) {
             cropExpand = name === 'crop' && cropOutside(develop.geo, ...naturalSize());
         }
         cropRoomFit();
-        photoZoom.reset();
+        if (fit) photoZoom.reset();
         developPanelDraw();
         viewUpdate();
     }
@@ -7016,16 +7053,23 @@ export function mountPhotoWindow(host) {
         return cropRoom !== was;
     }
 
-    function geoChanged({ fresh = false } = {}) {
+    function geoChanged({ fresh = false, held = false } = {}) {
         const g = geoOfNow();
         if (fresh) delete g.crop;
         else if (g.crop) g.crop = cropHeld(g.crop);
         if (!g.turn && !g.angle && !g.crop && !g.flip) delete develop.geo;
         cropRoomFit();
-        photoZoom.reset();
-        developQueue();
-        developPanelDraw();
-        viewUpdate();
+        const draw = () => {
+            developQueue();
+            developPanelDraw();
+            viewUpdate();
+        };
+        // „Ausrichten"'s line keeps the zoom it was drawn in (zoomHeld).
+        if (held) zoomHeld(draw);
+        else {
+            photoZoom.reset();
+            draw();
+        }
     }
 
     /** The ratio a chip stands for, in the turned picture's own orientation for „Original". */
@@ -7231,13 +7275,13 @@ export function mountPhotoWindow(host) {
             }[geoTool];
             const done = document.createElement('div');
             done.className = 'button-row';
-            done.append(button(t('Fertig'), () => {
+            // Only „Ausrichten" has it here (below); it keeps the zoom it was used in (zoomHeld).
+            done.append(button(t('Fertig'), () => zoomHeld(() => {
                 cropEditing = false;
                 cropBefore = null;
-                photoZoom.reset();
                 developPanelDraw();
                 viewUpdate();
-            }, { title: t('Esc bricht ab und lässt alles, wie es vorher war') }));
+            }), { title: t('Esc bricht ab und lässt alles, wie es vorher war') }));
             editAt.append(say);
             // Cropping and turning keep „Fertig" in the bar over the picture (cropBarSync).
             if (geoTool === 'level') editAt.append(done);
@@ -7655,7 +7699,7 @@ export function mountPhotoWindow(host) {
             // Done in one line, as a camera's level: the picture shows straightened, the tool closes.
             cropEditing = false;
             cropBefore = null;
-            geoChanged();
+            geoChanged({ held: true });
             return;
         }
         const g = geoOfNow();
@@ -17690,14 +17734,21 @@ export function mountPhotoWindow(host) {
         if (cropEditing) {
             // A run of the strong model asked for in this window ends with it: its border goes back with the rest.
             expandStop();
-            if (cropBefore) develop.geo = structuredClone(cropBefore);
-            else delete develop.geo;
-            cropEditing = false;
-            cropBefore = null;
-            photoZoom.reset();
-            developQueue();
-            developPanelDraw();
-            viewUpdate();
+            const back = () => {
+                if (cropBefore) develop.geo = structuredClone(cropBefore);
+                else delete develop.geo;
+                cropEditing = false;
+                cropBefore = null;
+                developQueue();
+                developPanelDraw();
+                viewUpdate();
+            };
+            // „Ausrichten" laid down by Escape keeps the zoom too (zoomHeld); the crop's room goes back to the whole.
+            if (geoTool === 'level') zoomHeld(back);
+            else {
+                photoZoom.reset();
+                back();
+            }
             return true;
         }
         // A spot chosen or being painted: Escape lets it go.
