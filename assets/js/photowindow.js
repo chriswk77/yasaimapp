@@ -78,6 +78,7 @@ import { drawMark, loadLogo, exportSize, scaleCanvas, flatCanvas, sharpenCanvas 
 import { openExport, webpCan, exportName, exportDownload } from './exportwindow.js';
 import { findDetails, nameDay, namePlace } from './finddetails.js';
 import { subjectGroups } from './gallerysort.js';
+import { presetFit, presetScale } from './presetfit.js';
 import { hoverPick } from './hoverpick.js';
 import { personName } from './names.js';
 import { wordsOrSigns } from './wordsorsigns.js';
@@ -11504,24 +11505,7 @@ export function mountPhotoWindow(host) {
         scaleTopbarSync();
     });
 
-    /**
-     * How a preset meets a picture of the given original size (the stamp in
-     * the chooser's change handler says why): the reference width to stamp
-     * and what was assumed — 'same', 'shrunk' (same shape, smaller or
-     * larger), 'crop' (a few per cent off one side at most), or 'mixed'.
-     * A preset without a calibration size has nothing to compare: its
-     * µm per pixel are taken for this picture's pixels.
-     */
-    function presetFit(preset, w, h) {
-        if (!preset.width || !(w > 0)) return { kind: 'same', width: w || undefined };
-        const sw = w / preset.width;
-        const sh = preset.height && h > 0 ? h / preset.height : sw;
-        if (Math.abs(sw - 1) < 0.0005 && Math.abs(sh - 1) < 0.0005) return { kind: 'same', width: w };
-        if (Math.abs(sw - sh) <= 0.005 * Math.max(sw, sh)) return { kind: 'shrunk', width: preset.width, factor: sw };
-        const factor = Math.max(sw, sh);
-        if (factor <= 1.0005 && factor >= 0.97) return { kind: 'crop', width: w };
-        return { kind: 'mixed', width: Math.round(w / factor), factor };
-    }
+    // How a preset meets a picture of another size: presetfit.js, shared with the gallery's selection.
 
     /**
      * The presets the chooser offers — one's own on one's own picture, the
@@ -11618,15 +11602,7 @@ export function mountPhotoWindow(host) {
                 /* Which preset and device stamped it ride along unseen
                    (photos.php, photo_scale_write): a calibration found wrong
                    later can find every picture it measured. */
-                await scaleStore({
-                    line:   [[0, 0], [1000, 0]],
-                    um:     1000 * preset.um_per_px,
-                    corner: measureSubject()?.scale?.corner ?? 'br',
-                    name:   preset.name,
-                    width:  fit.width,
-                    preset_id: preset.id,
-                    device_id: preset.device_id ?? undefined,
-                });
+                await scaleStore(presetScale(preset, fit, measureSubject()?.scale?.corner ?? 'br'));
                 if (fit.kind === 'shrunk') {
                     host.status(t('Das Foto ist auf %d %% des Eichbilds verkleinert. Der Maßstab ist entsprechend umgerechnet.',
                         Math.round(fit.factor * 100)));

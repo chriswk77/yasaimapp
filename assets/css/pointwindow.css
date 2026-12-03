@@ -2036,3 +2036,50 @@ button.file-name { cursor: pointer; }
     .trait-terms .trait-tab.is-active { border-right-color: var(--accent); }
     .trait-terms .trait-ticks { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* „AUSWÄHLEN" (03.12.2026, picturepick.js): while one chooses, every tile
+   carries a box over its lower left corner — on a plate of the ground's
+   colour, so it reads on a pale spore picture and a dark field alike, as
+   the boxes of „Ebenen" do (photowindow.css, .blend-tick). A ticked tile
+   wears the accent's frame: chosen is the user's own doing. */
+.photo-gallery.is-picking .picture-pick-tick {
+    position: absolute;
+    left: .3rem;
+    bottom: .3rem;
+    z-index: 1;
+    width: auto;
+    padding: .3rem;
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--ground) 82%, transparent);
+}
+.photo-gallery.is-picking .is-picked { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius); }
+/* „von Anna" steps right of the box while one chooses. */
+.photo-gallery.is-picking .photo-tile-by .photo-by { left: 2.3rem; max-width: calc(100% - 2.6rem); }
+
+/* THE BAR UNDER THE PICTURES sticks to the foot of what scrolls, so the
+   four things to do stay in reach under a long series. */
+.picture-pick-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    margin-top: .6rem;
+    padding: .6rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--ground-2);
+}
+.picture-pick-count { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.picture-pick-actions { flex-wrap: wrap; }
+.picture-pick-foot { margin: 0; }
+
+/* The windows of the batch: the question bold over its answers (app.css, .field.question). */
+.picture-pick-question { margin: 0 0 .4rem; font-weight: 700; color: var(--text); }
+.picture-pick-content { display: flex; flex-direction: column; gap: .6rem; }
+/* The answers indented under it — the rows by app.css's own rule, the heads among them here. */
+.picture-pick-content .field.question .list-label { margin: .5rem 0 .2rem 1.6rem; }
+.picture-pick-search, .picture-pick-select { width: 100%; }
+.picture-pick-problem { margin: 0; color: var(--error); }
+.picture-pick-finds .suggestion { width: 100%; }

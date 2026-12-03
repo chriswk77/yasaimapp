@@ -441,6 +441,15 @@ function point_window_render(): void
                          phone — the camera hangs on a computer's USB, and
                          a phone has no MicroCam to ask (microscope.js). */ ?>
                     <button type="button" class="button subtle small" id="d-photo-microscope" hidden><?= icon('microscope') ?><?= h(t('Mikroskopieren')) ?></button>
+                    <?php /* „AUSWÄHLEN" (03.12.2026: „einen leisen Button auswählen
+                         oben irgendwo … Ganz dezent"): the tiles get boxes, and
+                         a bar under the pictures moves the ticked ones into
+                         another find or gives them one name, medium or scale
+                         (picturepick.js). Quiet like its neighbours; only on
+                         one's own find, so it starts hidden and the gallery
+                         shows it. */ ?>
+                    <button type="button" class="button subtle small" id="d-photo-pick" hidden
+                            title="<?= h(t('Mehrere Fotos auswählen, um sie zu verschieben oder gemeinsam zu benennen')) ?>"><?= icon('check') ?><?= h(t('Auswählen')) ?></button>
                     <span class="hint-text small" id="d-photo-hint"></span>
                 </div>
                 <input type="file" id="d-photo-camera" accept="image/*" capture="environment" hidden>

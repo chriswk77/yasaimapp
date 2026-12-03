@@ -40,6 +40,7 @@ import { subjectIcon } from './subjecticons.js';
 import { vocab, vocabStored } from './vocabulary.js';
 import { hoverPick } from './hoverpick.js';
 import { personName } from './names.js';
+import { mountPicturePick } from './picturepick.js';
 
 /** The sequence as FASTA — the same shape the server writes (sequence_fasta). */
 export function sequenceFasta(s) {
@@ -371,6 +372,8 @@ export function mountPhotoGallery(host) {
             for (const e of items) photoFields.gallery.append(e.node);
         }
         groupMenuDraw();
+        // The boxes of „Auswählen" onto the new tiles (picturepick.js).
+        pick.sync();
         // The viewer marks the tiles measured in its layer and finds its way back after a delete (photowindow.js).
         document.dispatchEvent(new CustomEvent('gallerydrawn'));
     }
@@ -438,6 +441,50 @@ export function mountPhotoGallery(host) {
        it ran after the local half had already been drawn. A number per
        drawing, and every await asks whether it is still the last one. */
     let galleryGen = 0;
+    // The find the gallery shows — for „Auswählen", which needs its pictures by key.
+    let galleryPoint = null;
+
+    /* „AUSWÄHLEN" (03.12.2026, picturepick.js): several pictures ticked, and
+       moved into another find, or given one name, medium or scale. On
+       one's own find, where one may tend the pictures — the move asks the
+       server for one's own finds on both sides anyway. */
+    const pick = mountPicturePick({
+        gallery: photoFields.gallery,
+        button: document.getElementById('d-photo-pick'),
+        start,
+        measureStyle: () => measureStyle,
+        status: (text, isError = false) => status(text, isError),
+        pointId: () => galleryPoint?.id ?? 0,
+        pointDay: () => String(galleryPoint?.found_at ?? '').slice(0, 10),
+        may: () => !GUEST && galleryPoint !== null && galleryPoint.id > 0 && !foreignPoint(galleryPoint.id)
+            && mayEditPointPhotos('attach_photos'),
+        record(key) {
+            const [kind, id] = key.split(':');
+            const list = kind === 'photo' ? (galleryPoint?.photos ?? [])
+                : (cloudFilesShown.pointId === galleryPoint?.id ? cloudFilesShown.files : []);
+            return list.find((f) => f.id === Number(id)) ?? null;
+        },
+        redraw: () => { if (galleryPoint) drawPhotoGallery(galleryPoint); },
+        /* The pictures went: out of this find's lists at once, and both finds
+           fetched afresh where the page holds them — the tile, the counts and
+           the next opening of the other find show where they are now. */
+        async moved(keys, toId) {
+            const from = galleryPoint;
+            if (!from || keys.length === 0) return;
+            const gone = new Set(keys);
+            from.photos = (from.photos ?? []).filter((f) => !gone.has('photo:' + f.id));
+            if (cloudFilesShown.pointId === from.id) {
+                cloudFilesShown.files = cloudFilesShown.files.filter((f) => !gone.has('cloud:' + f.id));
+            }
+            for (const id of [from.id, toId]) {
+                if (!state.points.has(id)) continue;
+                try {
+                    state.points.set(id, await request(`points.php?id=${id}`));
+                } catch { /* the next load brings it */ }
+            }
+            if (galleryPoint?.id === from.id) drawPhotoGallery(state.points.get(from.id) ?? from);
+        },
+    });
 
     /**
      * The find is left: its pictures go at once, before the next find's
@@ -448,6 +495,8 @@ export function mountPhotoGallery(host) {
      */
     function clearPhotoGallery() {
         galleryGen++;
+        galleryPoint = null;
+        pick.end();
         releasePhotoUrls();
         if (photoFields.gallery) photoFields.gallery.innerHTML = '';
         Object.assign(cloudFilesShown, { pointId: 0, files: [] });
@@ -456,6 +505,7 @@ export function mountPhotoGallery(host) {
     async function drawPhotoGallery(point) {
         if (!photoFields.gallery) return;
         const gen = ++galleryGen;
+        galleryPoint = point ?? null;
         const stale = () => gen !== galleryGen;
 
         let saved = point?.photos ?? [];
