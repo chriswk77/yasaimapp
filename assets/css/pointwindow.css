@@ -1155,9 +1155,13 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     box-sizing: border-box;
     display: grid;
     grid-template-columns: minmax(0, 1fr) 18rem;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "title file" "picture view" "picture groups" "picture names" "picture own" "picture foot";
+    gap: .7rem 1.1rem;
+}
+#photo-subject-window.is-microscope:has(#photo-subject-view[hidden]) > form {
     grid-template-rows: auto auto minmax(0, 1fr) auto auto;
     grid-template-areas: "title file" "picture groups" "picture names" "picture own" "picture foot";
-    gap: .7rem 1.1rem;
 }
 #photo-subject-window.is-microscope #photo-subject-title { grid-area: title; margin: 0; align-self: center; }
 #photo-subject-window.is-microscope #photo-subject-file { grid-area: file; margin: 0; align-self: center; }
@@ -1196,22 +1200,16 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     background: var(--ground-3);
     border-radius: var(--radius);
 }
-/* KERNBEREICH · GANZES BILD lies over the picture's upper left corner
-   (photogallery.js askSubject) — on its own ground, so it reads over a
-   bright field and a dark one alike; the chosen one as the kind's buttons. */
-#photo-subject-window.is-microscope .photo-subject-frame { position: relative; }
+/* KERNBEREICH · GANZES BILD at the head of the column on the right
+   (photogallery.js askSubject), two halves like the kind's buttons, the
+   chosen one as they are. Its row is there only while it is: hidden, the
+   grid drops the row and its gap with it. */
+#photo-subject-window.is-microscope #photo-subject-view { grid-area: view; }
 .photo-subject-view {
-    position: absolute;
-    top: .6rem;
-    left: .6rem;
-    z-index: 2;
     display: flex;
-    gap: .3rem;
-    padding: .3rem;
-    background: var(--ground-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    gap: .35rem;
 }
+.photo-subject-view .button { flex: 1; }
 .photo-subject-view .button.is-active {
     background: var(--ground-3);
     color: var(--text);

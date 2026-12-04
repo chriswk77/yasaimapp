@@ -212,17 +212,20 @@ function gallery_windows_render(): void
                  spores drift, are there streaks (photogallery.js). */ ?>
             <div class="photo-subject-frame" id="photo-subject-frame">
                 <img class="photo-subject-preview" id="photo-subject-preview" alt="" hidden>
-                <?php /* FROM THE MICROSCOPE WITH ITS CORE AREA SHOWING: the shot cut
-                     to the circle or whole, to look at both before the name
-                     is chosen — the one in sight is saved (04.12.2026,
-                     photogallery.js askSubject). */ ?>
-                <div class="photo-subject-view" id="photo-subject-view" role="group"
-                     aria-label="<?= h(t('Ausschnitt')) ?>" hidden>
-                    <button type="button" class="button subtle small" data-view="cut" aria-pressed="false"
-                            title="<?= h(t('Nur den Kernbereich speichern')) ?>"><?= h(t('Kernbereich')) ?></button>
-                    <button type="button" class="button subtle small" data-view="whole" aria-pressed="false"
-                            title="<?= h(t('Das ganze Bild speichern')) ?>"><?= h(t('Ganzes Bild')) ?></button>
-                </div>
+            </div>
+            <?php /* FROM THE MICROSCOPE WITH ITS CORE AREA SHOWING: the shot cut
+                 to the circle or whole, to look at both before the name is
+                 chosen — the one in sight is saved (04.12.2026,
+                 photogallery.js askSubject). IN THE COLUMN ON THE RIGHT, at
+                 its head (the same day: „dass wir die ganzen Bedienelemente
+                 auf der rechten Seite haben") — over the picture's corner it
+                 covered part of the shot one is checking. */ ?>
+            <div class="photo-subject-view" id="photo-subject-view" role="group"
+                 aria-label="<?= h(t('Ausschnitt')) ?>" hidden>
+                <button type="button" class="button subtle small" data-view="cut" aria-pressed="false"
+                        title="<?= h(t('Nur den Kernbereich speichern')) ?>"><?= h(t('Kernbereich')) ?></button>
+                <button type="button" class="button subtle small" data-view="whole" aria-pressed="false"
+                        title="<?= h(t('Das ganze Bild speichern')) ?>"><?= h(t('Ganzes Bild')) ?></button>
             </div>
             <?php /* THE KIND FIRST (10.09.2026: „sodass wir zuerst
                  auswählen, ist das ein makroskopisches Foto oder ein

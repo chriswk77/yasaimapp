@@ -1833,19 +1833,27 @@ const PHOTO_TITLES_MICRO_GROUPS = [
            the cap's skin. The hyphae and the polypores follow the same
            way, the cap's context before the hymenium's hyphae. The
            general names stay first: they are no place. */
-        /* AND WITHIN EACH GROUP THE SAME WAY (the same day: „Innerhalb
-           der Oberbegriffe würde ich genauso ordnen"): from the outside
-           in — the veil on the cap and the stem first, then the skin and
-           what grows on it, then the hyphae inside. In the gill the
-           trama, the hymenium, its cells, the face before the edge, and
-           the spores that fall from it last. The clamps stay last in each
-           group, where one looks for them in every mount. */
-        'cap'       => ['Velum Hut', 'HDS (Hutdeckschicht)', 'Pileozystiden', 'Huthaare', 'Seten Hut',
-                        'Exkreszenzen Hut', 'Gelatinierung Hut', 'Hyphen Kontext', 'Schnallen Hut'],
-        'hymenium'  => ['Hyphen hymenial', 'Hymenium', 'Basidien', 'Pleurozystiden', 'Seten Hymenium',
-                        'Cheilozystiden', 'Sporen', 'Schnallen Hymenium'],
-        'stem'      => ['Velum Stiel', 'Kaulozystiden', 'Seten Stiel', 'Exkreszenzen Stiel',
-                        'Gelatinierung Stiel', 'Hyphen Stiel', 'Schnallen Stiel'],
+        /* AND WITHIN EACH GROUP: THE WIDE WORDS FIRST, THE SPECIAL ONES
+           BELOW (the same day, after seeing it in the window: „Höfen-
+           Kontext sowie Clamps Pileus sind Überbegriffe, die wir ganz nach
+           oben nehmen sollten. Sie haben keine feste Bezeichnung, keinen
+           festen Ort … warum machen wir darunter nicht einfach
+           alphabetisch?"). On top what every mount of the part shows —
+           its hyphae, its clamps, the layer itself (the cap's skin, the
+           hymenium) —, then the structures one looks for in a genus. At
+           the cap and the stem those stand by the alphabet of the word one
+           READS (vocabulary.js — Excrescences, Gelatinization, Pileipellis
+           hairs …), so it holds only while the micro names are shown
+           international. The hymenium keeps the order dictated for it:
+           the cystidia and setae of the face, then the basidia and the
+           spores they bear; the cheilocystidia, left unnamed in the
+           dictation, beside their kin on the face. */
+        'cap'       => ['Hyphen Kontext', 'Schnallen Hut', 'HDS (Hutdeckschicht)',
+                        'Exkreszenzen Hut', 'Gelatinierung Hut', 'Huthaare', 'Pileozystiden', 'Seten Hut', 'Velum Hut'],
+        'hymenium'  => ['Hyphen hymenial', 'Schnallen Hymenium', 'Hymenium',
+                        'Cheilozystiden', 'Pleurozystiden', 'Seten Hymenium', 'Basidien', 'Sporen'],
+        'stem'      => ['Hyphen Stiel', 'Schnallen Stiel',
+                        'Kaulozystiden', 'Exkreszenzen Stiel', 'Gelatinierung Stiel', 'Seten Stiel', 'Velum Stiel'],
         'hyphae'    => ['Hyphen Kontext', 'Hyphen hymenial', 'Hyphen Stiel', 'Myzel', 'Schnallen'],
         'polypores' => ['Hyphen Kontext', 'Hyphen hymenial', 'Seten Hymenium', 'Schnallen'],
         'gasteroid' => ['Capillitium'],

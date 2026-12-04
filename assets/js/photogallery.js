@@ -914,7 +914,8 @@ export function mountPhotoGallery(host) {
         cap:       'subject-cuticle',
         stem:      'subject-caulocystidia',
         hyphae:    'subject-generative-hyphae',
-        polypores: 'subject-skeletal-hyphae',
+        // A bracket on its trunk (04.12.2026: „bei Porlingen und Rindenpilzen brauchen wir auf jeden Fall ein neues Symbol") — the skeletal hypha read as one more hyphae sign.
+        polypores: 'subject-polypores',
         gasteroid: 'subject-capillitium',
         rest:      'list',
     };
@@ -1066,8 +1067,6 @@ export function mountPhotoGallery(host) {
                 subjectZoom?.reset();
                 showVersion();
             };
-            // Two quick switches are no double click on the picture (imagezoom.js fits it).
-            views.ondblclick = (e) => e.stopPropagation();
             showVersion();
         }
         const release = () => {

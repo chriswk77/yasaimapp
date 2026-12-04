@@ -543,6 +543,8 @@ function icon_stock_all(): array
         'subject-skeletal-hyphae' => ['path' => '<path d="M2 9.2h20M2 14.8h20"/><path d="M2 11.2h20M2 12.8h20" stroke-width="1"/>'],
         // Bindehyphen: narrow and much branched
         'subject-binding-hyphae' => ['path' => '<path d="M3 19c3-1 4-4 6-6s5-2 7-5 3-4 5-4"/><path d="M9 13c-1.2-2-1.2-4.2 0-6.5M15.2 8.8c2 .5 3.9 2.1 4.8 4.6M6 16.3c-1.2 1.7-1.3 3.2-.3 4.7"/>'],
+        // Porlinge und Rindenpilze: two brackets on a trunk, pores beneath (the group's sign in the naming window)
+        'subject-polypores' => ['path' => '<path d="M4 2.5v19"/><path d="M4 6.5c7.5-1.2 13.4.2 16.5 4.5H4"/><path d="M4 14c5.2-.8 9.3.2 11.5 3.2H4"/><path d="M7.5 12.6v1.2M11 12.6v1.2M14.5 12.6v1.2M18 12.6v1.2M7.5 18.8v1M10.5 18.8v1M13.5 18.8v1" stroke-width="1.4"/>'],
         // Capillitium: a puffball, the threads inside
         'subject-capillitium' => ['path' => '<path d="M4 12.5a8 8 0 0 1 16 0c0 4.2-3.6 7.5-8 7.5s-8-3.3-8-7.5Z"/><path d="M7 11.5c2-2 3 2 5 0s3 2 5 0M7.3 15c2-1.6 3.4 1.6 5.4 0s2.6 1.3 3.8 0"/>'],
         // Sklerotium: a lumpy tuber, cells hinted in it, a thin fruit body rising from it — macro and micro alike
