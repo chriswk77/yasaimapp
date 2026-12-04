@@ -159,10 +159,20 @@ export function adoptAccepted(list) {
     accepted = Array.isArray(list) ? list : [];
 }
 
+/* ONLY A CHANGE IS TOLD (04.12.2026: „Ein offenes Chatfenster scheint
+   irgendwie viel Rechenleistung zu brauchen … der Cursor blinkt nicht
+   durchgängig … und hängt"). Every open window reports its room read on
+   each five-second poll, and every report told every drawer — on the map
+   that is drawList(), the whole sidebar built anew, every five seconds
+   per open window, for a count that was 0 before and 0 after. Measured:
+   five sidebar rebuilds in 21 seconds with one chat open. With a real
+   stock of lists that is the hang the cursor showed. */
 export function setUnread(containerId, count) {
+    const was = unread.get(containerId) ?? 0;
+    const wasPersonal = unreadPersonal.get(containerId) ?? 0;
     unread.set(containerId, count);
     if (count === 0) unreadPersonal.set(containerId, 0);
-    tellBadges();
+    if (was !== count || wasPersonal !== (unreadPersonal.get(containerId) ?? 0)) tellBadges();
 }
 
 /** How many of a container's unread lines somebody wrote himself. */
@@ -175,9 +185,12 @@ export function unreadFor(containerId) {
 }
 
 export function setFriendUnread(friendId, count) {
+    const was = friendUnread.get(friendId) ?? 0;
+    const wasPersonal = friendPersonal.get(friendId) ?? 0;
     friendUnread.set(friendId, count);
     if (count === 0) friendPersonal.set(friendId, 0);
-    tellBadges();
+    // Only a change is told — see setUnread.
+    if (was !== count || wasPersonal !== (friendPersonal.get(friendId) ?? 0)) tellBadges();
 }
 
 /** How many of a friend's unread lines he wrote himself. */
@@ -441,10 +454,13 @@ function quoteInto(w, words, author) {
    the message does the same, but one would have to know that. Each window
    has its own; one listener for the whole page decides which shows. */
 function hideQuoteChips() {
-    for (const w of wins.values()) w.chip.hidden = true;
+    for (const w of wins.values()) if (!w.chip.hidden) w.chip.hidden = true;
 }
 
 document.addEventListener('selectionchange', () => {
+    // Typing moves the caret, and every move is a selectionchange — with no
+    // window open, or nothing marked and no chip standing, there is nothing to do.
+    if (wins.size === 0) return;
     const sel = document.getSelection();
     let shown = null;
     if (sel && !sel.isCollapsed && sel.rangeCount > 0) {
@@ -465,7 +481,7 @@ document.addEventListener('selectionchange', () => {
             }
         }
     }
-    for (const w of wins.values()) if (w !== shown) w.chip.hidden = true;
+    for (const w of wins.values()) if (w !== shown && !w.chip.hidden) w.chip.hidden = true;
 });
 
 /**
@@ -1077,8 +1093,10 @@ function bindWin(w) {
 
     w.el.querySelector('.chat-close').addEventListener('click', () => close(w));
     // Escape on the phone's modal window closes it without the button.
+    // The event comes a moment late: a window reopened in that moment is
+    // open again and keeps its new room.
     w.el.addEventListener('close', () => {
-        if (!w.room) return;
+        if (!w.room || w.el.open) return;
         release(w);
         saveRooms();
     });
