@@ -96,6 +96,7 @@ const WORDS = {
     'Skeletthyphe': ['Skeletal hypha'],
     'Bindehyphe': ['Binding hypha'],
     'Setalhyphe': ['Setal hypha'],
+    'Exkreszenz': ['Excrescence'],
 };
 
 const key = (word) => String(word ?? '').trim().toLowerCase();

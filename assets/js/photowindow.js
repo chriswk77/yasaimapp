@@ -12391,15 +12391,29 @@ export function mountPhotoWindow(host) {
        cells in the face of the hymenium, though it has no gills. A layer
        „Seten" was the other offer and would have run cap and stem into one
        span — the very fault the hairs under „Pileozystiden" had. The
-       setal hyphae of the context are a kind of hypha (HYPHA_KINDS). */
-    const CYSTIDIA_KINDS = ['Chrysozystide', 'Gloeozystide', 'Lamprozystide', 'Seta'];
+       setal hyphae of the context are a kind of hypha (HYPHA_KINDS).
+
+       „EXKRESZENZ" IS A MARK TOO (04.12.2026, offered layer or mark:
+       „Merkmal"). The outgrowths a Mycena carries instead of real
+       cystidia sit on the hyphae of its cap skin and its stem AND on its
+       cheilo- and caulocystidia — again one kind at many places, so each
+       place keeps its own span, „Hyphen Stiel · Exkreszenz" apart from
+       „Cheilozystiden · Exkreszenz". Measured as the excrescence itself,
+       length by width, the bent box for the curved one: every layer that
+       carries the mark offers „Länge × Breite, gebogen" (layerTools). It
+       stands at the cystidia's places and at the hyphae of cap skin and
+       stem — not at the context, the hymenium's hyphae or the mycelium,
+       where nobody looks for it. */
+    const EXCRESCENCE = 'Exkreszenz';
+    const CYSTIDIA_KINDS = ['Chrysozystide', 'Gloeozystide', 'Lamprozystide', 'Seta', EXCRESCENCE];
     // The hyphal system's three kinds, offered at every place of hyphae (MEASURE_COLUMNS, 'hyphae'), and the setal hypha.
     const HYPHA_KINDS = ['Generative Hyphe', 'Skeletthyphe', 'Bindehyphe', 'Setalhyphe'];
     const MEASURE_MARKS = {
         Cheilozystiden: CYSTIDIA_KINDS, Pleurozystiden: CYSTIDIA_KINDS,
         Kaulozystiden: CYSTIDIA_KINDS, Pileozystiden: CYSTIDIA_KINDS,
         Huthaare: ['Seta'],
-        'Hyphen hymenial': HYPHA_KINDS, 'Hyphen Hutdeckschicht': HYPHA_KINDS, 'Hyphen Stiel': HYPHA_KINDS,
+        'Hyphen hymenial': HYPHA_KINDS, 'Hyphen Hutdeckschicht': [...HYPHA_KINDS, EXCRESCENCE],
+        'Hyphen Stiel': [...HYPHA_KINDS, EXCRESCENCE],
         'Hyphen Kontext': HYPHA_KINDS, Myzel: HYPHA_KINDS,
     };
     /* THE PARTS each layer offers its plain lines (07.10.2026) — what a

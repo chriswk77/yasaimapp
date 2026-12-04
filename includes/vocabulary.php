@@ -69,6 +69,7 @@ const VOCABULARY = [
     'Skeletthyphe' => ['Skeletal hypha'],
     'Bindehyphe' => ['Binding hypha'],
     'Setalhyphe' => ['Setal hypha'],
+    'Exkreszenz' => ['Excrescence'],
 ];
 
 /** A stored word as it is shown: international where the table knows it, else as it was typed. */
