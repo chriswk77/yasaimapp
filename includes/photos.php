@@ -1826,14 +1826,21 @@ const PHOTO_TITLES_MICRO_GROUPS = [
     'basidio' => [
         'general'   => ['Übersichtsschnitt', 'Konidien', 'Sklerotium', 'Schnallen', 'Velum', 'Seten',
                         'Exkreszenzen', 'Gelatinierung'],
-        'hymenium'  => ['Hymenium', 'Sporen', 'Basidien', 'Cheilozystiden', 'Pleurozystiden',
-                        'Seten Hymenium', 'Schnallen Hymenium', 'Hyphen hymenial'],
+        /* TOP TO BOTTOM AS ON THE FRUIT BODY (04.12.2026: „ganz oben
+           die Pelles, dann das Hymenophor und dann der Stiel … der
+           Standardpilz eben mit Hut und Stiel sollte uns als Vorlage
+           dienen"): cap, hymenium, stem — the hymenium had stood above
+           the cap's skin. The hyphae and the polypores follow the same
+           way, the cap's context before the hymenium's hyphae. The
+           general names stay first: they are no place. */
         'cap'       => ['HDS (Hutdeckschicht)', 'Pileozystiden', 'Huthaare', 'Seten Hut', 'Exkreszenzen Hut',
                         'Gelatinierung Hut', 'Velum Hut', 'Hyphen Kontext', 'Schnallen Hut'],
+        'hymenium'  => ['Hymenium', 'Sporen', 'Basidien', 'Cheilozystiden', 'Pleurozystiden',
+                        'Seten Hymenium', 'Schnallen Hymenium', 'Hyphen hymenial'],
         'stem'      => ['Kaulozystiden', 'Seten Stiel', 'Exkreszenzen Stiel',
                         'Gelatinierung Stiel', 'Velum Stiel', 'Hyphen Stiel', 'Schnallen Stiel'],
-        'hyphae'    => ['Hyphen hymenial', 'Hyphen Kontext', 'Hyphen Stiel', 'Myzel', 'Schnallen'],
-        'polypores' => ['Hyphen hymenial', 'Hyphen Kontext', 'Seten Hymenium', 'Schnallen'],
+        'hyphae'    => ['Hyphen Kontext', 'Hyphen hymenial', 'Hyphen Stiel', 'Myzel', 'Schnallen'],
+        'polypores' => ['Hyphen Kontext', 'Hyphen hymenial', 'Seten Hymenium', 'Schnallen'],
         'gasteroid' => ['Capillitium'],
     ],
 ];
