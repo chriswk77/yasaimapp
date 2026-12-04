@@ -141,12 +141,18 @@ async function drawCell(g, box, at) {
                 if (tx) parts.push({ key, x: x + tx.x, y: y + tx.y, w: tx.w, h: tx.h, auto: auto(tx.x, tx.y, tx.w, tx.h), draw: ink => drawMedia(g, tx, ink, x, y) });
             }
             writeOnCanvas(g, cell, mm, parts);
+            const inkOf = (bx, by, bw, bh) => inkAt(picture, ...toFile(bx - x, by - y), ...toFile(bx - x + bw, by - y + bh));
+            /* THREE LAYERS, as the editor stacks them (plates.css: .plate-soft
+               under .plate-inset under .plate-item; 04.12.2026: „beim
+               fertigen Bild … unscharf gezeichnet … beim Bauen … noch
+               scharf"). First the soft grounds of the words — they blur the
+               cell's own picture —, then the insets, sharp, then the words.
+               Until that day the print blurred the words' grounds after the
+               insets, and an inset reaching into a values text's soft ground
+               came out unsharp where the editor had shown it sharp. */
+            for (const item of cell.items) if (item.kind !== 'inset') drawItem(g, item, at, box, inkOf, 'soft');
             if (!await drawInsets(g, box, at)) ok = false;
-            for (const item of cell.items) {
-                if (item.kind === 'inset') continue;
-                drawItem(g, item, at, box, (bx, by, bw, bh) =>
-                    inkAt(picture, ...toFile(bx - x, by - y), ...toFile(bx - x + bw, by - y + bh)));
-            }
+            for (const item of cell.items) if (item.kind !== 'inset') drawItem(g, item, at, box, inkOf, 'words');
         } else {
             ok = false;
         }
@@ -372,8 +378,11 @@ function drawRow(g, row, x, yMiddle, px) {
     }
 }
 
-/** A details box or a values text lying on the cell, its ground behind it. */
-function drawItem(g, item, { pics, values, style, mm }, box, inkFor) {
+/** A details box or a values text lying on the cell, its ground behind it.
+ *  `pass` 'soft' lays only its soft ground, 'words' all but that (drawCell
+ *  puts the insets between the two); 'all' both at once. */
+function drawItem(g, item, { pics, values, style, mm }, box, inkFor, pass = 'all') {
+    if (pass === 'soft' && item.ground !== 'soft') return;
     const px = item.pt * PT_MM * mm;
     const lh = px * LINE_ITEM;
     /* A soft ground keeps the box a white or black one has (28.11.2026:
@@ -426,8 +435,12 @@ function drawItem(g, item, { pics, values, style, mm }, box, inkFor) {
            as under a label (writeOnCanvas): around the box's inside, so it
            reaches as far past the words as under a label, and across the
            whole of a pulled width. */
+        if (pass === 'soft') {
+            softOnCanvas(g, softRect(x + padX, y + padY, w - 2 * padX, h - 2 * padY, mm), mm, softStrength(item.softBlur));
+            return;
+        }
         ink = inkFor(x, y, w, h);
-        if (item.ground === 'soft') softOnCanvas(g, softRect(x + padX, y + padY, w - 2 * padX, h - 2 * padY, mm), mm, softStrength(item.softBlur));
+        if (item.ground === 'soft' && pass === 'all') softOnCanvas(g, softRect(x + padX, y + padY, w - 2 * padX, h - 2 * padY, mm), mm, softStrength(item.softBlur));
     } else {
         // The ground may let the picture through (plates.js, opacityControl); the words keep their ink.
         g.save();

@@ -1338,10 +1338,16 @@
    09.11.2026): the picture beneath blurred by the browser — no colour of
    its own — and faded out on all four sides by two masks that keep only
    where both are solid, no box, no edge. The print's softOnCanvas draws
-   the same. */
+   the same.
+   UNDER THE INSETS, ALWAYS (04.12.2026): z-index 0, one below
+   .plate-inset. At the same height the order of laying down decided, and
+   an inset laid down before a values text was blurred by its ground while
+   one laid down after stayed sharp. The soft ground blurs the cell's own
+   picture; an inset reaching into it stays sharp, the words lie over both
+   — the print stacks the same three layers (plateprint.js, drawCell). */
 .plate-soft {
     position: absolute;
-    z-index: 1;
+    z-index: 0;
     pointer-events: none;
     /* Sideways and up-down apart (plateparts.js, SOFT_FEATHER_Y, 20.11.2026). */
     --soft-feather: 6px;
