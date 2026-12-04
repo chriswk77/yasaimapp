@@ -7872,6 +7872,31 @@ button.finds-face-row-text { cursor: pointer; }
 }
 @media (hover: hover) {
     .chat-entry.has-unread:hover { background: var(--accent-light); color: var(--accent-text-hover); }
+
+/* AND IT WIGGLES (04.12.2026: „wenn sie grün ist, ein bisschen wackeln,
+   ein bisschen noch eine Animation"). Only the bubble inside, never the
+   button — a surface that moves would shake the whole header — and only
+   a short shake every few seconds, not a steady swing: a steady one is
+   seen past after a minute, a pause before each shake catches the eye
+   again. Still while its list is open (one is already reading), and not
+   at all for whoever asked the system for less motion. */
+@keyframes chat-entry-wiggle {
+    0%, 14%, 100% { transform: rotate(0); }
+    2%  { transform: rotate(-14deg); }
+    4%  { transform: rotate(12deg); }
+    6%  { transform: rotate(-9deg); }
+    8%  { transform: rotate(6deg); }
+    10% { transform: rotate(-3deg); }
+    12% { transform: rotate(1deg); }
+}
+.chat-entry.has-unread .icon {
+    transform-origin: 50% 80%;
+    animation: chat-entry-wiggle 4s ease-in-out 1s infinite;
+}
+.chat-entry[aria-expanded="true"] .icon { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+    .chat-entry.has-unread .icon { animation: none; }
+}
 }
 
 /* THE BUBBLE STAYS PRESSED WHILE ITS LIST IS OPEN (27.11.2026: „es gibt
