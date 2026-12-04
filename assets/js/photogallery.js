@@ -450,7 +450,8 @@ export function mountPhotoGallery(host) {
        server for one's own finds on both sides anyway. */
     const pick = mountPicturePick({
         gallery: photoFields.gallery,
-        button: document.getElementById('d-photo-pick'),
+        // Where the switch stands when no picture carries a name and no heading is drawn.
+        row: document.getElementById('d-photo-buttons'),
         start,
         measureStyle: () => measureStyle,
         status: (text, isError = false) => status(text, isError),

@@ -10990,6 +10990,10 @@ return [
         => 'Choose several photos to move them or name them together',
     'Abwählen'
         => 'Untick',
+    'Mehrere Fotos auswählen'
+        => 'Choose several photos',
+    'Auswahl beenden'
+        => 'End the choice',
     '%d von %d gespeichert …'
         => '%d of %d saved …',
     '%d Fotos gespeichert, %d nicht. Versuch es noch einmal.'

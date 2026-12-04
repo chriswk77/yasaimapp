@@ -12,8 +12,12 @@
  * WHERE: AT THE GALLERY ITSELF, not in Organisieren (already crowded, „dass
  * es langsam unübersichtlich wird") and not in the administration — to
  * choose fifty spore pictures one has to SEE them, and the gallery is where
- * they stand, grouped by their names. One quiet button „Auswählen" beside
- * „Hochladen" („ganz dezent"); only then the tiles get their boxes. The
+ * they stand, grouped by their names. A small box at the right end of the
+ * subject name's heading starts it (04.12.2026: „einen so großen Button
+ * für das Auswählen oben neben Hochladen übertrieben, da man das ja nicht
+ * dauerhaft braucht … nur ein Kästchen … ohne Bezeichnung"; the first
+ * draft was a quiet button „Auswählen" beside „Hochladen"); only then the
+ * tiles get their boxes. The
  * pictures themselves still open large on a click — spores all look alike
  * in a thumbnail, and one looks before one ticks. A box with Shift ticks
  * everything between it and the last one ticked.
@@ -33,7 +37,7 @@
  * through in the viewer (photos.php PATCH, cloud.php action=scale), which
  * ask the rights per picture.
  *
- * THE HOST (photogallery.js): the gallery, the button, the open find, its
+ * THE HOST (photogallery.js): the gallery, the row of its buttons, the open find, its
  * records by key, the redraw, the measuring style, the page's status line,
  * and whether one may choose here at all.
  */
@@ -57,10 +61,10 @@ const KEEP = '';
 const CLEAR = '-';
 
 export function mountPicturePick(host) {
-    const { gallery, button } = host;
+    const { gallery, row } = host;
     const $ = (id) => document.getElementById(id);
     const win = $('picture-pick-window');
-    if (!gallery || !button || !win) return { sync() {}, end() {} };
+    if (!gallery || !win) return { sync() {}, end() {} };
     const form = $('picture-pick-form');
     const title = $('picture-pick-title');
     const editView = $('picture-pick-edit');
@@ -93,7 +97,48 @@ export function mountPicturePick(host) {
     foot.append(open);
     gallery.after(foot);
 
-    button.addEventListener('click', () => (picking ? end() : begin()));
+    /* THE SWITCH: a bare tick box at the right end of the subject name's
+       heading — no word, the tooltip says it. The heading one sees is the
+       group's head over the whole width where a menu of groups stands
+       (finds.js railNow, photogallery.js #d-photo-now), else the gallery's
+       first heading; exactly one of the two is in sight, so both carry a
+       box and the stylesheet's hiding decides. A find whose pictures carry
+       no name at all has no heading — there the box stands at the end of
+       the row with „Hochladen". The group's head is redrawn at every
+       change of group (replaceChildren), so a watcher puts the box back. */
+    const switches = new Set();
+    function switchesPlace() {
+        for (const b of switches) b.remove();
+        switches.clear();
+        if (!host.may()) return;
+        const sibling = [...(gallery.parentElement?.children ?? [])].filter((el) => el.matches('.finds-rail-now, .photo-group-now'));
+        const first = gallery.querySelector(':scope > .photo-group-title');
+        const heads = first ? [...sibling, first] : [row];
+        for (const head of heads.filter(Boolean)) {
+            const box = tickBox(picking ? 'on' : 'off', t('Mehrere Fotos auswählen'),
+                picking ? t('Auswahl beenden') : t('Mehrere Fotos auswählen, um sie zu verschieben oder gemeinsam zu benennen'),
+                () => (picking ? end() : begin()));
+            box.classList.add('picture-pick-switch');
+            box.addEventListener('pointerdown', (e) => e.stopPropagation());
+            head.append(box);
+            switches.add(box);
+            headWatch(head);
+        }
+    }
+    const watched = new WeakSet();
+    const watcher = new MutationObserver((records) => {
+        for (const r of records) {
+            if (!r.target.querySelector(':scope > .picture-pick-switch') && [...switches].some((b) => !b.isConnected)) {
+                switchesPlace();
+                return;
+            }
+        }
+    });
+    function headWatch(head) {
+        if (head === row || head.matches('.photo-group-title') || watched.has(head)) return;
+        watched.add(head);
+        watcher.observe(head, { childList: true });
+    }
 
     function begin() {
         if (!host.may()) return;
@@ -115,8 +160,7 @@ export function mountPicturePick(host) {
     const howMany = () => (picked.size === 1 ? t('1 Foto') : t('%d Fotos', picked.size));
 
     function draw() {
-        button.classList.toggle('is-active', picking);
-        button.setAttribute('aria-pressed', String(picking));
+        switchesPlace();
         gallery.classList.toggle('is-picking', picking);
         for (const old of gallery.querySelectorAll('.picture-pick-tick')) old.remove();
         foot.hidden = !picking;
@@ -170,14 +214,16 @@ export function mountPicturePick(host) {
             end();
             return;
         }
-        button.hidden = !host.may();
         if (picking && !host.may()) {
             end();
             return;
         }
         draw();
     }
-    new MutationObserver(() => { if (picking) draw(); }).observe(gallery, { childList: true });
+    new MutationObserver(() => {
+        if (picking) draw();
+        else if ([...switches].some((b) => !b.isConnected) || !gallery.querySelector(':scope > .photo-group-title .picture-pick-switch')) switchesPlace();
+    }).observe(gallery, { childList: true });
 
     /** The chosen pictures' records — { key, kind, id, obj } in the gallery's order. */
     function chosen() {
