@@ -967,6 +967,14 @@ function icon_stock_all(): array
                     . '<path d="M3.5 12 12 16l8.5-4M3.5 16.5 12 20.5l8.5-4"/>',
         ],
 
+        /* „Nach vorne" on a plate (plates.js, removeMark, 04.12.2026):
+           two sheets overlapping, the one in front whole, the one behind
+           only where it shows. */
+        'bring-front' => [
+            'path' => '<path d="M9.5 14.5h-6v-11h11v6"/>'
+                    . '<rect x="9.5" y="9.5" width="11" height="11" rx="1"/>',
+        ],
+
         // Backfilling: the pencil. Here, what a point is missing gets
         // filled in.
         'pencil' => [

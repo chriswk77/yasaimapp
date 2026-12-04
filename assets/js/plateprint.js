@@ -142,26 +142,14 @@ async function drawCell(g, box, at) {
             }
             writeOnCanvas(g, cell, mm, parts);
             const inkOf = (bx, by, bw, bh) => inkAt(picture, ...toFile(bx - x, by - y), ...toFile(bx - x + bw, by - y + bh));
-            /* THREE LAYERS, as the editor stacks them (plates.css: .plate-soft
-               under .plate-inset under .plate-item; 04.12.2026: „beim
-               fertigen Bild … unscharf gezeichnet … beim Bauen … noch
-               scharf"). First the soft grounds of the words — they blur the
-               cell's own picture —, then the insets, sharp, then the words.
-               Until that day the print blurred the words' grounds after the
-               insets, and an inset reaching into a values text's soft ground
-               came out unsharp where the editor had shown it sharp. */
-            for (const item of cell.items) if (item.kind !== 'inset') drawItem(g, item, at, box, inkOf, 'soft');
-            if (!await drawInsets(g, box, at)) ok = false;
-            for (const item of cell.items) if (item.kind !== 'inset') drawItem(g, item, at, box, inkOf, 'words');
+            // What lies on the cell, over the picture and its writing (drawLying).
+            if (!await drawLying(g, box, at, inkOf)) ok = false;
         } else {
             ok = false;
         }
     }
-    if (!picture) {
-        if (!await drawInsets(g, box, at)) ok = false;
-        // Items stand on paper where there is no picture to read.
-        for (const item of cell.items) if (item.kind !== 'inset') drawItem(g, item, at, box, () => '#000');
-    }
+    // Items stand on paper where there is no picture to read.
+    if (!picture && !await drawLying(g, box, at, () => '#000')) ok = false;
     // An original fetched for this cell alone is let go at once.
     if (picture?.temporary) {
         picture.img.src = '';
@@ -172,36 +160,63 @@ async function drawCell(g, box, at) {
 }
 
 /**
- * A cell's INSETS (07.10.2026): each a cell of its own in a smaller box,
- * drawn by drawCell itself, on a frame in the colour and width of the
- * page's lines — over the picture, under the words. False where one of
- * their pictures would not load.
+ * WHAT LIES ON A CELL, in its order. A cell stacked by hand (plates.js,
+ * bringFront, 04.12.2026) draws its items as they stand, the last on top,
+ * each with its soft ground just before it — so a soft ground blurs what
+ * lies under it, insets included. One never stacked keeps the fixed order
+ * of before: the words' soft grounds, the insets, the words. False where
+ * a picture would not load.
  */
-async function drawInsets(g, box, at) {
+async function drawLying(g, box, at, inkOf) {
+    const items = box.cell.items;
     let ok = true;
-    for (const item of box.cell.items) {
-        if (item.kind !== 'inset') continue;
-        const inner = {
-            cell: item.cell,
-            x: Math.round(box.x + item.x * box.w), y: Math.round(box.y + item.y * box.h),
-            w: Math.round(item.w * box.w), h: Math.round(item.h * box.h),
-        };
-        // Its frame where it keeps one (item.frame, 09.11.2026).
-        if (at.frame?.w > 0 && item.frame !== false) {
-            g.fillStyle = at.frame.color;
-            g.fillRect(inner.x - at.frame.w, inner.y - at.frame.w, inner.w + 2 * at.frame.w, inner.h + 2 * at.frame.w);
+    if (box.cell.stacked) {
+        for (const item of items) {
+            if (item.kind === 'inset') {
+                if (!await drawInset(g, box, at, item)) ok = false;
+            } else {
+                drawItem(g, item, at, box, inkOf);
+            }
         }
-        /* A distribution on a soft ground (plateparts.js, plotSoft): its ink
-           read off the picture first, then the picture blurred under it as
-           under a bar — the box's own frame stays sharp around it. */
-        let beneath = null;
-        if (item.cell?.block?.kind === 'plot' && item.cell.block.ground === 'soft') {
-            beneath = inkOnCanvas(g, inner.x, inner.y, inner.x + inner.w, inner.y + inner.h);
-            softOnCanvas(g, softRect(inner.x, inner.y, inner.w, inner.h, at.mm), at.mm, softStrength(item.cell.block.softBlur));
-        }
-        if (!await drawCell(g, inner, { ...at, beneath })) ok = false;
+        return ok;
     }
+    /* THREE LAYERS, as the editor stacks them (plates.css: .plate-soft
+       under .plate-inset under .plate-item; 04.12.2026: „beim fertigen
+       Bild … unscharf gezeichnet … beim Bauen … noch scharf"). Until that
+       day the print blurred the words' grounds after the insets, and an
+       inset reaching into a values text's soft ground came out unsharp
+       where the editor had shown it sharp. */
+    for (const item of items) if (item.kind !== 'inset') drawItem(g, item, at, box, inkOf, 'soft');
+    for (const item of items) if (item.kind === 'inset' && !await drawInset(g, box, at, item)) ok = false;
+    for (const item of items) if (item.kind !== 'inset') drawItem(g, item, at, box, inkOf, 'words');
     return ok;
+}
+
+/**
+ * An INSET (07.10.2026): a cell of its own in a smaller box, drawn by
+ * drawCell itself, on a frame in the colour and width of the page's
+ * lines. False where its picture would not load.
+ */
+async function drawInset(g, box, at, item) {
+    const inner = {
+        cell: item.cell,
+        x: Math.round(box.x + item.x * box.w), y: Math.round(box.y + item.y * box.h),
+        w: Math.round(item.w * box.w), h: Math.round(item.h * box.h),
+    };
+    // Its frame where it keeps one (item.frame, 09.11.2026).
+    if (at.frame?.w > 0 && item.frame !== false) {
+        g.fillStyle = at.frame.color;
+        g.fillRect(inner.x - at.frame.w, inner.y - at.frame.w, inner.w + 2 * at.frame.w, inner.h + 2 * at.frame.w);
+    }
+    /* A distribution on a soft ground (plateparts.js, plotSoft): its ink
+       read off the picture first, then the picture blurred under it as
+       under a bar — the box's own frame stays sharp around it. */
+    let beneath = null;
+    if (item.cell?.block?.kind === 'plot' && item.cell.block.ground === 'soft') {
+        beneath = inkOnCanvas(g, inner.x, inner.y, inner.x + inner.w, inner.y + inner.h);
+        softOnCanvas(g, softRect(inner.x, inner.y, inner.w, inner.h, at.mm), at.mm, softStrength(item.cell.block.softBlur));
+    }
+    return drawCell(g, inner, { ...at, beneath });
 }
 
 /**

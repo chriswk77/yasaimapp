@@ -1339,7 +1339,7 @@
    its own — and faded out on all four sides by two masks that keep only
    where both are solid, no box, no edge. The print's softOnCanvas draws
    the same.
-   UNDER THE INSETS, ALWAYS (04.12.2026): z-index 0, one below
+   UNDER THE INSETS (04.12.2026), on a cell not stacked by hand (below): z-index 0, one below
    .plate-inset. At the same height the order of laying down decided, and
    an inset laid down before a values text was blurred by its ground while
    one laid down after stayed sharp. The soft ground blurs the cell's own
@@ -1361,6 +1361,16 @@
         linear-gradient(to bottom, transparent, #000 var(--soft-feather-y), #000 calc(100% - var(--soft-feather-y)), transparent);
     mask-composite: intersect;
 }
+/* A CELL STACKED BY HAND (plates.js, bringFront, 04.12.2026): everything
+   lying on it at one height, so the order in the page decides — the
+   items in their order, each soft ground just before its own thing. Over
+   the cell's own bar, medium and label (z-index 1), as the print draws
+   them first (plateprint.js, drawCell). */
+.plate-clip.is-stacked > :is(.plate-item, .plate-inset, .plate-soft.is-of-item) { z-index: 2; }
+/* Unstacked, an inset's own soft ground (a distribution on „unscharf")
+   stands at the insets' height just before its inset, so it blurs the
+   insets before it as the print does (plateprint.js, drawInsets). */
+.plate-clip:not(.is-stacked) > .plate-soft.is-of-inset { z-index: 1; }
 
 /* THE CHOSEN THING'S CONTROLS, in a layer over everything in its cell
    (plates.js, removeMark, controlsFit): its frame, its ×, an inset's
@@ -1406,4 +1416,26 @@
 .plate-controls.is-inset > .plate-remove.is-inside { top: 10px; right: 10px; }
 @media (hover: hover) {
     .plate-remove:hover { background: color-mix(in srgb, var(--error) 18%, var(--ground)); }
+}
+/* „NACH VORNE" left of the × (plates.js, removeMark, 04.12.2026): the
+   ×'s dress in the text colour — it changes the order, it loses nothing.
+   Its place is set beside the × wherever that one stands (controlsFit). */
+.plate-front {
+    position: absolute;
+    z-index: 4;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 1.5px solid var(--text);
+    border-radius: 50%;
+    background: var(--ground);
+    color: var(--text);
+    font-size: 11px;
+    line-height: 1;
+    cursor: pointer;
+}
+@media (hover: hover) {
+    .plate-front:hover { background: color-mix(in srgb, var(--text) 14%, var(--ground)); }
 }

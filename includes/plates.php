@@ -60,6 +60,9 @@
  *   details {fields: [key…], labels, flow: 'lines'|'one', pt, ground, groundOpacity}
  *           groundOpacity: how much the ground covers a picture, 10–100 %, 100 unset
  *           as a tile also x, y — where its words stand, null at the padding
+ *   stacked   true where the items stack as they stand in the list, the
+ *             last on top (the „Nach vorne" of plates.js); absent, soft
+ *             grounds lie under insets and insets under words
  *   inset {kind: 'inset', x, y, w, h, frame, cell} — an item: a smaller window on a
  *         filled cell, its own cell inside (a picture or a block, no words);
  *         frame false where it goes without the frame in the page's lines
@@ -394,6 +397,13 @@ function plate_node(mixed $n, int $depth, array $pictures, int &$cells): array
         'info'  => $info,
         'block' => $block,
         'items' => $items,
+        /* WHAT LIES ON THE CELL STACKS AS ITS ITEMS STAND (04.12.2026:
+           „frei entscheiden … statt eine fixe Reihenfolge"): true once
+           somebody brought one of them to the front — the last item lies
+           on top, its soft ground beneath it and over the ones before.
+           Absent, the old fixed order holds: soft grounds, insets, words
+           (plateprint.js, drawCell). */
+        'stacked' => ($n['stacked'] ?? false) === true,
     ];
 }
 

@@ -79,7 +79,7 @@ let seq = 0;
 // med: the corner of the picture's medium (plateparts.js, mediaGeometry) — off until asked for;
 // medFull its words written out (media.js, mediaLabel); label the same for its name, labelMarks the marks shown behind it (pictureLabel).
 // ink the colour of each of that writing, {bar, med, label} → 'black' / 'white', absent read off the picture; soft {bar, med, label} → true where the picture beneath is blurred (plateparts.js, softOnCanvas).
-const cellNew = (pic = null, rest = {}) => ({ t: 'cell', id: ++seq, pic, z: 1, cx: .5, cy: .5, bar: 'br', barOver: false, med: 'off', medFull: false, medLine: false, label: 'off', labelLine: false, labelShort: false, labelMarks: [], ink: {}, soft: {}, info: null, block: null, items: [], ...rest });
+const cellNew = (pic = null, rest = {}) => ({ t: 'cell', id: ++seq, pic, z: 1, cx: .5, cy: .5, bar: 'br', barOver: false, med: 'off', medFull: false, medLine: false, label: 'off', labelLine: false, labelShort: false, labelMarks: [], ink: {}, soft: {}, info: null, block: null, items: [], stacked: false, ...rest });
 const splitNew = (dir, kids, sizes) => ({ t: 'split', dir, kids, sizes: sizes ?? kids.map(() => 1 / kids.length) });
 const detailsNew = (pt = 9) => ({ fields: [...DETAILS_DEFAULT], labels: true, flow: 'lines', pt, ground: 'none' });
 
@@ -110,7 +110,7 @@ function adopt(node) {
         z: node.z ?? 1, cx: node.cx ?? .5, cy: node.cy ?? .5, bar: node.bar ?? 'br', barOver: node.barOver ?? false, med: node.med ?? 'off', medFull: node.medFull ?? false,
         medLine: node.medLine ?? false, labelLine: node.labelLine ?? false, labelShort: node.labelShort ?? false, label: node.label ?? 'off', labelMarks: node.labelMarks ?? [], ink: writingOf(node.ink, v => v !== 'auto' && v), soft: writingOf(node.soft, v => typeof v === 'boolean'),
         info: node.info ?? null, block: node.block ?? null, items: (node.items ?? []).filter(i => i.kind !== 'text'), notes: node.notes ?? [],
-        measures: node.measures ?? [],
+        measures: node.measures ?? [], stacked: node.stacked === true,
     }));
 }
 /* THE WRITING'S INK AND SOFT GROUND PER PIECE (09.11.2026: „für
@@ -133,7 +133,7 @@ function writingOf(v, keep) {
    server set off the next save, every few seconds (09.11.2026). */
 const bare = (layout) => JSON.parse(JSON.stringify(layout, (k, v) => (k === 'id' ? undefined
     : (k === 'ink' || k === 'soft' || k === 'softBlur') && Array.isArray(v) ? {} : v)));
-const content = c => ({ pic: c.pic, z: c.z, cx: c.cx, cy: c.cy, bar: c.bar, barOver: !!c.barOver, med: c.med ?? 'off', medFull: !!c.medFull, medLine: !!c.medLine, labelLine: !!c.labelLine, labelShort: !!c.labelShort, label: c.label ?? 'off', labelMarks: c.labelMarks ?? [], ink: c.ink ?? {}, soft: c.soft ?? {}, softBlur: c.softBlur ?? {}, info: c.info, block: c.block, items: c.items, notes: c.notes ?? [], measures: c.measures ?? [] });
+const content = c => ({ pic: c.pic, z: c.z, cx: c.cx, cy: c.cy, bar: c.bar, barOver: !!c.barOver, med: c.med ?? 'off', medFull: !!c.medFull, medLine: !!c.medLine, labelLine: !!c.labelLine, labelShort: !!c.labelShort, label: c.label ?? 'off', labelMarks: c.labelMarks ?? [], ink: c.ink ?? {}, soft: c.soft ?? {}, softBlur: c.softBlur ?? {}, info: c.info, block: c.block, items: c.items, notes: c.notes ?? [], measures: c.measures ?? [], stacked: !!c.stacked });
 // All the lines a values text may show — and since 07.10.2026 all of them
 // when it is laid down, the average too („bei den Werten ist der
 // Durchschnitt initial nicht angehakt … dass der angehakt ist, jedenfalls
@@ -1912,6 +1912,8 @@ export function mountPlates(host) {
                 : item.kind === 'values' ? valuesEl(item, cell, ctx) : null;
             if (node) clip.append(node);
         }
+        // Stacked as they stand, the last on top (bringFront; plates.css, .plate-clip.is-stacked).
+        clip.classList.toggle('is-stacked', !!cell.stacked);
         // An inset's own cell is moved and set as its inset (insetEl, the panel).
         if (ctx.editable && !ctx.inset) {
             /* THE ROW OF A FLAT CELL STANDS OUTSIDE IT, above the line to its
@@ -2088,7 +2090,7 @@ export function mountPlates(host) {
                 if (item.ground === 'soft') {
                     const padY = BOX_PAD_Y * ctx.mm;
                     box.insertBefore(softGround({ x: x + padX, y: y + padY, w: node.offsetWidth - 2 * padX, h: node.offsetHeight - 2 * padY },
-                        ctx.mm, softStrength(item.softBlur)), node);
+                        ctx.mm, softStrength(item.softBlur), 'item'), node);
                 }
             }
         }
@@ -2110,7 +2112,7 @@ export function mountPlates(host) {
                 if (it.cell?.block?.kind === 'plot' && it.cell.block.ground === 'soft') {
                     const x = it.x * W, y = it.y * H, w = it.w * W, h = it.h * H;
                     inner.beneath = g ? inkAt(e, ...toFile(x, y), ...toFile(x + w, y + h)) : '#000';
-                    box.insertBefore(softGround({ x, y, w, h }, ctx.mm, softStrength(it.cell.block.softBlur)), node);
+                    box.insertBefore(softGround({ x, y, w, h }, ctx.mm, softStrength(it.cell.block.softBlur), 'inset'), node);
                 }
                 layoutCell(inner, ctx);
             }
@@ -2176,10 +2178,13 @@ export function mountPlates(host) {
        what lies beneath, faded out by a mask (plates.css, .plate-soft). No
        colour of its own: the picture, only unsharp. The same numbers as
        the print's softOnCanvas, so what one sets here is what the page gets. */
-    function softGround(r, mm, strength = 1) {
+    function softGround(r, mm, strength = 1, of = null) {
         const at = softRect(r.x, r.y, r.w, r.h, mm);
         const node = document.createElement('div');
         node.className = 'plate-soft';
+        // One under a thing lying on the cell ('item' a text, 'inset' an inset) stacks with it (plates.css).
+        node.classList.toggle('is-of-item', of !== null);
+        node.classList.toggle('is-of-inset', of === 'inset');
         const blur = `blur(${SOFT_BLUR * strength * mm}px)`;
         Object.assign(node.style, {
             left: at.x + 'px', top: at.y + 'px', width: at.w + 'px', height: at.h + 'px',
@@ -2884,6 +2889,24 @@ export function mountPlates(host) {
         b.addEventListener('pointerdown', (e) => e.stopPropagation());
         b.addEventListener('click', (e) => { e.stopPropagation(); removeSelected(); });
         layer.append(...node.querySelectorAll(':scope > .plate-inset-grip'), b);
+        /* „NACH VORNE" BESIDE THE × (04.12.2026: „frei entscheiden und
+           designen kann, statt eine fixe Reihenfolge" — „am Bild selbst,
+           dort wo wir den Löschen-Button haben"; „es reicht auch nur ein
+           Knopf nach vorne"). Only where something else lies on the cell
+           and this one is not on top already; back is the others brought
+           forward in turn. */
+        const items = selected.cell.items;
+        if (items.length > 1 && stackOf(selected.cell).at(-1) !== selected.item) {
+            const f = document.createElement('button');
+            f.type = 'button';
+            f.className = 'plate-front';
+            f.title = t('Nach vorne – liegt dann über allem anderen auf dieser Kachel');
+            f.setAttribute('aria-label', f.title);
+            f.innerHTML = iconHtml('bring-front');
+            f.addEventListener('pointerdown', (e) => e.stopPropagation());
+            f.addEventListener('click', (e) => { e.stopPropagation(); bringFront(); });
+            layer.append(f);
+        }
         /* A click on a control stays there. Inside the inset a grip's click
            met the inset on its way up; from this layer it would reach the
            cell, which takes it for choosing the picture — and the inset
@@ -2896,6 +2919,20 @@ export function mountPlates(host) {
            layer the same. */
         clip.parentElement.append(layer);
         controlsFit(layer);
+    }
+    /* THE ORDER THINGS LIE IN ON A CELL. A cell somebody stacked by hand
+       (cell.stacked) lies as its items stand, the last on top. One never
+       stacked keeps the fixed order it was drawn in before 04.12.2026 —
+       the insets under the words — so no plate already made changes. */
+    const stackOf = (cell) => (cell.stacked ? cell.items
+        : [...cell.items.filter(i => i.kind === 'inset'), ...cell.items.filter(i => i.kind !== 'inset')]);
+    function bringFront() {
+        const { cell, item } = selected ?? {};
+        if (!item) return;
+        const order = stackOf(cell).filter(i => i !== item);
+        cell.items.splice(0, cell.items.length, ...order, item);
+        cell.stacked = true;
+        render();
     }
     /** The controls' layer over its thing's box, and the × within the cell:
      *  off the corner where there is room, pulled back in where the cell's
@@ -2913,14 +2950,22 @@ export function mountPlates(host) {
         b.style.top = b.style.right = '';
         const r = b.getBoundingClientRect(), c = clip.getBoundingClientRect();
         const over = { top: c.top + 2 - r.top, right: r.right - (c.right - 2) };
-        if (over.top <= 0 && over.right <= 0) return;
-        if (layer.classList.contains('is-inset')) {
-            b.classList.add('is-inside');
-            return;
+        if (over.top > 0 || over.right > 0) {
+            if (layer.classList.contains('is-inset')) {
+                b.classList.add('is-inside');
+            } else {
+                const cs = getComputedStyle(b);
+                if (over.top > 0) b.style.top = parseFloat(cs.top) + over.top + 'px';
+                if (over.right > 0) b.style.right = parseFloat(cs.right) + over.right + 'px';
+            }
         }
-        const cs = getComputedStyle(b);
-        if (over.top > 0) b.style.top = parseFloat(cs.top) + over.top + 'px';
-        if (over.right > 0) b.style.right = parseFloat(cs.right) + over.right + 'px';
+        // „Nach vorne" left of the ×, wherever the × ended up.
+        const f = layer.querySelector(':scope > .plate-front');
+        if (f) {
+            const cs = getComputedStyle(b);
+            f.style.top = cs.top;
+            f.style.right = parseFloat(cs.right) + b.offsetWidth + 4 + 'px';
+        }
     }
     // A click on the page's empty ground lets go of the selection — and
     // a click beside the open cutout closes it.

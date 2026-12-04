@@ -4937,6 +4937,8 @@ return [
         => 'Dragging moves it. The points at the corners and sides change its size. The red cross at the top right removes it. Its frame has the colour and width of the lines between the pictures.',
     'Einsatz entfernen'
         => 'Remove the inset',
+    'Nach vorne – liegt dann über allem anderen auf dieser Kachel'
+        => 'Bring to front – it then lies over everything else on this tile',
     'Noch kein Ausschnitt mit diesem Namen. Wähle „Bildausschnitt" und setze vier Punkte.'
         => 'No cutout with this name yet. Choose “Picture cutout” and set four points.',
     'Diese Ausschnitte stehen auf der Tafel als eine Reihe, genau so wie hier.'
