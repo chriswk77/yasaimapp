@@ -12360,7 +12360,13 @@ export function mountPhotoWindow(host) {
            own, shown „Pileipellis hairs" (vocabulary.js); not plain
            „Pileipellis", which is already the picture name of the cap's
            skin. Stem hairs stay out until one is wanted. */
-        ['hyphae', () => t('Hyphen'), ['Hyphen hymenial', 'Hyphen Hutdeckschicht', 'Hyphen Stiel', 'Hyphen Kontext', 'Myzel']],
+        /* TOP TO BOTTOM AS ON THE FRUIT BODY, NOT BY THE ALPHABET
+           (04.12.2026, after the picture names' groups went cap, hymenium,
+           stem — photos.php, PHOTO_TITLES_MICRO_GROUPS —: „die
+           Hyphen-Messebenen auch so ordnen"). The cap's skin, its context,
+           the hymenium, the stem, and the mycelium below; the menu keeps
+           this order for this column (IN_PLACE_ORDER). */
+        ['hyphae', () => t('Hyphen'), ['Hyphen Hutdeckschicht', 'Hyphen Kontext', 'Hyphen hymenial', 'Hyphen Stiel', 'Myzel']],
     ];
     const MEASURE_STRUCTURES = [...MEASURE_SHARED, ...MEASURE_COLUMNS.flatMap(([, , names]) => names)];
     /* THE MAKRO COLUMN AND THE REST, BY THE PICTURE (20.11.2026:
@@ -12765,11 +12771,13 @@ export function mountPhotoWindow(host) {
             statsLabelSelect.append(g);
             return g;
         };
-        // Spores and conidia above, then the columns, each by the alphabet, then what stands in none.
+        // Spores and conidia above, then the columns, each by the alphabet but the hyphae, then what stands in none.
         // By the word one reads, not the one stored.
         const abc = (list) => [...list].sort((a, b) => vocab(a).localeCompare(vocab(b), 'de', { sensitivity: 'base', numeric: true }));
         groupOf(t('Messen'), MEASURE_SHARED, null, true);
-        for (const [key, head, list] of MEASURE_COLUMNS) groupOf(head(), abc(list), key);
+        // The hyphae by their place on the fruit body (MEASURE_COLUMNS says why), the others by the alphabet.
+        const IN_PLACE_ORDER = new Set(['hyphae']);
+        for (const [key, head, list] of MEASURE_COLUMNS) groupOf(head(), IN_PLACE_ORDER.has(key) ? list : abc(list), key);
         /* NOT A WRITING LAYER: „Beschriftung" and one's own writing layers
            stand under „Beschriften" alone. A cutout set while writing carries
            the writing layer's name, which put it into the measures' names
