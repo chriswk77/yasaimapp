@@ -1746,11 +1746,24 @@ function photo_titles_renamed(?array $list): ?array
    wrong word, in the rails and in the cloud alike. So the clamps' way:
    „Seten Hymenium" (Hymenochaete, Phellinus — under the polypores too),
    „Seten Hut" (Coprinellus, Marasmius), „Seten Stiel", and the plain word
-   under „Allgemein" for the mount without a place. */
+   under „Allgemein" for the mount without a place.
+
+   „EXKRESZENZEN" AND „GELATINIERUNG", BY THEIR PLACE AS WELL
+   (04.12.2026: „gerade bei Mycena spricht man von Exkreszenzen, also
+   Auswüchsen … statt von wirklichen Zystiden" — and „Hyphen, die eine
+   Gelatinierung zeigen. Das ist oftmals am Hut, vielleicht auch am
+   Stiel", Roridomyces for one). The diverticulate hyphae of a cap's or a
+   stem's skin are no cystidia, and filed as „Pileozystiden" they would
+   be looked for under the wrong word — the setae's reason. A gelatinized
+   layer is a picture of its own purpose too. So both the setae's way:
+   „… Hut" and „… Stiel" under their part, the plain word under
+   „Allgemein" for the mount without a place. */
 const PHOTO_TITLES_MICRO = [
     'Übersichtsschnitt',
     'Sporen', 'Konidien', 'Basidien', 'Cheilozystiden', 'Pleurozystiden',
     'Kaulozystiden', 'Pileozystiden', 'Huthaare', 'Seten', 'Seten Hymenium', 'Seten Hut', 'Seten Stiel',
+    'Exkreszenzen', 'Exkreszenzen Hut', 'Exkreszenzen Stiel',
+    'Gelatinierung', 'Gelatinierung Hut', 'Gelatinierung Stiel',
     'HDS (Hutdeckschicht)', 'Velum',
     'Velum Hut', 'Velum Stiel',
     'Hymenium', 'Asci', 'Paraphysen', 'Randhaare', 'Excipulum', 'Schnallen',
@@ -1811,11 +1824,14 @@ const PHOTO_TITLES_MICRO_GROUPS = [
         'hyphae'    => ['Hyphen Stiel', 'Myzel'],
     ],
     'basidio' => [
-        'general'   => ['Übersichtsschnitt', 'Konidien', 'Sklerotium', 'Schnallen', 'Velum', 'Seten'],
+        'general'   => ['Übersichtsschnitt', 'Konidien', 'Sklerotium', 'Schnallen', 'Velum', 'Seten',
+                        'Exkreszenzen', 'Gelatinierung'],
         'hymenium'  => ['Hymenium', 'Sporen', 'Basidien', 'Cheilozystiden', 'Pleurozystiden',
                         'Seten Hymenium', 'Schnallen Hymenium', 'Hyphen hymenial'],
-        'cap'       => ['HDS (Hutdeckschicht)', 'Pileozystiden', 'Huthaare', 'Seten Hut', 'Velum Hut', 'Hyphen Kontext', 'Schnallen Hut'],
-        'stem'      => ['Kaulozystiden', 'Seten Stiel', 'Velum Stiel', 'Hyphen Stiel', 'Schnallen Stiel'],
+        'cap'       => ['HDS (Hutdeckschicht)', 'Pileozystiden', 'Huthaare', 'Seten Hut', 'Exkreszenzen Hut',
+                        'Gelatinierung Hut', 'Velum Hut', 'Hyphen Kontext', 'Schnallen Hut'],
+        'stem'      => ['Kaulozystiden', 'Seten Stiel', 'Exkreszenzen Stiel',
+                        'Gelatinierung Stiel', 'Velum Stiel', 'Hyphen Stiel', 'Schnallen Stiel'],
         'hyphae'    => ['Hyphen hymenial', 'Hyphen Kontext', 'Hyphen Stiel', 'Myzel', 'Schnallen'],
         'polypores' => ['Hyphen hymenial', 'Hyphen Kontext', 'Seten Hymenium', 'Schnallen'],
         'gasteroid' => ['Capillitium'],

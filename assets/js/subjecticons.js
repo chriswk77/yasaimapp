@@ -54,6 +54,13 @@ const SUBJECT_ICONS = {
     'seten hymenium':           'subject-setae',
     'seten hut':                'subject-setae',
     'seten stiel':              'subject-setae',
+    // One drawing each for every place, as the setae have.
+    'exkreszenzen':             'subject-excrescences',
+    'exkreszenzen hut':         'subject-excrescences',
+    'exkreszenzen stiel':       'subject-excrescences',
+    'gelatinierung':            'subject-gelatinized',
+    'gelatinierung hut':        'subject-gelatinized',
+    'gelatinierung stiel':      'subject-gelatinized',
     'kaulozystiden':            'subject-caulocystidia',
     'hds (hutdeckschicht)':     'subject-cuticle',
     'hds':                      'subject-cuticle',

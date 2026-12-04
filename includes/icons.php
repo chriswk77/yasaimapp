@@ -519,6 +519,10 @@ function icon_stock_all(): array
         'subject-pileipellis-hairs' => ['path' => '<path d="M3 15a9 7 0 0 1 18 0Z"/><path d="M10.6 15v6M13.4 15v6"/><path d="M12 8q-.9-1.8.2-4.6M16.5 8.94q.2-2.1 2.2-4.1M7.5 8.94q-.2-2.1-2.2-4.1M19.8 11.5q1.4-1.5 3-1.9M4.2 11.5q-1.4-1.5-3-1.9"/>'],
         // Seten: thick-walled spines, pointed, standing on their ground
         'subject-setae' => ['path' => '<path d="M2.5 20.5h19"/><path d="M3.5 20.5 7.8 3.5l4.2 17"/><path d="M7.8 18.5V10.5"/><path d="M13 20.5 16.7 8l3.8 12.5"/><path d="M16.7 18.5v-5"/>'],
+        // Exkreszenzen: a hypha with knobby outgrowths along its wall
+        'subject-excrescences' => ['path' => '<path d="M2 14h20M2 18h20"/><path d="M4 14v-2.6a1.1 1.1 0 0 1 2.2 0V14M8.6 14V8.4a1.1 1.1 0 0 1 2.2 0V14M13.2 14v-3.4a1.1 1.1 0 0 1 2.2 0V14M17.8 14V9.2a1.1 1.1 0 0 1 2.2 0V14"/>'],
+        // Gelatinierung: two hyphae in a sheath of gel
+        'subject-gelatinized' => ['path' => '<rect x="2" y="6.5" width="20" height="11" rx="5.5" stroke-dasharray="2 1.8"/><path d="M4.5 10.5h15M4.5 13.5h15"/>'],
         // Kaulozystiden: the stem, the cystidia at its side
         'subject-caulocystidia' => ['path' => '<path d="M4 7.5a8 4.5 0 0 1 16 0Z"/><path d="M10.4 7.5V21M13.6 7.5V21"/><path transform="translate(13.6 11.5) rotate(90) scale(0.75)" d="M-1.7 0c0-2.3.8-3.1 1-4.5.1-.9 0-1.6.2-2.1.2-.6.8-.6 1 0 .2.5.1 1.2.2 2.1.2 1.4 1 2.2 1 4.5"/><path transform="translate(10.4 14.5) rotate(-90) scale(0.75)" d="M-1.7 0c0-2.3.8-3.1 1-4.5.1-.9 0-1.6.2-2.1.2-.6.8-.6 1 0 .2.5.1 1.2.2 2.1.2 1.4 1 2.2 1 4.5"/><path transform="translate(13.6 17.5) rotate(90) scale(0.75)" d="M-1.7 0c0-2.3.8-3.1 1-4.5.1-.9 0-1.6.2-2.1.2-.6.8-.6 1 0 .2.5.1 1.2.2 2.1.2 1.4 1 2.2 1 4.5"/>'],
         // HDS: the cap in section, its uppermost layer
