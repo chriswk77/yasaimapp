@@ -8532,8 +8532,8 @@ return [
         => 'Add text',
     'Text ändern'
         => 'Change text',
-    'Funde, Kultur oder Bildarchive'
-        => 'Finds, culture or picture archives',
+    'Funde, Kultur, Listen oder Bildarchive'
+        => 'Finds, culture, lists or picture archives',
     'Bildarchive werden geladen …'
         => 'Loading the picture archives …',
     'Die Bildarchive ließen sich nicht laden: %s'
@@ -8973,6 +8973,15 @@ return [
         => '1 find · %d images',
     '%d Funde · %d Fotos'
         => '%d finds · %d images',
+    // „Listen" in the Fundbrowser: the points outside the species lists (finds.js, inLists, 04.12.2026)
+    '1 Punkt · %d Fotos'
+        => '1 point · %d images',
+    '%d Punkte · %d Fotos'
+        => '%d points · %d images',
+    'Kein Punkt passt zu „%s“.'
+        => 'No point matches “%s”.',
+    'Kein Punkt passt zu dieser Auswahl.'
+        => 'No point matches this choice.',
     'Kein Fund passt zu dieser Auswahl.'
         => 'No find matches this selection.',
     'Die Funde ließen sich nicht laden: %s'

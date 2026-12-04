@@ -89,7 +89,64 @@ function finds_outside_species(PDO $pdo, array $ids): array
     return $out;
 }
 
-function finds_overview(PDO $pdo, int $userId): array
+/**
+ * The lists of the points outside the species lists, as the Fundbrowser's
+ * „Listen" groups them (finds.js, drawListsSide): point id => [{id, name}].
+ * ONLY LISTS ONE MAY SEE — one's own and those hung into a container one
+ * is in (a share, a joint list). A friend's point reached through one of
+ * his lists may stand in others of his too, private ones; their names are
+ * his and do not travel. Like finds_outside_species: no deleted list, no
+ * list that fills itself by a filter, no species list.
+ *
+ * @param int[] $ids
+ * @return array<int, list<array{id:int, name:string}>>
+ */
+function finds_outside_lists(PDO $pdo, int $userId, array $ids): array
+{
+    if ($ids === [] || !column_exists($pdo, 'map_lists', 'is_species')) {
+        return [];
+    }
+    $auto = column_exists($pdo, 'map_lists', 'filter') ? ' AND filter IS NULL' : '';
+    $stmt = $pdo->prepare("SELECT id FROM map_lists WHERE user_id = ? AND deleted_at IS NULL AND is_species = 0$auto");
+    $stmt->execute([$userId]);
+    $visible = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    require_once __DIR__ . '/container.php';
+    if (container_ready($pdo)) {
+        foreach (container_mine($pdo, $userId) as $c) {
+            foreach (container_list_ids($pdo, (int) $c['id']) as $listId) {
+                $visible[] = (int) $listId;
+            }
+        }
+    }
+    $visible = array_values(array_unique($visible));
+    if ($visible === []) {
+        return [];
+    }
+    $auto = str_replace('filter', 'l.filter', $auto);
+    $listMarks = implode(',', array_fill(0, count($visible), '?'));
+    $out = [];
+    foreach (array_chunk(array_values($ids), 500) as $chunk) {
+        $marks = implode(',', array_fill(0, count($chunk), '?'));
+        $stmt = $pdo->prepare("SELECT pl.point_id, l.id, l.name FROM map_point_lists pl
+                                 JOIN map_lists l ON l.id = pl.list_id
+                                WHERE pl.point_id IN ($marks) AND l.id IN ($listMarks)
+                                  AND l.deleted_at IS NULL AND l.is_species = 0$auto
+                                ORDER BY l.name, l.id");
+        $stmt->execute([...array_map('intval', $chunk), ...$visible]);
+        foreach ($stmt->fetchAll() as $r) {
+            $out[(int) $r['point_id']][] = ['id' => (int) $r['id'], 'name' => (string) $r['name']];
+        }
+    }
+    return $out;
+}
+
+/**
+ * @param bool $withLists also the points outside the species lists, marked
+ *        `outside` and carrying `lists` — the Fundbrowser's „Listen"
+ *        (04.12.2026). The species' finds (species_finds.php) leave it off:
+ *        a burn site is no find of any species.
+ */
+function finds_overview(PDO $pdo, int $userId, bool $withLists = false): array
 {
     $finds = [];   // point id => the tile's data, pictures still empty
     $photoLists = [];   // point id => the voucher photos the road delivered
@@ -135,8 +192,24 @@ function finds_overview(PDO $pdo, int $userId): array
        in the cloud since the same day, outside the species tree. The rule
        is the cloud's, word for word (cloud.php, cloud_list_parts), so the
        browser and the folders never disagree about what a find is. */
-    foreach (finds_outside_species($pdo, array_keys($finds)) as $id) {
-        unset($finds[$id], $photoLists[$id]);
+    /* BACK IN THEIR OWN VIEW (04.12.2026: „Wie kriegen wir das wieder
+       rein? … diese Punkte zu bearbeiten … geht nur noch über das Handy").
+       Taken out, they had no place at the desk at all: the map's pencil
+       leads every point into the Fundbrowser, and one it did not know
+       opened the tiles instead. Now the Fundbrowser gets them marked and
+       keeps them off the finds' wall — they stand under „Listen", by
+       list, and open like any find. */
+    $outside = finds_outside_species($pdo, array_keys($finds));
+    if ($withLists) {
+        $lists = finds_outside_lists($pdo, $userId, $outside);
+        foreach ($outside as $id) {
+            $finds[$id]['outside'] = true;
+            $finds[$id]['lists'] = $lists[$id] ?? [];
+        }
+    } else {
+        foreach ($outside as $id) {
+            unset($finds[$id], $photoLists[$id]);
+        }
     }
     if ($finds === []) {
         return [];

@@ -3,7 +3,9 @@
  * The Fundbrowser's stock (includes/finds.php says what and why).
  *
  *   GET finds.php            every find the caller may see, with its pictures, and
- *                            how many older finds his picture archives hold (archive)
+ *                            how many older finds his picture archives hold (archive);
+ *                            the points outside the species lists ride along with
+ *                            `outside: true` and their `lists` (the page's „Listen")
  *   GET finds.php?id=<point> one find with all the cockpit asks of it
  *   GET finds.php?cover=<point> the address of its first picture's preview
  *                            (the desk map's name tag), or null
@@ -36,6 +38,6 @@ if ($id > 0) {
    is fetched when one turns to it (api/v1/archive_finds.php). */
 require_once __DIR__ . '/../../includes/picture_archives.php';
 json_response([
-    'finds' => finds_publish_marks($pdo, $me, finds_overview($pdo, (int) $me['id'])),
+    'finds' => finds_publish_marks($pdo, $me, finds_overview($pdo, (int) $me['id'], true)),
     'archive' => archives_ready($pdo) ? archives_count($pdo, (int) $me['id']) : 0,
 ]);

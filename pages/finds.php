@@ -59,9 +59,12 @@ page_header(t('Fundbrowser'), [
                  them, which stood as a group „Kultur" in the side list.
                  Each part only where there is something to see, the whole
                  only where there is more than „Funde" (finds.js, modeSync). */ ?>
-            <div class="area-switch finds-mode" id="finds-mode" role="tablist" aria-label="<?= h(t('Funde, Kultur oder Bildarchive')) ?>" hidden>
+            <div class="area-switch finds-mode" id="finds-mode" role="tablist" aria-label="<?= h(t('Funde, Kultur, Listen oder Bildarchive')) ?>" hidden>
                 <button type="button" class="button" role="tab" data-mode="finds"><?= h(t('Funde')) ?></button>
                 <button type="button" class="button" role="tab" data-mode="culture" hidden><?= h(t('Kultur')) ?></button>
+                <?php /* „LISTEN" (04.12.2026): the points of the lists that hold no
+                     species — a burn site, an area —, by list (finds.js, inLists). */ ?>
+                <button type="button" class="button" role="tab" data-mode="lists" hidden><?= h(t('Listen')) ?></button>
                 <button type="button" class="button" role="tab" data-mode="archive" hidden><?= h(t('Bildarchive')) ?></button>
             </div>
             <form class="finds-search" id="finds-search-form" role="search">

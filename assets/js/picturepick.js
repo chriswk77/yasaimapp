@@ -346,7 +346,8 @@ export function mountPicturePick(host) {
             findsHint.hidden = false;
             try {
                 const answer = await request('finds.php');
-                finds = (answer.finds ?? []).filter((f) => f.own).map((f) => ({
+                // Finds only: the points of the other lists ride along since 04.12.2026 (finds.js, „Listen").
+                finds = (answer.finds ?? []).filter((f) => f.own && !f.outside).map((f) => ({
                     ...f,
                     hay: [f.number, f.title, f.found_at, f.found_at ? readableDate(f.found_at) : '', f.place, f.tour]
                         .filter(Boolean).join(' ').toLowerCase(),

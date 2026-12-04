@@ -721,10 +721,11 @@ const rows = new Map();          // find id → its row in the search's answer
 let rowsBuilt = false;
 /* COPIES, NOT THE STORED OBJECTS — settings.get() hands out the live
    value, and one changed in place compares equal to itself in set(). */
-const filter = { who: 'all', year: 'all', kind: 'all', mode: 'finds', pictures: 'with', ...(structuredClone(settings.get('findsFilter', null)) ?? {}) };
+const filter = { who: 'all', year: 'all', kind: 'all', mode: 'finds', pictures: 'with', list: 'all', ...(structuredClone(settings.get('findsFilter', null)) ?? {}) };
 if (!['with', 'all'].includes(filter.pictures)) filter.pictures = 'with';
 // „Aus Kultur gewachsen" is gone as a view (29.11.2026, modeSync); a device that remembers it starts on the finds.
-if (!['all', 'collections'].includes(filter.kind)) filter.kind = 'all';
+if (!['all', 'collections', 'lists'].includes(filter.kind)) filter.kind = 'all';
+if (typeof filter.list !== 'string') filter.list = 'all';
 // Which culture state Kultur shows (showCulture).
 if (!['all', 'running', 'waiting', 'ended'].includes(filter.culture)) filter.culture = 'all';
 let word = '';
@@ -785,14 +786,17 @@ const withPictures = (f) => f.pictures.length > 0;
    ohne Bilder" (bareSync) they stand as empty tiles among the others, in
    the same order, one click from their Bilder. Off by default: the wall is
    for looking at pictures. */
-const onWall = (f) => (withPictures(f) || filter.pictures === 'all') && !f.is_collection;
+/* A point outside the species lists (f.outside, „Listen") always has its
+   tile, empty or not — passesKind keeps it to its own view, and there every
+   one of them stands: few, and the tile is the way to its texts. */
+const onWall = (f) => (withPictures(f) || filter.pictures === 'all' || f.outside) && !f.is_collection;
 const dayOf = (f) => (f.found_at ? readableDate(f.found_at).split(' ')[0] : '');
 const nameOf = (f) => f.title || t('ohne Namen');
 /* What a word is searched in: name, number, place, tour, owner, the day
    written both ways — „14.09.2026" and „2026-09-14" — and the culture's
    word, so „kultur" finds the Aufsammlungen and what grew from them. */
-const hayOf = (f) => [f.title, f.number, f.place, f.tour, f.owner, dayOf(f), (f.found_at ?? '').slice(0, 10), cultureWord(f)]
-    .join(' ').toLowerCase();
+const hayOf = (f) => [f.title, f.number, f.place, f.tour, f.owner, dayOf(f), (f.found_at ?? '').slice(0, 10), cultureWord(f),
+    ...(f.lists ?? []).map((l) => l.name)].join(' ').toLowerCase();
 
 // --- Size ---------------------------------------------------------------------
 
@@ -906,6 +910,11 @@ sideFoldBtn.addEventListener('click', () => sideFold(true));
    and a word only thins them out (showCulture). */
 const listing = () => word !== '' && filter.kind === 'all';
 const inCulture = () => !inArchive() && filter.kind === 'collections';
+/* „LISTEN" (04.12.2026): the points outside the species lists — a burn
+   site, an area, a way mark —, in a view of their own beside the finds
+   (modeSync). The finds stay finds („trennen jetzt etwas schärfer",
+   18.11.2026); these are one click away and open like any find. */
+const inLists = () => !inArchive() && filter.kind === 'lists';
 
 /** What the current view holds: the tiles' finds, every find while the rows stand, every Aufsammlung in Kultur. */
 const inView = (f) => listing() || inCulture() || onWall(f);
@@ -914,6 +923,9 @@ const inView = (f) => listing() || inCulture() || onWall(f);
 const isCultured = (f) => !f.is_collection && f.collection_id != null;
 
 function passesKind(f, kind = filter.kind) {
+    // The points of the other lists stand under „Listen" and nowhere else.
+    if (kind === 'lists') return f.outside === true;
+    if (f.outside) return false;
     if (kind === 'all') return true;
     if (kind === 'collections') return f.is_collection;
     return isCultured(f);
@@ -974,12 +986,17 @@ function passesYear(f, year = filter.year) {
     return String(f.year) === year;
 }
 
+/** Under „Listen": all of them, or those standing in one list. */
+function passesList(f, list = filter.list) {
+    return list === 'all' || (f.lists ?? []).some((l) => String(l.id) === list);
+}
+
 function passesWord(f) {
     return word === '' || word.split(/\s+/).every((w) => f.hay.includes(w));
 }
 
 /** What is shown now, in the order it is shown. */
-const shown = () => finds.filter((f) => inView(f) && passesWho(f) && passesYear(f) && passesKind(f)
+const shown = () => finds.filter((f) => inView(f) && (inLists() ? passesList(f) : passesWho(f)) && passesYear(f) && passesKind(f)
     // An Aufsammlung is found by the name of a species grown from it as well.
     && (passesWord(f) || (f.is_collection && grownOf(f.id).some(passesWord))));
 
@@ -993,12 +1010,13 @@ const shown = () => finds.filter((f) => inView(f) && passesWho(f) && passesYear(
  * among the finds as ever. Each part only where it has something to show,
  * the whole only where there is more than „Funde".
  */
-const viewNow = () => (inArchive() ? 'archive' : filter.kind === 'collections' ? 'culture' : 'finds');
+const viewNow = () => (inArchive() ? 'archive' : filter.kind === 'collections' ? 'culture' : filter.kind === 'lists' ? 'lists' : 'finds');
 function modeSync() {
     const now = viewNow();
     const there = {
         finds: true,
-        culture: now === 'culture' || finds.some((f) => f.is_collection),
+        culture: now === 'culture' || finds.some((f) => f.is_collection && !f.outside),
+        lists: now === 'lists' || finds.some((f) => f.outside),
         archive: archiveCount > 0,
     };
     for (const b of modeBox.querySelectorAll('[data-mode]')) {
@@ -1007,14 +1025,14 @@ function modeSync() {
         b.classList.toggle('is-active', on);
         b.setAttribute('aria-selected', String(on));
     }
-    modeBox.hidden = !there.culture && !there.archive;
+    modeBox.hidden = !there.culture && !there.lists && !there.archive;
     bareSync();
 }
 modeBox.addEventListener('click', (e) => {
     const mode = e.target.closest('[data-mode]');
     if (!mode || mode.dataset.mode === viewNow()) return;
     filter.mode = mode.dataset.mode === 'archive' ? 'archive' : 'finds';
-    filter.kind = mode.dataset.mode === 'culture' ? 'collections' : 'all';
+    filter.kind = mode.dataset.mode === 'culture' ? 'collections' : mode.dataset.mode === 'lists' ? 'lists' : 'all';
     settings.set('findsFilter', { ...filter });
     show();
 });
@@ -1022,7 +1040,8 @@ modeBox.addEventListener('click', (e) => {
 /** The quiet switch for the empty tiles (onWall): on the wall of the finds only, where any find lacks a picture. */
 function bareSync() {
     const on = filter.pictures === 'all';
-    bareButton.hidden = inArchive() || inCulture() || listing() || (!on && !finds.some((f) => !f.is_collection && !withPictures(f)));
+    bareButton.hidden = inArchive() || inCulture() || inLists() || listing()
+        || (!on && !finds.some((f) => !f.is_collection && !f.outside && !withPictures(f)));
     bareButton.setAttribute('aria-pressed', String(on));
     bareButton.classList.toggle('is-active', on);
 }
@@ -1037,6 +1056,10 @@ function drawSide() {
     modeSync();
     if (inArchive()) {
         side.innerHTML = archive.ready ? archive.sideHtml(word) : '';
+        return;
+    }
+    if (inLists()) {
+        drawListsSide();
         return;
     }
     /* THE ROWS COME FROM WHAT THE CHOSEN CULTURE HOLDS
@@ -1109,6 +1132,44 @@ function drawSide() {
        rows „Aufsammlungen" and „Aus Kultur gewachsen" were a view, not a
        filter, and read as neither („das ist nicht gut gelöst"). */
     side.innerHTML = html;
+}
+
+/* „LISTEN" BY LIST, then by year (04.12.2026). A point standing in two
+   lists counts in both; one reached through no list one may see (a hint,
+   an excursion) stands under „Alle" alone. The rows at 0 go as among the
+   finds, the chosen one and „Alle" stay. */
+function drawListsSide() {
+    const pool = finds.filter((f) => f.outside);
+    const byList = pool.filter((f) => passesYear(f) && passesWord(f));
+    const byYear = pool.filter((f) => passesList(f) && passesWord(f));
+    const lists = new Map();
+    for (const f of pool) for (const l of f.lists ?? []) if (!lists.has(String(l.id))) lists.set(String(l.id), { name: l.name, n: 0 });
+    for (const f of byList) for (const l of f.lists ?? []) lists.get(String(l.id)).n++;
+    const years = new Map();
+    let undated = 0;
+    let anyUndated = false;
+    for (const f of pool) {
+        if (f.year === null) anyUndated = true;
+        else if (!years.has(f.year)) years.set(f.year, 0);
+    }
+    for (const f of byYear) {
+        if (f.year === null) undated++;
+        else years.set(f.year, years.get(f.year) + 1);
+    }
+    const row = (group, value, label, n) => (n === 0 && filter[group] !== value && value !== 'all' ? ''
+        : `<button type="button" class="finds-row${filter[group] === value ? ' is-active' : ''}${n === 0 ? ' is-empty' : ''}"
+                 data-group="${group}" data-value="${esc(value)}" style="--depth:0"
+                 aria-pressed="${filter[group] === value}">
+            <span class="finds-row-name">${esc(label)}</span><span class="finds-row-n">${n}</span>
+        </button>`);
+    let html = `<div class="list-label">${esc(t('Listen'))}</div><div class="finds-rows">`;
+    html += row('list', 'all', t('Alle'), byList.length);
+    for (const [id, l] of [...lists.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name, 'de'))) html += row('list', id, l.name, l.n);
+    html += `</div><div class="list-label">${esc(t('Jahre'))}</div><div class="finds-rows">`;
+    html += row('year', 'all', t('Alle Jahre'), byYear.length);
+    for (const y of [...years.keys()].sort((a, b) => b - a)) html += row('year', String(y), String(y), years.get(y));
+    if (anyUndated) html += row('year', 'none', t('Ohne Datum'), undated);
+    side.innerHTML = html + '</div>';
 }
 
 side.addEventListener('click', (e) => {
@@ -1516,14 +1577,18 @@ function show() {
             tile.hidden = !keep.has(id);
             if (keep.has(id)) pictures += byId.get(id).pictures.length;
         }
-        count.textContent = list.length === 1
-            ? t('1 Fund · %d Fotos', pictures)
-            : t('%d Funde · %d Fotos', list.length, pictures);
+        count.textContent = inLists()
+            ? (list.length === 1 ? t('1 Punkt · %d Fotos', pictures) : t('%d Punkte · %d Fotos', list.length, pictures))
+            : list.length === 1
+                ? t('1 Fund · %d Fotos', pictures)
+                : t('%d Funde · %d Fotos', list.length, pictures);
         empty.hidden = list.length > 0;
         if (list.length === 0) {
-            empty.textContent = finds.length === 0
+            empty.textContent = inLists()
+                ? (word !== '' ? t('Kein Punkt passt zu „%s“.', search.value.trim()) : t('Kein Punkt passt zu dieser Auswahl.'))
+                : !finds.some((f) => !f.outside)
                 ? t('Noch keine Funde.')
-                : !finds.some(onWall)
+                : !finds.some((f) => onWall(f) && !f.outside)
                     ? t('Noch kein Fund mit Fotos. Such oben nach einem Namen, dann siehst du alle Funde.')
                     : t('Kein Fund passt zu dieser Auswahl.');
         }
@@ -3340,6 +3405,7 @@ try {
     if (!['all', 'own', 'others'].includes(filter.who) && !finds.some((f) => inView(f) && passesWho(f))) filter.who = 'all';
     if (filter.year !== 'all' && !finds.some((f) => inView(f) && passesYear(f))) filter.year = 'all';
     if (filter.kind !== 'all' && !finds.some((f) => passesKind(f))) filter.kind = 'all';
+    if (filter.list !== 'all' && !finds.some((f) => f.outside && passesList(f))) filter.list = 'all';
     buildTiles();
     show();
     route();
