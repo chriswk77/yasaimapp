@@ -76,8 +76,9 @@ page_header(t('Fundbrowser'), [
                  without words (29.11.2026: „ein dezenter Schalter ohne viel
                  Text irgendwo oben in der Kopfzeile des Fundbrowsers ist
                  schöner"); for an hour it was a row „Auch Funde ohne Bilder"
-                 in the side list. The name on hover. Only on the wall of the
-                 finds (finds.js, bareSync). */ ?>
+                 in the side list. The name on hover. On the wall of the finds
+                 and, since 04.12.2026, of „Listen" — there on by default
+                 (finds.js, bareSync). */ ?>
             <button type="button" class="symbol-button finds-bare" id="finds-bare" aria-pressed="false" hidden
                     title="<?= h(t('Auch Funde ohne Fotos zeigen')) ?>" aria-label="<?= h(t('Auch Funde ohne Fotos zeigen')) ?>"><?= icon('tiles-empty') ?></button>
         </div>

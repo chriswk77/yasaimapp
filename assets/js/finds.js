@@ -723,6 +723,11 @@ let rowsBuilt = false;
    value, and one changed in place compares equal to itself in set(). */
 const filter = { who: 'all', year: 'all', kind: 'all', mode: 'finds', pictures: 'with', list: 'all', ...(structuredClone(settings.get('findsFilter', null)) ?? {}) };
 if (!['with', 'all'].includes(filter.pictures)) filter.pictures = 'with';
+/* „Listen" keeps its own say over the empty tiles (04.12.2026: „dort hätte
+   ich aber auch gern noch den Knopf alle anzeigen, nur die mit Bildern").
+   Its own key, because the two walls start the other way round: the finds'
+   wall is for looking at pictures, the lists' is the way to the texts. */
+if (!['with', 'all'].includes(filter.listPictures)) filter.listPictures = 'all';
 // „Aus Kultur gewachsen" is gone as a view (29.11.2026, modeSync); a device that remembers it starts on the finds.
 if (!['all', 'collections', 'lists'].includes(filter.kind)) filter.kind = 'all';
 if (typeof filter.list !== 'string') filter.list = 'all';
@@ -786,10 +791,12 @@ const withPictures = (f) => f.pictures.length > 0;
    ohne Bilder" (bareSync) they stand as empty tiles among the others, in
    the same order, one click from their Bilder. Off by default: the wall is
    for looking at pictures. */
-/* A point outside the species lists (f.outside, „Listen") always has its
-   tile, empty or not — passesKind keeps it to its own view, and there every
-   one of them stands: few, and the tile is the way to its texts. */
-const onWall = (f) => (withPictures(f) || filter.pictures === 'all' || f.outside) && !f.is_collection;
+/* A point outside the species lists (f.outside, „Listen") has its tile
+   empty or not by default — passesKind keeps it to its own view, there are
+   few, and the tile is the way to its texts. The same switch narrows it to
+   the ones with pictures, through filter.listPictures. */
+const onWall = (f) => !f.is_collection
+    && (withPictures(f) || (f.outside ? filter.listPictures : filter.pictures) === 'all');
 const dayOf = (f) => (f.found_at ? readableDate(f.found_at).split(' ')[0] : '');
 const nameOf = (f) => f.title || t('ohne Namen');
 /* What a word is searched in: name, number, place, tour, owner, the day
@@ -1037,17 +1044,22 @@ modeBox.addEventListener('click', (e) => {
     show();
 });
 
-/** The quiet switch for the empty tiles (onWall): on the wall of the finds only, where any find lacks a picture. */
+/** The quiet switch for the empty tiles (onWall): on the wall of the finds and of „Listen", where any of them lacks a picture. */
 function bareSync() {
-    const on = filter.pictures === 'all';
-    bareButton.hidden = inArchive() || inCulture() || inLists() || listing()
-        || (!on && !finds.some((f) => !f.is_collection && !f.outside && !withPictures(f)));
+    const lists = inLists();
+    const on = (lists ? filter.listPictures : filter.pictures) === 'all';
+    bareButton.hidden = inArchive() || inCulture() || listing()
+        || (!on && !finds.some((f) => !f.is_collection && !!f.outside === lists && !withPictures(f)));
     bareButton.setAttribute('aria-pressed', String(on));
     bareButton.classList.toggle('is-active', on);
+    const label = lists ? t('Auch Punkte ohne Fotos zeigen') : t('Auch Funde ohne Fotos zeigen');
+    bareButton.title = label;
+    bareButton.setAttribute('aria-label', label);
 }
 // It changes which finds have a tile, so the wall is drawn anew.
 bareButton.addEventListener('click', () => {
-    filter.pictures = filter.pictures === 'all' ? 'with' : 'all';
+    const key = inLists() ? 'listPictures' : 'pictures';
+    filter[key] = filter[key] === 'all' ? 'with' : 'all';
     settings.set('findsFilter', { ...filter });
     listRedraw();
 });
@@ -1139,16 +1151,18 @@ function drawSide() {
    an excursion) stands under „Alle" alone. The rows at 0 go as among the
    finds, the chosen one and „Alle" stay. */
 function drawListsSide() {
-    const pool = finds.filter((f) => f.outside);
+    // Every list and year keeps its row; the counts follow the picture switch (onWall).
+    const all = finds.filter((f) => f.outside);
+    const pool = all.filter(inView);
     const byList = pool.filter((f) => passesYear(f) && passesWord(f));
     const byYear = pool.filter((f) => passesList(f) && passesWord(f));
     const lists = new Map();
-    for (const f of pool) for (const l of f.lists ?? []) if (!lists.has(String(l.id))) lists.set(String(l.id), { name: l.name, n: 0 });
+    for (const f of all) for (const l of f.lists ?? []) if (!lists.has(String(l.id))) lists.set(String(l.id), { name: l.name, n: 0 });
     for (const f of byList) for (const l of f.lists ?? []) lists.get(String(l.id)).n++;
     const years = new Map();
     let undated = 0;
     let anyUndated = false;
-    for (const f of pool) {
+    for (const f of all) {
         if (f.year === null) anyUndated = true;
         else if (!years.has(f.year)) years.set(f.year, 0);
     }

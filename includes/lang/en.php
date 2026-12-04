@@ -9754,6 +9754,8 @@ return [
         => 'From culture',
     'Auch Funde ohne Fotos zeigen'
         => 'Show finds without pictures too',
+    'Auch Punkte ohne Fotos zeigen'
+        => 'Show points without pictures too',
     'von mir'
         => 'by me',
     // Kultur in tiles (finds.js, showCulture; 29.11.2026)
