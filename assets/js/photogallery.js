@@ -1408,7 +1408,15 @@ export function mountPhotoGallery(host) {
             // The shot belongs to the point that was selected when the camera
             // opened. Fetching it anew here matters: if it still had a
             // provisional id, it may have been swapped in the meantime.
-            const point = await pointReady(state.points.get(state.selectedId));
+            /* A FOREIGN POINT TOO (04.12.2026). Only one's own stand in
+               state.points, so a shot on a point of somebody else's list —
+               a burn site in a joint list, with the right „Fotos anhängen"
+               — found no point here, said „Kein Punkt ausgewählt." and was
+               gone, while the camera app had kept it in the gallery. A
+               foreign point always has its real id, so there is nothing to
+               wait for; the server judges the right (point_attach_scope). */
+            const own = state.points.get(state.selectedId);
+            const point = own ? await pointReady(own) : (state.sharedPoints.get(state.selectedId) ?? null);
             if (!point) {
                 status(t('Kein Punkt ausgewählt.'), true);
                 return;
@@ -1630,7 +1638,7 @@ export function mountPhotoGallery(host) {
     /** After a recorded original: drop the replaced copy from the stock, redraw. */
     function galleryOriginalSettled(result) {
         if (!result) return;
-        const point = state.points.get(result.pointId);
+        const point = state.points.get(result.pointId) ?? state.sharedPoints.get(result.pointId);
         if (point && result.replaced) {
             point.photos = (point.photos ?? []).filter((p) => p.id !== result.replaced);
         }
@@ -2071,7 +2079,7 @@ export function mountPhotoGallery(host) {
         }
 
         if (what.type === 'transferred' && what.photo?.id) {
-            const point = state.points.get(what.pointId);
+            const point = state.points.get(what.pointId) ?? state.sharedPoints.get(what.pointId);
             if (point) {
                 point.photos = [...(point.photos ?? []).filter(f => f.id !== what.photo.id), what.photo];
             }
