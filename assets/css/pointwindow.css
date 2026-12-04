@@ -2074,6 +2074,13 @@ button.file-name { cursor: pointer; }
     background: var(--ground);
 }
 .picture-pick-foot .button { flex: 1 1 auto; justify-content: center; font-variant-numeric: tabular-nums; }
+/* A FOOT AT THE VERY BOTTOM (04.12.2026: „das soll wirklich eine
+   Fußzeile sein … unten drunter blitzen dann die Bilder durch"). A sticky
+   foot stops at the scroller's padding, and the Fundbrowser's rail keeps
+   1.5rem below its pictures — the foot hung that high, the tiles ran
+   through beneath it. While one chooses, the rail gives that room up; the
+   foot's own padding is the air now. */
+.finds-rail:has(> .finds-belege > .picture-pick-foot:not([hidden])) { padding-bottom: 0; }
 
 /* The window: the finds to move into, the chosen one with the surface and
    the accent's hairline of a chosen row (CLAUDE.md). */
