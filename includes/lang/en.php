@@ -918,6 +918,8 @@ return [
         => 'Chat',
     'Chat beginnen'
         => 'Start a chat',
+    'Zitieren'
+        => 'Quote',
     'Chat mit %s'
         => 'Chat with %s',
     'Chat mit %s — Neues da'

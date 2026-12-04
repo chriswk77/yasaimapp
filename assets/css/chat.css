@@ -151,6 +151,50 @@
 .chat-text   { white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-when   { font-size: .7rem; color: var(--text-quiet); text-align: right; margin-top: .15rem; }
 
+/* A QUOTE INSIDE A MESSAGE (04.12.2026): the „> " lines of the text,
+   drawn as a quiet block with a rule down its left edge — the words of
+   somebody else, set off from the answer below them. Smaller and in the
+   quiet colour: the answer is what one reads, the quote only says to
+   what. The rule from the text colour, not the accent, as everywhere a
+   surface only separates. */
+.chat-quote {
+    margin: .1rem 0 .35rem;
+    padding: .1rem 0 .1rem .55rem;
+    border-left: 2px solid color-mix(in srgb, var(--text) 35%, transparent);
+    color: var(--text-quiet);
+    font-size: .9em;
+}
+
+/* The quote button beside the time of every foreign message — flat and
+   small, because it stands in every bubble (the density exception), but
+   always there: a thumb has no pointer to make it appear. */
+.chat-quote-button {
+    display: inline-flex;
+    align-items: center;
+    margin-right: .4rem;
+    padding: .1rem .2rem;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--text-quiet);
+    font-size: .9rem;
+    vertical-align: middle;
+    cursor: pointer;
+}
+@media (hover: hover) {
+    .chat-quote-button:hover { color: var(--text); background: color-mix(in srgb, var(--text) 9%, transparent); }
+}
+
+/* „Zitieren" at a mark: fixed under the marked words (chat.js places it),
+   centred on them, above the conversation. */
+.chat-quote-chip {
+    position: fixed;
+    z-index: 2;
+    transform: translateX(-50%);
+    gap: .3rem;
+    box-shadow: 0 .3rem 1rem rgb(0 0 0 / .35);
+}
+
 .chat-write {
     display: flex;
     align-items: flex-end;

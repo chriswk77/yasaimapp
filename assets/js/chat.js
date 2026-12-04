@@ -307,6 +307,7 @@ function row(message, me, company, w) {
         who.type = 'button';
         who.className = 'chat-author';
         const short = shortName(message.display_name, company);
+        el.dataset.author = short;
         who.textContent = short;
         who.title = t('%s — antworten', message.display_name);
         who.addEventListener('click', () => insertMention(w, short));
@@ -315,18 +316,157 @@ function row(message, me, company, w) {
 
     const text = document.createElement('div');
     text.className = 'chat-text';
-    // As a text node and never as markup: what somebody writes is text,
+    // As text nodes and never as markup: what somebody writes is text,
     // and a chat is the one place where that has to hold without exception.
-    text.textContent = message.text;
+    drawText(text, message.text);
     el.append(text);
 
     const when = document.createElement('div');
     when.className = 'chat-when';
-    when.textContent = readableTime(message.created_at);
+    /* THE QUOTE BUTTON under every message of somebody else (04.12.2026:
+       „dass ich Beiträge von anderen … darauf antworten kann"). Always in
+       sight, small and quiet beside the time — a control that first has to
+       be hovered is invisible to a thumb. With a part of this message
+       marked it takes that part, otherwise the whole message. */
+    if (message.user_id !== me && w) {
+        const quote = document.createElement('button');
+        quote.type = 'button';
+        quote.className = 'chat-quote-button';
+        quote.title = t('Zitieren');
+        quote.setAttribute('aria-label', t('Zitieren'));
+        quote.append(icon('quote'));
+        // The marked part is read BEFORE the press takes the selection away.
+        let marked = '';
+        quote.addEventListener('pointerdown', () => { marked = selectedIn(text); });
+        quote.addEventListener('click', () => {
+            quoteInto(w, marked || ownWords(message.text), el.dataset.author);
+            marked = '';
+        });
+        when.append(quote);
+    }
+    when.append(readableTime(message.created_at));
     el.append(when);
 
     return el;
 }
+
+/* ---- Quoting -----------------------------------------------------------------
+
+   A QUOTE IS PLAIN TEXT WITH „> " IN FRONT OF EACH LINE (04.12.2026: „einen
+   Teil markieren zum Beispiel und der wird mir dann unten eingefügt. Oder
+   den ganzen Text"). The mail convention, and on purpose nothing more: the
+   server stores a message as text and knows no quotes, an older device
+   shows the „>" lines as they are and loses nothing, and whoever wants to
+   change the quoted words before sending simply edits them in the field.
+   Only the drawing below turns the „>" lines into a quiet block.
+
+   IN A GROUP THE QUOTE NAMES ITS SPEAKER — „> Ben: …" in its first line;
+   between two people it would only name the one who is reading it. */
+
+/** Draw a message's text: the „>" lines as a quote block, the rest as written. */
+function drawText(target, text) {
+    let block = null;
+    let plain = [];
+    const flushPlain = () => {
+        if (plain.length === 0) return;
+        target.append(plain.join('\n'));
+        plain = [];
+    };
+    for (const line of String(text).split('\n')) {
+        const m = /^>\s?(.*)$/.exec(line);
+        if (m) {
+            flushPlain();
+            if (!block) {
+                block = document.createElement('div');
+                block.className = 'chat-quote';
+                target.append(block);
+            } else {
+                block.append('\n');
+            }
+            block.append(m[1]);
+        } else {
+            // The empty line that follows a quote belongs to its gap, not to the answer.
+            if (block && line === '' && plain.length === 0) { block = null; continue; }
+            block = null;
+            plain.push(line);
+        }
+    }
+    flushPlain();
+}
+
+/** A message's own words — the lines it quoted itself left out, so quotes do not pile up. */
+function ownWords(text) {
+    return String(text).split('\n').filter(l => !/^>/.test(l)).join('\n').trim();
+}
+
+/** The text marked inside one element, or '' when the mark lies elsewhere. */
+function selectedIn(element) {
+    const sel = document.getSelection();
+    if (!sel || sel.isCollapsed || sel.rangeCount === 0) return '';
+    const range = sel.getRangeAt(0);
+    if (!element.contains(range.startContainer) || !element.contains(range.endContainer)) return '';
+    return sel.toString().trim();
+}
+
+/**
+ * Put a quote into a window's field, at the caret, with an empty line
+ * after it so the answer starts below — and the caret there.
+ */
+function quoteInto(w, words, author) {
+    const text = String(words ?? '').trim();
+    if (text === '') return;
+    const lines = text.split('\n');
+    if (!w.people.hidden && author) lines[0] = author + ': ' + lines[0];
+    const quote = lines.map(l => '> ' + l).join('\n') + '\n';
+
+    const field  = w.text;
+    const at     = field.selectionStart ?? field.value.length;
+    const before = field.value.slice(0, at);
+    const after  = field.value.slice(field.selectionEnd ?? at);
+    // A quote starts on a line of its own.
+    const piece = (before !== '' && !before.endsWith('\n') ? '\n' : '') + quote;
+
+    field.value = before + piece + after;
+    const caret = (before + piece).length;
+    document.getSelection()?.removeAllRanges();
+    field.focus();
+    field.setSelectionRange(caret, caret);
+    // autoheight.js grows the field, and the draft is kept for the next page.
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    hideQuoteChips();
+}
+
+/* THE „ZITIEREN" BUTTON AT A MARK. Whoever marks a part of a message gets a
+   small button right under the mark that takes it — the quote button under
+   the message does the same, but one would have to know that. Each window
+   has its own; one listener for the whole page decides which shows. */
+function hideQuoteChips() {
+    for (const w of wins.values()) w.chip.hidden = true;
+}
+
+document.addEventListener('selectionchange', () => {
+    const sel = document.getSelection();
+    let shown = null;
+    if (sel && !sel.isCollapsed && sel.rangeCount > 0) {
+        const range = sel.getRangeAt(0);
+        const start = range.startContainer.parentElement?.closest('.chat-message');
+        const end = range.endContainer.parentElement?.closest('.chat-message');
+        // One message, not a change line, and something in it besides blanks.
+        if (start && start === end && !start.classList.contains('is-change') && sel.toString().trim() !== '') {
+            for (const w of wins.values()) {
+                if (!w.list.contains(start)) continue;
+                const box = range.getBoundingClientRect();
+                w.chip.hidden = false;
+                w.chip.style.left = Math.round(Math.min(box.left + box.width / 2, innerWidth - 60)) + 'px';
+                w.chip.style.top = Math.round(Math.min(box.bottom + 6, innerHeight - 40)) + 'px';
+                w.chip.dataset.text = sel.toString().trim();
+                w.chip.dataset.author = start.dataset.author ?? '';
+                shown = w;
+            }
+        }
+    }
+    for (const w of wins.values()) if (w !== shown) w.chip.hidden = true;
+});
 
 /**
  * The time of a message, as short as it may be.
@@ -547,7 +687,20 @@ function makeWin(el) {
         highest: 0,     // the highest number drawn
         timer: null,
         entry: null,    // what the tab remembers of it — see the floating chat below
+        chip: null,     // the „Zitieren" button at a mark — see Quoting above
     };
+    w.chip = el.querySelector('.chat-quote-chip') ?? (() => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'button small chat-quote-chip';
+        b.hidden = true;
+        b.append(icon('quote'), ' ' + t('Zitieren'));
+        el.append(b);
+        return b;
+    })();
+    // Pressed, the mark must survive until the click reads it.
+    w.chip.addEventListener('pointerdown', (e) => e.preventDefault());
+    w.chip.addEventListener('click', () => quoteInto(w, w.chip.dataset.text, w.chip.dataset.author));
     bindWin(w);
     resizeWatch.observe(el);
     return w;
@@ -581,6 +734,7 @@ function windowFor(room) {
     el.removeAttribute('style');
     el.classList.remove('is-minimized', 'has-news');
     el.querySelector('.chat-messages').replaceChildren();
+    el.querySelector('.chat-quote-chip')?.remove();
     template.after(el);
     return { w: makeWin(el), fresh: true };
 }
