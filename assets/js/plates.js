@@ -79,7 +79,7 @@ let seq = 0;
 // med: the corner of the picture's medium (plateparts.js, mediaGeometry) — off until asked for;
 // medFull its words written out (media.js, mediaLabel); label the same for its name, labelMarks the marks shown behind it (pictureLabel).
 // ink the colour of each of that writing, {bar, med, label} → 'black' / 'white', absent read off the picture; soft {bar, med, label} → true where the picture beneath is blurred (plateparts.js, softOnCanvas).
-const cellNew = (pic = null, rest = {}) => ({ t: 'cell', id: ++seq, pic, z: 1, cx: .5, cy: .5, bar: 'br', barOver: false, med: 'off', medFull: false, medLine: false, label: 'off', labelLine: false, labelShort: false, labelMarks: [], ink: {}, soft: {}, info: null, block: null, items: [], stacked: false, ...rest });
+const cellNew = (pic = null, rest = {}) => ({ t: 'cell', id: ++seq, pic, z: 1, cx: .5, cy: .5, bar: 'br', barOver: false, med: 'off', medFull: false, medLine: false, label: 'off', labelLine: false, labelShort: false, labelDoubt: false, labelMarks: [], ink: {}, soft: {}, info: null, block: null, items: [], stacked: false, ...rest });
 const splitNew = (dir, kids, sizes) => ({ t: 'split', dir, kids, sizes: sizes ?? kids.map(() => 1 / kids.length) });
 const detailsNew = (pt = 9) => ({ fields: [...DETAILS_DEFAULT], labels: true, flow: 'lines', pt, ground: 'none' });
 
@@ -108,7 +108,7 @@ function adopt(node) {
     if (node.block?.kind === 'row' && node.block.pad === 2) node.block.pad = ROW_PAD_THIN;
     return Object.assign(node, cellNew(node.pic ?? null, {
         z: node.z ?? 1, cx: node.cx ?? .5, cy: node.cy ?? .5, bar: node.bar ?? 'br', barOver: node.barOver ?? false, med: node.med ?? 'off', medFull: node.medFull ?? false,
-        medLine: node.medLine ?? false, labelLine: node.labelLine ?? false, labelShort: node.labelShort ?? false, label: node.label ?? 'off', labelMarks: node.labelMarks ?? [], ink: writingOf(node.ink, v => v !== 'auto' && v), soft: writingOf(node.soft, v => typeof v === 'boolean'),
+        medLine: node.medLine ?? false, labelLine: node.labelLine ?? false, labelShort: node.labelShort ?? false, labelDoubt: node.labelDoubt === true, label: node.label ?? 'off', labelMarks: node.labelMarks ?? [], ink: writingOf(node.ink, v => v !== 'auto' && v), soft: writingOf(node.soft, v => typeof v === 'boolean'),
         info: node.info ?? null, block: node.block ?? null, items: (node.items ?? []).filter(i => i.kind !== 'text'), notes: node.notes ?? [],
         measures: node.measures ?? [], stacked: node.stacked === true,
     }));
@@ -133,7 +133,7 @@ function writingOf(v, keep) {
    server set off the next save, every few seconds (09.11.2026). */
 const bare = (layout) => JSON.parse(JSON.stringify(layout, (k, v) => (k === 'id' ? undefined
     : (k === 'ink' || k === 'soft' || k === 'softBlur') && Array.isArray(v) ? {} : v)));
-const content = c => ({ pic: c.pic, z: c.z, cx: c.cx, cy: c.cy, bar: c.bar, barOver: !!c.barOver, med: c.med ?? 'off', medFull: !!c.medFull, medLine: !!c.medLine, labelLine: !!c.labelLine, labelShort: !!c.labelShort, label: c.label ?? 'off', labelMarks: c.labelMarks ?? [], ink: c.ink ?? {}, soft: c.soft ?? {}, softBlur: c.softBlur ?? {}, info: c.info, block: c.block, items: c.items, notes: c.notes ?? [], measures: c.measures ?? [], stacked: !!c.stacked });
+const content = c => ({ pic: c.pic, z: c.z, cx: c.cx, cy: c.cy, bar: c.bar, barOver: !!c.barOver, med: c.med ?? 'off', medFull: !!c.medFull, medLine: !!c.medLine, labelLine: !!c.labelLine, labelShort: !!c.labelShort, labelDoubt: !!c.labelDoubt, label: c.label ?? 'off', labelMarks: c.labelMarks ?? [], ink: c.ink ?? {}, soft: c.soft ?? {}, softBlur: c.softBlur ?? {}, info: c.info, block: c.block, items: c.items, notes: c.notes ?? [], measures: c.measures ?? [], stacked: !!c.stacked });
 // All the lines a values text may show — and since 07.10.2026 all of them
 // when it is laid down, the average too („bei den Werten ist der
 // Durchschnitt initial nicht angehakt … dass der angehakt ist, jedenfalls
@@ -3065,7 +3065,7 @@ export function mountPlates(host) {
            read as „close this window" and the cell is not that. */
         const filled = cell.pic || cell.info || cell.block;
         add('delete', filled ? t('Inhalt entfernen') : t('Kachel entfernen'), () => {
-            if (filled) Object.assign(cell, { pic: null, info: null, block: null, items: [], notes: [], measures: [], barOver: false, med: 'off', medFull: false, medLine: false, label: 'off', labelLine: false, labelShort: false, labelMarks: [], ink: {}, soft: {}, z: 1, cx: .5, cy: .5 });
+            if (filled) Object.assign(cell, { pic: null, info: null, block: null, items: [], notes: [], measures: [], barOver: false, med: 'off', medFull: false, medLine: false, label: 'off', labelLine: false, labelShort: false, labelDoubt: false, labelMarks: [], ink: {}, soft: {}, z: 1, cx: .5, cy: .5 });
             else removeCell(cell);
             selected = null;
             render();
@@ -4757,6 +4757,23 @@ export function mountPlates(host) {
                 const words = document.createElement('span');
                 words.textContent = t('mit %s', vocab(mark));
                 l.append(tick, words);
+                set.subs.append(l);
+            }
+            /* A QUESTION MARK BEHIND IT (04.12.2026: „manche Bilder zeigen,
+               die aber fraglich sind … hinter dem Label ein Fragezeichen").
+               The picture stays on the plate and says it is not sure —
+               „Cheilozystiden?" —, last, after the marks in brackets
+               (plateparts.js, pictureLabel, rowLabel). */
+            if (set.on) {
+                const l = document.createElement('label');
+                l.className = 'choice-row plate-corner-sub';
+                const tick = document.createElement('input');
+                tick.type = 'checkbox';
+                tick.checked = !!cell.labelDoubt;
+                tick.addEventListener('change', () => { cell.labelDoubt = tick.checked; render(); });
+                const span = document.createElement('span');
+                span.textContent = t('mit Fragezeichen');
+                l.append(tick, span);
                 set.subs.append(l);
             }
             out.unshift(set);

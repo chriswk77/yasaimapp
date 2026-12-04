@@ -484,11 +484,14 @@ export function labelWord(name, short) {
     return plateWord(name, short);
 }
 
+/** The question mark of a doubtful picture (cell.labelDoubt, 04.12.2026) — last, after the brackets. */
+const labelDoubted = (text, cell) => (cell.labelDoubt ? `${text}?` : text);
+
 export function pictureLabel(pic, cell) {
     const name = labelWord(pic?.title, cell.labelShort);
     if (!name) return '';
     const marks = pictureMarks(pic).filter(mark => (cell.labelMarks ?? []).includes(mark));
-    return marks.length ? `${name} (${marks.map(vocab).join(', ')})` : name;
+    return labelDoubted(marks.length ? `${name} (${marks.map(vocab).join(', ')})` : name, cell);
 }
 
 /** The marks the picture's measures carry, in the order they were first given. */
@@ -522,7 +525,7 @@ export function rowLabel(d, rows, cell) {
     const name = typeof d.crop === 'string' ? blockName(d, plateT, w => plateWord(w, cell.labelShort)) : labelWord(d.layer, cell.labelShort);
     if (!name) return '';
     const subs = rowLabelSubs(d, rows).filter(sub => (cell.labelMarks ?? []).includes(sub));
-    return subs.length ? `${name} (${subs.map(vocab).join(', ')})` : name;
+    return labelDoubted(subs.length ? `${name} (${subs.map(vocab).join(', ')})` : name, cell);
 }
 
 /**

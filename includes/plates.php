@@ -33,6 +33,9 @@
  *   labelShort  true where the label stands short — HDS, Cheilo —
  *             where its name has a short form (plateparts.js, labelWord,
  *             22.11.2026)
+ *   labelDoubt  true where a question mark stands behind the label — a
+ *             picture shown although it is doubtful (plateparts.js,
+ *             pictureLabel, 04.12.2026)
  *   medLine, labelLine  on a row cell: true where the medium or the label
  *             stands in a strip of its own instead of over the pictures
  *             (plateparts.js rowStrips, 22.11.2026)
@@ -382,6 +385,8 @@ function plate_node(mixed $n, int $depth, array $pictures, int &$cells): array
         'labelLine' => ($block['kind'] ?? '') === 'row' && ($n['labelLine'] ?? false) === true,
         // The label short where its name has a short form (22.11.2026; plateparts.js, labelWord).
         'labelShort' => $named && ($n['labelShort'] ?? false) === true,
+        // A question mark behind the label (04.12.2026; plateparts.js, pictureLabel).
+        'labelDoubt' => $named && ($n['labelDoubt'] ?? false) === true,
         'label' => $named && in_array($n['label'] ?? '', PLATE_CORNERS, true) ? $n['label'] : 'off',
         'labelMarks' => $named ? plate_notes($n['labelMarks'] ?? null) : [],
         /* As objects, also when empty, so what is stored reads {}. Reading
@@ -448,6 +453,7 @@ function plate_inset(array $item, array $pictures): ?array
             'medLine'   => ($block['kind'] ?? '') === 'row' && ($inner['medLine'] ?? false) === true,
             'labelLine' => ($block['kind'] ?? '') === 'row' && ($inner['labelLine'] ?? false) === true,
             'labelShort' => $named && ($inner['labelShort'] ?? false) === true,
+            'labelDoubt' => $named && ($inner['labelDoubt'] ?? false) === true,
             'label' => $named && in_array($inner['label'] ?? '', PLATE_CORNERS, true) ? $inner['label'] : 'off',
             'labelMarks' => $named ? plate_notes($inner['labelMarks'] ?? null) : [],
             'ink'   => (object) plate_writing($inner['ink'] ?? null, 'ink'),

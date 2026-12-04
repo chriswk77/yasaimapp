@@ -8201,6 +8201,8 @@ return [
         => 'Label',
     'mit %s'
         => 'with %s',
+    'mit Fragezeichen'
+        => 'with a question mark',
     'abgekürzt'
         => 'abbreviated',
     'oben links'
