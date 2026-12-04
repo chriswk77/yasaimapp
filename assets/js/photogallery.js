@@ -965,7 +965,7 @@ export function mountPhotoGallery(host) {
     // Once per page as well: a name from before waits for no picture to be taken.
     if (!GUEST) learnPending();
 
-    function askSubject(file, index = 0, total = 1, { microscope = false } = {}) {
+    function askSubject(file, index = 0, total = 1, { microscope = false, versions = null } = {}) {
         const box     = document.getElementById('photo-subject-window');
         const form    = document.getElementById('photo-subject-form');
         const kinds   = document.getElementById('photo-subject-kind');
@@ -979,6 +979,7 @@ export function mountPhotoGallery(host) {
         const all     = document.getElementById('photo-subject-all');
         const take    = document.getElementById('photo-subject-take');
         const skip    = document.getElementById('photo-subject-skip');
+        const views   = document.getElementById('photo-subject-view');
         if (!box) return Promise.resolve({ kind: subjectKind, title: null, forAll: false });
 
         /* The microscope's way (above): Mikro, without the choice; the last
@@ -1040,6 +1041,40 @@ export function mountPhotoGallery(host) {
         preview.onerror = () => { preview.hidden = true; };
         if (address) preview.src = address; else preview.removeAttribute('src');
 
+        /* KERNBEREICH · GANZES BILD over the picture (04.12.2026: „dass ich
+           da noch mal kurz hin und her schalten kann"): the microscope
+           hands both versions of a shot while its core area's circle shows
+           (microscope.js, makeVersions), and the one in sight when the name
+           is chosen is the one saved. The other's address is made on the
+           first switch; both live as long as the window. */
+        const versionAddress = new Map(versions && file ? [[versions.start, address]] : []);
+        let version = versions?.start ?? null;
+        const showVersion = () => {
+            for (const b of views?.querySelectorAll('[data-view]') ?? []) {
+                b.classList.toggle('is-active', b.dataset.view === version);
+                b.setAttribute('aria-pressed', String(b.dataset.view === version));
+            }
+        };
+        if (views) {
+            views.hidden = !versions;
+            views.onclick = (e) => {
+                const wanted = e.target.closest('[data-view]')?.dataset.view;
+                if (!versions || !versions[wanted] || wanted === version) return;
+                version = wanted;
+                if (!versionAddress.has(version)) versionAddress.set(version, URL.createObjectURL(versions[version].file));
+                preview.src = versionAddress.get(version);
+                subjectZoom?.reset();
+                showVersion();
+            };
+            // Two quick switches are no double click on the picture (imagezoom.js fits it).
+            views.ondblclick = (e) => e.stopPropagation();
+            showVersion();
+        }
+        const release = () => {
+            for (const a of versionAddress.values()) if (a !== address) URL.revokeObjectURL(a);
+            if (address) URL.revokeObjectURL(address);
+        };
+
         /* „For all" only while photos follow; its sentence says whether the
            batch starts here or is already under way. ON THE LAST PHOTO OF A
            BATCH THE ROW KEEPS ITS PLACE, invisible (is-last): gone, it pulled
@@ -1067,7 +1102,7 @@ export function mountPhotoGallery(host) {
                 if (answered) return;
                 answered = true;
                 box.close();
-                if (address) URL.revokeObjectURL(address);
+                release();
                 if (microscope && name) settings.set('microscopeSubject', name);
                 /* A name of one's own joins the account's list of the kind
                    standing (subjectNameLearn) — not awaited, the picture
@@ -1080,14 +1115,14 @@ export function mountPhotoGallery(host) {
                         if (!kept.includes(name)) settings.set('microscopeOwnSubjects', [...kept, name].slice(-60));
                     });
                 }
-                resolve({ kind: subjectKind, title: name, forAll: more && all.checked });
+                resolve({ kind: subjectKind, title: name, forAll: more && all.checked, version });
             };
             // From the microscope: the picture is not kept.
             const cancel = () => {
                 if (answered) return;
                 answered = true;
                 box.close();
-                if (address) URL.revokeObjectURL(address);
+                release();
                 resolve({ kind: subjectKind, title: null, forAll: false, cancelled: true });
             };
             /* Every way out of the window with a name — chosen or typed —
@@ -1779,19 +1814,21 @@ export function mountPhotoGallery(host) {
         lineColours: () => ({ line: measureStyle.line_color ?? '#000000', seam: measureStyle.seam_color ?? '#ffffff' }),
         scaleStyle: () => ({ colour: measureStyle.scale_color ?? '#000000', seam: measureStyle.scale_seam_color ?? '#ffffff',
                              font: measureStyle.font_px ?? 16 }),
-        save: async (file, scale, report, media = null) => {
+        save: async (file, scale, report, media = null, versions = null) => {
             const pointId = microscopePoint;
             /* MIKRO, WITHOUT A CHOICE — it was taken through a microscope
                (askSubject, the microscope's way). The shrink warning asks
                as for every micrograph, once per opening of the window
                (reset below, where it opens). */
-            const answer = await askSubject(file, 0, 1, { microscope: true });
+            const answer = await askSubject(file, 0, 1, { microscope: true, versions });
             if (answer.cancelled) {
                 report(t('Foto verworfen.'));
                 return;
             }
+            // The version in sight when the name was chosen (askSubject).
+            const chosen = versions?.[answer.version] ?? { file, scale };
             microscopeUploads = microscopeUploads
-                .then(() => microscopeUpload(pointId, file, answer, scale, report, media))
+                .then(() => microscopeUpload(pointId, chosen.file, answer, chosen.scale, report, media))
                 .catch((e) => console.warn('Microscope still:', e));
         },
     });

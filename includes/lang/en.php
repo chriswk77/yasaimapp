@@ -4955,6 +4955,11 @@ return [
         => 'Length × breadth, bent',
     'Kernbereich markieren — außen chromatische Aberration (Farbsäume)' => 'Mark the core area — chromatic aberration (colour fringes) outside',
     'Beim Speichern auf den Kernbereich zuschneiden' => 'Crop to the core area when saving',
+    'Ausschnitt' => 'Section',
+    'Kernbereich' => 'Core area',
+    'Ganzes Bild' => 'Whole picture',
+    'Nur den Kernbereich speichern' => 'Save the core area only',
+    'Das ganze Bild speichern' => 'Save the whole picture',
     'Statistik zeigen'
         => 'Show statistics',
     'Statistik ausblenden'

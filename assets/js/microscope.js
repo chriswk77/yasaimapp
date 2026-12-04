@@ -312,7 +312,11 @@ function readableExposure(us) {
  *        (start.photo_scales: id, name, um_per_px, width, device_id)
  * @param {() => object[]} host.devices    the account's devices, the empty
  *        ones included (start.scale_devices: id, name, migration 0183)
- * @param {(file: File, scale: ?object, report: (text: string) => void, media: ?string[]) => Promise<void>} host.save
+ * @param {(file: File, scale: ?object, report: (text: string) => void, media: ?string[], versions: ?{cut: {file: File, scale: ?object}, whole: {file: File, scale: ?object}, start: string}) => Promise<void>} host.save
+ *        `versions` is there while the core area's circle shows: the shot
+ *        whole and cut to the circle, each with its own scale, and the one
+ *        the switch beside the circle starts with — the host lets the
+ *        subject window choose between them (makeVersions).
  *        asks what the still shows and starts its upload; resolves once the
  *        question is answered, the upload carries on behind it. media: the
  *        ticked keys of media.js, or null
@@ -670,6 +674,13 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         } finally {
             setTimeout(() => { mediumQuiet = false; }, 400);
         }
+    }
+    /** A photo or a stack to the host — whole, and cut to the core area
+     *  where the circle shows (makeVersions). */
+    function saveVersions(file, cutFile, cut, scale) {
+        const versions = makeVersions(file, cutFile, cut, scale);
+        const start = versions?.[versions.start] ?? { file, scale };
+        return saveQuietly(start.file, start.scale, report, currentMedia(), versions);
     }
 
     mediaToggle.addEventListener('click', () => {
@@ -1605,16 +1616,20 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
     async function takeStill(s, cutting = false) {
         let blob = null;
         let cut = null;
+        let cutBlob = null;
         if (s.stream) {
             if (!(video.videoWidth > 0)) return null;
             // On the processor, not the graphics card (cpucanvas.js — an old iMac's drew black).
             const whole = cpuCanvas(video.videoWidth, video.videoHeight);
             drawOriented(whole.g, video, whole.canvas.width, whole.canvas.height);
-            cut = cutting ? zoneCut(whole.canvas.width, whole.canvas.height) : null;
-            const { canvas } = cut ? cutCanvas(whole.canvas, cut) : whole;
+            const { canvas } = whole;
             blob = await canvasJpeg(canvas, 0.92);
             if (blob) blob = await stamped(s, blob, { captured: true, to: { w: canvas.width, h: canvas.height } });
-            whole.canvas.width = whole.canvas.height = 0;
+            cut = cutting && blob ? zoneCut(canvas.width, canvas.height) : null;
+            if (cut) {
+                cutBlob = await cutJpeg(s, canvas, cut, { captured: true });
+                if (!cutBlob) cut = null;
+            }
             canvas.width = canvas.height = 0;
         } else {
             /* Its own abort: closing the window ends it, and so does a
@@ -1648,24 +1663,20 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
                 try {
                     const bitmap = await createImageBitmap(blob);
                     cut = zoneCut(bitmap.width, bitmap.height);
-                    if (cut) {
-                        const { canvas } = cutCanvas(bitmap, cut);
-                        let cutBlob = await canvasJpeg(canvas, 0.92);
-                        if (cutBlob) cutBlob = await stamped(s, cutBlob, { captured: true, to: { w: canvas.width, h: canvas.height } });
-                        canvas.width = canvas.height = 0;
-                        if (cutBlob) file = stillFile(cutBlob, t('Mikroskop %s', moment()));
-                        else cut = null;
-                    }
+                    if (cut) cutBlob = await cutJpeg(s, bitmap, cut, { captured: true });
+                    if (!cutBlob) cut = null;
                     bitmap.close();
                 } catch (e) {
                     // The whole picture rather than none.
                     console.warn('Core area not cut:', e);
                     cut = null;
+                    cutBlob = null;
                 }
                 if (session !== s) return null;
             }
         }
-        return cutting ? { file, cut } : file;
+        if (!cutting) return file;
+        return { file, cut, cutFile: cutBlob ? stillFile(cutBlob, file.name.replace(/\.jpg$/, '')) : null };
     }
 
     /* EVERY MICROGRAPH NAMES ITS CAMERA (13.11.2026: „Das
@@ -1720,7 +1731,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         take.disabled = true;
         report(t('Foto wird aufgenommen …'));
         const preset = currentPreset();
-        const { file, cut } = await takeStill(s, true) ?? {};
+        const { file, cut, cutFile } = await takeStill(s, true) ?? {};
         if (!file) {
             if (session === s) {
                 report(t('Das Foto kam nicht von der Kamera.'));
@@ -1730,7 +1741,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         }
         report('');
         try {
-            await saveQuietly(file, cutScale(scaleFor(preset), cut), report, currentMedia());
+            await saveVersions(file, cutFile, cut, scaleFor(preset));
         } finally {
             if (session === s) take.disabled = false;
         }
@@ -1918,17 +1929,21 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         badge.textContent = t('Stapel aus %d Fotos wird gerechnet …', count);
         let file = null;
         let cut = null;
+        let cutFile = null;
         try {
             const picture = await p.stack.finish();
             // The big picture becomes the finished stack — see below.
             p.view?.putImageData(picture, 0, 0);
             // On the processor, as every picture that is stored (cpucanvas.js).
-            // Cut to the core area when that is asked (zoneCut) — the series below stays whole.
-            cut = zoneCut(picture.width, picture.height);
-            const { canvas, g } = cpuCanvas(cut?.w ?? picture.width, cut?.h ?? picture.height);
-            g.putImageData(picture, -(cut?.x ?? 0), -(cut?.y ?? 0));
+            const { canvas, g } = cpuCanvas(picture.width, picture.height);
+            g.putImageData(picture, 0, 0);
             let blob = await canvasJpeg(canvas, 0.92);
             if (blob) blob = await stamped(s, blob, { layers: count, to: { w: canvas.width, h: canvas.height } });
+            /* The core area's cut beside it (zoneCut) — the series below
+               keeps the whole stack, as it keeps the whole frames. */
+            cut = blob ? zoneCut(canvas.width, canvas.height) : null;
+            const cutBlob = cut ? await cutJpeg(s, canvas, cut, { layers: count }) : null;
+            if (!cutBlob) cut = null;
             canvas.width = canvas.height = 0;
             if (p.series?.length) seriesSave(p.series, blob);
             /* THE NAME SAYS IT IS A STACK, and of how many — for a voucher
@@ -1936,7 +1951,9 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
                untranslated, at the very end: the cloud's renaming finds
                the token there and keeps „stacked" in every later name
                (includes/cloud_names.php, CLOUD_NAMES_STACKED). */
-            if (blob) file = stillFile(blob, t('Mikroskop %s', moment()) + ' stacked ' + count);
+            const name = t('Mikroskop %s', moment()) + ' stacked ' + count;
+            if (blob) file = stillFile(blob, name);
+            if (cutBlob) cutFile = stillFile(cutBlob, name);
         } catch (e) {
             console.warn('Stack not made:', e);
         } finally {
@@ -1959,7 +1976,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
            the finished one, and the live picture returns once it is saved
            or discarded. */
         try {
-            await saveQuietly(file, cutScale(scaleFor(p.preset), cut), report, currentMedia());
+            await saveVersions(file, cutFile, cut, scaleFor(p.preset));
         } finally {
             endPreview(p);
             if (session === s) take.disabled = false;
@@ -2650,7 +2667,17 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
        alles Müll, was wir aufnehmen … als extra Option anbieten"). A
        second switch beside it, there only while the circle shows: on, a
        photo and a stack are saved as the square around the circle,
-       clipped at the picture's edge (zoneCut). A circle, not a square,
+       clipped at the picture's edge (zoneCut).
+
+       THE SWITCH ONLY SETS WHERE THE SUBJECT WINDOW STARTS (04.12.2026:
+       „zwischen Ausschnitt … und das volle Bild, dass ich da noch mal
+       kurz hin und her schalten kann"). While the circle shows, every
+       photo and stack goes to the host twice — whole and cut, each with
+       its own scale (makeVersions) — and the window that asks for the
+       name shows the one the switch stands on, with „Kernbereich ·
+       Ganzes Bild" over the picture to look at the other. What is shown
+       there when the name is chosen is what is saved; the switch here
+       is not changed by it — one picture's look is no new habit. A circle, not a square,
        would have to fill its corners with something — black is not
        nothing in a micrograph, it would sit in every plate. Only while
        the circle SHOWS: a cut one cannot see coming is a lost edge.
@@ -2776,12 +2803,13 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         if (zoneReleased || e.target.closest?.('[data-zone]')) e.stopPropagation();
     }, true);
 
-    /** The part of a w × h picture a save keeps: the square around the
-     *  core area's circle, clipped at the edge — or null for the whole
-     *  picture (the circle hidden, the cut off, or nothing left to cut).
-     *  `from` is the width it was cut from, for cutScale. */
+    /** The core area's part of a w × h picture: the square around the
+     *  circle, clipped at the edge — or null when there is none to offer
+     *  (the circle hidden, or nothing left to cut). Whether it is SAVED
+     *  the subject window decides (makeVersions). `from` is the width it
+     *  was cut from, for cutScale. */
     function zoneCut(w, h) {
-        if (!zoneShown || zoneKept.cut !== true || !(w > 0 && h > 0)) return null;
+        if (!zoneShown || !(w > 0 && h > 0)) return null;
         const z = zoneNow();
         const cx = z.x * w, cy = z.y * h, r = z.r * w;
         const x0 = Math.max(0, Math.floor(cx - r)), y0 = Math.max(0, Math.floor(cy - r));
@@ -2807,6 +2835,25 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         const out = cpuCanvas(cut.w, cut.h);
         out.g.drawImage(source, -cut.x, -cut.y);
         return out;
+    }
+    /** The cut of `source` as a stamped JPEG — null when it would not
+     *  encode, and the picture is then offered whole only. */
+    async function cutJpeg(s, source, cut, info) {
+        const { canvas } = cutCanvas(source, cut);
+        let blob = await canvasJpeg(canvas, 0.92);
+        if (blob) blob = await stamped(s, blob, { ...info, to: { w: canvas.width, h: canvas.height } });
+        canvas.width = canvas.height = 0;
+        return blob;
+    }
+    /** Both versions of a shot for the subject window, or null where
+     *  there is no cut. The switch beside the circle names the start. */
+    function makeVersions(file, cutFile, cut, scale) {
+        if (!file || !cutFile || !cut) return null;
+        return {
+            whole: { file, scale },
+            cut: { file: cutFile, scale: cutScale(scale, cut) },
+            start: zoneKept.cut === true ? 'cut' : 'whole',
+        };
     }
 
     /** The statistic in the upper left corner: the lines' span and mean,

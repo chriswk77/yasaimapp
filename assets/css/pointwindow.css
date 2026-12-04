@@ -1196,6 +1196,27 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     background: var(--ground-3);
     border-radius: var(--radius);
 }
+/* KERNBEREICH · GANZES BILD lies over the picture's upper left corner
+   (photogallery.js askSubject) — on its own ground, so it reads over a
+   bright field and a dark one alike; the chosen one as the kind's buttons. */
+#photo-subject-window.is-microscope .photo-subject-frame { position: relative; }
+.photo-subject-view {
+    position: absolute;
+    top: .6rem;
+    left: .6rem;
+    z-index: 2;
+    display: flex;
+    gap: .3rem;
+    padding: .3rem;
+    background: var(--ground-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+.photo-subject-view .button.is-active {
+    background: var(--ground-3);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+}
 #photo-subject-window.is-microscope .photo-subject-frame.is-zoomed { cursor: grab; }
 #photo-subject-window.is-microscope .photo-subject-frame.is-zoomed:active { cursor: grabbing; }
 #photo-subject-window.is-microscope .photo-subject-preview {
