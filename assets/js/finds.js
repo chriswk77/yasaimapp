@@ -125,6 +125,23 @@ document.getElementById('finds-fund-actions').append(
     document.getElementById('d-facts-toggle'),
     // Full screen last, at the bar's very end — where the page's own header has it (pages/finds.php).
     document.getElementById('finds-fullscreen'));
+/* THE CHAT BUBBLE FOLLOWS INTO THE FIND'S BAR (04.12.2026: „das
+   Chatfenster-Symbol … auch in die Kopfzeile bei einzelnen Funden … prüfen
+   kann, ob neue Chats vorhanden sind oder einen Chat öffnen"). The page's
+   header steps aside while a find is open (app.css), and its bubble went
+   with it. The bubble ITSELF moves, its list and the listeners of
+   headerchat.js with it, and stands before the full-screen button; at the
+   tiles it goes home. One bubble, never a second one: two would need their
+   own ids, and their dots could disagree. Small, as every button of the
+   bar is. Nothing where the header carries no bubble (no friends). */
+const chatBox = document.querySelector('.header-bar .header-chat');
+const chatHome = chatBox ? { parent: chatBox.parentElement, next: chatBox.nextSibling } : null;
+function chatFollow(inFind) {
+    if (!chatBox) return;
+    if (inFind) document.getElementById('finds-fund-actions').insertBefore(chatBox, document.getElementById('finds-fullscreen'));
+    else chatHome.parent.insertBefore(chatBox, chatHome.next);
+    chatBox.querySelector('#header-chat')?.classList.toggle('small', inFind);
+}
 /* MIKROSKOPIEREN AND SCHLÜSSELN STAND IN THE BAR UNSEEN. On 20.11.2026 the
    two buttons moved up here out of the pictures' rail and from behind „Art"
    („oben in der Kopfzeile … den Button mikroskopieren und einen Button
@@ -1737,6 +1754,7 @@ function showBrowse() {
     micro?.end();
     paintArea('find');
     publishFind(0);
+    chatFollow(false);
     fund.hidden = true;
     browse.hidden = false;
     // The find just left: its tile as the find stands now — or the whole list, where it came in meanwhile (listReload).
@@ -1764,6 +1782,7 @@ function drawFund(f) {
     choose(f.id, false);
     browse.hidden = true;
     fund.hidden = false;
+    chatFollow(true);
     areasForFind(f.id);
     publishFind(f.id);
     /* The rail keeps its place per find (scrollkeep.js): back from the map,
