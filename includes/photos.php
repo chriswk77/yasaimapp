@@ -1818,7 +1818,7 @@ const PHOTO_TITLES_MICRO = [
 const PHOTO_TITLES_MICRO_GROUPS = [
     'asco' => [
         'general'   => ['Übersichtsschnitt', 'Konidien', 'Sklerotium'],
-        'hymenium'  => ['Hymenium', 'Sporen', 'Asci', 'Paraphysen'],
+        'hymenium'  => ['Hymenium', 'Asci', 'Paraphysen', 'Sporen'],
         'excipulum' => ['Excipulum', 'Randhaare'],
         // No clamps: ascomycetes have none.
         'hyphae'    => ['Hyphen Stiel', 'Myzel'],
@@ -1833,12 +1833,19 @@ const PHOTO_TITLES_MICRO_GROUPS = [
            the cap's skin. The hyphae and the polypores follow the same
            way, the cap's context before the hymenium's hyphae. The
            general names stay first: they are no place. */
-        'cap'       => ['HDS (Hutdeckschicht)', 'Pileozystiden', 'Huthaare', 'Seten Hut', 'Exkreszenzen Hut',
-                        'Gelatinierung Hut', 'Velum Hut', 'Hyphen Kontext', 'Schnallen Hut'],
-        'hymenium'  => ['Hymenium', 'Sporen', 'Basidien', 'Cheilozystiden', 'Pleurozystiden',
-                        'Seten Hymenium', 'Schnallen Hymenium', 'Hyphen hymenial'],
-        'stem'      => ['Kaulozystiden', 'Seten Stiel', 'Exkreszenzen Stiel',
-                        'Gelatinierung Stiel', 'Velum Stiel', 'Hyphen Stiel', 'Schnallen Stiel'],
+        /* AND WITHIN EACH GROUP THE SAME WAY (the same day: „Innerhalb
+           der Oberbegriffe würde ich genauso ordnen"): from the outside
+           in — the veil on the cap and the stem first, then the skin and
+           what grows on it, then the hyphae inside. In the gill the
+           trama, the hymenium, its cells, the face before the edge, and
+           the spores that fall from it last. The clamps stay last in each
+           group, where one looks for them in every mount. */
+        'cap'       => ['Velum Hut', 'HDS (Hutdeckschicht)', 'Pileozystiden', 'Huthaare', 'Seten Hut',
+                        'Exkreszenzen Hut', 'Gelatinierung Hut', 'Hyphen Kontext', 'Schnallen Hut'],
+        'hymenium'  => ['Hyphen hymenial', 'Hymenium', 'Basidien', 'Pleurozystiden', 'Seten Hymenium',
+                        'Cheilozystiden', 'Sporen', 'Schnallen Hymenium'],
+        'stem'      => ['Velum Stiel', 'Kaulozystiden', 'Seten Stiel', 'Exkreszenzen Stiel',
+                        'Gelatinierung Stiel', 'Hyphen Stiel', 'Schnallen Stiel'],
         'hyphae'    => ['Hyphen Kontext', 'Hyphen hymenial', 'Hyphen Stiel', 'Myzel', 'Schnallen'],
         'polypores' => ['Hyphen Kontext', 'Hyphen hymenial', 'Seten Hymenium', 'Schnallen'],
         'gasteroid' => ['Capillitium'],

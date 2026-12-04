@@ -12322,10 +12322,18 @@ export function mountPhotoWindow(host) {
        column comes under „Weitere". The phone keeps its <select>, the same
        groups as optgroups. */
     const MEASURE_SHARED = ['Sporen', 'Konidien'];
+    /* EVERY COLUMN TOP TO BOTTOM AS ON THE FRUIT BODY, NOT BY THE
+       ALPHABET (04.12.2026: „Innerhalb der Oberbegriffe würde ich genauso
+       ordnen von oben nach unten" — the hyphae had gone first the same
+       day). The standard mushroom with cap and stem is the model: from
+       the outside in, the veil on the cap, the cap's skin, the hymenium
+       with the gill's face before its edge, the stem, and what a puffball
+       has last. The cup of an ascomycete: its hymenium, the rim, the wall
+       beneath. The menu keeps these lists as they stand. */
     const MEASURE_COLUMNS = [
         ['macro', () => t('Makro'), ['Lamellen', 'Poren']],
-        ['basidio', () => t('Basidiomycota'), ['Basidien', 'Cheilozystiden', 'Pleurozystiden', 'Kaulozystiden',
-            'Pileozystiden', 'Huthaare', 'Velum', 'Capillitium']],
+        ['basidio', () => t('Basidiomycota'), ['Velum', 'Pileozystiden', 'Huthaare', 'Basidien', 'Pleurozystiden',
+            'Cheilozystiden', 'Kaulozystiden', 'Capillitium']],
         ['asco', () => t('Ascomycota'), ['Asci', 'Paraphysen', 'Randhaare', 'Excipulum']],
         /* THE HYPHAE BY THEIR PLACE, THEIR KIND AS THE MARK
            (18.11.2026, after sorting it out: „Hyphenbreite in der Lamelle,
@@ -12365,7 +12373,7 @@ export function mountPhotoWindow(host) {
            stem — photos.php, PHOTO_TITLES_MICRO_GROUPS —: „die
            Hyphen-Messebenen auch so ordnen"). The cap's skin, its context,
            the hymenium, the stem, and the mycelium below; the menu keeps
-           this order for this column (IN_PLACE_ORDER). */
+           this order, as every column's since. */
         ['hyphae', () => t('Hyphen'), ['Hyphen Hutdeckschicht', 'Hyphen Kontext', 'Hyphen hymenial', 'Hyphen Stiel', 'Myzel']],
     ];
     const MEASURE_STRUCTURES = [...MEASURE_SHARED, ...MEASURE_COLUMNS.flatMap(([, , names]) => names)];
@@ -12771,13 +12779,12 @@ export function mountPhotoWindow(host) {
             statsLabelSelect.append(g);
             return g;
         };
-        // Spores and conidia above, then the columns, each by the alphabet but the hyphae, then what stands in none.
+        // Spores and conidia above, then the columns, each top to bottom, then what stands in none — by the alphabet.
         // By the word one reads, not the one stored.
         const abc = (list) => [...list].sort((a, b) => vocab(a).localeCompare(vocab(b), 'de', { sensitivity: 'base', numeric: true }));
         groupOf(t('Messen'), MEASURE_SHARED, null, true);
-        // The hyphae by their place on the fruit body (MEASURE_COLUMNS says why), the others by the alphabet.
-        const IN_PLACE_ORDER = new Set(['hyphae']);
-        for (const [key, head, list] of MEASURE_COLUMNS) groupOf(head(), IN_PLACE_ORDER.has(key) ? list : abc(list), key);
+        // Each column by its place on the fruit body (MEASURE_COLUMNS says why).
+        for (const [key, head, list] of MEASURE_COLUMNS) groupOf(head(), list, key);
         /* NOT A WRITING LAYER: „Beschriftung" and one's own writing layers
            stand under „Beschriften" alone. A cutout set while writing carries
            the writing layer's name, which put it into the measures' names
