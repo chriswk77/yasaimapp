@@ -1349,16 +1349,20 @@
     position: absolute;
     z-index: 0;
     pointer-events: none;
-    /* Sideways and up-down apart (plateparts.js, SOFT_FEATHER_Y, 20.11.2026). */
+    /* Sideways and up-down apart (plateparts.js, SOFT_FEATHER_Y, 20.11.2026).
+       EASED, NOT STRAIGHT (05.12.2026, „der Übergang wäre flüssiger"): three
+       stops of a smoothstep between nothing and full, so the fade leaves
+       its edge and reaches the full blur without a kink. The same stops as
+       softOnCanvas (SOFT_EASE). */
     --soft-feather: 6px;
     --soft-feather-y: 3px;
     -webkit-mask-image:
-        linear-gradient(to right, transparent, #000 var(--soft-feather), #000 calc(100% - var(--soft-feather)), transparent),
-        linear-gradient(to bottom, transparent, #000 var(--soft-feather-y), #000 calc(100% - var(--soft-feather-y)), transparent);
+        linear-gradient(to right, transparent, rgba(0,0,0,0.16) calc(var(--soft-feather) * 0.25), rgba(0,0,0,0.5) calc(var(--soft-feather) * 0.5), rgba(0,0,0,0.84) calc(var(--soft-feather) * 0.75), #000 var(--soft-feather), #000 calc(100% - var(--soft-feather)), rgba(0,0,0,0.84) calc(100% - var(--soft-feather) * 0.75), rgba(0,0,0,0.5) calc(100% - var(--soft-feather) * 0.5), rgba(0,0,0,0.16) calc(100% - var(--soft-feather) * 0.25), transparent),
+        linear-gradient(to bottom, transparent, rgba(0,0,0,0.16) calc(var(--soft-feather-y) * 0.25), rgba(0,0,0,0.5) calc(var(--soft-feather-y) * 0.5), rgba(0,0,0,0.84) calc(var(--soft-feather-y) * 0.75), #000 var(--soft-feather-y), #000 calc(100% - var(--soft-feather-y)), rgba(0,0,0,0.84) calc(100% - var(--soft-feather-y) * 0.75), rgba(0,0,0,0.5) calc(100% - var(--soft-feather-y) * 0.5), rgba(0,0,0,0.16) calc(100% - var(--soft-feather-y) * 0.25), transparent);
     -webkit-mask-composite: source-in;
     mask-image:
-        linear-gradient(to right, transparent, #000 var(--soft-feather), #000 calc(100% - var(--soft-feather)), transparent),
-        linear-gradient(to bottom, transparent, #000 var(--soft-feather-y), #000 calc(100% - var(--soft-feather-y)), transparent);
+        linear-gradient(to right, transparent, rgba(0,0,0,0.16) calc(var(--soft-feather) * 0.25), rgba(0,0,0,0.5) calc(var(--soft-feather) * 0.5), rgba(0,0,0,0.84) calc(var(--soft-feather) * 0.75), #000 var(--soft-feather), #000 calc(100% - var(--soft-feather)), rgba(0,0,0,0.84) calc(100% - var(--soft-feather) * 0.75), rgba(0,0,0,0.5) calc(100% - var(--soft-feather) * 0.5), rgba(0,0,0,0.16) calc(100% - var(--soft-feather) * 0.25), transparent),
+        linear-gradient(to bottom, transparent, rgba(0,0,0,0.16) calc(var(--soft-feather-y) * 0.25), rgba(0,0,0,0.5) calc(var(--soft-feather-y) * 0.5), rgba(0,0,0,0.84) calc(var(--soft-feather-y) * 0.75), #000 var(--soft-feather-y), #000 calc(100% - var(--soft-feather-y)), rgba(0,0,0,0.84) calc(100% - var(--soft-feather-y) * 0.75), rgba(0,0,0,0.5) calc(100% - var(--soft-feather-y) * 0.5), rgba(0,0,0,0.16) calc(100% - var(--soft-feather-y) * 0.25), transparent);
     mask-composite: intersect;
 }
 /* A CELL STACKED BY HAND (plates.js, bringFront, 04.12.2026): everything

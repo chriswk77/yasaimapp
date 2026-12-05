@@ -1253,7 +1253,19 @@ export function drawSporeRow(ctx, rows, sort, geo, imageOf, edge = null) {
    sideways it keeps its 2.4 mm and its 1.8 mm fade, where the 2.6 mm to
    the side leave room; up and down 1 mm and a fade of .8 mm, which stays
    inside the cell (1.5 − 1 > 0) and covers the words, not the picture. */
-export const SOFT_PAD = 2.4, SOFT_PAD_Y = 1, SOFT_FEATHER = 1.8, SOFT_FEATHER_Y = .8, SOFT_BLUR = 1.2;
+/* A LONGER FADE, WIDENED INWARD (05.12.2026: „mach mal einen längeren
+   Übergang. Oben und unten können wir ihn ja nach innen verbreitern …
+   dann ist zwar unter der Schrift am Rand nicht alles voll unscharf …
+   aber der Übergang wäre flüssiger"). The outer edge stays where the
+   paragraph above put it — SOFT_PAD and SOFT_PAD_Y are unchanged, so the
+   cell's white line stays out —, only the fade grows: sideways from 1.8 to
+   3 mm, up and down from .8 to 1.8 mm, both reaching under the words now
+   (capped at half the box, so a single line keeps a strip of full blur in
+   its middle). And it runs EASED (SOFT_EASE): a straight fade has a kink
+   at either end that the eye reads as an edge. */
+export const SOFT_PAD = 2.4, SOFT_PAD_Y = 1, SOFT_FEATHER = 3, SOFT_FEATHER_Y = 1.8, SOFT_BLUR = 1.2;
+/** The fade's inner stops — [share of the fade, opacity], a smoothstep; plates.css repeats them. */
+export const SOFT_EASE = [[.25, .16], [.5, .5], [.75, .84]];
 /* MEDIUM AND LABEL ALWAYS, THE BAR ON REQUEST (09.11.2026, once
    he had seen it: „für Label und Medium zeichnen wir automatisch unten
    drunter weich … nur für den Maßstabsbalken machen wir es optional").
@@ -1317,8 +1329,10 @@ export function softOnCanvas(ctx, r, mm, strength = 1) {
     for (const [x1, y1, size, f] of [[W, 0, W, fx], [0, H, H, fy]]) {
         const fade = o.createLinearGradient(0, 0, x1, y1);
         fade.addColorStop(0, 'rgba(0,0,0,0)');
+        for (const [k, a] of SOFT_EASE) fade.addColorStop(k * f / size, `rgba(0,0,0,${a})`);
         fade.addColorStop(f / size, '#000');
         fade.addColorStop(1 - f / size, '#000');
+        for (const [k, a] of [...SOFT_EASE].reverse()) fade.addColorStop(1 - k * f / size, `rgba(0,0,0,${a})`);
         fade.addColorStop(1, 'rgba(0,0,0,0)');
         o.fillStyle = fade;
         o.fillRect(0, 0, W, H);
