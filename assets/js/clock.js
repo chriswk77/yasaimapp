@@ -42,6 +42,7 @@
 import { t, lang } from './i18n.js';
 import { ask } from './dialogs.js';
 import { iconHtml } from './icons.js';
+import { settings } from './settings.js';
 
 const KEY = 'map.clock';
 /* An alarm missed by more than this — the laptop was shut overnight — is
@@ -50,6 +51,24 @@ const TOO_LATE = 12 * 3600 * 1000;
 const AGAIN = 5;   // minutes, the „noch einmal" of the ringing window
 
 const boxes = [...document.querySelectorAll('.header-clock')];
+
+/* DIGITS IN THE HEADER OR THE FACE (header_clock() in includes/page.php
+   says what was asked for). A choice that outlives the visit, so it goes
+   into the settings bundle — unlike what runs, nothing here has to be
+   written at the same second. Every area of the frame page follows it
+   through the storage event. */
+const DIGITAL = 'clockDigital';
+const digital = () => settings.get(DIGITAL, false) === true;
+
+function applyLook() {
+    const on = digital();
+    for (const box of boxes) {
+        box.classList.toggle('is-digital', on);
+        box.querySelector('.clock-now').title = on
+            ? t('In der Kopfzeile die Analoguhr zeigen')
+            : t('In der Kopfzeile die Digitaluhr zeigen');
+    }
+}
 
 // --- The store ---------------------------------------------------------------
 
@@ -182,8 +201,12 @@ function drawFlyout(box, now, items) {
 function draw() {
     const now = Date.now();
     const items = read().sort((a, b) => a.due - b.due);
+    const d = new Date(now);
     for (const box of boxes) {
         drawFace(box.querySelector('.clock-entry svg'), now, items[0]);
+        // Without seconds in the header — a number that changes every second pulls the eye.
+        box.querySelector('.clock-entry-digits').textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        if (!box.querySelector('.clock-flyout').hidden) drawFace(box.querySelector('.clock-big'), now, items[0]);
         box.classList.toggle('is-set', items.length > 0);
         drawFlyout(box, now, items);
     }
@@ -345,6 +368,10 @@ function bind(box) {
         if (e.key === 'Escape' && !fly.hidden) close();
     });
 
+    fly.querySelector('.clock-now').addEventListener('click', () => {
+        settings.set(DIGITAL, !digital());
+        applyLook();
+    });
     fly.addEventListener('click', (e) => {
         const quick = e.target.closest('[data-minutes]');
         if (quick) {
@@ -377,10 +404,15 @@ function bind(box) {
 
 if (boxes.length) {
     boxes.forEach(bind);
+    applyLook();
     tick();
     check();
     // What another page of the app set or cancelled — another tab, or another area of the frame page.
-    window.addEventListener('storage', (e) => { if (e.key === KEY || e.key === null) changed(); });
+    window.addEventListener('storage', (e) => {
+        if (e.key === KEY || e.key === null) changed();
+        // The settings take the new bundle over in their own listener, registered before this one.
+        if (e.key === 'map.settings' || e.key === null) applyLook();
+    });
     // Back from sleep or from another tab: whatever fell due meanwhile rings now.
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
     // After a reload the page may sound again from its first click on — while something is set.

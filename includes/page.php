@@ -156,6 +156,14 @@ function header_chat(PDO $pdo, int $me): void
  * it stands in the map's bar, which the phone never draws, and app.css
  * hides it below 861 px in the other pages' header.
  *
+ * DIGITS OR FACE, SWAPPED WITH ONE CLICK (05.12.2026: „dass mir die
+ * Digitaluhr in der Kopfzeile angezeigt wird, wenn ich auf die Uhr selbst
+ * klicke … Und das soll sich dann quasi immer tauschen … die Digitaluhr in
+ * der Kopfzeile natürlich ohne Sekunden"). Both stand in the button and
+ * in the flyout's top; .is-digital on the box decides which is seen
+ * (clock.js keeps the choice in the settings). Whatever the header shows,
+ * the flyout shows the other, and a click on it swaps the two.
+ *
  * $small: the size of the buttons beside it — the map's bar and the
  * find's bar take the small ones, the header of the other pages the
  * normal ones (as the chat bubble does).
@@ -164,16 +172,19 @@ function header_clock(bool $small = false, string $class = ''): string
 {
     $label = t('Uhr, Eieruhr und Wecker');
     $quick = '';
-    foreach ([3, 5, 10, 15, 30] as $minutes) {
+    // 05.12.2026: „3 Minuten rausnehmen. Dafür hätte ich gerne noch 20 Minuten drin."
+    foreach ([5, 10, 15, 20, 30] as $minutes) {
         $quick .= '<button type="button" class="button subtle" data-minutes="' . $minutes . '">'
             . h(t('%d Min.', $minutes)) . '</button>';
     }
     return '<div class="header-clock' . ($class !== '' ? ' ' . h($class) : '') . '">'
         . '<button type="button" class="symbol-button clock-entry' . ($small ? ' small' : '') . '"'
         . ' aria-expanded="false" title="' . h($label) . '" aria-label="' . h($label) . '">'
-        . icon('clock-face') . '</button>'
+        . icon('clock-face') . '<span class="clock-entry-digits"></span></button>'
         . '<div class="clock-flyout" hidden>'
-        .   '<div class="clock-now"><span class="clock-digits"></span><span class="clock-date"></span></div>'
+        .   '<button type="button" class="clock-now">'
+        .     '<span class="clock-digits"></span>' . icon('clock-face', ['class' => 'clock-big'])
+        .     '<span class="clock-date"></span></button>'
         .   '<p class="clock-note">' . h(t('Es klingelt nur, solange YASAIMAPP offen ist.')) . '</p>'
         .   '<h3 class="list-label">' . h(t('Eieruhr')) . '</h3>'
         .   '<ul class="clock-items" data-kind="timer"></ul>'
