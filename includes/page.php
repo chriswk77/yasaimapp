@@ -185,7 +185,6 @@ function header_clock(bool $small = false, string $class = ''): string
         .   '<button type="button" class="clock-now">'
         .     '<span class="clock-digits"></span>' . icon('clock-face', ['class' => 'clock-big'])
         .     '<span class="clock-date"></span></button>'
-        .   '<p class="clock-note">' . h(t('Es klingelt nur, solange YASAIMAPP offen ist.')) . '</p>'
         .   '<h3 class="list-label">' . h(t('Eieruhr')) . '</h3>'
         .   '<ul class="clock-items" data-kind="timer"></ul>'
         .   '<div class="clock-quick">' . $quick . '</div>'

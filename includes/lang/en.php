@@ -953,8 +953,6 @@ return [
         => 'Show the digital clock in the header',
     'In der Kopfzeile die Analoguhr zeigen'
         => 'Show the analogue clock in the header',
-    'Es klingelt nur, solange YASAIMAPP offen ist.'
-        => 'It only rings while YASAIMAPP is open.',
     'morgen'
         => 'tomorrow',
     'noch %s'

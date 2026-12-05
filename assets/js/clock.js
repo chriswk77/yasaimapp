@@ -28,8 +28,9 @@
  * to it and set anew whenever the list changes — a single timer is not
  * slowed like a chain. A phone that puts the whole page to sleep wakes it
  * only when one comes back; then whatever fell due meanwhile rings at once
- * (visibilitychange), and the window says since when. The flyout tells
- * beforehand that it rings only while the app is open.
+ * (visibilitychange), and the window says since when. It rings only while
+ * the app is open; the flyout once said so and lost the line on
+ * 05.12.2026 („den Hinweistext … entfern den bitte").
  *
  * THE SOUND is made, not loaded (Web Audio, three short tones, again and
  * again for a minute) — no file to fetch, nothing to cache offline. A
@@ -202,10 +203,19 @@ function draw() {
     const now = Date.now();
     const items = read().sort((a, b) => a.due - b.due);
     const d = new Date(now);
+    /* WHILE AN EGG TIMER RUNS, THE DIGITS COUNT IT DOWN (05.12.2026: „Läuft
+       die Eieruhr, würde ich oben bei digital wirklich die Eieruhr
+       anzeigen, also die ablaufende Zeit"), the one due first, with its
+       seconds — a countdown without them would stand still for a minute.
+       Otherwise the time of day, WITHOUT seconds: a number that changes
+       every second pulls the eye. An alarm does not count down; it is a
+       time of day itself, and the list says how far off it is. */
+    const timer = items.find((i) => i.kind === 'timer' && i.due > now);
+    const digits = timer ? left(timer.due - now) : `${pad(d.getHours())}:${pad(d.getMinutes())}`;
     for (const box of boxes) {
         drawFace(box.querySelector('.clock-entry svg'), now, items[0]);
-        // Without seconds in the header — a number that changes every second pulls the eye.
-        box.querySelector('.clock-entry-digits').textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        box.querySelector('.clock-entry-digits').textContent = digits;
+        box.classList.toggle('is-counting', !!timer);
         if (!box.querySelector('.clock-flyout').hidden) drawFace(box.querySelector('.clock-big'), now, items[0]);
         box.classList.toggle('is-set', items.length > 0);
         drawFlyout(box, now, items);

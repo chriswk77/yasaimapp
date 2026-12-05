@@ -8058,10 +8058,12 @@ a.chat-flyout-row { color: var(--text); text-decoration: none; white-space: nowr
    is no longer square — as wide as its four figures, as tall as before. */
 .header-clock:not(.is-digital) :is(.clock-entry-digits, .clock-now .clock-big),
 .header-clock.is-digital :is(.clock-entry .icon, .clock-now .clock-digits) { display: none; }
-.header-clock.is-digital .clock-entry { width: auto; padding-inline: .5rem; }
+.header-clock.is-digital .clock-entry { width: auto; min-width: 3.4rem; padding-inline: .5rem; }
 .clock-entry-digits { font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: .02em; }
 /* The sector of the face has no place among digits: a running egg timer
-   or alarm underlines them in the same accent instead. */
+   or alarm underlines them in the same accent instead. A running egg
+   timer shows its rest there (clock.js, draw) — the min-width keeps the
+   button from jumping when 18:25 turns into 9:46. */
 .header-clock.is-digital.is-set .clock-entry-digits {
     text-decoration: underline 2px color-mix(in srgb, var(--accent) 70%, transparent);
     text-underline-offset: .3em;
@@ -8125,7 +8127,6 @@ a.chat-flyout-row { color: var(--text); text-decoration: none; white-space: nowr
 .clock-now .clock-big .clock-second { stroke-width: .6; }
 .clock-digits { font-size: 2.2rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
 .clock-date { color: var(--text-quiet); }
-.clock-note { margin: .3rem 0 0; color: var(--text-quiet); font-size: .85rem; text-align: center; }
 .clock-flyout .list-label { margin: .8rem -.6rem .5rem; }
 .clock-items { list-style: none; margin: 0 0 .5rem; padding: 0; }
 .clock-item { display: flex; align-items: center; gap: .5rem; padding: .2rem 0 .2rem .4rem; border-radius: calc(var(--radius) - 2px); }
