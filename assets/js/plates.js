@@ -5031,7 +5031,7 @@ export function mountPlates(host) {
         slider.type = 'range';
         // A cutout row may go below its cut and stand larger (plateparts.js, ROW_AIR_MIN_CROP).
         slider.min = String(cropRow ? ROW_AIR_MIN_CROP : 100);
-        slider.max = '300';
+        slider.max = '100';
         slider.step = '1';
         slider.value = String(Math.round(rowLook(d, styleNow()).air * 100));
         /* THE MARGIN IS SAID AS WHAT IS ADDED (08.11.2026: „bei
@@ -5109,7 +5109,7 @@ export function mountPlates(host) {
      * ja ein fester Wert" — and „Überall"): at words and a distribution on
      * a picture in the background's group, where the opacity stands for
      * white and black; at a bar, a medium and a label under the tick. 100 %
-     * is the blur as it always was, 10 to 300 in fives (plateparts.js,
+     * is the blur as it always was and the top, 10 to 100 in fives (plateparts.js,
      * softStrength). `d` is anything with a softBlur to read and write.
      */
     function strengthControl(cell, d) {
@@ -5121,7 +5121,7 @@ export function mountPlates(host) {
         const slider = document.createElement('input');
         slider.type = 'range';
         slider.min = '10';
-        slider.max = '300';
+        slider.max = '100';
         slider.step = '5';
         slider.value = String(Math.round(softStrength(d.softBlur) * 100));
         slider.setAttribute('aria-label', t('Stärke der Unschärfe'));

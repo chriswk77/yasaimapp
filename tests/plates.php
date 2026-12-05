@@ -149,16 +149,17 @@ check(plate_block(['kind' => 'plot', 'layer' => 'Sporen', 'ground' => 'soft'])['
       && plate_block(['kind' => 'plot', 'layer' => 'Sporen', 'ground' => 'pink'])['ground'] === 'white'
       && in_array('soft', PLATE_GROUNDS, true),
     'a distribution and words on a picture may stand on a soft ground');
-// A pulled width, its alignment and the soft ground's strength (28.11.2026).
-$box = plate_item_box(['w' => 1.7, 'align' => 'center', 'softBlur' => 212]);
-check($box === ['w' => 1.0, 'h' => null, 'align' => 'center', 'valign' => 'top', 'softBlur' => 210]
+// A pulled width, its alignment and the soft ground's strength (28.11.2026;
+// the top 100 since 05.12.2026, it was 300).
+$box = plate_item_box(['w' => 1.7, 'align' => 'center', 'softBlur' => 72]);
+check($box === ['w' => 1.0, 'h' => null, 'align' => 'center', 'valign' => 'top', 'softBlur' => 70]
       && plate_item_box([]) === ['w' => null, 'h' => null, 'align' => 'left', 'valign' => 'top', 'softBlur' => 100]
       && plate_item_box(['h' => .25, 'valign' => 'bottom'])['h'] === .25
       && plate_item_box(['h' => .25, 'valign' => 'bottom'])['valign'] === 'bottom'
       && plate_item_box(['w' => 'breit', 'align' => 'justify', 'softBlur' => 5])['softBlur'] === 10
-      && plate_block(['kind' => 'plot', 'layer' => 'Sporen', 'softBlur' => 400])['softBlur'] === 300
-      && plate_writing(['bar' => 150, 'med' => 'stark', 'label' => 1000], 'softBlur') === ['bar' => 150],
-    'a text\'s pulled width into the cell, its alignment left unless asked, every soft ground\'s strength 10–300 %');
+      && plate_block(['kind' => 'plot', 'layer' => 'Sporen', 'softBlur' => 400])['softBlur'] === 100
+      && plate_writing(['bar' => 45, 'med' => 'stark', 'label' => 150], 'softBlur') === ['bar' => 45],
+    'a text\'s pulled width into the cell, its alignment left unless asked, every soft ground\'s strength 10–100 %');
 // A row of cutouts by its name alone (29.11.2026), an older row read as its layer's cutouts are.
 $cropNode = (object) ['t' => 'cell', 'block' => (object) ['kind' => 'row', 'layer' => 'Asci', 'crop' => '']];
 check(plate_crop_name((object) ['layer' => 'Asci', 'crop' => 'Spitzen']) === 'Spitzen'

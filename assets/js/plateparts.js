@@ -1274,13 +1274,15 @@ export const inkFor = (choice, auto) => (choice === 'black' ? '#000' : choice ==
 /** The rectangle a soft ground covers around writing at x, y, w × h. */
 /* HOW STRONGLY IT BLURS (28.11.2026: „hätte ich gern einen Regler, der
    sagt, wie viel unscharf gezeichnet wird … Überall"): a share of
-   SOFT_BLUR in per cent, 10 to 300 in steps of five, 100 where none was
-   set — so every plate drawn before stays as it was. Where it is kept:
+   SOFT_BLUR in per cent, 10 to 100 in steps of five, 100 where none was
+   set — so every plate drawn before stays as it was. THE TOP IS 100 since
+   05.12.2026 („bei 100 schon so unscharf der Hintergrund, dass es
+   reicht"); it was 300, and a plate saved stronger now draws at 100. Where it is kept:
    softBlur on a text lying on a picture and on a distribution, and per
    piece of writing ({bar, med, label}) on a cell. Only the blur grows; the
    covered area and its fade stay, so a stronger ground hides no more of
    the picture. */
-export const softStrength = (v) => Math.min(300, Math.max(10, Number(v) || 100)) / 100;
+export const softStrength = (v) => Math.min(100, Math.max(10, Number(v) || 100)) / 100;
 export const softRect = (x, y, w, h, mm) => ({ x: x - SOFT_PAD * mm, y: y - SOFT_PAD_Y * mm, w: w + 2 * SOFT_PAD * mm, h: h + 2 * SOFT_PAD_Y * mm });
 /**
  * A soft ground into a canvas: the canvas beneath the rectangle blurred,
