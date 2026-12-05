@@ -8706,8 +8706,6 @@ return [
         => 'Previous picture',
     'Nächstes Bild'
         => 'Next picture',
-    'Ganzes Bild'
-        => 'Whole picture',
     'Größe im Verhältnis zum Originalbild'
         => 'Size relative to the original picture',
     'Das Bild in seiner echten Größe zeigen'
