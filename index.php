@@ -605,6 +605,8 @@ function clear_button(string $id, string $label): string
              ids, one piece of code behind it. */ ?>
         <div class="app-bar-search" id="app-bar-search"></div>
         <div class="app-bar-tools">
+            <?php /* THE CLOCK (header_clock(), assets/js/clock.js) — the bar is the desk's alone. */ ?>
+            <?= header_clock(true) ?>
             <?php if ($startData['friends'] !== []): ?>
             <?php /* THE CHAT IN THE BAR AT THE DESK (10.10.2026: „leg
                  mir … den Chat-Button auch noch mit in die Kopfleiste"). The

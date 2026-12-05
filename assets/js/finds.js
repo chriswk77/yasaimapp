@@ -134,13 +134,19 @@ document.getElementById('finds-fund-actions').append(
    tiles it goes home. One bubble, never a second one: two would need their
    own ids, and their dots could disagree. Small, as every button of the
    bar is. Nothing where the header carries no bubble (no friends). */
-const chatBox = document.querySelector('.header-bar .header-chat');
-const chatHome = chatBox ? { parent: chatBox.parentElement, next: chatBox.nextSibling } : null;
+/* THE CLOCK FOLLOWS THE SAME WAY (05.12.2026, header_clock() in
+   includes/page.php: „oben in der Kopfzeile, also überall"), before the
+   bubble — the order the header has them in. */
+const followers = ['.header-clock', '.header-chat']
+    .map((selector) => document.querySelector('.header-bar ' + selector))
+    .filter(Boolean)
+    .map((box) => ({ box, parent: box.parentElement, next: box.nextSibling }));
 function chatFollow(inFind) {
-    if (!chatBox) return;
-    if (inFind) document.getElementById('finds-fund-actions').insertBefore(chatBox, document.getElementById('finds-fullscreen'));
-    else chatHome.parent.insertBefore(chatBox, chatHome.next);
-    chatBox.querySelector('#header-chat')?.classList.toggle('small', inFind);
+    for (const { box, parent, next } of inFind ? followers : [...followers].reverse()) {
+        if (inFind) document.getElementById('finds-fund-actions').insertBefore(box, document.getElementById('finds-fullscreen'));
+        else parent.insertBefore(box, next);
+        box.querySelector('#header-chat, .clock-entry')?.classList.toggle('small', inFind);
+    }
 }
 /* MIKROSKOPIEREN AND SCHLÜSSELN STAND IN THE BAR UNSEEN. On 20.11.2026 the
    two buttons moved up here out of the pictures' rail and from behind „Art"

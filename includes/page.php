@@ -137,6 +137,67 @@ function header_chat(PDO $pdo, int $me): void
 }
 
 /**
+ * THE CLOCK IN THE HEADER (05.12.2026: „eine Schaltfläche, die eine
+ * analoge Uhr zeigt, die auch wirklich mitläuft. Und beim Draufklicken die
+ * Option, dass mir eine Digitaluhr angezeigt wird, dass ich eine Eieruhr
+ * … starten kann und dass ich einen Alarm komme bei einer bestimmten
+ * Uhrzeit"). The button wears the running face (icon 'clock-face'); below
+ * it hangs a flyout like the chat's — the time in digits, then the egg
+ * timer and the alarm, each with what runs above its controls (a page is
+ * sorted by weight: the state, then the action that answers it).
+ *
+ * Rendered here and not built by the script, because these pages draw
+ * their icons on the server; assets/js/clock.js binds every .header-clock
+ * on the page — the map carries two (the bar at the desk, the sidebar's
+ * head on the phone), and one script serves both. No ids inside, for the
+ * same reason.
+ *
+ * AT THE DESK ONLY (the same day: „das brauche ich nur für den Desktop"):
+ * it stands in the map's bar, which the phone never draws, and app.css
+ * hides it below 861 px in the other pages' header.
+ *
+ * $small: the size of the buttons beside it — the map's bar and the
+ * find's bar take the small ones, the header of the other pages the
+ * normal ones (as the chat bubble does).
+ */
+function header_clock(bool $small = false, string $class = ''): string
+{
+    $label = t('Uhr, Eieruhr und Wecker');
+    $quick = '';
+    foreach ([3, 5, 10, 15, 30] as $minutes) {
+        $quick .= '<button type="button" class="button subtle" data-minutes="' . $minutes . '">'
+            . h(t('%d Min.', $minutes)) . '</button>';
+    }
+    return '<div class="header-clock' . ($class !== '' ? ' ' . h($class) : '') . '">'
+        . '<button type="button" class="symbol-button clock-entry' . ($small ? ' small' : '') . '"'
+        . ' aria-expanded="false" title="' . h($label) . '" aria-label="' . h($label) . '">'
+        . icon('clock-face') . '</button>'
+        . '<div class="clock-flyout" hidden>'
+        .   '<div class="clock-now"><span class="clock-digits"></span><span class="clock-date"></span></div>'
+        .   '<p class="clock-note">' . h(t('Es klingelt nur, solange YASAIMAPP offen ist.')) . '</p>'
+        .   '<h3 class="list-label">' . h(t('Eieruhr')) . '</h3>'
+        .   '<ul class="clock-items" data-kind="timer"></ul>'
+        .   '<div class="clock-quick">' . $quick . '</div>'
+        .   '<form class="clock-row clock-timer-form">'
+        .     '<input type="number" name="minutes" min="1" max="1440" step="1" inputmode="numeric" required'
+        .     ' placeholder="' . h(t('Minuten')) . '" aria-label="' . h(t('Minuten')) . '">'
+        .     '<button type="submit" class="button">' . h(t('Starten')) . '</button>'
+        .   '</form>'
+        .   '<h3 class="list-label">' . h(t('Wecker')) . '</h3>'
+        .   '<ul class="clock-items" data-kind="alarm"></ul>'
+        .   '<form class="clock-alarm-form">'
+        .     '<div class="clock-row">'
+        .       '<input type="time" name="at" required aria-label="' . h(t('Uhrzeit')) . '">'
+        .       '<input type="text" name="label" maxlength="60" autocomplete="off"'
+        .       ' placeholder="' . h(t('Wofür? (freiwillig)')) . '" aria-label="' . h(t('Wofür?')) . '">'
+        .     '</div>'
+        .     '<div class="clock-row right"><button type="submit" class="button">' . h(t('Wecker stellen')) . '</button></div>'
+        .   '</form>'
+        . '</div>'
+        . '</div>';
+}
+
+/**
  * THE SYMBOL BEFORE A NAME in the chat list: a bubble holding lines where
  * a conversation exists, an empty one where nothing was said yet
  * (friend_chat_started() says why). map.js draws the same two through
@@ -329,7 +390,7 @@ function page_header(string $title, array $options = []): void
     <h1 class="header-title"><?= h($title) ?></h1>
     <?php if ($user !== null): ?>
     <nav class="header-nav">
-        <?php if ($tab !== null) { global $pdo; header_chat($pdo, (int) $user['id']); } ?>
+        <?php if ($tab !== null) { echo header_clock(); global $pdo; header_chat($pdo, (int) $user['id']); } ?>
         <?php /* NO sign-out on the pages without the app's buttons — removed
              at the request, 14.08.2026; this header stays out of
              the coming-and-going between the tools. WHERE THE APP'S
@@ -455,7 +516,7 @@ function page_footer(array $options = []): void
                           'assets/js/toast.js', 'assets/js/folds.js', 'assets/js/clearable.js',
                           'assets/js/viewport.js', 'assets/js/droparea.js', 'assets/js/quietsave.js',
                           'assets/js/eszett.js', 'assets/js/headerchat.js', 'assets/js/scrollkeep.js',
-                          'assets/js/fullscreen.js', 'assets/js/shellframe.js'],
+                          'assets/js/fullscreen.js', 'assets/js/shellframe.js', 'assets/js/clock.js'],
                          $options['scripts'] ?? []) as $file) {
         printf('<script type="module" src="%s"></script>' . "\n", h(asset_url($file)));
     }

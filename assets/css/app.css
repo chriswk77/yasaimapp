@@ -8020,6 +8020,76 @@ a.chat-flyout-row { color: var(--text); text-decoration: none; white-space: nowr
     a.chat-flyout-row:hover { color: var(--text); }
 }
 
+/* THE CLOCK IN THE HEADER (05.12.2026, header_clock() in includes/page.php,
+   assets/js/clock.js). AT THE DESK ONLY („das brauche ich nur für den
+   Desktop"): the map's bar is never drawn on the phone, and the other
+   pages' header lets it go here. */
+.header-clock { position: relative; display: flex; align-items: center; }
+@media (max-width: 860px) {
+    .header-clock { display: none; }
+}
+/* The face: the hands turned by the script, the second hand fine and
+   quiet so it runs without pulling the eye, and the stretch to the next
+   egg timer or alarm a sector in the accent — the user's colour, a state
+   he set himself. */
+.clock-entry .clock-second { stroke-width: 1; opacity: .55; }
+.clock-entry .clock-timer { fill: var(--accent); stroke: none; opacity: .5; }
+/* Pressed while its flyout is open, as the chat bubble (the same three
+   classes deep, for the map's bar that takes the hover surface back). */
+.symbol-button.clock-entry[aria-expanded="true"] {
+    background: color-mix(in srgb, var(--text) 20%, var(--ground-2));
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+@media (hover: hover) {
+    .symbol-button.clock-entry[aria-expanded="true"]:hover {
+        background: color-mix(in srgb, var(--text) 20%, var(--ground-2));
+        color: var(--text);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+    }
+}
+/* RINGING: the face shakes as the chat bubble does when a line comes in,
+   for as long as the window stands. */
+.header-clock.is-ringing .clock-entry { color: var(--accent); }
+.header-clock.is-ringing .clock-entry .icon { animation: chat-entry-wiggle 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+    .header-clock.is-ringing .clock-entry .icon { animation: none; }
+}
+
+.clock-flyout {
+    position: absolute;
+    top: calc(100% + .45rem);
+    right: 0;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    width: 22rem;
+    padding: .6rem;
+    background: var(--ground-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, .35);
+    color: var(--text);
+    text-align: left;
+}
+.clock-now { display: flex; flex-direction: column; align-items: center; padding: .2rem 0 .3rem; }
+.clock-digits { font-size: 2.2rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.clock-date { color: var(--text-quiet); }
+.clock-note { margin: .3rem 0 0; color: var(--text-quiet); font-size: .85rem; text-align: center; }
+.clock-flyout .list-label { margin: .8rem -.6rem .5rem; }
+.clock-items { list-style: none; margin: 0 0 .5rem; padding: 0; }
+.clock-item { display: flex; align-items: center; gap: .5rem; padding: .2rem 0 .2rem .4rem; border-radius: calc(var(--radius) - 2px); }
+.clock-item:nth-child(even of .clock-item) { background: color-mix(in srgb, var(--text) 5%, transparent); }
+.clock-item-what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clock-item-rest { font-variant-numeric: tabular-nums; font-weight: 600; }
+.clock-quick { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .4rem; }
+.clock-quick .button { flex: 1; justify-content: center; padding-inline: .3rem; white-space: nowrap; }
+.clock-row { display: flex; gap: .35rem; margin: 0; }
+.clock-row + .clock-row { margin-top: .35rem; }
+.clock-row.right { justify-content: flex-end; }
+.clock-row input { flex: 1; min-width: 0; height: var(--field-height); }
+.clock-row input[type="time"] { flex: none; width: 7rem; }
+
 /* ONLY THE MAP'S OWN LINES WAIT (10.10.2026) — „Finn hat …
    geteilt", a change in a joint list: a quiet grey dot, where a line
    somebody wrote gets the green one. Both kinds waiting: the green wins

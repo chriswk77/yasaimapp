@@ -39,6 +39,7 @@ import * as chat from './chat.js';
 // is built that way is explained in its header.
 import './autoheight.js';
 import './fullscreen.js';
+import './clock.js';
 import { inShell, shellOpen, onShell } from './shellframe.js';
 import './scrollkeep.js';
 // The same kind: an X in every filled text field. It skips fields that

@@ -928,6 +928,49 @@ return [
         => 'Close chat',
     'Chats mit Freunden'
         => 'Chats with friends',
+    /* THE CLOCK IN THE HEADER (05.12.2026, header_clock(), assets/js/clock.js). */
+    'Uhr, Eieruhr und Wecker'
+        => 'Clock, egg timer and alarm',
+    '%d Min.'
+        => '%d min',
+    'Eieruhr'
+        => 'Egg timer',
+    'Minuten'
+        => 'Minutes',
+    'Starten'
+        => 'Start',
+    'Wecker'
+        => 'Alarm',
+    'Uhrzeit'
+        => 'Time',
+    'Wofür? (freiwillig)'
+        => 'What for? (optional)',
+    'Wofür?'
+        => 'What for?',
+    'Wecker stellen'
+        => 'Set alarm',
+    'Es klingelt nur, solange YASAIMAPP offen ist.'
+        => 'It only rings while YASAIMAPP is open.',
+    'morgen'
+        => 'tomorrow',
+    'noch %s'
+        => '%s left',
+    '(fällig um %s)'
+        => '(due at %s)',
+    'Wecker %s'
+        => 'Alarm %s',
+    '1 Minute ist um.'
+        => '1 minute is up.',
+    '%d Minuten sind um.'
+        => '%d minutes are up.',
+    'Die Eieruhr ist abgelaufen'
+        => 'The egg timer has run out',
+    'Der Wecker klingelt'
+        => 'The alarm is ringing',
+    'In %d Minuten noch einmal'
+        => 'Again in %d minutes',
+    'Aus'
+        => 'Off',
     'Chat von „%s"'
         => 'Chat of "%s"',
     'Chat von „%s" — Neues da'

@@ -215,6 +215,21 @@ function icon_stock_all(): array
         'clock' => [
             'path' => '<circle cx="12" cy="12" r="8.2"/><path d="M12 7.4V12l3.4 2"/>',
         ],
+        /* THE CLOCK THAT RUNS, in the header (05.12.2026, assets/js/clock.js).
+           Not the clock above with its hands drawn at ten past: three hands
+           of their own, all pointing at twelve, which the script turns to
+           the time by a transform — and an empty sector under them that it
+           fills with the stretch the minute hand still has to travel until
+           an egg timer or an alarm is due. A drawing of its own and not the
+           other one with parts added, because „by time" must stay the quiet
+           sign it is in a facts row. */
+        'clock-face' => [
+            'path' => '<circle cx="12" cy="12" r="9"/>'
+                    . '<path class="clock-timer" d=""/>'
+                    . '<path class="clock-hour" d="M12 12V7.4"/>'
+                    . '<path class="clock-minute" d="M12 12V4.6"/>'
+                    . '<path class="clock-second" d="M12 13.6V4.4"/>',
+        ],
 
         // A OVER Z with an arrow is the familiar icon for alphabetical.
         // That grouping happens along the way it does not say — that is in
