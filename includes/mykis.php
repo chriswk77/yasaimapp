@@ -1255,7 +1255,7 @@ function mykis_state_path(): string
     return dirname(__DIR__) . '/data/mykis/state.json';
 }
 
-/** @return array{plans?: array, last_run?: array, running?: ?string, failures?: array} */
+/** @return array{plans?: array, last_run?: array, running?: ?string, in_flight?: ?string, failures?: array} */
 function mykis_state_read(): array
 {
     $text = is_file(mykis_state_path()) ? (string) file_get_contents(mykis_state_path()) : '';
@@ -1402,18 +1402,36 @@ function mykis_deliver(PDO $pdo, ?string $cutoff, float $deadline): array
     $done = ['mails' => 0, 'finds' => 0, 'confirmations' => 0, 'failed' => 0, 'open' => 0];
     $state = mykis_state_read();
     $tell = [];
-    /* A CALL THAT DIED IS TOLD AT ONCE, not on the second: the host cut
-       it off or it fell over, and the one mail in flight may have gone
-       without being booked — a coordinator may get it twice. Worth a word
-       the first time. */
+    /* A CALL THAT DIED — the host cut it off, or it threw and the bundle
+       caught it (cron_run_many) — leaves its 'running' mark, and this call
+       finds it. WHAT IT SAYS DEPENDS ON WHETHER A MAIL WAS IN FLIGHT
+       ('in_flight', set right before every mail_send and taken back once
+       the mail is booked; 05.12.2026). Before, every death read „eine Mail
+       kann doppelt angekommen sein" — also the death of a December hour
+       with nothing left to send, which alarmed the maintainer about a
+       delivery that had long been complete.
+
+         - a mail in flight: it may have left without being booked, and the
+           next call sends it again. Told AT ONCE, and naming to whom.
+         - nothing in flight: nothing can have gone twice; the next call
+           simply carries on. Counted like any failure and told on the
+           SECOND death in a row — one may be a passing hiccup, two are a
+           pattern worth a look in the server's error log. */
     if (!empty($state['running'])) {
-        mykis_failure_count($state, 'aborted', sprintf('Der Versand vom %s wurde mittendrin abgebrochen. Eine Mail kann deshalb doppelt angekommen sein.',
-            date('d.m.Y H:i', strtotime((string) $state['running']))));
-        if (empty($state['failures']['aborted']['notified'])) {
-            $state['failures']['aborted']['notified'] = true;
-            $tell[] = $state['failures']['aborted']['text'];
+        $when = date('d.m.Y H:i', strtotime((string) $state['running']));
+        if (!empty($state['in_flight'])) {
+            mykis_failure_count($state, 'aborted', sprintf('Der Versand vom %s wurde abgebrochen, während %s unterwegs war. Sie kann deshalb doppelt angekommen sein.',
+                $when, (string) $state['in_flight']));
+            if (empty($state['failures']['aborted']['notified'])) {
+                $state['failures']['aborted']['notified'] = true;
+                $tell[] = $state['failures']['aborted']['text'];
+            }
+        } elseif (mykis_failure_count($state, 'died', sprintf('Der Versand vom %s brach ab, bevor er fertig war. Dabei war keine Mail unterwegs, es ist also nichts doppelt angekommen. Warum, steht im Fehlerprotokoll des Servers.',
+                $when))) {
+            $tell[] = $state['failures']['died']['text'];
         }
     }
+    $state['in_flight'] = null;
     $state['running'] = date('Y-m-d H:i:s');
     mykis_state_write($state);
 
@@ -1496,11 +1514,14 @@ function mykis_deliver(PDO $pdo, ?string $cutoff, float $deadline): array
                 static fn(array $c): bool => isset($used[(int) $c['id']]))) ?: $address['coordinators'];
             $breathe();
             $mail = mykis_coordinator_mail($shown, $files, $i + 1, count($plan['parts']), $operator);
+            $state['in_flight'] = sprintf('die Mail an %s (%s)', $address['email'], $label);
+            mykis_state_write($state);
             $ok = mail_send($address['email'], $mail['subject'], $mail['body'], [
                 'reply_to'    => $operator['email'] ?? '',
                 'attachments' => array_map(static fn(array $f): array =>
                     ['name' => $f['name'], 'type' => $f['type'], 'content' => $f['content']], $files),
             ]);
+            $state['in_flight'] = null;
             if (!$ok) {
                 // Not booked, so it waits for the next call — a mail that did
                 // not leave must not count as delivered.
@@ -1615,7 +1636,11 @@ function mykis_deliver(PDO $pdo, ?string $cutoff, float $deadline): array
             lang_force(isset($finder['lang'], LANGUAGES[$finder['lang']]) ? (string) $finder['lang'] : 'de');
             $mail = mykis_confirmation_mail($finder, $lines);
             lang_force($before);
-            if (!mail_send((string) $finder['email'], $mail['subject'], $mail['body'], ['attachments' => $files])) {
+            $state['in_flight'] = sprintf('die Kopie an %s', trim($finder['first_name'] . ' ' . $finder['last_name']));
+            mykis_state_write($state);
+            $copied = mail_send((string) $finder['email'], $mail['subject'], $mail['body'], ['attachments' => $files]);
+            if (!$copied) {
+                $state['in_flight'] = null;
                 $done['failed']++;
                 if (mykis_failure_count($state, 'copy:' . $userId, sprintf('Die Kopie an %s ließ sich nicht senden.',
                         trim($finder['first_name'] . ' ' . $finder['last_name'])))) {
@@ -1631,6 +1656,7 @@ function mykis_deliver(PDO $pdo, ?string $cutoff, float $deadline): array
                 }
             }
             $done['confirmations']++;
+            $state['in_flight'] = null;
             $state['plans'] = $plans;
             mykis_state_write($state);
         }
@@ -1639,8 +1665,15 @@ function mykis_deliver(PDO $pdo, ?string $cutoff, float $deadline): array
     // A death before stays on the page until a call has nothing left to
     // do — then it no longer matters for this half-year.
     if ($done['open'] === 0 && $done['failed'] === 0 && $waitingFinders === []) {
-        unset($state['failures']['aborted']);
+        unset($state['failures']['aborted'], $state['failures']['died']);
     }
+    /* This call came to its end: a death before it was a single one (see
+       the head) and is forgotten — unless it was the second and has been
+       told, then it stands on the page like the one above. */
+    if (empty($state['failures']['died']['notified'])) {
+        unset($state['failures']['died']);
+    }
+    unset($state['in_flight']);
     $state['plans'] = $plans;
     $state['running'] = null;
     // The account of the last call that DID something — an idle hour in
