@@ -202,11 +202,12 @@ function plate_ground_opacity(array $item): int
 }
 
 /** How strongly a soft ground blurs, in per cent of the plain one
- *  (plateparts.js, softStrength): 10 to 100 in steps of five, 100 unset —
- *  the top was 300 until 05.12.2026, a stronger one stored now reads 100. */
+ *  (plateparts.js, softStrength): 5 to 100 in whole per cent, 100 unset —
+ *  until 05.12.2026 it was 10 to 300 in fives; a stronger one stored now
+ *  reads 100. */
 function plate_soft_blur(array $item): int
 {
-    return (int) (round(plate_number($item['softBlur'] ?? 100, 10, 100, 100, 0) / 5) * 5);
+    return (int) round(plate_number($item['softBlur'] ?? 100, 5, 100, 100, 0));
 }
 
 /** The width a text lying on a picture was pulled to, as a share of its

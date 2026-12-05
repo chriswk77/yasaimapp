@@ -2122,11 +2122,11 @@ function plate_writing(mixed $v, string $what): array
            with its default (plateparts.js, softWanted): the bar's true and
            a medium's or label's false are what get stored. */
         /* How strongly each one blurs (28.11.2026, plateparts.js,
-           softStrength): per cent, 10 to 100 in fives — only where set; a
+           softStrength): whole per cent, 5 to 100 — only where set; a
            stronger one, possible until 05.12.2026, falls back to 100. */
         if ($what === 'softBlur') {
-            if (is_numeric($x) && $x >= 10 && $x <= 100) {
-                $out[$key] = (int) (round($x / 5) * 5);
+            if (is_numeric($x) && $x >= 5 && $x <= 100) {
+                $out[$key] = (int) round($x);
             }
         } elseif ($what === 'ink' ? in_array($x, ['black', 'white'], true) : is_bool($x)) {
             $out[$key] = $x;
@@ -2159,8 +2159,8 @@ function plate_hand_clean(mixed $h): array
             $o['groundOpacity'] = (int) (round($k['groundOpacity'] / 5) * 5);
         }
         // The soft ground's strength and the place in a pulled width (28.11.2026).
-        if (is_numeric($k['softBlur'] ?? null) && $k['softBlur'] >= 10 && $k['softBlur'] <= 100) {
-            $o['softBlur'] = (int) (round($k['softBlur'] / 5) * 5);
+        if (is_numeric($k['softBlur'] ?? null) && $k['softBlur'] >= 5 && $k['softBlur'] <= 100) {
+            $o['softBlur'] = (int) round($k['softBlur']);
         }
         if (in_array($k['align'] ?? null, ['left', 'center', 'right'], true)) {
             $o['align'] = $k['align'];
@@ -2269,8 +2269,8 @@ function plate_hand_clean(mixed $h): array
         $o['groundOpacity'] = (int) (round($op / 5) * 5);
     }
     $sb = $h['plot']['softBlur'] ?? null;
-    if (is_numeric($sb) && $sb >= 10 && $sb <= 100) {
-        $o['softBlur'] = (int) (round($sb / 5) * 5);
+    if (is_numeric($sb) && $sb >= 5 && $sb <= 100) {
+        $o['softBlur'] = (int) round($sb);
     }
     if ($o !== []) {
         $out['plot'] = $o;

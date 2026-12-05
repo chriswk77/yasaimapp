@@ -5109,9 +5109,24 @@ export function mountPlates(host) {
      * ja ein fester Wert" — and „Überall"): at words and a distribution on
      * a picture in the background's group, where the opacity stands for
      * white and black; at a bar, a medium and a label under the tick. 100 %
-     * is the blur as it always was and the top, 10 to 100 in fives (plateparts.js,
+     * is the blur as it always was and the top, 5 the bottom (plateparts.js,
      * softStrength). `d` is anything with a softBlur to read and write.
+     *
+     * THE SLIDER RUNS ON A LOGARITHMIC SCALE (05.12.2026: „ab 20 ist quasi
+     * alles extrem unscharf … gar nicht einen feinen Übergang"). Measured
+     * that evening in Chrome on a page 1000 px tall: at 10 % (0.4 px) a
+     * one-pixel line stood sharp, at 20 % (0.8 px) it was already a grey
+     * smear, and from there on the eye sees little more — blur is felt by
+     * its ratio, not its difference. A linear slider put the whole felt
+     * range into its first tenth. Now every step of the slider multiplies
+     * the strength by the same factor: the middle is 22 %, a quarter 11 %,
+     * three quarters 47 %. What is stored stays the strength in per cent,
+     * so every plate keeps its look. The box's size plays no part — the
+     * blur is reckoned in millimetres of the page.
      */
+    const SOFT_MIN = 5;
+    const toStrength = (pos) => Math.round(SOFT_MIN * (100 / SOFT_MIN) ** (pos / 100));
+    const toPosition = (v) => Math.round(100 * Math.log(v / SOFT_MIN) / Math.log(100 / SOFT_MIN));
     function strengthControl(cell, d) {
         const line = document.createElement('div');
         line.className = 'plate-slider plate-opacity';
@@ -5120,17 +5135,20 @@ export function mountPlates(host) {
         line.append(caption);
         const slider = document.createElement('input');
         slider.type = 'range';
-        slider.min = '10';
+        slider.min = '0';
         slider.max = '100';
-        slider.step = '5';
-        slider.value = String(Math.round(softStrength(d.softBlur) * 100));
+        slider.step = '1';
+        const now = Math.round(softStrength(d.softBlur) * 100);
+        slider.value = String(toPosition(now));
         slider.setAttribute('aria-label', t('Stärke der Unschärfe'));
         const shown = document.createElement('output');
-        shown.textContent = `${slider.value} %`;
+        shown.textContent = `${now} %`;
         line.append(slider, shown);
         slider.addEventListener('input', () => {
-            d.softBlur = Number(slider.value);
-            shown.textContent = `${slider.value} %`;
+            const v = toStrength(Number(slider.value));
+            slider.setAttribute('aria-valuetext', `${v} %`);
+            d.softBlur = v;
+            shown.textContent = `${v} %`;
             /* THE CELL BENEATH, NOT THE INSET'S OWN (28.11.2026: „So
                richtig live geht der Schärfe-Stärke-Regler nicht"): an
                inset's soft ground lies on the picture it stands on and is
