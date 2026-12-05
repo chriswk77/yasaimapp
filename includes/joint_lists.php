@@ -465,6 +465,9 @@ function joint_filing_remove(PDO $pdo, int $userId, int $pointId, array $listIds
         $pdo->prepare('UPDATE map_points SET deleted_at = COALESCE(deleted_at, NOW()), updated_at = NOW() WHERE id = ?')
             ->execute([$pointId]);
     }
+    // The filing changed its folder („Listen/…"), the trash puts it into „Papierkorb/" (CLOUD_TRASH_FOLDER).
+    require_once __DIR__ . '/cloud_names.php';
+    cloud_names_touch($pdo, $pointId);
     joint_point_touch($pdo, $pointId);
     return ['removed' => $todo, 'whole' => $whole];
 }
@@ -493,6 +496,9 @@ function joint_filing_restore(PDO $pdo, int $userId, int $pointId, int $listId):
     $pdo->prepare('UPDATE map_points SET deleted_at = NULL, updated_at = NOW() WHERE id = ? AND deleted_at IS NOT NULL')
         ->execute([$pointId]);
     joint_point_touch($pdo, $pointId);
+    // Back into its list, and out of „Papierkorb/" (CLOUD_TRASH_FOLDER).
+    require_once __DIR__ . '/cloud_names.php';
+    cloud_names_touch($pdo, $pointId);
     joint_note($pdo, $userId,
         t('hat „%s" in die Liste „%s" zurückgeholt', joint_point_name($pdo, $pointId), joint_list_name($pdo, $listId)),
         array_keys($mine));

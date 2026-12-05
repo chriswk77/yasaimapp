@@ -424,7 +424,10 @@ function cloud_names_point(PDO $pdo, int $pointId, float $deadline, ?callable $o
        „Fungi (Pilze)/" and „Unbestimmt/", and the question why the move
        had not finished. The trash is a state of the find, not a second
        place in the cloud; whoever restores it finds its pictures where
-       every find's are. */
+       every find's are. SINCE 05.12.2026 that place is „Papierkorb/"
+       for as long as the find is in the trash (CLOUD_TRASH_FOLDER) — it
+       still moves with every change, only inside that tree, and comes
+       back out with „Zurückholen". */
     if ($point === false) {
         return $out;
     }
@@ -485,6 +488,8 @@ function cloud_names_point(PDO $pdo, int $pointId, float $deadline, ?callable $o
 
     // What lies in a cloud, as one list of moves to check — the own
     // pictures, then every co-owner's copy of each under the same name.
+    // Each knows whether it goes into „Papierkorb/" (cloud_names_trashed).
+    $leftUsers = cloud_names_left_users($pdo, $pointId);
     $items = [];
     foreach ($pictures as $i => $p) {
         $r = $p['row'];
@@ -496,7 +501,8 @@ function cloud_names_point(PDO $pdo, int $pointId, float $deadline, ?callable $o
                 'provider' => (string) ($r['cloud_provider'] ?? '') ?: 'pcloud',
                 'fileid' => (string) $r['cloud_fileid'], 'folder' => (string) ($r['cloud_folderid'] ?? ''),
                 'path' => (string) ($r['cloud_path'] ?? ''), 'name' => $r['cloud_name'] ?? null,
-                'stem' => $stems[$i], 'row' => $r];
+                'stem' => $stems[$i], 'row' => $r,
+                'trash' => cloud_names_trashed($point, 'photo', (int) $r['user_id'], $leftUsers)];
         } else {
             if ((string) ($r['fileid'] ?? '') === '') {
                 continue;
@@ -505,7 +511,8 @@ function cloud_names_point(PDO $pdo, int $pointId, float $deadline, ?callable $o
                 'provider' => (string) ($r['provider'] ?? '') ?: 'pcloud',
                 'fileid' => (string) $r['fileid'], 'folder' => (string) ($r['folderid'] ?? ''),
                 'path' => (string) ($r['path'] ?? ''), 'name' => $r['name'] ?? null,
-                'stem' => $stems[$i], 'row' => $r];
+                'stem' => $stems[$i], 'row' => $r,
+                'trash' => cloud_names_trashed($point, 'cloud', (int) $r['user_id'], $leftUsers)];
         }
         $c = $pdo->prepare('SELECT * FROM map_cloud_copies WHERE origin_kind = ? AND origin_id = ? AND status = "copied"');
         $c->execute([$p['kind'], (int) $r['id']]);
@@ -517,7 +524,8 @@ function cloud_names_point(PDO $pdo, int $pointId, float $deadline, ?callable $o
                 'provider' => (string) ($copy['provider'] ?? '') ?: 'pcloud',
                 'fileid' => (string) $copy['fileid'], 'folder' => (string) ($copy['folderid'] ?? ''),
                 'path' => (string) ($copy['path'] ?? ''), 'name' => $copy['name'] ?? null,
-                'stem' => $stems[$i], 'row' => $copy];
+                'stem' => $stems[$i], 'row' => $copy,
+                'trash' => cloud_names_trashed($point, 'copy', (int) $copy['user_id'], $leftUsers)];
         }
     }
 
@@ -633,9 +641,83 @@ function cloud_names_places(PDO $pdo, int $user, array $point): array
 /** Does this picture have to change folders? */
 function cloud_names_moves(array $item, ?string $named, string $loose): bool
 {
-    $stay = $named === null && !cloud_path_undetermined($item['path']) && $item['path'] !== '';
-    $wantPath = $named ?? ($stay ? $item['path'] : $loose);
-    return !$stay && $wantPath !== $item['path'];
+    return cloud_names_want($item, $named, $loose) !== $item['path'];
+}
+
+/**
+ * The path a picture belongs at — $item['trash'] says whether its find is
+ * in the trash for the cloud it lies in (cloud_names_trashed).
+ *
+ * THE SAME RULE IN AND OUT OF „PAPIERKORB/" (05.12.2026,
+ * CLOUD_TRASH_FOLDER): the place the find would have, and in the trash
+ * that place below „Papierkorb/". A find without a name keeps its
+ * pictures where the last name put them — also on the way into the trash,
+ * where the old path is kept below „Papierkorb/". ON THE WAY OUT such a
+ * find goes to „Unbestimmt": the place it came from is only a path by
+ * then, and a named folder made anew from a path alone would miss the
+ * letter compartment the real one sits in (storage_find_folder).
+ */
+function cloud_names_want(array $item, ?string $named, string $loose): string
+{
+    $path    = (string) $item['path'];
+    $trash   = !empty($item['trash']);
+    $inTrash = cloud_path_in_trash($path);
+    $base    = cloud_trash_strip($path);
+    $stay    = $named === null && $base !== '' && !cloud_path_undetermined($base) && ($trash || !$inTrash);
+    $want    = $named ?? ($stay ? $base : $loose);
+    return $trash ? cloud_trash_path($want) : $want;
+}
+
+/**
+ * Is the find in the trash for this picture's cloud?
+ *
+ * THE FIND'S OWN STATE FOR ITS PICTURES, EACH PERSON'S OWN FOR HIS
+ * COPIES. A picture the photographer attached (a voucher photo, a
+ * recording, a file of „Dateien") goes into the trash with the find — in
+ * the photographer's cloud, whoever that is. A co-owner who steps out
+ * („Ausgestiegen") puts only his COPIES of the others' pictures into his
+ * „Papierkorb/": his own pictures stay where they are, because the find
+ * lives on with the others and shows them.
+ *
+ * @param int[] $leftUsers co-owners who stepped out of this find
+ */
+function cloud_names_trashed(array $point, string $kind, int $user, array $leftUsers): bool
+{
+    if (($point['deleted_at'] ?? null) !== null) {
+        return true;
+    }
+    return $kind === 'copy' && in_array($user, $leftUsers, true);
+}
+
+/** The co-owners who stepped out of a find — in their own trash (point_owner_leave). */
+function cloud_names_left_users(PDO $pdo, int $pointId): array
+{
+    if (!table_exists($pdo, 'map_point_owners')) {
+        return [];
+    }
+    $q = $pdo->prepare('SELECT user_id FROM map_point_owners WHERE point_id = ? AND deleted_at IS NOT NULL');
+    $q->execute([$pointId]);
+    return array_map('intval', $q->fetchAll(PDO::FETCH_COLUMN));
+}
+
+/**
+ * The folder for a path cloud_names_want() handed out: [folder id, path].
+ * In the trash exactly the path, made where missing; outside it the
+ * find's named folder (with its letter compartment) or „Unbestimmt".
+ *
+ * @return array{0: string, 1: string}
+ */
+function cloud_names_target(PDO $pdo, array $s, string|int $home, int $user, array $point, string $want, ?string $named): array
+{
+    if (cloud_path_in_trash($want)) {
+        return [(string) storage_path_ensure($s, $home, explode('/', $want)), $want];
+    }
+    if ($named !== null && $want === $named) {
+        $t = cloud_target_folder($s, $home, $pdo, $user, $point);
+        return [(string) $t['folderid'], mb_substr(implode('/', $t['path']), 0, 512)];
+    }
+    $parts = cloud_undetermined_parts($point, cloud_find_number($point), $pdo);
+    return [(string) storage_path_ensure($s, $home, $parts), mb_substr(implode('/', $parts), 0, 512)];
 }
 
 /**
@@ -678,19 +760,12 @@ function cloud_names_group(PDO $pdo, array $s, array $point, array $items, float
     };
 
     [$named, $loose] = cloud_names_places($pdo, $user, $point);
-    $target = null;   // resolved on first need: [folderid, path]
-    $resolve = static function (bool $isNamed) use ($pdo, $s, $homeOf, $user, $point, &$target): array {
-        $home = $homeOf();
-        if ($target === null) {
-            if ($isNamed) {
-                $t = cloud_target_folder($s, $home, $pdo, $user, $point);
-                $target = [(string) $t['folderid'], mb_substr(implode('/', $t['path']), 0, 512)];
-            } else {
-                $parts = cloud_undetermined_parts($point, cloud_find_number($point), $pdo);
-                $target = [(string) storage_path_ensure($s, $home, $parts), mb_substr(implode('/', $parts), 0, 512)];
-            }
-        }
-        return $target;
+    // Resolved on first need, per wanted path: [folderid, path]. More than
+    // one only where a co-owner's own pictures stay and his copies go to
+    // „Papierkorb/" (cloud_names_trashed).
+    $targets = [];
+    $resolve = static function (string $want) use ($pdo, $s, $homeOf, $user, $point, $named, &$targets): array {
+        return $targets[$want] ??= cloud_names_target($pdo, $s, $homeOf(), $user, $point, $want, $named);
     };
 
     // Each item: its current name (asked once where the row never knew
@@ -709,11 +784,12 @@ function cloud_names_group(PDO $pdo, array $s, array $point, array $items, float
                 }
             }
             $item['ext'] = (string) pathinfo((string) $item['name'], PATHINFO_EXTENSION);
-            $moves = cloud_names_moves($item, $named, $loose);
+            $want  = cloud_names_want($item, $named, $loose);
+            $moves = $want !== $item['path'];
             if (!$moves && cloud_name_fits((string) $item['name'], $item['stem'], $item['ext'])) {
                 continue;
             }
-            [$item['to'], $item['toPath']] = $moves ? $resolve($named !== null) : [$item['folder'], $item['path']];
+            [$item['to'], $item['toPath']] = $moves ? $resolve($want) : [$item['folder'], $item['path']];
             $todo[] = $item;
         } catch (RuntimeException $e) {
             error_log('cloud_names_group (' . $item['kind'] . ' ' . $item['id'] . '): ' . $e->getMessage());

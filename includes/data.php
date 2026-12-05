@@ -3243,7 +3243,15 @@ function point_delete(PDO $pdo, int $userId, int $pointId): bool
           WHERE id = ? AND user_id = ? AND deleted_at IS NULL'
     );
     $stmt->execute([$pointId, $userId]);
-    return $stmt->rowCount() > 0;
+    if ($stmt->rowCount() === 0) {
+        return false;
+    }
+    /* ITS PICTURES GO INTO „PAPIERKORB/" in every cloud they lie in
+       (05.12.2026, CLOUD_TRASH_FOLDER) — the names worker moves them, as
+       it moves them at every other change of the find's place. */
+    require_once __DIR__ . '/cloud_names.php';
+    cloud_names_touch($pdo, $pointId);
+    return true;
 }
 
 /** Bring back from the trash. */
@@ -3262,6 +3270,9 @@ function point_restore(PDO $pdo, int $userId, int $pointId): bool
     // a time range the point now falls into): pull along once, then the
     // assignment agrees with the filter again.
     autolists_refresh($pdo, $userId, $pointId);
+    // And its pictures come back out of „Papierkorb/" (CLOUD_TRASH_FOLDER).
+    require_once __DIR__ . '/cloud_names.php';
+    cloud_names_touch($pdo, $pointId);
     return true;
 }
 
@@ -3314,10 +3325,96 @@ function point_delete_permanently(PDO $pdo, int $userId, int $pointId): bool
             cloud_copies_retire($pdo, $kind, (int) $originId);
         }
     }
+    point_cloud_leftovers_remove($pdo, $pointId);
 
     $stmt = $pdo->prepare('DELETE FROM map_points WHERE id = ? AND user_id = ? AND deleted_at IS NOT NULL');
     $stmt->execute([$pointId, $userId]);
     return $stmt->rowCount() > 0;
+}
+
+/**
+ * „ENDGÜLTIG" TAKES THE CLOUD ALONG (05.12.2026, the second of the two
+ * ways offered with „Papierkorb/": „Möglichkeit 2"). Until then only the
+ * voucher photos went (photos_of_point_remove); the recordings picked with
+ * „Auswählen", the find's „Dateien" and the plate's pages stayed where
+ * they lay — the row cascade forgot them, and they lay on in the cloud
+ * with nothing pointing at them. With the find's folder under
+ * „Papierkorb/" that would have been a trash nobody empties. So
+ * everything of the find in every cloud goes too, each file from the
+ * cloud it lies in — into the provider's own trash where it has one (S3
+ * has none). The others' recordings on this find as well: they are the
+ * find's, as their photos are, which photos_of_point_remove takes too.
+ *
+ * BEST EFFORT, like every delete in a cloud here: a refusal is logged and
+ * the file stays as clutter — the find is gone all the same, as asked.
+ * Called before the point row goes; the cascade takes the rows after.
+ */
+function point_cloud_leftovers_remove(PDO $pdo, int $pointId, ?callable $reach = null): void
+{
+    require_once __DIR__ . '/photo_cloud.php';
+    $storages = [];
+    // $reach is the test's door to a fake cloud, as at the names worker.
+    $open = static function (int $user, string $provider) use ($pdo, $reach, &$storages): ?array {
+        $key = $user . ':' . $provider;
+        if (!array_key_exists($key, $storages)) {
+            $s = $reach !== null ? $reach($user, $provider) : cloud_storage_for($pdo, $user, $provider);
+            $storages[$key] = $s !== null && $s['provider'] === $provider ? $s : null;
+        }
+        return $storages[$key];
+    };
+
+    // The recordings — sidecar first, as at „Entfernen" (api/v1/cloud.php remove).
+    if (table_exists($pdo, 'map_cloud_files')) {
+        require_once __DIR__ . '/picture_edits.php';
+        require_once __DIR__ . '/thumbs.php';
+        $q = $pdo->prepare('SELECT id, user_id, provider, fileid FROM map_cloud_files WHERE point_id = ?');
+        $q->execute([$pointId]);
+        foreach ($q->fetchAll() as $row) {
+            $user = (int) $row['user_id'];
+            $provider = (string) $row['provider'] ?: 'pcloud';
+            $s = (string) $row['fileid'] === '' ? null : $open($user, $provider);
+            if ($s !== null) {
+                try {
+                    measure_sidecar_store($pdo, $user, $provider, (string) $row['fileid'], null, [], null, null);
+                    storage_picture_delete($pdo, $user, $s, (string) $row['fileid']);
+                } catch (RuntimeException $e) {
+                    error_log('point_cloud_leftovers_remove recording ' . (int) $row['id'] . ': ' . $e->getMessage());
+                }
+            }
+            picture_edits_forget($pdo, 'cloud', (int) $row['id']);
+            thumb_forget($user, 'cloud', (int) $row['id']);
+        }
+    }
+
+    // The „Dateien" folder of every person who dropped something there.
+    require_once __DIR__ . '/point_files.php';
+    if (point_files_ready($pdo)) {
+        $q = $pdo->prepare('SELECT user_id, provider, GROUP_CONCAT(id) AS ids FROM map_point_files
+                             WHERE point_id = ? GROUP BY user_id, provider');
+        $q->execute([$pointId]);
+        foreach ($q->fetchAll() as $row) {
+            $s = $open((int) $row['user_id'], (string) $row['provider']);
+            if ($s === null) {
+                continue;
+            }
+            try {
+                point_files_delete($pdo, $s, (int) $row['user_id'], $pointId, explode(',', (string) $row['ids']));
+            } catch (RuntimeException $e) {
+                error_log('point_cloud_leftovers_remove files ' . $pointId . ': ' . $e->getMessage());
+            }
+        }
+    }
+
+    // The plate's pages, each in its maker's cloud (plate_images_prune, as at deleting a plate).
+    if (table_exists($pdo, 'map_plates')) {
+        require_once __DIR__ . '/plate_images.php';
+        $q = $pdo->prepare('SELECT id, user_id FROM map_plates WHERE point_id = ?');
+        $q->execute([$pointId]);
+        foreach ($q->fetchAll() as $plate) {
+            plate_images_prune($pdo, (int) $plate['user_id'], (int) $plate['id'], 0,
+                static fn(int $user, string $provider): ?array => $open($user, $provider));
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------

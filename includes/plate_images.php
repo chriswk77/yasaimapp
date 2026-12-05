@@ -283,7 +283,18 @@ function plate_images_follow(PDO $pdo, array $point, ?callable $open = null): ar
             if ($s === null) {
                 continue;
             }
-            $target ??= (string) cloud_target_folder($s, cloud_home_resolve($pdo, $user, $s), $pdo, $user, $point)['folderid'];
+            if ($target === null) {
+                $home = cloud_home_resolve($pdo, $user, $s);
+                if (($point['deleted_at'] ?? null) !== null) {
+                    // A find in the trash: its place below „Papierkorb/" (CLOUD_TRASH_FOLDER).
+                    require_once __DIR__ . '/cloud_names.php';
+                    [$named, $loose] = cloud_names_places($pdo, $user, $point);
+                    $target = cloud_names_target($pdo, $s, $home, $user, $point,
+                        cloud_trash_path($named ?? $loose), $named)[0];
+                } else {
+                    $target = (string) cloud_target_folder($s, $home, $pdo, $user, $point)['folderid'];
+                }
+            }
             $here = [];
             foreach (storage_folder_files($s, $target) as $name => $file) {
                 $here[cloud_name_key((string) $name)] = (string) $file['fileid'];

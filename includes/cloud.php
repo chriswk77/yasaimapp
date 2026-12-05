@@ -2146,6 +2146,41 @@ function cloud_path_undetermined(string $path): bool
         || str_contains($path, '/Unbestimmt/') || str_ends_with($path, '/Unbestimmt');
 }
 
+/**
+ * A FIND IN THE TRASH LIES IN „PAPIERKORB/" (05.12.2026: „können wir
+ * Funde, die im Papierkorb liegen, auch in der Cloud in einen
+ * Papierkorb-Ordner legen"). A third tree beside „Arten/" and „Listen/",
+ * and below it the SAME path the find had: „Papierkorb/Arten/Fungi
+ * (Pilze)/…/Amanita/A. muscaria/2026-08-29 Krün wk-00554/". So whoever
+ * looks into the cloud sees what is deleted and where it came from, and
+ * „Zurückholen" moves it back by the same rule that moved it in
+ * (cloud_names_want). No letter compartments in there: the trash is not
+ * browsed by genus, and its folders are made exactly as the path says.
+ *
+ * It turns the call of 22.11.2026 („Papierkorb-Bilder ziehen mit um")
+ * round only half: a find in the trash still moves with every change —
+ * that rule stands — it just moves inside „Papierkorb/".
+ */
+const CLOUD_TRASH_FOLDER = 'Papierkorb';
+
+/** Does a stored path lie in „Papierkorb/"? */
+function cloud_path_in_trash(string $path): bool
+{
+    return $path === CLOUD_TRASH_FOLDER || str_starts_with($path, CLOUD_TRASH_FOLDER . '/');
+}
+
+/** A path into „Papierkorb/" — the same path below it. */
+function cloud_trash_path(string $path): string
+{
+    return mb_substr($path === '' ? CLOUD_TRASH_FOLDER : CLOUD_TRASH_FOLDER . '/' . $path, 0, 512);
+}
+
+/** The path a find had before „Papierkorb/" — the path itself when it was never there. */
+function cloud_trash_strip(string $path): string
+{
+    return cloud_path_in_trash($path) ? (string) substr($path, strlen(CLOUD_TRASH_FOLDER) + 1) : $path;
+}
+
 /** The find's own folder: „2026-08-29 Krün wk-00554" — day, municipality, number, each when there. */
 function cloud_leaf_folder(string $day, string $municipality, string $number): string
 {

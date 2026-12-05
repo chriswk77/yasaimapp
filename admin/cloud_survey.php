@@ -309,7 +309,7 @@ if ($what === 'state') {
                     unset($a);
                     continue;
                 }
-                $item = ['path' => (string) $it['path']];
+                $item = ['path' => (string) $it['path'], 'trash' => $trash];   // „Papierkorb/" (cloud_names_want)
                 if (cloud_names_moves($item, $p['named'], (string) $p['loose'])) {
                     $a['other_folder']++;
                     $a['other_folder_in_trash'] += $trash ? 1 : 0;

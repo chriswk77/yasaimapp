@@ -293,8 +293,8 @@ return [
         => '%s points then carry no tour any more and sit under "Without a tour".',
     '%s Punkte wandern in den Papierkorb — samt Listenzuordnung und Fotos. Endgültig gelöscht wird dort erst auf deinen Befehl.'
         => '%s points move to the trash — along with their list assignments and photos. They are only deleted for good there on your command.',
-    '%s Punkte werden unwiderruflich gelöscht. Das lässt sich nicht rückgängig machen.'
-        => '%s points will be deleted irrevocably. This cannot be undone.',
+    '%s Punkte werden unwiderruflich gelöscht, mit allen Bildern und Dateien — auch in der Cloud. Das lässt sich nicht rückgängig machen.'
+        => '%s points will be deleted irrevocably, with all their pictures and files — in the cloud too. This cannot be undone.',
     '%s Punkte ziehen nach „%s", dann verschwindet „%s". Was schon im Ziel hängt, wird nicht doppelt zugeordnet.'
         => '%s points move to "%s", then "%s" disappears. What already hangs in the target is not assigned twice.',
     '%s von %s'
@@ -5284,8 +5284,8 @@ return [
         => '"%s" will be deleted in the cloud. %s puts it into its trash, from where it can still be brought back — here it is gone immediately.',
     '„%s" wird in deinem S3-Speicher gelöscht. Dort gibt es keinen Papierkorb — es ist danach für immer weg, dort und hier.'
         => '"%s" will be deleted in your S3 storage. There is no trash there — afterwards it is gone for good, there and here.',
-    '„%s" wird unwiderruflich gelöscht. Das lässt sich nicht rückgängig machen.'
-        => '"%s" will be deleted irrevocably. This cannot be undone.',
+    '„%s" wird unwiderruflich gelöscht, mit allen Bildern und Dateien — auch in der Cloud. Das lässt sich nicht rückgängig machen.'
+        => '"%s" will be deleted irrevocably, with all its pictures and files — in the cloud too. This cannot be undone.',
     '„%s" zieht mitsamt ihrem Ast um — Punkte und Unterlisten bleiben beieinander.'
         => '"%s" moves along with its branch — points and sublists stay together.',
     '„%s" übersprungen.'

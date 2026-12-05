@@ -138,8 +138,9 @@ function point_files_home(PDO $pdo, array $s, int $userId, array $point): array
 /**
  * THE FILES FOLLOW THEIR FIND — the names worker calls this for every find
  * it looks at (cloud_names_point), so a find that changed folders takes its
- * „Dateien" folder along, whole, with everything dropped into it. The same
- * rule as for the pictures (cloud_names_moves): a find that lost its name
+ * „Dateien" folder along, whole, with everything dropped into it — into
+ * „Papierkorb/" too, and back. The same
+ * rule as for the pictures (cloud_names_want): a find that lost its name
  * for a moment keeps them where the last name put them. Decided from the
  * rows alone; the cloud is opened only when something moves.
  *
@@ -159,7 +160,10 @@ function point_files_follow(PDO $pdo, array $point, ?callable $open = null): arr
         $user = (int) $home['user_id'];
         $findPath = (string) preg_replace('~/' . preg_quote(POINT_FILES_FOLDER, '~') . '$~u', '', (string) $home['home_path']);
         [$named, $loose] = cloud_names_places($pdo, $user, $point);
-        if (!cloud_names_moves(['path' => $findPath], $named, $loose)) {
+        // The uploader's own files: into „Papierkorb/" with the find (cloud_names_trashed).
+        $want = cloud_names_want(['path' => $findPath,
+            'trash' => cloud_names_trashed($point, 'file', $user, [])], $named, $loose);
+        if ($want === $findPath) {
             continue;
         }
         $s = $open !== null ? $open($user, (string) $home['provider'])
@@ -169,13 +173,7 @@ function point_files_follow(PDO $pdo, array $point, ?callable $open = null): arr
         }
         try {
             $root = cloud_home_resolve($pdo, $user, $s);
-            if ($named !== null) {
-                $t = cloud_target_folder($s, $root, $pdo, $user, $point);
-                [$toId, $toPath] = [$t['folderid'], implode('/', $t['path'])];
-            } else {
-                $parts = cloud_undetermined_parts($point, cloud_find_number($point), $pdo);
-                [$toId, $toPath] = [storage_path_ensure($s, $root, $parts), implode('/', $parts)];
-            }
+            [$toId, $toPath] = cloud_names_target($pdo, $s, $root, $user, $point, $want, $named);
             // Where it lay, to tidy up behind it: a find folder left with
             // nothing in it goes, as behind the pictures (storage_prune_empty —
             // never the app's own folder, nothing at Drive).

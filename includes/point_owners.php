@@ -186,6 +186,11 @@ function point_owner_leave(PDO $pdo, int $pointId, int $userId): bool
     if ($left && function_exists('collection_species_leave')) {
         collection_species_leave($pdo, $pointId, $userId);
     }
+    if ($left) {
+        // His copies of the others' pictures go into his „Papierkorb/" (cloud_names_trashed).
+        require_once __DIR__ . '/cloud_names.php';
+        cloud_names_touch($pdo, $pointId);
+    }
     return $left;
 }
 
@@ -201,7 +206,13 @@ function point_owner_restore(PDO $pdo, int $pointId, int $userId): bool
           WHERE o.point_id = ? AND o.user_id = ? AND o.deleted_at IS NOT NULL'
     );
     $stmt->execute([$pointId, $userId]);
-    return $stmt->rowCount() > 0;
+    if ($stmt->rowCount() === 0) {
+        return false;
+    }
+    // His copies come back out of „Papierkorb/" (cloud_names_trashed).
+    require_once __DIR__ . '/cloud_names.php';
+    cloud_names_touch($pdo, $pointId);
+    return true;
 }
 
 /**
@@ -284,6 +295,9 @@ function point_hand_over(PDO $pdo, int $pointId, int $fromHolder, int $toUser): 
     // The new holder's bucket learns of its new member at once.
     require_once __DIR__ . '/photos.php';
     photo_point_touched($pdo, $pointId);
+    // The old holder's copies go into his „Papierkorb/" (cloud_names_trashed).
+    require_once __DIR__ . '/cloud_names.php';
+    cloud_names_touch($pdo, $pointId);
     return true;
 }
 
@@ -670,6 +684,9 @@ function point_owner_add(PDO $pdo, int $pointId, int $userId, ?int $listId = nul
     if ($row['deleted_at'] !== null) {
         $pdo->prepare('UPDATE map_point_owners SET deleted_at = NULL WHERE point_id = ? AND user_id = ?')
             ->execute([$pointId, $userId]);
+        // Back from his trash: his copies leave „Papierkorb/" (cloud_names_trashed).
+        require_once __DIR__ . '/cloud_names.php';
+        cloud_names_touch($pdo, $pointId);
         return true;
     }
     return false;

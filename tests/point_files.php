@@ -23,6 +23,7 @@ if (PHP_SAPI !== 'cli') {
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_once __DIR__ . '/../includes/point_files.php';
 require_once __DIR__ . '/../includes/cloud_names.php';
+require_once __DIR__ . '/../includes/data.php';   // point_cloud_leftovers_remove
 require_once __DIR__ . '/fake_pcloud.php';
 
 $failed = 0;
@@ -129,6 +130,22 @@ try {
         'deleted: from the cloud and from the list — an id not of this find is ignored');
     check(!isset(FakePcloud::$folders[$stack]) && isset(FakePcloud::$folders[$homeId]),
         'the emptied „Stack 1" went with it, „Dateien" stays while a note lies in it');
+
+    // „Papierkorb/" (05.12.2026): into the trash with the find, back out with it.
+    $pdo->prepare('UPDATE map_points SET deleted_at = NOW() WHERE id = ?')->execute([$pointId]);
+    cloud_names_point($pdo, $pointId, microtime(true) + 30, $open);
+    check(str_starts_with($pathOf($homeId), 'Papierkorb/Arten/') && str_ends_with($pathOf($homeId), 'B. edulis/2026-08-29 Krün wk-D1/Dateien'),
+        'a find in the trash takes its „Dateien" into „Papierkorb/", on its old path: ' . $pathOf($homeId));
+    $pdo->prepare('UPDATE map_points SET deleted_at = NULL WHERE id = ?')->execute([$pointId]);
+    cloud_names_point($pdo, $pointId, microtime(true) + 30, $open);
+    check(!str_starts_with($pathOf($homeId), 'Papierkorb') && str_ends_with($pathOf($homeId), 'B. edulis/2026-08-29 Krün wk-D1/Dateien')
+          && array_filter(FakePcloud::$folders, static fn(array $f): bool => $f[0] === 'Papierkorb') === [],
+        'restored, they come back — and „Papierkorb" is gone again');
+
+    // „Endgültig" takes them from the cloud (point_cloud_leftovers_remove).
+    point_cloud_leftovers_remove($pdo, $pointId, $open);
+    check(point_files_list($pdo, $user, $pointId) === [] && !isset(FakePcloud::$files[700]) && !isset(FakePcloud::$folders[$homeId]),
+        '„Endgültig" deletes the files in the cloud, and the emptied „Dateien" goes with them');
 } finally {
     stream_wrapper_restore('https');
     $pdo->prepare('DELETE FROM map_cloud_names_due WHERE point_id = ?')->execute([$pointId]);

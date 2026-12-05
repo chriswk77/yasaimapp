@@ -113,6 +113,24 @@ check(cloud_myxo_unnamed('Myxo spec.') && cloud_myxo_unnamed('Myxo') && cloud_my
 check(!cloud_myxo_unnamed('Myxomphalia maura') && !cloud_myxo_unnamed('Physarum album') && !cloud_myxo_unnamed(''),
       'a genus that only begins like it, a named slime mould and an empty title are not');
 
+// „Papierkorb/" (05.12.2026): the same path below it, and back out by the same rule.
+$named = 'Arten/Fungi (Pilze)/Fungi/Basidiomycota/B/Boletus/B. edulis/2026-08-29 Krün wk-1';
+$loose = 'Arten/Unbestimmt/2026-08-29 Krün wk-1';
+check(cloud_names_want(['path' => $named, 'trash' => true], $named, $loose) === 'Papierkorb/' . $named
+      && cloud_names_want(['path' => 'Papierkorb/' . $named], $named, $loose) === $named,
+    'a find in the trash wants its path below „Papierkorb/", and restored the path itself');
+check(cloud_names_want(['path' => 'Papierkorb/' . $named, 'trash' => true], $named, $loose) === 'Papierkorb/' . $named
+      && cloud_names_want(['path' => $named], $named, $loose) === $named,
+    'where it already lies, nothing moves — in the trash and out of it');
+check(cloud_names_want(['path' => $named, 'trash' => true], null, $loose) === 'Papierkorb/' . $named
+      && cloud_names_want(['path' => 'Papierkorb/' . $named, 'trash' => true], null, $loose) === 'Papierkorb/' . $named,
+    'a find that lost its name keeps its last folder in the trash too');
+check(cloud_names_want(['path' => 'Papierkorb/' . $named], null, $loose) === $loose,
+    '… and restored without a name it goes to „Unbestimmt", not to a named folder made from a path');
+check(cloud_names_trashed(['deleted_at' => '2026-12-05'], 'cloud', 7, []) && !cloud_names_trashed(['deleted_at' => null], 'cloud', 7, [7])
+      && cloud_names_trashed(['deleted_at' => null], 'copy', 7, [7]) && !cloud_names_trashed(['deleted_at' => null], 'copy', 8, [7]),
+    'the find\'s trash takes every picture; a co-owner who stepped out takes only his copies');
+
 if (!cloud_names_ready($pdo)) {
     echo "\n  (migration 0151 not applied — the worker is not tested)\n";
     echo $failed === 0 ? "\nAll good.\n" : "\n$failed check(s) failed.\n";
@@ -295,7 +313,16 @@ try {
     $binned = (int) $name($a)['folderid'];
     check($r['renamed'] === 4 && (FakePcloud::$folders[$binned][0] ?? '') === '2026-08-29 Krün wk-T3' && !isset(FakePcloud::$folders[$moved]),
         'in the trash and renumbered, the pictures still follow — and the folder they left is gone');
+    check(str_starts_with((string) $name($a)['path'], 'Papierkorb/Arten/') && str_ends_with((string) $name($a)['path'], 'B. edulis/2026-08-29 Krün wk-T3'),
+        'in the trash they lie below „Papierkorb/", on the path the find had');
     $pdo->prepare('UPDATE map_points SET deleted_at = NULL WHERE id = ?')->execute([$point]);
+    $r = cloud_names_point($pdo, $point, microtime(true) + 30, $open);
+    $back = (int) $name($a)['folderid'];
+    $trashTop = array_keys(array_filter(FakePcloud::$folders, static fn(array $f): bool => $f[0] === 'Papierkorb'));
+    check($r['renamed'] === 4 && !str_starts_with((string) $name($a)['path'], 'Papierkorb')
+          && (FakePcloud::$folders[$back][0] ?? '') === '2026-08-29 Krün wk-T3' && !isset(FakePcloud::$folders[$binned]),
+        'restored, they come back out — and the trash folder they left is gone');
+    check($trashTop === [], '… up to „Papierkorb" itself, empty now');
 
     // The queue: marked, claimed, done, gone.
     cloud_names_touch($pdo, $point);
@@ -303,6 +330,14 @@ try {
     check($due() === 1, 'a change marks the find');
     $r = cloud_names_claimed($pdo, $point, microtime(true) + 30, $open);
     check($r !== null && $r['done'] && $due() === 0, 'the run takes it, and done it leaves the queue');
+
+    // „Endgültig" takes the recordings from the cloud too (05.12.2026, point_cloud_leftovers_remove).
+    require_once __DIR__ . '/../includes/data.php';
+    $folderOfA = (int) $name($a)['folderid'];
+    point_cloud_leftovers_remove($pdo, $point, $open);
+    check(!isset(FakePcloud::$files[900]) && !isset(FakePcloud::$files[901]) && !isset(FakePcloud::$files[902])
+          && !isset(FakePcloud::$folders[$folderOfA]),
+        '„Endgültig" deletes the recordings in the cloud, and their emptied folder with them');
 } finally {
     stream_wrapper_restore('https');
     $pdo->prepare('DELETE FROM map_cloud_names_due WHERE point_id = ?')->execute([$point]);

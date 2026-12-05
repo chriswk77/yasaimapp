@@ -539,8 +539,8 @@ form.addEventListener('submit', async (e) => {
         text: forget
             ? t('Du wirst bei „%s" vergessen, und deine Kopien der Fotos der anderen verschwinden aus deiner Cloud. Der Fund selbst bleibt bei den anderen; deine eigenen Fotos bleiben daran.', title)
             : (single
-                ? t('„%s" wird unwiderruflich gelöscht. Das lässt sich nicht rückgängig machen.', title)
-                : t('%s Punkte werden unwiderruflich gelöscht. Das lässt sich nicht rückgängig machen.', chosen)),
+                ? t('„%s" wird unwiderruflich gelöscht, mit allen Bildern und Dateien — auch in der Cloud. Das lässt sich nicht rückgängig machen.', title)
+                : t('%s Punkte werden unwiderruflich gelöscht, mit allen Bildern und Dateien — auch in der Cloud. Das lässt sich nicht rückgängig machen.', chosen)),
         button: forget ? t('Für immer aussteigen') : t('Endgültig entfernen'),
         danger: true,
     });
