@@ -656,6 +656,26 @@
     background: #4a4a4a;
 }
 .plate-window.is-reading .plate-stage { padding-top: 1rem; }
+/* THE WHEEL CAN NO LONGER SCROLL IT, WITH A MOUSE (05.12.2026: „Wenn ich
+   aktualisiere und die Tafel ist schon offen … Manchmal ist das Mausrad
+   dann ein Scroll, manchmal ein Zoom … Erst dann funktioniert der Zoom
+   über das Mausrad zuverlässig"). The wheel zooms (plates.js), and it
+   says so to the browser by preventing the default. But Firefox scrolls
+   on a thread of its own and waits for that answer only a short while;
+   right after a reload the page is busy — pictures arriving and decoded,
+   the plate drawn —, the answer comes too late, and Firefox scrolls. The
+   frame-wise drawing of 02.12.2026 cured the same race for a page at
+   rest; a page still loading it cannot cure. So with a fine pointer the
+   stage keeps its overflow HIDDEN: still a scroll box for the script
+   (zoomTo, the pans write scrollLeft and scrollTop), none for the wheel,
+   and a late answer finds nothing to scroll. overscroll-behavior keeps the
+   wheel from passing on to the page behind. A zoomed page moves by the
+   hand — a drag, the space bar, the middle button (stagePan) —, and with
+   that its scroll bars go: they were the one other way to move it. A
+   finger keeps overflow auto, its swipe is how it moves the page. */
+@media (pointer: fine) {
+    .plate-stage { overflow: hidden; overscroll-behavior: contain; }
+}
 .plate-stage > .plate-page { flex: none; margin: auto; }
 /* ROOM BESIDE A ZOOMED PAGE (28.11.2026: „dem Verschieben in der Tafel
    noch ein wenig mehr Platz nach rechts und links geben"). The stage's own
