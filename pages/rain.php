@@ -1,10 +1,13 @@
 <?php
 /**
- * The rain picture and its description, for the map's layer „Regen vor
- * 8–21 Tagen" (includes/rain.php makes both once a day).
+ * The rain pictures and their descriptions, for the map's layers „Regen
+ * vor 8–21 Tagen" and „Gelegenheitsfruchter" (includes/rain.php makes them
+ * once a day).
  *
  *   rain.php?what=png    the picture, Web Mercator over RAIN_BOX
  *   rain.php?what=json   {from, to, days, made} — the window it shows
+ *   …&of=quick           the same for the layer „Gelegenheitsfruchter"
+ *                        (the days three to ten back, RAIN_PICTURES)
  *
  * NO LOGIN: it is the Deutscher Wetterdienst's open data, summed, and
  * nothing of anybody's in it — the map may lay it on before the start
@@ -22,7 +25,9 @@ require_once __DIR__ . '/../includes/rain.php';
 // Nothing here touches the session — let the next request of this visitor go.
 session_write_close();
 
-$meta = rain_meta();
+// Only a picture this file makes: the name becomes a file name.
+$name = array_key_exists($_GET['of'] ?? 'rain', RAIN_PICTURES) ? ($_GET['of'] ?? 'rain') : 'rain';
+$meta = rain_meta($name);
 if (($_GET['what'] ?? 'png') === 'json') {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-cache');
@@ -30,7 +35,7 @@ if (($_GET['what'] ?? 'png') === 'json') {
     exit;
 }
 
-$file = RAIN_DIR . '/rain.png';
+$file = RAIN_DIR . '/' . $name . '.png';
 if (!is_file($file)) {
     http_response_code(404);
     exit;

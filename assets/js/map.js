@@ -75,6 +75,7 @@ import { mountPointFiles } from './pointfiles.js';
 import * as listShare from './recipients.js';
 import { readableDate } from './dates.js';
 import { findDetails, placeWritten } from './finddetails.js';
+import { growthReasons } from './growth.js';
 
 const start = window.START_DATA;
 
@@ -8646,6 +8647,11 @@ map.on('click', (e) => {
         createPoint(e.latlng.lat, e.latlng.lng);
     } else if (state.selectedId !== null) {
         closeDetail();
+    } else {
+        // A click with nothing else to do: the growth chance's reasons,
+        // when that layer is on (growth.js).
+        const growth = start.layers.find((entry) => entry.id === 'growth');
+        growthReasons(map, growth, overlays[growth?.name], start.baseUrl, e.latlng);
     }
 });
 

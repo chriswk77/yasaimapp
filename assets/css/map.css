@@ -3535,6 +3535,10 @@ body.detail-collapsed .app.detail-open .map-badges {
 .area-profile strong { font-size: .95rem; }
 .area-type { font-size: .78rem; font-weight: 600; }
 .area-profile a { color: var(--accent-light); }
+/* The growth chance's reasons (growth.js): what holds it back stands out,
+   the week and the caveat are a footnote. */
+.growth-brake { font-weight: 600; margin-top: .2rem; }
+.growth-note { font-size: .78rem; color: var(--text-quiet); margin-top: .2rem; }
 
 /* Steps back while a profile is open — see map.js. */
 .legend.is-back { opacity: 0; pointer-events: none; transition: opacity .12s ease; }

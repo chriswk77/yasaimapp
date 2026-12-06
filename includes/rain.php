@@ -26,8 +26,13 @@
  * a palette of eight colours and zlib is all a PNG needs, and nothing has
  * to be installed on the host for it.
  *
+ * A SECOND PICTURE since 06.12.2026, of the days three to ten back, for
+ * the species that fruit at every chance (QUICK_*, the layer
+ * „Gelegenheitsfruchter") — the same files, summed over another window.
+ *
  * Kept on the server: the day files of the last weeks (data/rain/days/),
- * the picture and its description (data/rain/rain.png, rain.json). The
+ * the picture and its description (data/rain/rain.png, rain.json) and the
+ * sum itself for the growth picture (sum.bin, see rain_sum_pack). The
  * cron job (rain_run, in cronjobs/daily.php) fetches what is missing and draws
  * anew when the window moved; pages/rain.php hands both out.
  */
@@ -40,6 +45,19 @@ const RAIN_DIR = PROJECT_PATH . '/data/rain';
 /** Fourteen days summed, ending seven days before today. */
 const RAIN_DAYS = 14;
 const RAIN_GAP = 7;
+
+/* THE SECOND PICTURE, FOR THE OPPORTUNISTS (06.12.2026): the rain of the
+   days three to ten back. Species that fruit at every chance — on burnt
+   ground, which they must settle before it grows over again, or on dung —
+   cannot wait for the fortnight the others need: „sobald ein Schauer
+   kommt, ein Regen kommt, sind sie da". So the same radar, nearer and
+   shorter, and nothing else — no ground, no frost, no way back („ohne
+   das, was wir jetzt gerade außenrum bauen"). Its steps are the
+   fourteen days' scaled to eight, a shower already lifting it off dry. */
+const QUICK_DAYS = 8;
+const QUICK_GAP = 2;
+const QUICK_STEPS = [3, 8, 15, 25, 40, 60];
+
 
 /* THE RADOLAN NATIONAL GRID: polar stereographic on a sphere of 6370.04 km,
    true at 60° N, centred on 10° E; 900 × 900 cells of 1 km, the first row
@@ -62,6 +80,13 @@ const RAIN_WIDTH = 1200;
 const RAIN_STEPS = [5, 15, 30, 50, 80, 120];
 const RAIN_COLOURS = ['#e9d8ae', '#cfe7f3', '#9dcde9', '#5fa8d8', '#2f7fc1', '#1d559b', '#3a2a86'];
 
+/* The pictures this file makes: name => [days, gap, steps]. The name is
+   the file's (data/rain/<name>.png, <name>.json) and pages/rain.php's ?of=. */
+const RAIN_PICTURES = [
+    'rain'  => [RAIN_DAYS, RAIN_GAP, RAIN_STEPS],
+    'quick' => [QUICK_DAYS, QUICK_GAP, QUICK_STEPS],
+];
+
 /** The day files' folder. */
 function rain_days_dir(): string
 {
@@ -69,15 +94,16 @@ function rain_days_dir(): string
 }
 
 /**
- * The days of the window: the rain days from RAIN_GAP + RAIN_DAYS days ago
- * to RAIN_GAP + 1 days ago, oldest first, as Y-m-d.
+ * The days of the window: the rain days from $gap + $days days ago to
+ * $gap + 1 days ago, oldest first, as Y-m-d.
  *
  * @return string[]
  */
-function rain_window(DateTimeImmutable $today): array
+function rain_window(DateTimeImmutable $today, int $days = RAIN_DAYS, int $gap = RAIN_GAP): array
 {
+    $window = $days;
     $days = [];
-    for ($back = RAIN_GAP + RAIN_DAYS; $back > RAIN_GAP; $back--) {
+    for ($back = $gap + $window; $back > $gap; $back--) {
         $days[] = $today->modify("-$back days")->format('Y-m-d');
     }
     return $days;
@@ -203,14 +229,42 @@ function rain_height(): int
  * The picture: palette index per pixel, row by row from the north — 0
  * transparent, 1 … 7 the steps.
  */
-function rain_raster(SplFixedArray $sum): string
+function rain_raster(SplFixedArray $sum, array $steps = RAIN_STEPS): string
+{
+    $steps = array_map(static fn(int $mm): int => $mm * 10, $steps);   // tenths of a millimetre
+    return rain_pixels(static function (int $cell) use ($sum, $steps): int {
+        $v = $sum[$cell];
+        if ($v < 0) {
+            return 0;
+        }
+        $index = 1;
+        foreach ($steps as $limit) {
+            if ($v < $limit) {
+                break;
+            }
+            $index++;
+        }
+        return $index;
+    });
+}
+
+/**
+ * THE PIXEL LOOP, shared with the growth picture (includes/growth.php),
+ * which lies over the same box at the same size: every pixel of the Web
+ * Mercator picture asks which RADOLAN cell it falls on, and $pick names
+ * its palette index from that cell and the pixel's own degrees. Pixels off
+ * the grid stay transparent without asking. Filtered PNG rows from the
+ * north.
+ *
+ * @param callable(int $cell, float $lon, float $lat): int $pick
+ */
+function rain_pixels(callable $pick): string
 {
     $width = RAIN_WIDTH;
     $height = rain_height();
     $merc = static fn(float $lat): float => log(tan(M_PI / 4 + deg2rad($lat) / 2));
     $top = $merc(RAIN_BOX['north']);
     $bottom = $merc(RAIN_BOX['south']);
-    $steps = array_map(static fn(int $mm): int => $mm * 10, RAIN_STEPS);   // tenths of a millimetre
 
     // The column's longitude is the same down the picture, the row's
     // latitude the same across it: worked out once each.
@@ -230,23 +284,62 @@ function rain_raster(SplFixedArray $sum): string
                 $line .= "\0";
                 continue;
             }
-            $v = $sum[$j * RADOLAN_SIZE + $i];
-            if ($v < 0) {
-                $line .= "\0";
-                continue;
-            }
-            $index = 1;
-            foreach ($steps as $limit) {
-                if ($v < $limit) {
-                    break;
-                }
-                $index++;
-            }
-            $line .= chr($index);
+            $line .= chr($pick($j * RADOLAN_SIZE + $i, $lons[$x], $lat));
         }
         $rows .= $line;
     }
     return $rows;
+}
+
+/**
+ * THE SUM KEPT FOR THE GROWTH PICTURE (06.12.2026): rain_run writes it
+ * beside the picture, one little-endian word per cell in tenths of a
+ * millimetre, 0xFFFF for „no value". Summing fourteen grids again costs
+ * the growth job seconds it shares with others; reading 1.6 MB costs none.
+ * Read back as the string itself — 810,000 PHP integers would take tens
+ * of megabytes, rain_sum_at() picks the two bytes it needs.
+ */
+function rain_sum_pack(SplFixedArray $sum): string
+{
+    $out = '';
+    $count = $sum->getSize();
+    for ($c = 0; $c < $count; $c += RADOLAN_SIZE) {
+        $row = [];
+        for ($k = 0; $k < RADOLAN_SIZE; $k++) {
+            $v = $sum[$c + $k];
+            $row[] = $v < 0 ? 0xFFFF : min($v, 0xFFFE);
+        }
+        $out .= pack('v*', ...$row);
+    }
+    return $out;
+}
+
+/** The kept sum, with the window it covers — null while there is none. */
+function rain_sum_kept(): ?array
+{
+    $meta = rain_meta();
+    $sum = @file_get_contents(RAIN_DIR . '/sum.bin');
+    if ($meta === null || !is_string($sum) || strlen($sum) !== RADOLAN_SIZE * RADOLAN_SIZE * 2
+        || ($meta['sum'] ?? null) !== md5($sum)) {
+        return null;
+    }
+    return ['sum' => $sum, 'from' => $meta['from'], 'to' => $meta['to']];
+}
+
+/** One cell of a packed sum in millimetres, or null where it has no value. */
+function rain_sum_at(string $sum, int $cell): ?float
+{
+    $v = ord($sum[2 * $cell]) | (ord($sum[2 * $cell + 1]) << 8);
+    return $v === 0xFFFF ? null : $v / 10;
+}
+
+/** The packed sum's cell at a place, or null off the grid. */
+function rain_cell(float $lon, float $lat): ?int
+{
+    [$gx, $gy] = rain_grid_point($lon, $lat);
+    $i = (int) floor($gx);
+    $j = (int) floor($gy);
+    return ($i < 0 || $j < 0 || $i >= RADOLAN_SIZE || $j >= RADOLAN_SIZE) ? null : $j * RADOLAN_SIZE + $i;
 }
 
 /** An indexed PNG from filtered rows: the palette, index 0 transparent. */
@@ -268,27 +361,31 @@ function rain_png(string $rows, int $width, int $height): string
         . $chunk('IEND', '');
 }
 
-/** The picture's description as last written, or null. */
-function rain_meta(): ?array
+/** A picture's description as last written, or null. */
+function rain_meta(string $name = 'rain'): ?array
 {
-    $meta = json_decode((string) @file_get_contents(RAIN_DIR . '/rain.json'), true);
+    $meta = json_decode((string) @file_get_contents(RAIN_DIR . '/' . $name . '.json'), true);
     return is_array($meta) ? $meta : null;
 }
 
 /**
- * The cron job's body: fetch what the window needs, draw when it moved or
- * a day came in, drop day files older than three windows.
+ * The cron job's body: fetch what the windows need, draw a picture when
+ * its window moved or a day came in, drop day files older than three
+ * windows. The two windows overlap; a day file is fetched once for both.
  *
  * @return array{parts: string[], open: int}
  */
 function rain_run(float $deadline, ?DateTimeImmutable $today = null): array
 {
     $today ??= new DateTimeImmutable('today', new DateTimeZone('Europe/Berlin'));
-    $window = rain_window($today);
+    $windows = [];
+    foreach (RAIN_PICTURES as $name => [$days, $gap]) {
+        $windows[$name] = rain_window($today, $days, $gap);
+    }
     $paths = [];
     $fetched = 0;
     $open = 0;
-    foreach ($window as $day) {
+    foreach (array_unique(array_merge(...array_values($windows))) as $day) {
         if (microtime(true) >= $deadline) {
             $open++;
             continue;
@@ -301,26 +398,42 @@ function rain_run(float $deadline, ?DateTimeImmutable $today = null): array
         }
     }
 
-    $meta = rain_meta();
     $parts = [];
     if ($fetched > 0) {
         $parts[] = "$fetched Tag" . ($fetched === 1 ? '' : 'e') . ' geholt';
     }
-    $sameWindow = $meta !== null && ($meta['from'] ?? '') === $window[0]
-        && ($meta['to'] ?? '') === end($window) && ($meta['days'] ?? 0) === count($paths);
-    if ($open === 0 && ($fetched > 0 || !$sameWindow) && $paths !== []) {
-        $grids = array_filter(array_map('rain_grid', $paths));
-        $sum = rain_sum(array_values($grids), RAIN_DAYS);
-        $height = rain_height();
+    foreach (RAIN_PICTURES as $name => [$days, , $steps]) {
+        $window = $windows[$name];
+        $mine = array_intersect_key($paths, array_flip($window));
+        $meta = rain_meta($name);
+        $sameWindow = $meta !== null && ($meta['from'] ?? '') === $window[0]
+            && ($meta['to'] ?? '') === end($window) && ($meta['days'] ?? 0) === count($mine)
+            // Before 06.12.2026 no sum was kept: draw once more.
+            && ($name !== 'rain' || isset($meta['sum']));
+        if ($open > 0 || $mine === [] || $sameWindow || microtime(true) >= $deadline) {
+            continue;
+        }
+        $grids = array_filter(array_map('rain_grid', $mine));
+        $sum = rain_sum(array_values($grids), $days);
         @mkdir(RAIN_DIR, 0775, true);
-        file_put_contents(RAIN_DIR . '/rain.png.part', rain_png(rain_raster($sum), RAIN_WIDTH, $height), LOCK_EX);
-        rename(RAIN_DIR . '/rain.png.part', RAIN_DIR . '/rain.png');
-        file_put_contents(RAIN_DIR . '/rain.json', json_encode([
+        file_put_contents(RAIN_DIR . "/$name.png.part", rain_png(rain_raster($sum, $steps), RAIN_WIDTH, rain_height()), LOCK_EX);
+        rename(RAIN_DIR . "/$name.png.part", RAIN_DIR . "/$name.png");
+        $description = [
             'from' => $window[0],
             'to' => end($window),
             'days' => count($grids),
             'made' => date('c'),
-        ]), LOCK_EX);
+        ];
+        // The fortnight's sum is kept for the growth picture (rain_sum_pack).
+        if ($name === 'rain') {
+            $packed = rain_sum_pack($sum);
+            file_put_contents(RAIN_DIR . '/sum.bin.part', $packed, LOCK_EX);
+            rename(RAIN_DIR . '/sum.bin.part', RAIN_DIR . '/sum.bin');
+            // The kept sum's fingerprint: a sum.bin from another window
+            // (a run cut off between the two files) is not taken.
+            $description['sum'] = md5($packed);
+        }
+        file_put_contents(RAIN_DIR . "/$name.json", json_encode($description), LOCK_EX);
         $parts[] = 'Bild ' . date('d.m.', strtotime($window[0])) . '–' . date('d.m.', strtotime(end($window))) . ' neu';
     }
 

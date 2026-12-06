@@ -746,6 +746,73 @@ return [
         => '%d–%d mm',
     'Regen vom %s bis %s'
         => 'Rain from %s to %s.',
+    // The growth chance (map_layers.php 'growth', growth.js, 06.12.2026).
+    'Wetter vom %s bis %s.'
+        => 'Weather from %s to %s.',
+    'sehr gering'
+        => 'very low',
+    'gering'
+        => 'low',
+    'gut'
+        => 'good',
+    'sehr gut'
+        => 'very good',
+    'Wuchschance hier: %s'
+        => 'Growth chance here: %s',
+    'Regen vor 8–21 Tagen: %s mm'
+        => 'Rain 8–21 days ago: %s mm',
+    'Boden: %s'
+        => 'Ground: %s',
+    'trocken'
+        => 'dry',
+    'mäßig feucht'
+        => 'somewhat moist',
+    'feucht'
+        => 'moist',
+    'nass'
+        => 'wet',
+    'Boden in 6 cm Tiefe: im Schnitt %s °C'
+        => 'Ground at 6 cm depth: %s °C on average',
+    'Frostnächte in der letzten Woche: %s'
+        => 'Frost nights in the last week: %s',
+    'Regen in den letzten 30 Tagen: %s mm'
+        => 'Rain in the last 30 days: %s mm',
+    'Zu viel Frost in der letzten Woche. Gerade wachsen hier kaum Pilze.'
+        => 'Too much frost in the last week. Hardly any fungi grow here right now.',
+    'Zu lange trocken. Gerade wachsen hier kaum Pilze.'
+        => 'Dry for too long. Hardly any fungi grow here right now.',
+    'einen Tag'
+        => 'one day',
+    '%d Tage'
+        => '%d days',
+    'Der letzte starke Frost ist erst %s her.'
+        => 'The last hard frost was only %s ago.',
+    'Die lange Trockenheit ist erst %s vorbei.'
+        => 'The long dry spell ended only %s ago.',
+    'Danach brauchen Pilze ein bis zwei Wochen.'
+        => 'After that, fungi need one to two weeks.',
+    'Austrocknen durch Wind und Sonne: %s (Wind bis %s km/h)'
+        => 'Drying by wind and sun: %s (wind up to %s km/h)',
+    'wenig'
+        => 'little',
+    'Am meisten bremst: %s'
+        => 'Holding it back most: %s',
+    'zu wenig Wasser'
+        => 'too little water',
+    'das Austrocknen durch Wind und Sonne'
+        => 'drying by wind and sun',
+    'der Boden ist zu kalt oder zu warm'
+        => 'the ground is too cold or too warm',
+    'der Frost'
+        => 'the frost',
+    'Wetter vom %s bis %s. Grob geschätzt.'
+        => 'Weather from %s to %s. A rough estimate.',
+    'Einen Moment …'
+        => 'One moment …',
+    'Für diese Stelle gibt es keine Wuchschance.'
+        => 'There is no growth chance for this spot.',
+    'Ohne Netz gibt es die Gründe nicht.'
+        => 'Without a connection the reasons are not available.',
     'Höhenlinien: eine Linie alle %d Höhenmeter, eine dicke Linie alle %d Höhenmeter.'
         => 'Contour lines: one line every %d metres of height, a thick line every %d metres.',
     'Das geht auch später jederzeit über das Ebenen-Symbol auf der Karte.'

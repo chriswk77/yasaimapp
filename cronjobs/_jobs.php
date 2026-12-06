@@ -65,9 +65,18 @@ require_once __DIR__ . '/_frame.php';
  *   calendar and goes home; in those months each call sends what was there
  *   on the 1st, at most MYKIS_MAILS_PER_CALL mails, and books each mail's
  *   finds as it leaves — a mail that did not leave waits for the next call.
- * rain — the rain picture (includes/rain.php): the first call fetches
- *   fourteen day files of ~300 KB, every later one the one new day; a
- *   call on the same day looks at its files and goes home.
+ * rain — the rain pictures (includes/rain.php), the fortnight's and the
+ *   opportunists' days three to ten back: the first call fetches nineteen
+ *   day files of ~300 KB, every later one the one new day; a call on the
+ *   same day looks at its files and goes home.
+ * growth — the growth picture (includes/growth.php): after midnight each
+ *   call asks Open-Meteo for up to 400 calls' worth of the grid's ~1,600
+ *   places (600 a minute is the service's limit), the fifth draws the
+ *   picture; the store's first fill takes some two hours, the hour's
+ *   allowance between. A call with the day's picture made reads two small
+ *   files and goes home. In the five-minute bundle and not the daily one
+ *   for exactly that: the grid needs several calls minutes apart, and the
+ *   daily bundle runs once.
  * cloud_names — the pictures' names and folders in the clouds (0151,
  *   includes/cloud_names.php): a move and a rename is one call, the sidecar
  *   two or three more — some sixty pictures per run while the whole stock
@@ -111,6 +120,7 @@ function cron_jobs(): array
         'cloud_moves'     => ['label' => 'Umzüge', 'lock' => 'cloud_moves', 'run' => 'cron_job_cloud_moves'],
         'mykis'           => ['label' => 'Kartierung', 'lock' => 'mykis', 'run' => 'cron_job_mykis'],
         'rain'            => ['label' => 'Regen', 'lock' => 'rain', 'run' => 'cron_job_rain'],
+        'growth'          => ['label' => 'Wuchschance', 'lock' => 'growth', 'run' => 'cron_job_growth'],
         'login_attempts'  => ['label' => 'Anmeldeversuche', 'lock' => 'login_attempts', 'run' => 'cron_job_login_attempts'],
         'cloud_names'     => ['label' => 'Bildnamen', 'lock' => 'cloud_names', 'run' => 'cron_job_cloud_names'],
         'cloud_names_all' => ['label' => 'Bildnamen prüfen', 'lock' => 'cloud_names_all', 'run' => 'cron_job_cloud_names_all'],
@@ -242,6 +252,12 @@ function cron_job_rain(PDO $pdo, float $deadline): array
     return rain_run($deadline);
 }
 
+function cron_job_growth(PDO $pdo, float $deadline): array
+{
+    require_once PROJECT_PATH . '/includes/growth.php';
+    return growth_run($deadline);
+}
+
 /**
  * THE FAILED LOGINS OLDER THAN A WEEK GO (login_attempts_purge in
  * includes/auth.php says why, 20.11.2026). One statement on a small table;
@@ -291,7 +307,7 @@ function cron_job_login_attempts(PDO $pdo, float $deadline): array
  * what it does not finish it continues the next night, as before.
  */
 const CRON_GROUPS = [
-    'every_5_minutes' => ['cloud_moves', 'elevation', 'municipalities', 'protected_areas', 'place_names', 'cloud_names', 'picture_stamps', 'thumbs', 'sidecar_move'],
+    'every_5_minutes' => ['cloud_moves', 'growth', 'elevation', 'municipalities', 'protected_areas', 'place_names', 'cloud_names', 'picture_stamps', 'thumbs', 'sidecar_move'],
     'hourly'   => ['species', 'mykis', 'cloud_copies'],
     'daily'    => ['login_attempts', 'cloud_names_all', 'rain', 'picture_archives', 'backup'],
 ];

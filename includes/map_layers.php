@@ -47,6 +47,8 @@ declare(strict_types=1);
 
 // The rain picture's box, steps and colours (the 'rain' entry and its legend).
 require_once __DIR__ . '/rain.php';
+// … and the growth picture's (the 'growth' entry and its legend).
+require_once __DIR__ . '/growth.php';
 
 function map_layers(): array
 {
@@ -684,7 +686,52 @@ function map_layers(): array
             'attribution' => 'Niederschlag: Deutscher Wetterdienst (RADOLAN), CC BY 4.0',
             'hint'        => 'Wie viel Regen in den zwei Wochen fiel, die eine Woche zurückliegen. Pilze brauchen etwa eine Woche zum Wachsen.',
             'noPrefetch'  => 'Ein einziges Bild — es bleibt nach dem Ansehen auf dem Gerät.',
-            'rainLegend'  => true,
+            'rainLegend'  => RAIN_STEPS,
+        ],
+
+        /* THE OPPORTUNISTS (06.12.2026: „für solche Gelegenheitsfruchter …
+           die würde einfach nur kurzfristige Niederschläge zeigen" — and
+           „nimm die 3 bis 10 Tage"). Species of burnt ground and dung fruit
+           at every chance, so this is the rain alone, of the days three to
+           ten back, without anything the growth chance adds. The second
+           picture of includes/rain.php (QUICK_*). */
+        'quick' => [
+            'name'        => 'Gelegenheitsfruchter',
+            'group'       => 'overlay',
+            'type'        => 'image',
+            'url'         => 'pages/rain.php?what=png&of=quick',
+            'meta'        => 'pages/rain.php?what=json&of=quick',
+            'box'         => [RAIN_BOX['west'], RAIN_BOX['south'], RAIN_BOX['east'], RAIN_BOX['north']],
+            'opacity'     => 0.7,
+            'attribution' => 'Niederschlag: Deutscher Wetterdienst (RADOLAN), CC BY 4.0',
+            'hint'        => 'Wie viel Regen vor 3 bis 10 Tagen fiel. Für Pilze, die bei jeder Gelegenheit wachsen, zum Beispiel auf Brandstellen oder auf Dung.',
+            'noPrefetch'  => 'Ein einziges Bild — es bleibt nach dem Ansehen auf dem Gerät.',
+            'rainLegend'  => QUICK_STEPS,
+        ],
+
+        /* THE GROWTH CHANCE (06.12.2026: „eine kombinierte ansicht der
+           wuchswahrscheinlichkeit, also bodenfeuchte temperatur wind
+           sollten mit eingerechnet werden"). The rain above, put together
+           with the ground's moisture and warmth, the night frost and the
+           drying of wind and sun — how, why and from where in
+           includes/growth.php. Right under the rain, because it is read
+           against it. Steps and colours live there; the legend is built
+           from them below. Open-Meteo asks for a link wherever its data
+           are shown: the attribution carries it. */
+        'growth' => [
+            'name'        => 'Wuchschance',
+            'group'       => 'overlay',
+            'type'        => 'image',
+            'url'         => 'pages/growth.php?what=png',
+            'meta'        => 'pages/growth.php?what=json',
+            'metaHint'    => 'Wetter vom %s bis %s.',
+            'at'          => 'pages/growth.php?what=at',
+            'box'         => [RAIN_BOX['west'], RAIN_BOX['south'], RAIN_BOX['east'], RAIN_BOX['north']],
+            'opacity'     => 0.7,
+            'attribution' => 'Wuchschance: Regen vom Deutschen Wetterdienst (RADOLAN), Boden und Wetter von <a href="https://open-meteo.com/">Open-Meteo.com</a>, beide CC BY 4.0',
+            'hint'        => 'Wie gut Pilze gerade wachsen können. Grob geschätzt aus Regen, Bodenfeuchte, Bodenwärme, Frost und Wind. Klicke auf die Karte, dann siehst du die Gründe.',
+            'noPrefetch'  => 'Ein einziges Bild — es bleibt nach dem Ansehen auf dem Gerät.',
+            'growthLegend' => true,
         ],
 
         /* THE RECORDED TRACKS (11.09.2026, step two of the maintainer's „Wegstrecken
@@ -731,14 +778,24 @@ function map_layers_for_js(): array
         if (!empty($layer['rainLegend'])) {
             // The rain picture's steps, from the code that paints them (includes/rain.php).
             $layer['legend'] = [];
+            // Each rain picture names its own steps ('rainLegend').
+            $steps = $layer['rainLegend'];
             foreach (RAIN_COLOURS as $i => $colour) {
-                $low = RAIN_STEPS[$i - 1] ?? null;
-                $high = RAIN_STEPS[$i] ?? null;
+                $low = $steps[$i - 1] ?? null;
+                $high = $steps[$i] ?? null;
                 $layer['legend'][] = ['color' => $colour, 'text' => $low === null
                     ? t('unter %d mm', $high)
                     : ($high === null ? t('über %d mm', $low) : t('%d–%d mm', $low, $high))];
             }
             unset($layer['rainLegend']);
+        }
+        if (!empty($layer['growthLegend'])) {
+            // The growth picture's steps, from the code that paints them (includes/growth.php).
+            $layer['legend'] = [];
+            foreach (GROWTH_COLOURS as $i => $colour) {
+                $layer['legend'][] = ['color' => $colour, 'text' => t(GROWTH_NAMES[$i])];
+            }
+            unset($layer['growthLegend']);
         }
         if (isset($layer['kinds']) && !isset($layer['legend'])) {
             $layer['legend'] = array_map(

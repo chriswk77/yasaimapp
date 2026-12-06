@@ -992,8 +992,9 @@ export function factSheet(kind, name, e) {
 }
 
 /**
- * A picture layer's description (map_layers.php type 'image' — today the
- * rain): its address tagged with the day it was made, so a browser that
+ * A picture layer's description (map_layers.php type 'image' — the two
+ * rain pictures and the growth chance): its address tagged with the day
+ * it was made, so a browser that
  * keeps the picture a day still shows the new one the morning after, and
  * its hint with the window it shows („Regen vom 10.09. bis 23.09. …").
  * The registry's address and hint while the description is not there.
@@ -1008,7 +1009,8 @@ export async function imageMeta(entry, baseUrl) {
         return {
             url: `${baseUrl}${entry.url}&v=${encodeURIComponent(meta.made ?? meta.to)}`,
             // No full stop of its own: the date already ends the sentence („bis 23.09.").
-            hint: t('Regen vom %s bis %s', day(meta.from), day(meta.to)) + ' ' + (entry.hint ?? ''),
+            // A layer names its own window (metaHint — the growth chance's weather week).
+            hint: t(entry.metaHint ?? 'Regen vom %s bis %s', day(meta.from), day(meta.to)) + ' ' + (entry.hint ?? ''),
             // Under the key only the fortnight — no explanation (map.js, the legend).
             note: `${day(meta.from)}–${day(meta.to)}`,
         };
