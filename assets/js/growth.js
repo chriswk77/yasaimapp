@@ -91,7 +91,7 @@ function reasons(at) {
     const since = sinceSentence(at);
     if (since) line(box, since, 'growth-brake');
     else if (BRAKES[at.brake]) line(box, t('Am meisten bremst: %s', t(BRAKES[at.brake])), 'growth-brake');
-    line(box, t('Wetter vom %s bis %s. Grob geschätzt.',
+    line(box, t('Wetter vom %s bis %s, grob geschätzt.',
         day(at.from_week), day(at.to_week)), 'growth-note');
     return box;
 }

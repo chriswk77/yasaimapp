@@ -724,7 +724,8 @@ function map_layers(): array
             'type'        => 'image',
             'url'         => 'pages/growth.php?what=png',
             'meta'        => 'pages/growth.php?what=json',
-            'metaHint'    => 'Wetter vom %s bis %s.',
+            // No full stop: the date ends the sentence („bis 05.12.").
+            'metaHint'    => 'Wetter vom %s bis %s',
             'at'          => 'pages/growth.php?what=at',
             'box'         => [RAIN_BOX['west'], RAIN_BOX['south'], RAIN_BOX['east'], RAIN_BOX['north']],
             'opacity'     => 0.7,

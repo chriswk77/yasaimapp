@@ -747,7 +747,7 @@ return [
     'Regen vom %s bis %s'
         => 'Rain from %s to %s.',
     // The growth chance (map_layers.php 'growth', growth.js, 06.12.2026).
-    'Wetter vom %s bis %s.'
+    'Wetter vom %s bis %s'
         => 'Weather from %s to %s.',
     'sehr gering'
         => 'very low',
@@ -805,8 +805,8 @@ return [
         => 'the ground is too cold or too warm',
     'der Frost'
         => 'the frost',
-    'Wetter vom %s bis %s. Grob geschätzt.'
-        => 'Weather from %s to %s. A rough estimate.',
+    'Wetter vom %s bis %s, grob geschätzt.'
+        => 'Weather from %s to %s, a rough estimate.',
     'Einen Moment …'
         => 'One moment …',
     'Für diese Stelle gibt es keine Wuchschance.'
