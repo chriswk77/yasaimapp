@@ -156,11 +156,15 @@ function point_keyings_for(PDO $pdo, int $userId, int $pointId): ?array
  * Store the way one typed at a find — „Gröger I, Schlüssel 3 → 12 → 15",
  * a line per book (20.11.2026, migration 0198).
  *
- * WHO MAY: whoever sees the find, his own way and nobody else's — the rule
- * of the walks, and for the same reason: it is a statement about one's own
- * keying, not a change of the find. NOT bound to the identification module
- * (no walk_writer asked here): this is the way of whoever keys in the book
- * itself, and the module is one more hand that may write a walk beside it.
+ * WHO MAY: whoever may change the find's „Art" — his own way and nobody
+ * else's. Until 06.12.2026 it was whoever SEES the find („bei fremden
+ * Fundpunkten lässt sich ein Schlüsselweg eintragen, das darf nicht sein,
+ * wenn ich nicht die Berechtigung habe"): a way is how one came to the
+ * name, and whoever may not name the find has no way to it to record.
+ * point_keying_way_writable says who. NOT bound to the identification
+ * module (no walk_writer asked here): this is the way of whoever keys in
+ * the book itself, and the module is one more hand that may write a walk
+ * beside it.
  *
  * AN EMPTY TEXT TAKES THE WAY AWAY, and a row that is left with neither a
  * typed way nor a walk goes with it — an empty row would stand under „Art"
@@ -172,7 +176,7 @@ function point_keyings_for(PDO $pdo, int $userId, int $pointId): ?array
 function point_keying_way_save(PDO $pdo, array $me, int $pointId, string $way): bool
 {
     $userId = (int) $me['id'];
-    if (!point_keying_way_ready($pdo) || point_view_scope($pdo, $userId, $pointId) === null) {
+    if (!point_keying_way_ready($pdo) || !point_keying_way_writable($pdo, $userId, $pointId)) {
         return false;
     }
     // One shape whatever typed it: \n between lines, no blanks at a line's end, none around the whole.
@@ -193,6 +197,35 @@ function point_keying_way_save(PDO $pdo, array $me, int $pointId, string $way): 
          ON DUPLICATE KEY UPDATE way = VALUES(way), updated_at = VALUES(updated_at)'
     )->execute([$pointId, $userId, $way, $now, $now]);
     return true;
+}
+
+/**
+ * May $userId type his way at this find? THE SAME DOORS AS „ART" in PATCH
+ * points.php: the holder; whoever reaches it through a share that grants
+ * `title`, or through a joint list (written as the holder there); the
+ * excursion's leader. A co-owner, a find shown by a hint, an excursion
+ * guest's view — they see the find, and see the others' ways under „Art",
+ * but write none. The window asks the same through `fields.title.disabled`
+ * (pointwindow.js, drawKeyingsNow); this is the net for whatever sends
+ * it anyway.
+ */
+function point_keying_way_writable(PDO $pdo, int $userId, int $pointId): bool
+{
+    $stmt = $pdo->prepare('SELECT user_id FROM map_points WHERE id = ? AND deleted_at IS NULL');
+    $stmt->execute([$pointId]);
+    $holder = $stmt->fetchColumn();
+    if ($holder === false) {
+        return false;
+    }
+    if ((int) $holder === $userId) {
+        return true;
+    }
+    require_once __DIR__ . '/container.php';
+    $foreign = point_foreign_rights($pdo, $userId, $pointId);
+    if ($foreign !== null && (!empty($foreign['joint']) || in_array('title', $foreign['rights'], true))) {
+        return true;
+    }
+    return excursion_point_leader_scope($pdo, $userId, $pointId) !== null;
 }
 
 /**

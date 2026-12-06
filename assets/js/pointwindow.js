@@ -1988,7 +1988,14 @@ export function mountPointWindow(host) {
         if (keyingsShown !== id || !answer?.ready) return;
         // My typed way into its field — only now, when it is known what stands there.
         // Not at an Aufsammlung: the sample is never keyed (fill says why).
-        if (wayField && wayInput && answer.way_ready && !GUEST && !point.is_collection) {
+        /* AND ONLY WHERE I MAY NAME THE FIND (06.12.2026: „bei fremden
+           Fundpunkten lässt sich ein Schlüsselweg eintragen, das darf nicht
+           sein, wenn ich nicht die Berechtigung habe"). The way to the name
+           follows the right to „Art", as the key button above does; the
+           server asks the same doors (point_keying_way_writable). A way of
+           mine written before the right went stands below as read text. */
+        const wayWritable = !fields.title.disabled;
+        if (wayField && wayInput && answer.way_ready && !GUEST && !point.is_collection && wayWritable) {
             // A refill of the same find must not take away what is being typed.
             if (wayPoint !== id || wayInput.value.trim() === wayStored) {
                 wayStored = answer.mine?.way ?? '';
@@ -1996,6 +2003,9 @@ export function mountPointWindow(host) {
             }
             wayPoint = id;
             wayShow(wayInput.value.trim() !== '' || document.activeElement === wayInput);
+        } else {
+            if (wayField) wayField.hidden = true;
+            if (wayOpen) wayOpen.hidden = true;
         }
         /* „Zurück zum Schlüssel" while MY way here stands somewhere — a
            couplet or a result not yet confirmed. A way that ended in the
@@ -2013,7 +2023,7 @@ export function mountPointWindow(host) {
            module, and the OTHERS' typed ways. My own typed way is in its
            field; an entry of mine that holds nothing else has no line here. */
         const entries = [answer.mine, ...answer.others].filter(Boolean)
-            .filter((e) => e !== answer.mine || e.walk != null || e.confirmed_name);
+            .filter((e) => e !== answer.mine || e.walk != null || e.confirmed_name || (!wayWritable && e.way));
         if (entries.length === 0) return;
         /* THE TOOL'S PAGE — start.keyTool.url, where a module offers a key tool
            to this account (includes/modules.php, key_tool; the parameters
@@ -2090,14 +2100,15 @@ export function mountPointWindow(host) {
                 group.append(kept);
             } else if (entry.confirmed_name) {
                 group.append(line(entry, null));
-            } else if (entry === answer.mine || !entry.way) {
+            } else if ((entry === answer.mine && wayWritable) || !entry.way) {
                 const none = document.createElement('span');
                 none.className = 'detail-keying-none';
                 none.textContent = t('noch keine Art bestätigt');
                 group.append(none);
             }
             // What somebody else typed as his way — read, line for line as he wrote it.
-            if (entry !== answer.mine && entry.way) {
+            // Mine too where its field is closed to me.
+            if ((entry !== answer.mine || !wayWritable) && entry.way) {
                 const typed = document.createElement('span');
                 typed.className = 'detail-keying-text';
                 typed.textContent = entry.way;

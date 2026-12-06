@@ -53,15 +53,17 @@ $b = (int) $ben['id'];
 
 // One of anna's finds that ben sees, and one he does not.
 $own = array_map('intval', $pdo->query("SELECT id FROM map_points WHERE user_id = $a AND deleted_at IS NULL ORDER BY id")->fetchAll(PDO::FETCH_COLUMN));
-$seen = null; $hidden = null;
+$seen = null; $hidden = null; $looked = null;
 foreach ($own as $id) {
-    if (point_view_scope($pdo, $b, $id) !== null) { $seen ??= $id; } else { $hidden ??= $id; }
+    if (point_view_scope($pdo, $b, $id) === null) { $hidden ??= $id; }
+    elseif (point_keying_way_writable($pdo, $b, $id)) { $seen ??= $id; }
+    else { $looked ??= $id; }   // seen, but „Art" is not his to change
 }
 check($seen !== null && $hidden !== null, 'the fixture holds a find of anna ben sees, and one he does not');
 if ($seen === null || $hidden === null) { echo "$failed failed.\n"; exit(1); }
 
 $rows = static fn(int $point): array => $pdo->query("SELECT user_id, walk, way FROM map_point_keyings WHERE point_id = $point ORDER BY user_id")->fetchAll();
-$pdo->exec("DELETE FROM map_point_keyings WHERE point_id IN ($seen, $hidden)");
+$pdo->exec("DELETE FROM map_point_keyings WHERE point_id IN ($seen, $hidden" . ($looked ? ", $looked" : '') . ')');
 try {
     echo "My own way:\n";
     check(point_keying_way_save($pdo, $anna, $seen, "  Gröger I, Schlüssel 3 → 12 → 15  \r\nFunga Nordica: Boletus, 4 → 7\t\n\n"), 'anna types a way at her find');
@@ -79,6 +81,13 @@ try {
     check(count($both) === 2 && $both[0]['way'] !== $both[1]['way'], 'two rows, one per person — nobody overwrites the other');
     check(!point_keying_way_save($pdo, $ben, $hidden, 'x') && $rows($hidden) === [], 'at a find he does not see, ben writes nothing');
     check(point_keyings_for($pdo, $b, $hidden) === null, 'and reads nothing');
+    // 06.12.2026: the way follows the right to „Art", not the sight of the find.
+    if ($looked !== null) {
+        check(!point_keying_way_save($pdo, $ben, $looked, 'x') && $rows($looked) === [],
+            'at a find he sees but may not name, ben writes no way either');
+    } else {
+        echo "  —     the fixture holds no find ben sees without the right to „Art“ — that case is unmeasured\n";
+    }
 
     echo "Beside a walk:\n";
     $walk = '{"n":1,"at":null}';
@@ -139,7 +148,7 @@ try {
         }
     }
 } finally {
-    $pdo->exec("DELETE FROM map_point_keyings WHERE point_id IN ($seen, $hidden)");
+    $pdo->exec("DELETE FROM map_point_keyings WHERE point_id IN ($seen, $hidden" . ($looked ? ", $looked" : '') . ')');
 }
 
 echo $failed === 0 ? "All good.\n" : "$failed failed.\n";
