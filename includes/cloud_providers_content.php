@@ -434,7 +434,13 @@ function cloud_provider_window_render(string $key): void
  *
  * WHAT EACH STEP GUARDS, measured once and the reason it is said at all:
  *   pCloud    compares the return address character for character and
- *             refuses BEFORE the consent question appears.
+ *             refuses BEFORE the consent question appears. „Folder access:
+ *             Private" is what fences the token to Applications/<app name>
+ *             (cloud.php, storage_root) — with „All folders" the same code
+ *             would see the whole cloud, and nothing here could tell; and
+ *             „Write access: No" leaves a connection that can read but
+ *             never store a picture. The form's words as pCloud writes
+ *             them, read off it on 07.12.2026.
  *   Drive     the API must be switched on, or every request is refused even
  *             with a valid token; „App veröffentlichen", or the refresh
  *             tokens die after seven days in test mode and every connection
@@ -482,6 +488,8 @@ function cloud_provider_steps(string $key): array
     }
     return [
         t('<strong>App bei pCloud anlegen.</strong> Melde dich auf <a href="https://docs.pcloud.com/my_apps/" target="_blank" rel="noopener noreferrer">docs.pcloud.com/my_apps</a> an und wähle „New app". Den Namen der App sehen die Nutzer später beim Verbinden.'),
+        t('<strong>Den Zugriff einstellen.</strong> Wähle bei <em>Folder access</em> <strong>„Private"</strong>. Dann sieht YASAIMAPP nur einen eigenen Ordner unter „Applications", nicht deine ganze Cloud.')
+            . '<br>' . t('Wähle bei <em>Write access</em> <strong>„Yes"</strong>. Sonst kann YASAIMAPP keine Bilder speichern.'),
         t('<strong>Die Rücksprungadresse eintragen.</strong> Als <em>Redirect URI</em> trägst du genau diese Adresse ein:')
             . $return
             . t('Ohne Schrägstrich am Ende. pCloud vergleicht Zeichen für Zeichen und lehnt sonst ab.'),
@@ -501,6 +509,9 @@ function cloud_provider_scope(string $key): array
         'gdrive' => [
             t('Nur die Dateien, die YASAIMAPP selbst anlegt. Alles andere im Drive bleibt unsichtbar, auch Fotos und Dokumente. Genau das steht auch auf der Frage, die Google beim Verbinden stellt. Enger geht es bei Google nicht.'),
             t('Darum prüft Google die App nicht. Eine Warnung vor einer „nicht überprüften App" ist nicht zu erwarten.'),
+        ],
+        'pcloud' => [
+            t('Nur einen eigenen Ordner unter „Applications". Die übrige pCloud bleibt unsichtbar, auch deine Fotos und Dokumente. Das gilt, weil die App bei „Folder access" auf „Private" steht.'),
         ],
         'onedrive' => [
             t('Nur einen eigenen Ordner unter „Apps". Das übrige OneDrive bleibt unsichtbar. Du musst dafür keine Berechtigungen freigeben, und die Nutzer müssen nichts extra erlauben.'),

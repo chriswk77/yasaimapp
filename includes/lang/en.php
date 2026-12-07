@@ -7610,6 +7610,12 @@ return [
         => 'Only the files YASAIMAPP creates itself. Everything else in the Drive stays invisible, photos and documents too. That is exactly what the question Google asks when connecting says. Google offers nothing narrower.',
     'Darum prüft Google die App nicht. Eine Warnung vor einer „nicht überprüften App" ist nicht zu erwarten.'
         => 'That is why Google does not review the app. A warning about an "unverified app" is not to be expected.',
+    '<strong>Den Zugriff einstellen.</strong> Wähle bei <em>Folder access</em> <strong>„Private"</strong>. Dann sieht YASAIMAPP nur einen eigenen Ordner unter „Applications", nicht deine ganze Cloud.'
+        => '<strong>Set the access.</strong> Under <em>Folder access</em> choose <strong>"Private"</strong>. Then YASAIMAPP only sees a folder of its own under "Applications", not your whole cloud.',
+    'Wähle bei <em>Write access</em> <strong>„Yes"</strong>. Sonst kann YASAIMAPP keine Bilder speichern.'
+        => 'Under <em>Write access</em> choose <strong>"Yes"</strong>. Otherwise YASAIMAPP cannot store any pictures.',
+    'Nur einen eigenen Ordner unter „Applications". Die übrige pCloud bleibt unsichtbar, auch deine Fotos und Dokumente. Das gilt, weil die App bei „Folder access" auf „Private" steht.'
+        => 'Only a folder of its own under "Applications". The rest of pCloud stays invisible, your photos and documents too. That holds because the app is set to "Private" under "Folder access".',
     'Nur einen eigenen Ordner unter „Apps". Das übrige OneDrive bleibt unsichtbar. Du musst dafür keine Berechtigungen freigeben, und die Nutzer müssen nichts extra erlauben.'
         => 'Only a folder of its own under "Apps". The rest of OneDrive stays invisible. You do not have to grant any permissions for it, and users do not have to allow anything extra.',
     'Das geht noch nicht. Zuerst muss YASAIMAPP bei %s angemeldet werden. Das machst du als Verwalter unter Administration → Cloud-Anbieter.'
