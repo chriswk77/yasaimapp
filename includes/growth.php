@@ -228,9 +228,13 @@ function growth_summary(array $days, string $day): ?array
  * - DRYING: the week's rain minus the week's evaporation. A balance at or
  *   above nothing dries nothing; 30 mm short (a sunny, windy summer
  *   week) leaves 40 per cent.
- * - WARMTH: the ground at 6 cm, the week's mean. Fruit bodies of most
- *   species come between some 8 and 16 °C; below 1 °C and above 26 °C
- *   hardly any.
+ * - WARMTH: the ground at 6 cm, the week's mean. Full between 11 and
+ *   17 °C, nothing below 3 °C or above 24 °C. CALIBRATED 07.12.2026 on
+ *   2,209 fresh finds of 2023–2026 (woody and perennial genera left out)
+ *   against the model's past weather at their places: per outing the
+ *   finds peak at 10–14 °C, fall away above 18 and are rare below 6. The
+ *   first guess (1–8 rising, 8–16 full, down to 26) let cold weeks of
+ *   early spring and late autumn look as good as October.
  * - FROST: each frost night of the week takes a fifth, the fourth all
  *   (the rule).
  * - RECOVERY: nothing for seven days after a nothing-day, full after
@@ -242,7 +246,7 @@ function growth_summary(array $days, string $day): ?array
 function growth_factors(array $s): array
 {
     [$moisture, $soil, $nights, $rain, $et0] = $s;
-    $warmth = $soil < 8 ? growth_ramp($soil, 1, 8) : ($soil > 16 ? 1 - growth_ramp($soil, 16, 26) : 1.0);
+    $warmth = $soil < 11 ? growth_ramp($soil, 3, 11) : ($soil > 17 ? 1 - growth_ramp($soil, 17, 24) : 1.0);
     return [
         'moisture' => growth_ramp($moisture, 0.12, 0.30),
         'drying'   => 0.4 + 0.6 * growth_ramp($rain - $et0, -30, 0),
@@ -263,14 +267,21 @@ function growth_rain_factor(float $mm): float
 
 /**
  * THE CHANCE: water times the rest. The water is the fortnight's rain and
- * the ground's moisture, the rain weighing more — it is what sets the
- * fruiting off, a moist ground only carries it. Warmth, frost, drying and
+ * the ground's moisture, the MOISTURE WEIGHING MORE since 07.12.2026. The
+ * first guess had it the other way round (rain sets the fruiting off, a
+ * moist ground only carries it), but against the finds the ground's
+ * moisture sorted them clearly and the fortnight's rain hardly at all —
+ * the moisture already holds the rain that soaked in. Not further than
+ * 40/60: the calibration had only the MODEL's rain, which ran about 12 %
+ * short of the gauges, while the map sums the radar, which met them
+ * (median ratio 1.04) — a rain measured worse weighed less in the test
+ * than it deserves here. Warmth, frost, drying and
  * the way back multiply, because each alone can stop it: the wettest
  * fortnight grows nothing in a frozen week.
  */
 function growth_chance(float $rainFactor, float $moisture, float $rest): float
 {
-    return (0.6 * $rainFactor + 0.4 * $moisture) * $rest;
+    return (0.4 * $rainFactor + 0.6 * $moisture) * $rest;
 }
 
 /** The step of a chance, 0 … 4. */

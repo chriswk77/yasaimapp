@@ -40,14 +40,14 @@ echo "The factors, against hand-computed numbers:\n";
 $best = growth_factors([0.33, 12.0, 0.0, 20.0, 5.0, 10.0, 60.0, 44.0, 44.0]);
 check($best === ['moisture' => 1.0, 'drying' => 1.0, 'warmth' => 1.0, 'frost' => 1.0, 'recovery' => 1.0],
     'a wet, mild, frost-free week long after any frost or drought: every factor full');
-$f = growth_factors([0.21, 4.5, 2.0, 2.0, 17.0, 20.0, 30.0, 44.0, 44.0]);
+$f = growth_factors([0.21, 7.0, 2.0, 2.0, 17.0, 20.0, 30.0, 44.0, 44.0]);
 check($near($f['moisture'], 0.5), 'moisture 0.21 is halfway between 0.12 and 0.30');
-check($near($f['warmth'], 0.5), 'the ground at 4.5 °C is halfway between 1 and 8 °C');
+check($near($f['warmth'], 0.5), 'the ground at 7 °C is halfway between 3 and 11 °C');
 check($near($f['frost'], 0.6), 'two frost nights take two fifths');
 check($near($f['drying'], 0.4 + 0.6 * 0.5), '15 mm short of the evaporation: halfway');
 check(growth_factors([0.3, 5, 4.0, 0, 0, 0, 0, 44, 44])['frost'] === 0.0, 'the fourth frost night: nothing (the rule)');
-$hot = growth_factors([0.30, 21.0, 0.0, 0.0, 40.0, 30.0, 0.0, 44.0, 44.0]);
-check($near($hot['warmth'], 0.5), 'the ground at 21 °C is halfway down from 16 to 26 °C');
+$hot = growth_factors([0.30, 20.5, 0.0, 0.0, 40.0, 30.0, 0.0, 44.0, 44.0]);
+check($near($hot['warmth'], 0.5), 'the ground at 20.5 °C is halfway down from 17 to 24 °C');
 check($near($hot['drying'], 0.4), 'a hot, windy week 40 mm short: 0.4, never nothing');
 foreach ([0 => 0.0, 7 => 0.0, 8 => 1 / 7, 14 => 1.0, 30 => 1.0] as $since => $want) {
     check($near(growth_factors([0.3, 12, 0, 0, 0, 0, 50, $since, 44])['recovery'], $want),
@@ -57,6 +57,8 @@ check($near(growth_factors([0.3, 12, 0, 0, 0, 0, 50, 44, 10])['recovery'], 3 / 7
 check(growth_factors([0.3, 12, 0, 0, 0, 0, 50, 20, 3])['recovery'] === 0.0, 'the later of the two counts');
 check($near(growth_rain_factor(22.5), 0.5) && growth_rain_factor(3) === 0.0 && growth_rain_factor(80) === 1.0,
     'the fortnight\'s rain: 5 mm nothing, 40 mm all, 22.5 halfway');
+check($near(growth_chance(1.0, 0.0, 1.0), 0.4) && $near(growth_chance(0.0, 1.0, 1.0), 0.6),
+    'the water: the fortnight\'s rain weighs 0.4, the ground\'s moisture 0.6');
 check(growth_step(growth_chance(1.0, 1.0, 1.0)) === 4, 'everything at its best: „sehr gut"');
 check(growth_step(growth_chance(1.0, 1.0, 0.05)) === 0, 'the wettest fortnight in a frozen week: „sehr gering"');
 check(growth_step(0.15) === 1 && growth_step(0.149) === 0, 'a step begins at its limit');
