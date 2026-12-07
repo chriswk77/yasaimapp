@@ -76,6 +76,7 @@ import * as listShare from './recipients.js';
 import { readableDate } from './dates.js';
 import { findDetails, placeWritten } from './finddetails.js';
 import { growthReasons } from './growth.js';
+import { stationReasons } from './stations.js';
 
 const start = window.START_DATA;
 
@@ -8648,10 +8649,14 @@ map.on('click', (e) => {
     } else if (state.selectedId !== null) {
         closeDetail();
     } else {
-        // A click with nothing else to do: the growth chance's reasons,
+        // A click with nothing else to do: a weather station's window when
+        // it lands on one (stations.js), else the growth chance's reasons,
         // when that layer is on (growth.js).
+        const stations = start.layers.find((entry) => entry.id === 'stations');
         const growth = start.layers.find((entry) => entry.id === 'growth');
-        growthReasons(map, growth, overlays[growth?.name], start.baseUrl, e.latlng);
+        if (!stationReasons(map, overlays[stations?.name], e.latlng)) {
+            growthReasons(map, growth, overlays[growth?.name], start.baseUrl, e.latlng);
+        }
     }
 });
 

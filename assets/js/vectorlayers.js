@@ -46,6 +46,7 @@ import { PMTiles, decompress, COMPRESSION } from './pmtiles.js';
 import mlcontour from '../vendor/maplibre-contour/maplibre-contour.mjs';
 import { tileEntry } from './tileurls.js';
 import { overlaysFor, keepOverlaysPerBase } from './layermemory.js';
+import { stationsLoad, stationFeatures, STATION_PAINT } from './stations.js';
 
 const OFM_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 const OFM_ATTRIBUTION = '<a href="https://openfreemap.org">OpenFreeMap</a> · © OpenStreetMap-Mitwirkende';
@@ -1555,6 +1556,29 @@ export async function buildVectorLayers(registry, vmap, baseUrl, style, settings
                 picture.mapLegendNote = fresh.note;
                 vmap.fire('layerdescribed');
                 vmap.gl?.getSource(id)?.updateImage({ url, coordinates });
+            });
+            continue;
+        }
+        if (entry.type === 'stations') {
+            /* THE WEATHER STATIONS: one GeoJSON source and one circle
+               layer for all of them (stations.js says why). In the paths'
+               group, not the overlays': a picture switched on later goes
+               to the top of its group and would veil the dots it is
+               read against. */
+            const id = `s-${entry.id}`;
+            let data = stationFeatures(null);
+            const dots = new StyleLayer(entry.name, () => ({
+                sources: { [id]: { type: 'geojson', data } },
+                layers: [{ layer: { id, type: 'circle', source: id, paint: STATION_PAINT }, group: 'paths' }],
+            }), entry.attribution);
+            dots.mapHint = entry.hint;
+            dots.mapLegendNote = '';
+            dots.mapLegend = entry.legend;
+            dots.mapNoPrefetch = entry.noPrefetch;
+            overlays[entry.name] = dots;
+            stationsLoad(dots, entry, baseUrl, vmap, (list) => {
+                data = stationFeatures(list);
+                vmap.gl?.getSource(id)?.setData(data);
             });
             continue;
         }

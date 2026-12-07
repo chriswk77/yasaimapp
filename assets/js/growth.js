@@ -28,8 +28,9 @@ const STEPS = ['sehr gering', 'gering', 'mittel', 'gut', 'sehr gut'];
 
 /* PLAIN WORDS FOR THE NUMBERS: m³/m³ and a water balance mean nothing to a
    beginner. The limits follow the factors in growth.php: from 0.30 the
-   moisture counts fully, below 0.12 not at all. */
-function groundWord(moisture) {
+   moisture counts fully, below 0.12 not at all. The stations' window
+   (stations.js) says the guess in the same words. */
+export function groundWord(moisture) {
     if (moisture < 0.15) return t('trocken');
     if (moisture < 0.25) return t('mäßig feucht');
     if (moisture < 0.32) return t('feucht');

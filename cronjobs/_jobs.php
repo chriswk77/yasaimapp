@@ -77,6 +77,11 @@ require_once __DIR__ . '/_frame.php';
  *   files and goes home. In the five-minute bundle and not the daily one
  *   for exactly that: the grid needs several calls minutes apart, and the
  *   daily bundle runs once.
+ * stations — the weather stations' points (includes/stations.php): from
+ *   noon, when the DWD has written the day before, some 1,050 small files
+ *   eight at a time, at most STATIONS_SECONDS of the call so the jobs
+ *   behind it still get theirs — four to six calls, then the day's
+ *   points. A call with them written reads one small file and goes home.
  * cloud_names — the pictures' names and folders in the clouds (0151,
  *   includes/cloud_names.php): a move and a rename is one call, the sidecar
  *   two or three more — some sixty pictures per run while the whole stock
@@ -121,6 +126,7 @@ function cron_jobs(): array
         'mykis'           => ['label' => 'Kartierung', 'lock' => 'mykis', 'run' => 'cron_job_mykis'],
         'rain'            => ['label' => 'Regen', 'lock' => 'rain', 'run' => 'cron_job_rain'],
         'growth'          => ['label' => 'Wuchschance', 'lock' => 'growth', 'run' => 'cron_job_growth'],
+        'stations'        => ['label' => 'Wetterstationen', 'lock' => 'stations', 'run' => 'cron_job_stations'],
         'login_attempts'  => ['label' => 'Anmeldeversuche', 'lock' => 'login_attempts', 'run' => 'cron_job_login_attempts'],
         'cloud_names'     => ['label' => 'Bildnamen', 'lock' => 'cloud_names', 'run' => 'cron_job_cloud_names'],
         'cloud_names_all' => ['label' => 'Bildnamen prüfen', 'lock' => 'cloud_names_all', 'run' => 'cron_job_cloud_names_all'],
@@ -258,6 +264,12 @@ function cron_job_growth(PDO $pdo, float $deadline): array
     return growth_run($deadline);
 }
 
+function cron_job_stations(PDO $pdo, float $deadline): array
+{
+    require_once PROJECT_PATH . '/includes/stations.php';
+    return stations_run(min($deadline, microtime(true) + STATIONS_SECONDS));
+}
+
 /**
  * THE FAILED LOGINS OLDER THAN A WEEK GO (login_attempts_purge in
  * includes/auth.php says why, 20.11.2026). One statement on a small table;
@@ -307,7 +319,7 @@ function cron_job_login_attempts(PDO $pdo, float $deadline): array
  * what it does not finish it continues the next night, as before.
  */
 const CRON_GROUPS = [
-    'every_5_minutes' => ['cloud_moves', 'growth', 'elevation', 'municipalities', 'protected_areas', 'place_names', 'cloud_names', 'picture_stamps', 'thumbs', 'sidecar_move'],
+    'every_5_minutes' => ['cloud_moves', 'growth', 'stations', 'elevation', 'municipalities', 'protected_areas', 'place_names', 'cloud_names', 'picture_stamps', 'thumbs', 'sidecar_move'],
     'hourly'   => ['species', 'mykis', 'cloud_copies'],
     'daily'    => ['login_attempts', 'cloud_names_all', 'rain', 'picture_archives', 'backup'],
 ];

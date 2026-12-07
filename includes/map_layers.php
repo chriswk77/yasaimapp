@@ -715,6 +715,23 @@ function map_layers(): array
             'growthLegend' => true,
         ],
 
+        /* THE WEATHER STATIONS (07.12.2026, step three of the growth
+           plan): the DWD's stations as dots in the rain picture's colours,
+           so one that stands out from the ground around it shows where
+           radar and gauge disagree; a click shows what the station
+           measured and what the map guesses there. How and from where in
+           includes/stations.php; the dots are drawn by stations.js. */
+        'stations' => [
+            'name'        => 'Wetterstationen',
+            'group'       => 'overlay',
+            'type'        => 'stations',
+            'url'         => 'pages/stations.php',
+            'attribution' => 'Wetterstationen: Deutscher Wetterdienst, CC BY 4.0',
+            'hint'        => 'Messstationen des Deutschen Wetterdienstes. Die Farbe zeigt den gemessenen Regen vor 8–21 Tagen, wie auf der Regenkarte. Klicke auf eine Station, dann siehst du, was sie misst und was die Karte dort schätzt.',
+            'noPrefetch'  => 'Eine kleine Liste — sie bleibt nach dem Ansehen auf dem Gerät.',
+            'rainLegend'  => RAIN_STEPS,
+        ],
+
         /* THE RECORDED TRACKS (11.09.2026, step two of the maintainer's „Wegstrecken
            pauschal an- oder ausschalten"). No address, no tiles, nothing
            foreign: what this switch shows lies on the device already —

@@ -17,6 +17,7 @@
 import { settings } from './settings.js';
 import { overlaysFor, keepOverlaysPerBase } from './layermemory.js';
 import { t } from './i18n.js';
+import { stationsLeafletLayer } from './stations.js';
 /* STATICALLY AND NOT ON DEMAND, and that is the whole point of the line.
    This module is needed at exactly one moment: when there is no network.
    Fetching it at that moment means fetching it when nothing can be
@@ -1070,6 +1071,14 @@ export function buildLayers(registry, map, baseUrl) {
                 picture.mapLegendNote = note;
                 map.fire('layerdescribed');
             });
+            continue;
+        }
+
+        if (entry.type === 'stations') {
+            // The weather stations' dots, on a canvas of their own (stations.js),
+            // in Leaflet's own overlay pane like the tracks: above every
+            // picture, which would veil them otherwise.
+            overlays[entry.name] = stationsLeafletLayer(entry, baseUrl, map, 'overlayPane');
             continue;
         }
 

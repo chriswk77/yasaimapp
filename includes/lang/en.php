@@ -813,6 +813,31 @@ return [
         => 'There is no growth chance for this spot.',
     'Ohne Netz gibt es die Gründe nicht.'
         => 'Without a connection the reasons are not available.',
+    // The weather stations' window (stations.js, 07.12.2026).
+    'Regen vor 8–21 Tagen: gemessen %s mm, geschätzt %s mm'
+        => 'Rain 8–21 days ago: measured %s mm, estimated %s mm',
+    'Regen vor 8–21 Tagen: gemessen %s mm'
+        => 'Rain 8–21 days ago: measured %s mm',
+    'Regen in den letzten 30 Tagen: gemessen %s mm, geschätzt %s mm'
+        => 'Rain in the last 30 days: measured %s mm, estimated %s mm',
+    'Regen in den letzten 30 Tagen: gemessen %s mm'
+        => 'Rain in the last 30 days: measured %s mm',
+    'Frostnächte in der letzten Woche: gemessen %s, geschätzt %s'
+        => 'Frost nights in the last week: measured %s, estimated %s',
+    'Frostnächte in der letzten Woche: gemessen %s'
+        => 'Frost nights in the last week: measured %s',
+    'Boden: gemessen %s, geschätzt %s'
+        => 'Ground: measured %s, estimated %s',
+    'Boden: gemessen %s'
+        => 'Ground: measured %s',
+    'Boden in 5 cm Tiefe: gemessen im Schnitt %s °C, geschätzt %s °C'
+        => 'Ground at 5 cm depth: measured %s °C on average, estimated %s °C',
+    'Boden in 5 cm Tiefe: gemessen im Schnitt %s °C'
+        => 'Ground at 5 cm depth: measured %s °C on average',
+    'Bis %s gemessen. „Geschätzt“ ist, was die Karte hier aus Radar und Wettermodell rechnet.'
+        => 'Measured up to %s “Estimated” is what the map works out here from radar and weather model.',
+    'Bis %s gemessen.'
+        => 'Measured up to %s',
     'Höhenlinien: eine Linie alle %d Höhenmeter, eine dicke Linie alle %d Höhenmeter.'
         => 'Contour lines: one line every %d metres of height, a thick line every %d metres.',
     'Das geht auch später jederzeit über das Ebenen-Symbol auf der Karte.'
