@@ -689,26 +689,6 @@ function map_layers(): array
             'rainLegend'  => RAIN_STEPS,
         ],
 
-        /* THE OPPORTUNISTS (06.12.2026: „für solche Gelegenheitsfruchter …
-           die würde einfach nur kurzfristige Niederschläge zeigen" — and
-           „nimm die 3 bis 10 Tage"). Species of burnt ground and dung fruit
-           at every chance, so this is the rain alone, of the days three to
-           ten back, without anything the growth chance adds. The second
-           picture of includes/rain.php (QUICK_*). */
-        'quick' => [
-            'name'        => 'Gelegenheitsfruchter',
-            'group'       => 'overlay',
-            'type'        => 'image',
-            'url'         => 'pages/rain.php?what=png&of=quick',
-            'meta'        => 'pages/rain.php?what=json&of=quick',
-            'box'         => [RAIN_BOX['west'], RAIN_BOX['south'], RAIN_BOX['east'], RAIN_BOX['north']],
-            'opacity'     => 0.7,
-            'attribution' => 'Niederschlag: Deutscher Wetterdienst (RADOLAN), CC BY 4.0',
-            'hint'        => 'Wie viel Regen vor 3 bis 10 Tagen fiel. Für Pilze, die bei jeder Gelegenheit wachsen, zum Beispiel auf Brandstellen oder auf Dung.',
-            'noPrefetch'  => 'Ein einziges Bild — es bleibt nach dem Ansehen auf dem Gerät.',
-            'rainLegend'  => QUICK_STEPS,
-        ],
-
         /* THE GROWTH CHANCE (06.12.2026: „eine kombinierte ansicht der
            wuchswahrscheinlichkeit, also bodenfeuchte temperatur wind
            sollten mit eingerechnet werden"). The rain above, put together

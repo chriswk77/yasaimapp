@@ -26,10 +26,6 @@
  * a palette of eight colours and zlib is all a PNG needs, and nothing has
  * to be installed on the host for it.
  *
- * A SECOND PICTURE since 06.12.2026, of the days three to ten back, for
- * the species that fruit at every chance (QUICK_*, the layer
- * „Gelegenheitsfruchter") — the same files, summed over another window.
- *
  * Kept on the server: the day files of the last weeks (data/rain/days/),
  * the picture and its description (data/rain/rain.png, rain.json) and the
  * sum itself for the growth picture (sum.bin, see rain_sum_pack). The
@@ -45,19 +41,6 @@ const RAIN_DIR = PROJECT_PATH . '/data/rain';
 /** Fourteen days summed, ending seven days before today. */
 const RAIN_DAYS = 14;
 const RAIN_GAP = 7;
-
-/* THE SECOND PICTURE, FOR THE OPPORTUNISTS (06.12.2026): the rain of the
-   days three to ten back. Species that fruit at every chance — on burnt
-   ground, which they must settle before it grows over again, or on dung —
-   cannot wait for the fortnight the others need: „sobald ein Schauer
-   kommt, ein Regen kommt, sind sie da". So the same radar, nearer and
-   shorter, and nothing else — no ground, no frost, no way back („ohne
-   das, was wir jetzt gerade außenrum bauen"). Its steps are the
-   fourteen days' scaled to eight, a shower already lifting it off dry. */
-const QUICK_DAYS = 8;
-const QUICK_GAP = 2;
-const QUICK_STEPS = [3, 8, 15, 25, 40, 60];
-
 
 /* THE RADOLAN NATIONAL GRID: polar stereographic on a sphere of 6370.04 km,
    true at 60° N, centred on 10° E; 900 × 900 cells of 1 km, the first row
@@ -81,10 +64,16 @@ const RAIN_STEPS = [5, 15, 30, 50, 80, 120];
 const RAIN_COLOURS = ['#e9d8ae', '#cfe7f3', '#9dcde9', '#5fa8d8', '#2f7fc1', '#1d559b', '#3a2a86'];
 
 /* The pictures this file makes: name => [days, gap, steps]. The name is
-   the file's (data/rain/<name>.png, <name>.json) and pages/rain.php's ?of=. */
+   the file's (data/rain/<name>.png, <name>.json) and pages/rain.php's ?of=.
+
+   ONE PICTURE AGAIN since 07.12.2026. A second one, the days three to ten
+   back for the species that fruit at every chance (burnt ground, dung),
+   ran for a day as the layer „Gelegenheitsfruchter" and went: next to it
+   the fortnight's picture said more („da ist meine jetzige 8 bis 21 Tage
+   irgendwie besser"). The list stays, so a picture of another window is
+   one line here and one entry in the registry, should it be asked for. */
 const RAIN_PICTURES = [
-    'rain'  => [RAIN_DAYS, RAIN_GAP, RAIN_STEPS],
-    'quick' => [QUICK_DAYS, QUICK_GAP, QUICK_STEPS],
+    'rain' => [RAIN_DAYS, RAIN_GAP, RAIN_STEPS],
 ];
 
 /** The day files' folder. */

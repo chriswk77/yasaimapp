@@ -1,13 +1,11 @@
 <?php
 /**
- * The rain pictures and their descriptions, for the map's layers „Regen
- * vor 8–21 Tagen" and „Gelegenheitsfruchter" (includes/rain.php makes them
- * once a day).
+ * The rain picture and its description, for the map's layer „Regen
+ * vor 8–21 Tagen" (includes/rain.php makes it once a day).
  *
  *   rain.php?what=png    the picture, Web Mercator over RAIN_BOX
  *   rain.php?what=json   {from, to, days, made} — the window it shows
- *   …&of=quick           the same for the layer „Gelegenheitsfruchter"
- *                        (the days three to ten back, RAIN_PICTURES)
+ *   …&of=<name>          another picture of RAIN_PICTURES, should there be one
  *
  * NO LOGIN: it is the Deutscher Wetterdienst's open data, summed, and
  * nothing of anybody's in it — the map may lay it on before the start

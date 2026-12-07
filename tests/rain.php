@@ -47,9 +47,6 @@ echo "The window and the files:\n";
 $window = rain_window(new DateTimeImmutable('2026-10-01'));
 check(count($window) === 14 && $window[0] === '2026-09-10' && end($window) === '2026-09-23',
     'on the 1st of October: the 10th to the 23rd of September (' . $window[0] . ' – ' . end($window) . ')');
-$quick = rain_window(new DateTimeImmutable('2026-10-01'), QUICK_DAYS, QUICK_GAP);
-check(count($quick) === 8 && $quick[0] === '2026-09-21' && end($quick) === '2026-09-28',
-    'the opportunists on the 1st of October: the 21st to the 28th, three to ten days back (' . $quick[0] . ' – ' . end($quick) . ')');
 check(rain_file_name('2026-09-23') === 'raa01-sf_10000-2609240550-dwd---bin.gz', 'the rain of the 23rd is the file of the 24th, 05:50');
 check(rain_file_name('2026-12-31') === 'raa01-sf_10000-2701010550-dwd---bin.gz', 'across the turn of the year');
 
@@ -89,12 +86,6 @@ $entry = array_values(array_filter(map_layers_for_js(), static fn($l) => $l['id'
 check($entry !== null && $entry['box'] === [RAIN_BOX['west'], RAIN_BOX['south'], RAIN_BOX['east'], RAIN_BOX['north']], 'the box');
 check($entry !== null && count($entry['legend']) === count(RAIN_COLOURS) && $entry['legend'][0]['color'] === RAIN_COLOURS[0],
     'a legend line per colour, built from RAIN_STEPS');
-$quickEntry = array_values(array_filter(map_layers_for_js(), static fn($l) => $l['id'] === 'quick'))[0] ?? null;
-check($quickEntry !== null && str_contains($quickEntry['url'], 'of=quick') && isset(RAIN_PICTURES['quick']),
-    'the opportunists\' layer asks for its own picture');
-check($quickEntry !== null && $quickEntry['legend'][0]['text'] === t('unter %d mm', QUICK_STEPS[0]),
-    'and its legend speaks its own steps');
-check(count(QUICK_STEPS) === count(RAIN_COLOURS) - 1, 'its steps fit the colours');
 
 echo "A real day of the DWD:\n";
 $curl = curl_init(RAIN_SOURCE . rain_file_name((new DateTimeImmutable('-3 days'))->format('Y-m-d')));

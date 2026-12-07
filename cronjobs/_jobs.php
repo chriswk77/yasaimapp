@@ -65,10 +65,10 @@ require_once __DIR__ . '/_frame.php';
  *   calendar and goes home; in those months each call sends what was there
  *   on the 1st, at most MYKIS_MAILS_PER_CALL mails, and books each mail's
  *   finds as it leaves — a mail that did not leave waits for the next call.
- * rain — the rain pictures (includes/rain.php), the fortnight's and the
- *   opportunists' days three to ten back: the first call fetches nineteen
- *   day files of ~300 KB, every later one the one new day; a call on the
- *   same day looks at its files and goes home.
+ * rain — the rain picture (includes/rain.php), and the fortnight's sum the
+ *   growth picture reads: the first call fetches fourteen day files of
+ *   ~300 KB, every later one the one new day; a call on the same day looks
+ *   at its files and goes home.
  * growth — the growth picture (includes/growth.php): after midnight each
  *   call asks Open-Meteo for up to 400 calls' worth of the grid's ~1,600
  *   places (600 a minute is the service's limit), the fifth draws the
