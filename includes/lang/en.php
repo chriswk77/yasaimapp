@@ -7610,8 +7610,10 @@ return [
         => 'Only the files YASAIMAPP creates itself. Everything else in the Drive stays invisible, photos and documents too. That is exactly what the question Google asks when connecting says. Google offers nothing narrower.',
     'Darum prüft Google die App nicht. Eine Warnung vor einer „nicht überprüften App" ist nicht zu erwarten.'
         => 'That is why Google does not review the app. A warning about an "unverified app" is not to be expected.',
-    '<strong>Den Zugriff einstellen.</strong> Wähle bei <em>Folder access</em> <strong>„Private"</strong>. Dann sieht YASAIMAPP nur einen eigenen Ordner unter „Applications", nicht deine ganze Cloud.'
-        => '<strong>Set the access.</strong> Under <em>Folder access</em> choose <strong>"Private"</strong>. Then YASAIMAPP only sees a folder of its own under "Applications", not your whole cloud.',
+    '<strong>Den Zugriff einstellen.</strong> Wähle bei <em>Application Type</em> <strong>„Personal Use"</strong>. Die App ist nur für deine eigenen Fotos und die Datensicherung da.'
+        => '<strong>Set the access.</strong> Under <em>Application Type</em> choose <strong>"Personal Use"</strong>. The app is only there for your own photos and the backup.',
+    'Wähle bei <em>Folder access</em> <strong>„Private"</strong>. Dann sieht YASAIMAPP nur einen eigenen Ordner unter „Applications", nicht deine ganze Cloud.'
+        => 'Under <em>Folder access</em> choose <strong>"Private"</strong>. Then YASAIMAPP only sees a folder of its own under "Applications", not your whole cloud.',
     'Wähle bei <em>Write access</em> <strong>„Yes"</strong>. Sonst kann YASAIMAPP keine Bilder speichern.'
         => 'Under <em>Write access</em> choose <strong>"Yes"</strong>. Otherwise YASAIMAPP cannot store any pictures.',
     'Nur einen eigenen Ordner unter „Applications". Die übrige pCloud bleibt unsichtbar, auch deine Fotos und Dokumente. Das gilt, weil die App bei „Folder access" auf „Private" steht.'

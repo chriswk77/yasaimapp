@@ -439,7 +439,9 @@ function cloud_provider_window_render(string $key): void
  *             (cloud.php, storage_root) — with „All folders" the same code
  *             would see the whole cloud, and nothing here could tell; and
  *             „Write access: No" leaves a connection that can read but
- *             never store a picture. The form's words as pCloud writes
+ *             never store a picture. „Application Type: Personal Use",
+ *             because the app carries nothing but one's own pictures and the
+ *             backup (07.12.2026). The form's words as pCloud writes
  *             them, read off it on 07.12.2026.
  *   Drive     the API must be switched on, or every request is refused even
  *             with a valid token; „App veröffentlichen", or the refresh
@@ -488,7 +490,8 @@ function cloud_provider_steps(string $key): array
     }
     return [
         t('<strong>App bei pCloud anlegen.</strong> Melde dich auf <a href="https://docs.pcloud.com/my_apps/" target="_blank" rel="noopener noreferrer">docs.pcloud.com/my_apps</a> an und wähle „New app". Den Namen der App sehen die Nutzer später beim Verbinden.'),
-        t('<strong>Den Zugriff einstellen.</strong> Wähle bei <em>Folder access</em> <strong>„Private"</strong>. Dann sieht YASAIMAPP nur einen eigenen Ordner unter „Applications", nicht deine ganze Cloud.')
+        t('<strong>Den Zugriff einstellen.</strong> Wähle bei <em>Application Type</em> <strong>„Personal Use"</strong>. Die App ist nur für deine eigenen Fotos und die Datensicherung da.')
+            . '<br>' . t('Wähle bei <em>Folder access</em> <strong>„Private"</strong>. Dann sieht YASAIMAPP nur einen eigenen Ordner unter „Applications", nicht deine ganze Cloud.')
             . '<br>' . t('Wähle bei <em>Write access</em> <strong>„Yes"</strong>. Sonst kann YASAIMAPP keine Bilder speichern.'),
         t('<strong>Die Rücksprungadresse eintragen.</strong> Als <em>Redirect URI</em> trägst du genau diese Adresse ein:')
             . $return
