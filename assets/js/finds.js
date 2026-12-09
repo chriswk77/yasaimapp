@@ -739,6 +739,40 @@ if (!['all', 'collections', 'lists'].includes(filter.kind)) filter.kind = 'all';
 if (typeof filter.list !== 'string') filter.list = 'all';
 // Which culture state Kultur shows (showCulture).
 if (!['all', 'running', 'waiting', 'ended'].includes(filter.culture)) filter.culture = 'all';
+
+/* EVERY VIEW KEEPS ITS OWN LOOK (09.12.2026: „individuell pro Liste,
+   also pro Ansicht, die Sachen speichern, also die Kachelgröße, ob alle
+   Funde eingeblendet werden oder nur die mit Bildern"). A view is what
+   the wall shows: the finds, Kultur, the picture archives — and under
+   „Listen" each list by itself, its „Alle" too. Each one remembers the
+   tile's edge and whether the finds without a picture stand with it; the
+   culture state is Kultur's alone and stays in the filter, where it was
+   already kept. A view never seen yet starts from the device's last tile
+   size and from the old shared switches (filter.pictures for the finds,
+   filter.listPictures for the lists), so nothing jumps on the first
+   visit after this change. Per device, like every setting of this page. */
+const viewMemory = structuredClone(settings.get('findsViews', null)) ?? {};
+const listsKey = () => 'list:' + filter.list;
+function viewKey() {
+    if (inArchive()) return 'archive';
+    if (inCulture()) return 'culture';
+    return inLists() ? listsKey() : 'finds';
+}
+function viewKept(key, name) {
+    const v = viewMemory[key];
+    return v && typeof v === 'object' ? v[name] : undefined;
+}
+function viewKeep(name, value) {
+    const key = viewKey();
+    viewMemory[key] = { ...(viewMemory[key] ?? {}), [name]: value };
+    settings.set('findsViews', structuredClone(viewMemory));
+}
+/** Whether a view shows its finds without pictures too ('all') or only those with ('with'). */
+function picturesOf(key) {
+    const kept = viewKept(key, 'pictures');
+    if (kept === 'all' || kept === 'with') return kept;
+    return key === 'finds' ? filter.pictures : filter.listPictures;
+}
 let word = '';
 let selected = null;             // the find id marked in the tiles or rows
 let opened = null;               // the find id standing open, or null
@@ -802,7 +836,7 @@ const withPictures = (f) => f.pictures.length > 0;
    few, and the tile is the way to its texts. The same switch narrows it to
    the ones with pictures, through filter.listPictures. */
 const onWall = (f) => !f.is_collection
-    && (withPictures(f) || (f.outside ? filter.listPictures : filter.pictures) === 'all');
+    && (withPictures(f) || picturesOf(f.outside ? listsKey() : 'finds') === 'all');
 const dayOf = (f) => (f.found_at ? readableDate(f.found_at).split(' ')[0] : '');
 const nameOf = (f) => f.title || t('ohne Namen');
 /* What a word is searched in: name, number, place, tour, owner, the day
@@ -820,10 +854,26 @@ function applySize(px) {
     archiveBox.style.setProperty('--tile', px + 'px');
     cultureBox.style.setProperty('--tile', px + 'px');
 }
-size.value = String(settings.get('findsTileSize', 180));
+/* PER VIEW since 09.12.2026 (viewMemory): the device's last size stays the
+   start of a view that has none of its own yet. */
+const tileOf = (key) => {
+    const kept = Number(viewKept(key, 'tile'));
+    return kept > 0 ? kept : Number(settings.get('findsTileSize', 180)) || 180;
+};
+/** The slider and the tiles to the size of the view standing — at every show. */
+function sizeSync() {
+    const px = tileOf(viewKey());
+    if (size.value !== String(px)) size.value = String(px);
+    applySize(Number(size.value));
+}
+// Until the first show() knows the view (it cannot be asked this early in the module): the device's last size.
+size.value = String(Number(settings.get('findsTileSize', 180)) || 180);
 applySize(Number(size.value));
 size.addEventListener('input', () => applySize(Number(size.value)));
-size.addEventListener('change', () => settings.set('findsTileSize', Number(size.value)));
+size.addEventListener('change', () => {
+    viewKeep('tile', Number(size.value));
+    settings.set('findsTileSize', Number(size.value));
+});
 
 // --- The side list's width and fold ------------------------------------------
 
@@ -1053,7 +1103,7 @@ modeBox.addEventListener('click', (e) => {
 /** The quiet switch for the empty tiles (onWall): on the wall of the finds and of „Listen", where any of them lacks a picture. */
 function bareSync() {
     const lists = inLists();
-    const on = (lists ? filter.listPictures : filter.pictures) === 'all';
+    const on = picturesOf(lists ? listsKey() : 'finds') === 'all';
     bareButton.hidden = inArchive() || inCulture() || listing()
         || (!on && !finds.some((f) => !f.is_collection && !!f.outside === lists && !withPictures(f)));
     bareButton.setAttribute('aria-pressed', String(on));
@@ -1064,9 +1114,7 @@ function bareSync() {
 }
 // It changes which finds have a tile, so the wall is drawn anew.
 bareButton.addEventListener('click', () => {
-    const key = inLists() ? 'listPictures' : 'pictures';
-    filter[key] = filter[key] === 'all' ? 'with' : 'all';
-    settings.set('findsFilter', { ...filter });
+    viewKeep('pictures', picturesOf(viewKey()) === 'all' ? 'with' : 'all');
     listRedraw();
 });
 
@@ -1157,14 +1205,26 @@ function drawSide() {
    an excursion) stands under „Alle" alone. The rows at 0 go as among the
    finds, the chosen one and „Alle" stay. */
 function drawListsSide() {
-    // Every list and year keeps its row; the counts follow the picture switch (onWall).
+    // Every list and year keeps its row; the counts follow the picture switch — each list its own (showsIn).
     const all = finds.filter((f) => f.outside);
     const pool = all.filter(inView);
-    const byList = pool.filter((f) => passesYear(f) && passesWord(f));
+    /* EACH LIST COUNTS BY ITS OWN SWITCH (viewMemory, 09.12.2026): a list
+       that shows its points without pictures counts them, its neighbour
+       that does not leaves them out — counted by the chosen list's switch,
+       the others went to 0 and dropped out of the side. */
+    const showsIn = (f, key) => listing() || (!f.is_collection && (withPictures(f) || picturesOf(key) === 'all'));
+    const base = all.filter((f) => passesYear(f) && passesWord(f));
+    const byList = base.filter((f) => showsIn(f, 'list:all'));
     const byYear = pool.filter((f) => passesList(f) && passesWord(f));
     const lists = new Map();
     for (const f of all) for (const l of f.lists ?? []) if (!lists.has(String(l.id))) lists.set(String(l.id), { name: l.name, n: 0 });
-    for (const f of byList) for (const l of f.lists ?? []) lists.get(String(l.id)).n++;
+    for (const f of base) {
+        for (const l of f.lists ?? []) {
+            const entry = lists.get(String(l.id));
+            entry.any = true;
+            if (showsIn(f, 'list:' + l.id)) entry.n++;
+        }
+    }
     const years = new Map();
     let undated = 0;
     let anyUndated = false;
@@ -1176,7 +1236,9 @@ function drawListsSide() {
         if (f.year === null) undated++;
         else years.set(f.year, years.get(f.year) + 1);
     }
-    const row = (group, value, label, n) => (n === 0 && filter[group] !== value && value !== 'all' ? ''
+    /* A list kept to its pictures that has none keeps its row all the same
+       (stays): it is the only way back to its own switch. */
+    const row = (group, value, label, n, stays = false) => (n === 0 && !stays && filter[group] !== value && value !== 'all' ? ''
         : `<button type="button" class="finds-row${filter[group] === value ? ' is-active' : ''}${n === 0 ? ' is-empty' : ''}"
                  data-group="${group}" data-value="${esc(value)}" style="--depth:0"
                  aria-pressed="${filter[group] === value}">
@@ -1184,7 +1246,7 @@ function drawListsSide() {
         </button>`);
     let html = `<div class="list-label">${esc(t('Listen'))}</div><div class="finds-rows">`;
     html += row('list', 'all', t('Alle'), byList.length);
-    for (const [id, l] of [...lists.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name, 'de'))) html += row('list', id, l.name, l.n);
+    for (const [id, l] of [...lists.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name, 'de'))) html += row('list', id, l.name, l.n, !!l.any);
     html += `</div><div class="list-label">${esc(t('Jahre'))}</div><div class="finds-rows">`;
     html += row('year', 'all', t('Alle Jahre'), byYear.length);
     for (const y of [...years.keys()].sort((a, b) => b - a)) html += row('year', String(y), String(y), years.get(y));
@@ -1328,7 +1390,12 @@ function rowHtml(f) {
         <span>${f.own ? '' : esc(f.owner || t('Unbekannt'))}</span>`;
 }
 
+/** What onWall answers by — the tiles are built anew when it changes (show). */
+const wallKey = () => picturesOf('finds') + '|' + picturesOf(listsKey());
+let wallBuiltFor = null;
+
 function buildTiles() {
+    wallBuiltFor = wallKey();
     const fragment = document.createDocumentFragment();
     for (const f of finds) {
         if (!onWall(f)) continue;
@@ -1562,6 +1629,16 @@ function showArchive() {
 }
 
 function show() {
+    sizeSync();
+    /* THE WALL HOLDS THE TILES OF EVERY VIEW AT ONCE (show hides what is
+       not shown), built by onWall — which since 09.12.2026 asks the view's
+       own switch. A list of „Listen" chosen with another switch than the
+       one the tiles were built for has them built anew. */
+    if (wallBuiltFor !== null && wallBuiltFor !== wallKey()) {
+        for (const el of tiles.values()) el.remove();
+        tiles.clear();
+        buildTiles();
+    }
     if (inArchive()) {
         showArchive();
         return;
