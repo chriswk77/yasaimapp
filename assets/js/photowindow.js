@@ -9117,14 +9117,35 @@ export function mountPhotoWindow(host) {
        finger is off the glass between the taps, and its tremble while it
        taps would be the only „movement". The taps and the axis stand as
        they always did. */
+    /* THE LINE RIDES WITH THE POINTER FOR EVERY TOOL SET BY CLICKS
+       (09.12.2026: „warum habe ich da nicht eine Linie am Zeiger"). The
+       guide was built for the rectangles alone; the plain line, the arrow,
+       the polyline and the scale's calibration — all set click by click
+       too — showed only the first mark, and where the line would run lay
+       in one's head. Now a line runs from the last click to the pointer,
+       through the same group and the same rule: a mouse or a touchpad has
+       it, a finger does not. */
+    function guideFrom() {
+        if (calibrating !== null) return calibrating.length === 1 ? calibrating[0] : null;
+        if ((measureMode === 'line' || measureMode === 'arrow') && measurePoints.length === 1) return measurePoints[0];
+        if (measureMode === 'path' && measurePoints.length >= 1) return measurePoints[measurePoints.length - 1];
+        return null;
+    }
+    const guiding = () => fourClicking() || guideFrom() !== null;
+    function guideSvg() {
+        if (fourClicking()) return fourClickGuide(measurePoints, measureHover);
+        const from = guideFrom();
+        if (from === null || measureHover === null) return '';
+        return svgSeamed('line', `x1="${from[0]}" y1="${from[1]}" x2="${measureHover[0]}" y2="${measureHover[1]}"`);
+    }
     function guideDraw() {
         const layer = photoOverlay.querySelector('.photo-four-guide');
         // In the layer's colour, as the overlay around it (inLayerColour).
-        if (layer) layer.innerHTML = fourClicking() ? inLayerColour(() => fourClickGuide(measurePoints, measureHover)) : '';
+        if (layer) layer.innerHTML = guiding() ? inLayerColour(guideSvg) : '';
     }
     let hoverQueued = false;
     photoFrame.addEventListener('pointermove', (e) => {
-        if (e.pointerType === 'touch' || !fourClicking()) {
+        if (e.pointerType === 'touch' || !guiding()) {
             measureHover = null;
             return;
         }
@@ -9624,7 +9645,7 @@ export function mountPhotoWindow(host) {
         /* THE GUIDE IN A LAYER OF ITS OWN that takes no pointer — the
            pointer's moves rewrite only this group (guideDraw), never the
            overlay around it. */
-        setting += `<g class="photo-four-guide" pointer-events="none">${fourClicking() ? fourClickGuide(measurePoints, measureHover) : ''}</g>`;
+        setting += `<g class="photo-four-guide" pointer-events="none">${guiding() ? guideSvg() : ''}</g>`;
         if (measureMode === 'path' && measurePoints.length >= 2) {
             setting += svgSeamed('polyline',
                 `points="${measurePoints.map(p => p[0] + ',' + p[1]).join(' ')}"`);
