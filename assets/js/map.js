@@ -143,13 +143,28 @@ const existingLists = new Set(start.lists.map(l => l.id));
  * the map would stay inexplicably empty after deleting a list.
  *
  * The difference between "nothing remembered" and "explicitly nothing chosen"
- * matters: on the very first start all lists are on, so you see anything at
- * all. Whoever deselects everything afterwards gets an empty map and keeps it.
+ * matters: on the very first start „Pilze" is on (see below), so you see
+ * something. Whoever deselects everything afterwards gets an empty map and
+ * keeps it.
  */
 const rememberedRaw = settings.get('visibleLists', null);
-const rememberedFilter = Array.isArray(rememberedRaw)
+/* A BROWSER THAT REMEMBERS NOTHING TICKS „PILZE" ALONE (09.12.2026: „Wenn
+   ich mich neu anmelde und nichts ist gespeichert im Browser. Immer nur die
+   Pilzliste angehakt lassen. Alle anderen Listen nicht anhaken."). Before,
+   the first start ticked every list, and a fresh login drew lichens,
+   plants and every working list over the fungi. The list is found by its
+   NAME — the one every account is given at its birth (auth.php) — so a
+   renamed one is no longer it. AN ACCOUNT WITHOUT SUCH A LIST keeps the
+   old answer, all lists: an empty map on the first start says „your
+   finds are gone", and that is the worse mistake. Only the start without
+   any remembered choice — whoever unticks everything later keeps it. */
+const freshDevice = !Array.isArray(rememberedRaw);
+const fungiLists = start.lists
+    .filter(l => String(l.name ?? '').trim().toLowerCase() === 'pilze')
+    .map(l => l.id);
+const rememberedFilter = !freshDevice
     ? rememberedRaw.filter(id => id === 0 || existingLists.has(id))
-    : [...existingLists];
+    : (fungiLists.length ? fungiLists : [...existingLists]);
 
 /* A LIST THIS DEVICE HAS NEVER SEEN STARTS TICKED (23.09.2026). The
    remembered choice is a set of ids; a list that came into being
@@ -571,7 +586,9 @@ let hintsSynced = false;   // until the first sync the document's counts stand i
             state.visible.delete(id);
             if (sharedLists.has(id)) state.visibleShared.add(id);
             moved = true;
-        } else if (!healed && sharedLists.has(id) && !state.visibleShared.has(id)
+        /* Not on a fresh browser: there „Pilze" alone is ticked, and an
+           own joint list is one of the „other lists" that stay off. */
+        } else if (!healed && !freshDevice && sharedLists.has(id) && !state.visibleShared.has(id)
             && (listChildren().get(id) ?? []).length === 0) {
             state.visibleShared.add(id);
             moved = true;
