@@ -1326,6 +1326,12 @@ export function wmsLayer(entry, pane) {
         // only when multiplying, as a fine grid over the map. Four times
         // larger tiles mean four times fewer such edges.
         tileSize: entry.tileSize || 256,
+        /* A SERVICE THAT COVERS ONE SHEET IS ASKED ONLY THERE ('box' in the
+           registry: west, south, east, north — a city's plan). Leaflet's
+           own option: the grid skips every tile that does not touch it.
+           The load window and the vector map ask through tileEntry
+           (tileurls.js), which reads the same option. */
+        ...(entry.box ? { bounds: L.latLngBounds([entry.box[1], entry.box[0]], [entry.box[3], entry.box[2]]) } : {}),
     });
 
     // Hillshades are opaque, predominantly white graphics. With

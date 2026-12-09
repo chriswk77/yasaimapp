@@ -359,6 +359,64 @@ function map_layers(): array
             'noPrefetch' => 'Freiwilligendienst — Massendownload nicht erlaubt',
         ],
 
+        // A CITY'S OWN PLAN (09.12.2026: „Können wir das als Karte
+        // anzeigen, diesen Plan?" — asked of a scan of the printed
+        // Amtlicher Stadtplan Wiesbaden, 1:17 500, edition 2017).
+        //
+        // THE SCAN STAYED WHERE IT WAS, and the service took its place. The
+        // sheet says on its own margin that scanning and storing it need
+        // the publisher's leave, so it belongs on no server and in no
+        // public repository; it carries no georeference (a stitched
+        // photograph, 23 000 × 20 966 pixels), and cut into tiles it would
+        // have been some hundred megabytes of a plan nine years old. Since
+        // autumn 2026 the city hands out the same cartography itself, as
+        // open data (dl-de/by-2-0): current, in Web Mercator, readable by
+        // a browser (Access-Control-Allow-Origin: *), nothing to keep here.
+        //
+        // WHAT WAS MEASURED that day, on real GetMap requests:
+        //   - it draws at every level from 8 to 20; the drawing is sharpest
+        //     around 15/16, above that the service enlarges it itself.
+        //   - 'image/png; mode=8bit' is the SMALLEST format here and the
+        //     cleanest, against the rule of the aerial images: a city plan
+        //     is flat colour and lettering. The same 512 picture of the
+        //     centre: level 13 99 kB against 115 kB as JPEG, level 16 67 kB
+        //     against 94 kB — and no ringing around the street names.
+        //     Outside the sheet it answers 139 bytes of transparency.
+        //   - one picture of 512 instead of four of 256: 0.6 to 1.1 s
+        //     against 1.8 to 2.3 s for the same ground, three samples.
+        //
+        // 'box' is the sheet's extent as GetCapabilities names it (west,
+        // south, east, north). Outside it NOTHING IS ASKED — a city's
+        // server owes no answer to somebody looking at the Alps, and an
+        // area loaded for the woods elsewhere would fetch thousands of
+        // empty pictures (wmsLayer in layers.js, tileEntry in tileurls.js).
+        //
+        // A BASE MAP, NOT AN OVERLAY — both were tried in the browser that
+        // day. As an overlay the base map's own writing lies above it (the
+        // vector map keeps its lettering in the labels group, above every
+        // overlay): two sets of street names, shields and symbols on one
+        // another. As a base map the plan stands alone, every overlay lies
+        // on it as on any other, and outside the sheet there is nothing —
+        // as on paper.
+        //
+        // The service knows more than stands here: the editions of 2024,
+        // 2014, 2004, 1994, 1984, 1973, 1960 and 1954, grey variants and a
+        // plan of the centre. Only the current one is offered.
+        'city_plan_wiesbaden' => [
+            'name'        => 'Stadtplan Wiesbaden',
+            'group'       => 'base',
+            'type'        => 'wms',
+            'url'         => 'https://geoportal.wiesbaden.de/cgi-bin/stadtplaene.fcgi',
+            'layers'      => 'stadtplanaktuell',
+            'format'      => 'image/png; mode=8bit',
+            'tileSize'    => 512,
+            'maxZoom'     => 20,
+            'box'         => [8.105680, 49.989661, 8.391567, 50.155850],
+            // The wording the city asks for, to the letter.
+            'attribution' => '© Landeshauptstadt Wiesbaden, Tiefbau- und Vermessungsamt, dl-de/by-2-0',
+            'hint'        => 'Amtlicher Stadtplan der Stadt. Nur Wiesbaden.',
+        ],
+
         // -------------------------------------------------------------------
         // Overlays. They are laid over the base map and can be adjusted in
         // opacity.

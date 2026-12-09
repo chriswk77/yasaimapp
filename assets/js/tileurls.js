@@ -55,6 +55,20 @@ export function tileEntry(layer, k, map) {
         return layer.offlineEntry(coord) ?? null;
     }
 
+    /* A LAYER WITH A BOX HAS NO ADDRESS OUTSIDE IT (options.bounds — a
+       city's plan, see 'box' in map_layers.php). On a Leaflet map the grid
+       skips such tiles by itself; getTileUrl knows nothing of it and would
+       name an address for any field on earth. Whoever asks here — the
+       load window for an area, the vector map for a tile — would then
+       fetch thousands of empty pictures from a server that has one sheet. */
+    const box = layer.options?.bounds;
+    if (box) {
+        const crs = L.CRS.EPSG3857;
+        const field = L.latLngBounds(crs.pointToLatLng(L.point(k.x * 256, k.y * 256), k.z),
+                                     crs.pointToLatLng(L.point((k.x + 1) * 256, (k.y + 1) * 256), k.z));
+        if (!L.latLngBounds(box).overlaps(field)) return null;
+    }
+
     // Leaflet reckons with L.Point, not with a plain object: the WMS
     // version of getTileUrl calls coords.scaleBy() to turn the tile
     // into a bounding box. A {x,y,z} blows it up with a TypeError —

@@ -54,6 +54,7 @@ const FOREIGN_ADDRESSES = [
     'https://geodienste.bfn.de/ogc/wfs/schutzgebiet',
     'https://geodienste.bremen.de/wms_dop10_2023',
     'https://geodienste.sachsen.de/wms_geosn_dop-rgb/guest',
+    'https://geoportal.wiesbaden.de/cgi-bin/stadtplaene.fcgi',
     'https://geoservice.dlr.de/eoc/land/wms',
     'https://geoservices.bayern.de/od/wms/dop/v1/dop20',
     'https://geoservices.buergernetz.bz.it/mapproxy/ows/wms',

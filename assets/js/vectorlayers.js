@@ -251,8 +251,16 @@ function stackProtocol(vmap) {
     });
 }
 
-/** Register a stack and answer its MapLibre source. */
-function stackSource(key, parts, { attribution = '' } = {}) {
+/**
+ * Register a stack and answer its MapLibre source.
+ *
+ * `bounds` (west, south, east, north) is MapLibre's own: a source with a
+ * box is never asked for a tile outside it — a city's plan, see 'box' in
+ * map_layers.php. Without it the protocol would be called for every tile
+ * in view, find no address (tileEntry) and, without reception, report a
+ * picture as unreachable that was never there to reach.
+ */
+function stackSource(key, parts, { attribution = '', bounds = null } = {}) {
     const stack = { parts, version: 0 };
     stacks.set(key, stack);
     stack.source = () => ({
@@ -261,6 +269,7 @@ function stackSource(key, parts, { attribution = '' } = {}) {
         tileSize: 256,
         maxzoom: 20,
         attribution,
+        ...(bounds ? { bounds } : {}),
     });
     return stack;
 }
@@ -1656,7 +1665,7 @@ export async function buildVectorLayers(registry, vmap, baseUrl, style, settings
            classes, OpenTopoMap: Leaflet's layer object, drawn through the
            same protocol. */
         const leaf = entry.type === 'wms' ? wmsLayer(entry, null) : tileLayer(entry, 20);
-        const stack = stackSource(id, () => [{ layer: leaf }], { attribution: entry.attribution ?? '' });
+        const stack = stackSource(id, () => [{ layer: leaf }], { attribution: entry.attribution ?? '', bounds: entry.box ?? null });
         const layer = new StyleLayer(entry.name, () => ({
             sources: { [id]: stack.source() },
             layers: [{ layer: { id, type: 'raster', source: id, paint }, group }],
