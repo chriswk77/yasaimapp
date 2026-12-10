@@ -26,7 +26,7 @@ import { settings } from './settings.js';
 import { shortNames } from './names.js';
 import { shapePoint } from './shapes.js';
 import { pointHaystack } from './haystack.js';
-import { findNumberFallback, findNumberKey } from './findnumber.js';
+import { findNumberFallback, findNumberKey, nextFreeNumber } from './findnumber.js';
 import { openNumbers } from './numberdialog.js';
 import { mountPhotoWindow } from './photowindow.js';
 import { api, request } from './api.js';
@@ -127,7 +127,7 @@ function columnChoiceRow(key, label, { checked = false, fixed = false } = {}) {
 
 function startOrganize({ lists, folders = [], points, shared = [], foreign_points: foreignPoints = [],
                          preset, find_fields: findFields, tour_names: tourNames = [],
-                         excursions = [], find_series: findSeries = null,
+                         excursions = [], find_series: findSeries = null, voucher_series: voucherSeries = null,
                          trash_numbers: trashNumbers = [], mykis = null }) {
     const el = (id) => document.getElementById(id);
     const treeEl       = el('organize-tree');
@@ -2871,11 +2871,21 @@ function startOrganize({ lists, folders = [], points, shared = [], foreign_point
             follow();
             tick.addEventListener('change', () => {
                 follow();
-                const number = String(p.find_number ?? '').trim();
-                if (tick.checked && number !== '' && String(target.value ?? '').trim() === '') {
-                    target.value = number;
-                    target.dispatchEvent(new Event('input', { bubbles: true }));
-                }
+                if (!tick.checked || String(target.value ?? '').trim() !== '') return;
+                /* With one's own voucher series the tick proposes its next
+                   free number, and saving lets the server draw it
+                   (pointwindow.js and voucher_number_settle say why). */
+                const proposal = target.dataset.fieldName === 'Beleg-Nr.' && voucherSeries && !p.foreign
+                    ? nextFreeNumber(voucherSeries,
+                        points.filter((o) => o.id !== p.id).map((o) => cellText(o.extra?.['Beleg-Nr.']).trim())
+                            .filter(Boolean).concat(voucherSeries.trash ?? []),
+                        p.found_at ? new Date(String(p.found_at).replace(' ', 'T')) : new Date()).text
+                    : null;
+                const number = proposal ?? String(p.find_number ?? '').trim();
+                if (number === '') return;
+                target.value = number;
+                if (proposal) target.dataset.proposed = proposal;
+                target.dispatchEvent(new Event('input', { bubbles: true }));
             });
         }
 
@@ -2905,11 +2915,15 @@ function startOrganize({ lists, folders = [], points, shared = [], foreign_point
             hidden.dataset.dynamic = '1';
             form.append(hidden);
         }
+        const voucher = [...box.querySelectorAll('#organize-point-fields [data-field-name]')]
+            .find((input) => input.dataset.fieldName === 'Beleg-Nr.');
+        const proposed = voucher?.dataset.proposed ?? '';
         submitForm(form, {
             point:    box.dataset.point,
             title:    el('organize-point-title').value,
             note:     el('organize-point-note').value,
             found_at: el('organize-point-time').value,
+            voucher_draw: proposed !== '' && voucher.value.trim() === proposed && !emptied.has('Beleg-Nr.') ? proposed : '',
         });
     });
 

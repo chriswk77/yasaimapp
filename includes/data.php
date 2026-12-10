@@ -2638,6 +2638,8 @@ function point_create(PDO $pdo, int $userId, array $data): int
         }
 
         collection_after_create($pdo, $userId, $pointId, $data);
+        // A voucher kept from the start draws its number here (find_number.php).
+        voucher_number_settle($pdo, $userId, $pointId, $data);
 
         $pdo->commit();
 
@@ -2989,6 +2991,14 @@ function point_update(PDO $pdo, int $userId, int $pointId, array $data): bool
                 $pdo->prepare('UPDATE map_points SET updated_at = NOW() WHERE id = ? AND user_id = ?')
                     ->execute([$pointId, $userId]);
             }
+            $changed = true;
+        }
+
+        /* THE VOUCHER'S NUMBER, drawn when the tick's proposal arrives
+           (voucher_number_settle says why at save, not at the tick). */
+        if (!empty($data['voucher_draw'])) {
+            require_once __DIR__ . '/find_number.php';
+            voucher_number_settle($pdo, $userId, $pointId, $data);
             $changed = true;
         }
 

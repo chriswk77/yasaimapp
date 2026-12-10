@@ -759,6 +759,7 @@ function point_window_start(PDO $pdo, array $me): array
         'find_fields' => find_fields(),
         'findNumber' => find_number_ready($pdo) ? find_number_series($pdo, $userId) : null,
         'findNumberTrash' => find_number_ready($pdo) ? find_number_trash($pdo, $userId) : [],
+        'voucherNumber' => voucher_number_ready($pdo) ? find_number_series($pdo, $userId, 'voucher') : null,
         'groupShapes' => species_group_shapes(),
         'speciesOrigins' => species_origins(),
         // Species no list knows yet (working_names.php) — the title field's first offers.

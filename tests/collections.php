@@ -100,6 +100,56 @@ try {
         $pdo->exec("DELETE FROM map_points WHERE id IN ($p1, $p2, $p3, $p4)");
     }
 
+    /* OR THE FIND SERIES' NEXT NUMBER (0214): the box counts in the row
+       of the finds, a find after it draws the number after it, and the
+       Aufsammlung turned find keeps its number. */
+    if (column_exists($pdo, 'map_users', 'collection_number_source')) {
+        echo "An Aufsammlung numbered from the find series:\n";
+        find_number_settings_save($pdo, $anna, 'PA-JJJJ-NNN', null, false);
+        $pdo->prepare("UPDATE map_users SET collection_number_source = 'find' WHERE id = ?")->execute([$anna]);
+        $q1 = point_create($pdo, $anna, ['lat' => 52.53, 'lon' => 13.42, 'is_collection' => true,
+            'found_at' => '2026-09-15 10:00:00']);
+        $q2 = point_create($pdo, $anna, ['lat' => 52.53, 'lon' => 13.42, 'title' => 'Mycena galericulata',
+            'found_at' => '2026-09-15 11:00:00', 'lists' => [$fungi]]);
+        check($row($q1)['collection_number'] === 'PA-2026-001' && $row($q1)['find_number'] === null,
+            'the box takes the next find number — ' . $row($q1)['collection_number']);
+        check($row($q2)['find_number'] === 'PA-2026-002', 'the next find counts on past it — ' . $row($q2)['find_number']);
+        collection_to_find($pdo, $anna, $q1);
+        check($row($q1)['find_number'] === 'PA-2026-001', 'turned into a find, it keeps that number — ' . $row($q1)['find_number']);
+        $pdo->prepare("UPDATE map_users SET collection_number_source = 'own' WHERE id = ?")->execute([$anna]);
+        find_number_settings_save($pdo, $anna, '', null, false);
+        $pdo->exec("DELETE FROM map_point_lists WHERE point_id IN ($q1, $q2)");
+        $pdo->exec("DELETE FROM map_points WHERE id IN ($q1, $q2)");
+    }
+
+    /* THE VOUCHER'S OWN SERIES (0214): drawn at save from the proposal,
+       a number typed over the proposal stays, the find's year counts. */
+    if (voucher_number_ready($pdo)) {
+        echo "The voucher's own series:\n";
+        find_number_settings_save($pdo, $anna, 'PA-B-JJJJ-NNNN', null, false, 'voucher');
+        $v1 = point_create($pdo, $anna, ['lat' => 52.53, 'lon' => 13.42, 'title' => 'Mycena pura',
+            'found_at' => '2025-10-01 10:00:00', 'lists' => [$fungi]]);
+        point_update($pdo, $anna, $v1, ['extra' => ['Beleg aufbewahrt' => 'ja', 'Beleg-Nr.' => 'PA-B-2025-0001'],
+            'voucher_draw' => 'PA-B-2025-0001']);
+        check($extra($v1)['Beleg-Nr.'] === 'PA-B-2025-0001', 'the proposal is drawn, in the find\'s year — ' . $extra($v1)['Beleg-Nr.']);
+        $v2 = point_create($pdo, $anna, ['lat' => 52.53, 'lon' => 13.42, 'title' => 'Mycena rosea',
+            'found_at' => '2025-10-02 10:00:00', 'lists' => [$fungi]]);
+        // A second device proposed the same number before it heard of the first.
+        point_update($pdo, $anna, $v2, ['extra' => ['Beleg aufbewahrt' => 'ja', 'Beleg-Nr.' => 'PA-B-2025-0001'],
+            'voucher_draw' => 'PA-B-2025-0001']);
+        check($extra($v2)['Beleg-Nr.'] === 'PA-B-2025-0002', 'a proposal taken meanwhile gets the next one — ' . $extra($v2)['Beleg-Nr.']);
+        $v3 = point_create($pdo, $anna, ['lat' => 52.53, 'lon' => 13.42, 'title' => 'Mycena epipterygia',
+            'found_at' => '2025-10-03 10:00:00', 'lists' => [$fungi]]);
+        point_update($pdo, $anna, $v3, ['extra' => ['Beleg aufbewahrt' => 'ja', 'Beleg-Nr.' => 'Herbar 77'],
+            'voucher_draw' => 'PA-B-2025-0003']);
+        check($extra($v3)['Beleg-Nr.'] === 'Herbar 77', 'a number typed over the proposal stays as typed');
+        check(find_number_upcoming($pdo, $anna, 'PA-B-JJJJ-NNNN', 'voucher') === 3,
+            'the counter went on past the drawn ones only — ' . find_number_upcoming($pdo, $anna, 'PA-B-JJJJ-NNNN', 'voucher'));
+        find_number_settings_save($pdo, $anna, '', null, false, 'voucher');
+        $pdo->exec("DELETE FROM map_point_lists WHERE point_id IN ($v1, $v2, $v3)");
+        $pdo->exec("DELETE FROM map_points WHERE id IN ($v1, $v2, $v3)");
+    }
+
     echo "The species from it:\n";
     $s1 = point_create($pdo, $anna, ['lat' => 1, 'lon' => 1, 'title' => 'Ascobolus furfuraceus',
         'collection_id' => $a1, 'identified_at' => '2026-09-14', 'found_at' => '2026-09-14 20:00:00',

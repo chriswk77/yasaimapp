@@ -1176,12 +1176,22 @@ function drawOriginals() {
 // side what saving will make of the pattern.
 // ---------------------------------------------------------------------------
 
-/* TWICE, ONCE PER SERIES (10.12.2026): the Aufsammlung's pattern stands
-   in the same form with the same parts, its ids saying „collection" where
-   the find's say „find" — the arithmetic is one. */
+/* ONCE PER SERIES (10.12.2026): the Aufsammlung's and the voucher's
+   patterns stand in the same form with the same parts, their ids saying
+   „collection" and „voucher" where the find's say „find" — the arithmetic
+   is one. */
 onTabContent((root) => {
     bindNumberPreview(root, 'find');
     bindNumberPreview(root, 'collection');
+    bindNumberPreview(root, 'voucher');
+    /* The pattern of a series of its own stands only under the answer
+       „eigene" (settings_content.php); it stays in the form when hidden,
+       so a return finds it again. */
+    for (const block of root.querySelectorAll('.number-source-own[data-source]')) {
+        const radios = [...root.querySelectorAll(`input[type="radio"][name="${block.dataset.source}"]`)];
+        const follow = () => { block.hidden = !radios.some((r) => r.checked && r.value === block.dataset.when); };
+        for (const radio of radios) radio.addEventListener('change', follow);
+    }
 });
 
 function bindNumberPreview(root, kind) {

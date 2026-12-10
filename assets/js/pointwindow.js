@@ -3050,7 +3050,15 @@ export function mountPointWindow(host) {
            by the pattern or typed by hand, never the „Y-" mark a find without
            one wears, which is no number of the user's. Only at the tick, the
            user's own act: a voucher number already there is his and stays,
-           and a later change of the find number does not reach it. */
+           and a later change of the find number does not reach it.
+
+           OR THE VOUCHER'S OWN SERIES (10.12.2026, Verwaltung → Fundnummer
+           „Eine eigene Belegnummer"): then the tick proposes its next free
+           number instead — computed here, offline too, from the voucher
+           numbers the device knows — and marks it as proposed. Saving sends
+           the mark along, and the server draws the number for real
+           (voucher_number_settle): a cancelled tick uses up nothing. Only
+           on one's own find — a foreign one's series is not ours to count. */
         for (const tick of extraAll('input[type="checkbox"][data-reveals]')) {
             const target = extraAll('[data-field]')
                 .find((e) => e.dataset.field === tick.dataset.reveals);
@@ -3061,11 +3069,13 @@ export function mountPointWindow(host) {
             follow();
             tick.addEventListener('change', () => {
                 follow();
-                const number = fields.number.value.trim();
-                if (tick.checked && number !== '' && String(target.value ?? '').trim() === '') {
-                    target.value = number;
-                    target.dispatchEvent(new Event('input', { bubbles: true }));
-                }
+                if (!tick.checked || String(target.value ?? '').trim() !== '') return;
+                const proposal = target.dataset.field === 'Beleg-Nr.' ? voucherProposal() : null;
+                const number = proposal ?? fields.number.value.trim();
+                if (number === '') return;
+                target.value = number;
+                if (proposal) target.dataset.proposed = proposal;
+                target.dispatchEvent(new Event('input', { bubbles: true }));
             });
         }
         if (orphanNames.size > 0) {
@@ -3074,6 +3084,28 @@ export function mountPointWindow(host) {
             note.textContent = t('Diese Felder trägt nur der Punkt, seine Liste hat sie nicht. Leer gemacht, verschwinden sie.');
             fields.extra.append(note);
         }
+    }
+
+    /** The next free voucher number of one's own series, or null (see the tick above). */
+    function voucherProposal() {
+        const series = start.voucherNumber ?? null;
+        const point = state.points.get(state.selectedId);
+        if (!series || !point || foreignPoint(point.id)) return null;
+        const given = [...state.points.values()]
+            .filter((p) => p.id !== point.id)
+            .map((p) => String(p.extra?.['Beleg-Nr.'] ?? '').trim())
+            .filter(Boolean)
+            .concat(series.trash ?? []);
+        // The find's year, like the find number's (10.12.2026: „das Jahr gleich der Fundnummer").
+        const findDay = point.found_at ? new Date(String(point.found_at).replace(' ', 'T')) : new Date();
+        return nextFreeNumber(series, given, findDay).text;
+    }
+
+    /** The proposal still standing in the voucher field — sent so the server draws it. */
+    function voucherDrawn() {
+        const target = extraAll('[data-field]').find((e) => e.dataset.field === 'Beleg-Nr.');
+        const proposed = target?.dataset.proposed ?? '';
+        return proposed !== '' && String(target.value ?? '').trim() === proposed ? proposed : null;
     }
 
     function collectExtraFields() {
@@ -3391,6 +3423,9 @@ export function mountPointWindow(host) {
         const packet = start.fieldTimesReady
             ? differences(before, change, new Date().toISOString())
             : { data: change, times: null };
+        // A proposed voucher number goes with the change that carries it.
+        const drawVoucher = voucherDrawn();
+        if (drawVoucher && packet.data?.extra?.['Beleg-Nr.'] === drawVoucher) packet.data.voucher_draw = drawVoucher;
 
         state.points.set(point.id, { ...point, ...change,
             ...(packet.times ? { field_times: packet.times } : {}) });
@@ -3417,6 +3452,16 @@ export function mountPointWindow(host) {
 
             // What the server has added — timestamp, converted height.
             state.points.set(fresh.id, { ...state.points.get(point.id), ...fresh });
+            /* THE DRAWN VOUCHER NUMBER INTO ITS FIELD — the quiet refill
+               leaves the fields alone, and a proposal another device took
+               in between would otherwise stand on and be sent again. */
+            if (packet.data.voucher_draw && state.selectedId === fresh.id && fresh.extra) {
+                const target = extraAll('[data-field]').find((e) => e.dataset.field === 'Beleg-Nr.');
+                if (target && target.dataset.proposed && String(target.value).trim() === target.dataset.proposed) {
+                    target.value = String(fresh.extra['Beleg-Nr.'] ?? target.value);
+                    delete target.dataset.proposed;
+                }
+            }
             drawMarker();
             drawList();
 

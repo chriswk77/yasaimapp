@@ -963,7 +963,10 @@ function organize_point_save(PDO $pdo, int $userId, int $pointId): void
         'note'     => $note === '' ? null : $note,
         'found_at' => trim((string) ($_POST['found_at'] ?? '')) ?: null,
         'extra'    => $extra,
-    ]);
+        // A voucher number the tick proposed from one's own series is drawn
+        // now (voucher_number_settle) — never on an excursion's foreign find.
+    ] + ($as === $userId && trim((string) ($_POST['voucher_draw'] ?? '')) !== ''
+        ? ['voucher_draw' => trim((string) $_POST['voucher_draw'])] : []));
 }
 
 /**
@@ -2789,6 +2792,7 @@ function organize_render(PDO $pdo, int $userId, array $result): void
     <input type="hidden" name="section" value="organize">
     <input type="hidden" name="action" value="point_save">
     <input type="hidden" name="point" value="">
+    <input type="hidden" name="voucher_draw" value="">
     <?php /* Unused by point_save, but submitForm fills 'points' into every
          form it sends — a missing field is its loud stop. */ ?>
     <input type="hidden" name="points" value="">
@@ -2832,6 +2836,8 @@ function organize_render(PDO $pdo, int $userId, array $result): void
             // preview must not hand it out (find_number_highest counts
             // the trash too).
             'find_series'   => find_number_series($pdo, $userId),
+            // The voucher's own series, for the tick „Beleg aufbewahrt" (pointwindow.js says how).
+            'voucher_series' => voucher_number_ready($pdo) ? find_number_series($pdo, $userId, 'voucher') : null,
             'trash_numbers' => find_number_trash($pdo, $userId),
             // What the export window starts from when it asks about the
             // MykIS sheet — the account's own choices (mykis.php).

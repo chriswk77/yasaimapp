@@ -7055,8 +7055,28 @@ return [
         => 'Your next collection gets this number:',
     'Die Aufsammlungsnummern brauchen die Migration 0213 — sie ist noch nicht eingespielt.'
         => 'The collection numbers need migration 0213 — it has not been applied yet.',
-    'Fundnummer und Aufsammlungsnummer brauchen verschiedene Muster. Sonst sehen ein Fund und eine Aufsammlung gleich aus.'
-        => 'The find number and the collection number need different patterns. Otherwise a find and a collection look the same.',
+    'Die Belegnummern brauchen die Migration 0214 — sie ist noch nicht eingespielt.'
+        => 'The voucher numbers need migration 0214 — it has not been applied yet.',
+    'Welche Nummer bekommt eine Aufsammlung?'
+        => 'Which number does a collection get?',
+    'Eine eigene Aufsammlungsnummer'
+        => 'A collection number of its own',
+    'Die nächste Fundnummer, wie ein Fund'
+        => 'The next find number, like a find',
+    'Welche Nummer bekommt ein Beleg?'
+        => 'Which number does a voucher get?',
+    'Die Fundnummer des Funds'
+        => 'The find number of the find',
+    'Eine eigene Belegnummer'
+        => 'A voucher number of its own',
+    'Muster für Belegnummern'
+        => 'Pattern for voucher numbers',
+    'z. B. CW-B-JJJJ-NNNN'
+        => 'e.g. CW-B-JJJJ-NNNN',
+    'Dein nächster Beleg bekommt diese Nummer:'
+        => 'Your next voucher gets this number:',
+    'die Fundnummer des Funds'
+        => 'the find number of the find',
     'Das Muster ist zu lang. Es darf höchstens 60 Zeichen haben.'
         => 'The pattern is too long. It may have 60 characters at most.',
     'Im Muster fehlt die laufende Nummer. Schreib zum Beispiel NNNN — oder deine letzte Nummer, zum Beispiel 00543.'

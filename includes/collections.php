@@ -138,6 +138,14 @@ function collection_number_mint(PDO $pdo, int $userId, ?string $foundAt): string
        number stays burnt either way: both count every collection_number
        of the account, the converted Aufsammlungen included. */
     require_once __DIR__ . '/find_number.php';
+    /* OR THE FIND SERIES' NEXT NUMBER, where the user chose so (0214): the
+       box then counts in the row of the finds, and the species from it
+       draw the numbers after it. Without a find pattern there is no row
+       to draw from — the Aufsammlung's own shape stands in. */
+    if (collection_number_source($pdo, $userId) === 'find'
+        && ($findPattern = find_number_pattern($pdo, $userId)) !== null) {
+        return find_number_draw($pdo, $userId, $findPattern, $foundAt);
+    }
     $pattern = find_number_pattern($pdo, $userId, 'collection');
     if ($pattern !== null) {
         return find_number_draw($pdo, $userId, $pattern, $foundAt, 'collection');
@@ -553,6 +561,22 @@ function collection_to_find(PDO $pdo, int $userId, int $pointId): void
         }
 
         $findNumber = $row['find_number'] ?? null;
+        /* A BOX NUMBER FROM THE FIND SERIES IS ALREADY A FIND NUMBER — the
+           Aufsammlung turned find keeps it instead of using up a second
+           one. Only where it has the series' shape — an old „CW-A-…" is no
+           number of that row — and no find carries it yet: with equal
+           patterns for two series the same number may stand twice. */
+        if ((string) $findNumber === '' && $number !== '') {
+            require_once __DIR__ . '/find_number.php';
+            $findPattern = find_number_pattern($pdo, $userId);
+            if ($findPattern !== null && find_number_read($findPattern, $number) !== null) {
+                $taken = $pdo->prepare('SELECT 1 FROM map_points WHERE user_id = ? AND find_number = ? AND id <> ?');
+                $taken->execute([$userId, $number, $pointId]);
+                if (!$taken->fetchColumn()) {
+                    $findNumber = $number;
+                }
+            }
+        }
         if ((string) $findNumber === '') {
             require_once __DIR__ . '/find_number.php';
             $lists = $pdo->prepare('SELECT list_id FROM map_point_lists WHERE point_id = ?');

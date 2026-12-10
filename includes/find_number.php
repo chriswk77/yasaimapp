@@ -29,10 +29,13 @@
 declare(strict_types=1);
 
 /**
- * TWO SERIES, ONE SYSTEM (10.12.2026: „genau das gleiche System wie bei
- * Fundnummern, nur für Aufsammlungen"). The find number and the
- * Aufsammlung's box number each have their own pattern, counter, restart
- * and section on the account, and their own column on the point — and
+ * THREE SERIES, ONE SYSTEM (10.12.2026: „genau das gleiche System wie bei
+ * Fundnummern, nur für Aufsammlungen", and the same day for the voucher:
+ * „so dass man quasi auch eine fortlaufende Exsikkat-Nummer pflegen kann,
+ * ohne sie immer manuell nachzuschlagen"). The find number, the
+ * Aufsammlung's box number and the voucher number each have their own
+ * pattern, counter, restart and section on the account, and their own
+ * place on the point — and
  * every rule of this file holds for both: the pattern's language, a
  * written-out last number, the restart per day, month or year, the
  * highest number already given (the trash and an Aufsammlung turned into
@@ -42,20 +45,37 @@ declare(strict_types=1);
  *
  * The Aufsammlung's series arrives with migration 0213; until then, and
  * for whoever sets no pattern of it, collection_number_mint() keeps the
- * old shape „CW-A-2026-01".
+ * old shape „CW-A-2026-01". The voucher's arrives with 0214, and its
+ * number has NO COLUMN: it stays the find field „Beleg-Nr." in `extra`,
+ * which the export, the DGfM delivery and the plates read already
+ * ('number' => null; find_number_highest reads the field instead).
+ * Without a voucher pattern the tick „Beleg aufbewahrt" goes on taking
+ * the find number (pointwindow.js).
  *
- * @return array{pattern: string, counter: string, restart: string, period: string, number: string}
+ * Numbers of two series MAY read the same (10.12.2026: „Diese können auch
+ * gleich lauten, also das wäre kein Widerspruch, aber das liegt am
+ * Nutzer") — nothing compares the patterns.
+ *
+ * @return array{pattern: string, counter: string, restart: string, period: string, number: ?string}
  */
 function number_series_columns(string $kind): array
 {
-    return $kind === 'collection'
-        ? ['pattern' => 'collection_number_pattern', 'counter' => 'collection_counter',
-           'restart' => 'collection_number_restart', 'period' => 'collection_counter_period',
-           'number' => 'collection_number']
-        : ['pattern' => 'find_number_pattern', 'counter' => 'find_counter',
-           'restart' => 'find_number_restart', 'period' => 'find_counter_period',
-           'number' => 'find_number'];
+    return match ($kind) {
+        'collection' => ['pattern' => 'collection_number_pattern', 'counter' => 'collection_counter',
+                         'restart' => 'collection_number_restart', 'period' => 'collection_counter_period',
+                         'number' => 'collection_number'],
+        'voucher'    => ['pattern' => 'voucher_number_pattern', 'counter' => 'voucher_counter',
+                         'restart' => 'voucher_number_restart', 'period' => 'voucher_counter_period',
+                         'number' => null],
+        default      => ['pattern' => 'find_number_pattern', 'counter' => 'find_counter',
+                         'restart' => 'find_number_restart', 'period' => 'find_counter_period',
+                         'number' => 'find_number'],
+    };
 }
+
+/** The find field that holds the voucher number (find_fields.php), and the tick before it. */
+const VOUCHER_FIELD = 'Beleg-Nr.';
+const VOUCHER_TICK  = 'Beleg aufbewahrt';
 
 /** Are the columns there yet? Migration 0070 — code goes live first. */
 function find_number_ready(PDO $pdo): bool
@@ -72,10 +92,37 @@ function collection_number_ready(PDO $pdo): bool
     return $there ??= column_exists($pdo, 'map_users', 'collection_number_pattern');
 }
 
+/** The voucher's series: migration 0214. */
+function voucher_number_ready(PDO $pdo): bool
+{
+    static $there = null;
+    return $there ??= column_exists($pdo, 'map_users', 'voucher_number_pattern');
+}
+
+/**
+ * WHERE AN AUFSAMMLUNG TAKES ITS NUMBER FROM (10.12.2026, migration 0214):
+ * 'own' — its own series — or 'find' — the next number of the find series,
+ * so the box and the finds count in one row. Species from it draw the next
+ * free find number either way, like every find.
+ */
+function collection_number_source(PDO $pdo, int $userId): string
+{
+    if (!column_exists($pdo, 'map_users', 'collection_number_source')) {
+        return 'own';
+    }
+    $stmt = $pdo->prepare('SELECT collection_number_source FROM map_users WHERE id = ?');
+    $stmt->execute([$userId]);
+    return $stmt->fetchColumn() === 'find' ? 'find' : 'own';
+}
+
 /** Is this series' storage there? */
 function number_series_ready(PDO $pdo, string $kind): bool
 {
-    return $kind === 'collection' ? collection_number_ready($pdo) : find_number_ready($pdo);
+    return match ($kind) {
+        'collection' => collection_number_ready($pdo),
+        'voucher'    => voucher_number_ready($pdo),
+        default      => find_number_ready($pdo),
+    };
 }
 
 /** The user's pattern — null when none is set (then the id speaks). */
@@ -169,9 +216,11 @@ function find_number_settings_save(PDO $pdo, int $userId, string $pattern, ?stri
                                    bool $restart = false, string $kind = 'find'): void
 {
     if (!number_series_ready($pdo, $kind)) {
-        throw new InvalidArgumentException($kind === 'collection'
-            ? t('Die Aufsammlungsnummern brauchen die Migration 0213 — sie ist noch nicht eingespielt.')
-            : t('Die Fundnummern brauchen die Migration 0070 — sie ist noch nicht eingespielt.'));
+        throw new InvalidArgumentException(match ($kind) {
+            'collection' => t('Die Aufsammlungsnummern brauchen die Migration 0213 — sie ist noch nicht eingespielt.'),
+            'voucher'    => t('Die Belegnummern brauchen die Migration 0214 — sie ist noch nicht eingespielt.'),
+            default      => t('Die Fundnummern brauchen die Migration 0070 — sie ist noch nicht eingespielt.'),
+        });
     }
     $c = number_series_columns($kind);
     $wasRestart = find_number_restart($pdo, $userId, $kind);
@@ -537,11 +586,27 @@ function find_number_highest(PDO $pdo, int $userId, string $pattern, ?array $per
     if ($regex === null) {
         return 0;
     }
-    $stmt = $pdo->prepare("SELECT $column FROM map_points
-                            WHERE user_id = ? AND $column LIKE ? LOCK IN SHARE MODE");
-    $stmt->execute([$userId, addcslashes($prefix, '\\%_') . '%']);
+    if ($column === null) {
+        $numbers = voucher_numbers_given($pdo, $userId);
+    } elseif ($kind === 'find' && collection_number_source($pdo, $userId) === 'find') {
+        /* AUFSAMMLUNGEN IN THE FIND SERIES: their box numbers are numbers
+           of this row too and are counted with it, or a find dated back
+           into a section could be handed an Aufsammlung's number. */
+        $like = addcslashes($prefix, '\\%_') . '%';
+        $numbers = [];
+        foreach (['find_number', 'collection_number'] as $col) {
+            $stmt = $pdo->prepare("SELECT $col FROM map_points WHERE user_id = ? AND $col LIKE ? LOCK IN SHARE MODE");
+            $stmt->execute([$userId, $like]);
+            array_push($numbers, ...$stmt->fetchAll(PDO::FETCH_COLUMN));
+        }
+    } else {
+        $stmt = $pdo->prepare("SELECT $column FROM map_points
+                                WHERE user_id = ? AND $column LIKE ? LOCK IN SHARE MODE");
+        $stmt->execute([$userId, addcslashes($prefix, '\\%_') . '%']);
+        $numbers = $stmt->fetchAll(PDO::FETCH_COLUMN);
+    }
     $highest = 0;
-    foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $number) {
+    foreach ($numbers as $number) {
         if (preg_match($regex, trim((string) $number), $m) === 1) {
             $digits = ltrim($m[1], '0');
             if (strlen($digits) <= 8) {
@@ -550,6 +615,70 @@ function find_number_highest(PDO $pdo, int $userId, string $pattern, ?array $per
         }
     }
     return $highest;
+}
+
+/**
+ * Every voucher number the account has given, the trash included — read
+ * out of the field, since it has no column (number_series_columns). The
+ * LIKE only spares decoding the finds that have no such field at all.
+ *
+ * @return string[]
+ */
+function voucher_numbers_given(PDO $pdo, int $userId, bool $trashOnly = false): array
+{
+    $stmt = $pdo->prepare('SELECT extra FROM map_points WHERE user_id = ? AND extra LIKE ?'
+        . ($trashOnly ? ' AND deleted_at IS NOT NULL' : '') . ' LOCK IN SHARE MODE');
+    $stmt->execute([$userId, '%' . addcslashes(VOUCHER_FIELD, '\\%_') . '%']);
+    $numbers = [];
+    foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $extra) {
+        $value = trim((string) ((json_decode((string) $extra, true) ?: [])[VOUCHER_FIELD] ?? ''));
+        if ($value !== '') {
+            $numbers[] = $value;
+        }
+    }
+    return $numbers;
+}
+
+/**
+ * THE VOUCHER NUMBER IS DRAWN WHEN THE FIND IS SAVED, not when the tick is
+ * set. The window puts the next free number of the series into the field
+ * at the tick — computed on the device, offline too — and sends it along
+ * as `voucher_draw`. Here, inside the save's transaction, the number is
+ * really drawn: the counter moves only for a voucher that was kept, and a
+ * second device that proposed the same number gets the next one. Whoever
+ * typed a number of his own over the proposal keeps it — the field no
+ * longer holds what was proposed, so nothing is drawn. Untick the voucher
+ * afterwards and the number stays burnt, like every drawn one.
+ *
+ * The year in the pattern is the FIND's (10.12.2026: „das Jahr gleich der
+ * Fundnummer"), not the day the voucher was dried.
+ */
+function voucher_number_settle(PDO $pdo, int $userId, int $pointId, array $data): void
+{
+    $proposed = trim((string) ($data['voucher_draw'] ?? ''));
+    if ($proposed === '' || !voucher_number_ready($pdo)
+        || ($pattern = find_number_pattern($pdo, $userId, 'voucher')) === null) {
+        return;
+    }
+    $stmt = $pdo->prepare('SELECT extra, found_at FROM map_points WHERE id = ? AND user_id = ?');
+    $stmt->execute([$pointId, $userId]);
+    $row = $stmt->fetch();
+    if (!$row) {
+        return;
+    }
+    $extra = json_decode((string) $row['extra'], true) ?: [];
+    if (trim((string) ($extra[VOUCHER_TICK] ?? '')) === '' || trim((string) ($extra[VOUCHER_FIELD] ?? '')) !== $proposed) {
+        return;
+    }
+    /* THE PROPOSAL OUT FIRST: it already stands in the field, and the
+       draw counts every voucher number of the account — it would count
+       its own proposal as given and hand out the one after it. */
+    $write = $pdo->prepare('UPDATE map_points SET extra = ? WHERE id = ?');
+    $without = $extra;
+    unset($without[VOUCHER_FIELD]);
+    $write->execute([json_encode($without, JSON_UNESCAPED_UNICODE), $pointId]);
+    $extra[VOUCHER_FIELD] = find_number_draw($pdo, $userId, $pattern, $row['found_at'] ?: null, 'voucher');
+    $write->execute([json_encode($extra, JSON_UNESCAPED_UNICODE), $pointId]);
 }
 
 /**
@@ -743,14 +872,25 @@ function find_number_trash(PDO $pdo, int $userId): array
  *
  * @return array{pattern: string, counter: int, restart: bool, period: ?string}|null
  */
-function find_number_series(PDO $pdo, int $userId): ?array
+function find_number_series(PDO $pdo, int $userId, string $kind = 'find'): ?array
 {
-    $pattern = find_number_pattern($pdo, $userId);
+    $pattern = find_number_pattern($pdo, $userId, $kind);
     if ($pattern === null) {
         return null;
     }
-    return ['pattern' => $pattern, 'counter' => find_number_next($pdo, $userId),
-            'restart' => find_number_restart($pdo, $userId), 'period' => find_number_counter_period($pdo, $userId)];
+    $series = ['pattern' => $pattern, 'counter' => find_number_next($pdo, $userId, $kind),
+               'restart' => find_number_restart($pdo, $userId, $kind),
+               'period' => find_number_counter_period($pdo, $userId, $kind)];
+    // The voucher numbers in the trash ride along — the device holds only
+    // the living finds, and a find put back keeps its voucher.
+    if ($kind === 'find') {
+        // The Aufsammlungen count in the row (collection_number_source).
+        $series['collections'] = collection_number_source($pdo, $userId) === 'find';
+    }
+    if ($kind === 'voucher') {
+        $series['trash'] = voucher_numbers_given($pdo, $userId, true);
+    }
+    return $series;
 }
 
 /* ---------------------------------------------------------------------

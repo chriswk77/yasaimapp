@@ -221,6 +221,13 @@ $startData = [
         require_once __DIR__ . '/includes/find_number.php';
         return find_number_ready($pdo) ? find_number_series($pdo, (int) $me['id']) : null;
     })(),
+    /* THE VOUCHER'S SERIES (10.12.2026), for the tick „Beleg aufbewahrt":
+       with a pattern it proposes the next voucher number instead of the
+       find number (pointwindow.js). Null without one. */
+    'voucherNumber' => $guest ? null : (static function () use ($pdo, $me): ?array {
+        require_once __DIR__ . '/includes/find_number.php';
+        return voucher_number_ready($pdo) ? find_number_series($pdo, (int) $me['id'], 'voucher') : null;
+    })(),
     /* And the numbers the trash holds — a find put back keeps its number,
        so the number field must not call it free (drawNumberHint). */
     'findNumberTrash' => $guest ? [] : (static function () use ($pdo, $me): array {
