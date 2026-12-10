@@ -28,6 +28,35 @@
 
 declare(strict_types=1);
 
+/**
+ * TWO SERIES, ONE SYSTEM (10.12.2026: „genau das gleiche System wie bei
+ * Fundnummern, nur für Aufsammlungen"). The find number and the
+ * Aufsammlung's box number each have their own pattern, counter, restart
+ * and section on the account, and their own column on the point — and
+ * every rule of this file holds for both: the pattern's language, a
+ * written-out last number, the restart per day, month or year, the
+ * highest number already given (the trash and an Aufsammlung turned into
+ * a find included, so a given number stays burnt). The functions below
+ * take the series as $kind, 'find' unless said otherwise, and read their
+ * columns from here — fixed names, never from a request.
+ *
+ * The Aufsammlung's series arrives with migration 0213; until then, and
+ * for whoever sets no pattern of it, collection_number_mint() keeps the
+ * old shape „CW-A-2026-01".
+ *
+ * @return array{pattern: string, counter: string, restart: string, period: string, number: string}
+ */
+function number_series_columns(string $kind): array
+{
+    return $kind === 'collection'
+        ? ['pattern' => 'collection_number_pattern', 'counter' => 'collection_counter',
+           'restart' => 'collection_number_restart', 'period' => 'collection_counter_period',
+           'number' => 'collection_number']
+        : ['pattern' => 'find_number_pattern', 'counter' => 'find_counter',
+           'restart' => 'find_number_restart', 'period' => 'find_counter_period',
+           'number' => 'find_number'];
+}
+
 /** Are the columns there yet? Migration 0070 — code goes live first. */
 function find_number_ready(PDO $pdo): bool
 {
@@ -36,22 +65,37 @@ function find_number_ready(PDO $pdo): bool
         && column_exists($pdo, 'map_users', 'find_number_pattern');
 }
 
-/** The user's pattern — null when none is set (then the id speaks). */
-function find_number_pattern(PDO $pdo, int $userId): ?string
+/** The Aufsammlung's series: migration 0213. */
+function collection_number_ready(PDO $pdo): bool
 {
-    if (!find_number_ready($pdo)) {
+    static $there = null;
+    return $there ??= column_exists($pdo, 'map_users', 'collection_number_pattern');
+}
+
+/** Is this series' storage there? */
+function number_series_ready(PDO $pdo, string $kind): bool
+{
+    return $kind === 'collection' ? collection_number_ready($pdo) : find_number_ready($pdo);
+}
+
+/** The user's pattern — null when none is set (then the id speaks). */
+function find_number_pattern(PDO $pdo, int $userId, string $kind = 'find'): ?string
+{
+    if (!number_series_ready($pdo, $kind)) {
         return null;
     }
-    $stmt = $pdo->prepare('SELECT find_number_pattern FROM map_users WHERE id = ?');
+    $c = number_series_columns($kind);
+    $stmt = $pdo->prepare("SELECT {$c['pattern']} FROM map_users WHERE id = ?");
     $stmt->execute([$userId]);
     $pattern = trim((string) $stmt->fetchColumn());
     return $pattern === '' ? null : $pattern;
 }
 
 /** The next running number — for the settings display. */
-function find_number_next(PDO $pdo, int $userId): int
+function find_number_next(PDO $pdo, int $userId, string $kind = 'find'): int
 {
-    $stmt = $pdo->prepare('SELECT find_counter FROM map_users WHERE id = ?');
+    $c = number_series_columns($kind);
+    $stmt = $pdo->prepare("SELECT {$c['counter']} FROM map_users WHERE id = ?");
     $stmt->execute([$userId]);
     return max(1, (int) $stmt->fetchColumn());
 }
@@ -122,12 +166,15 @@ function find_number_reserved(string $value): bool
 }
 
 function find_number_settings_save(PDO $pdo, int $userId, string $pattern, ?string $next = null,
-                                   bool $restart = false): void
+                                   bool $restart = false, string $kind = 'find'): void
 {
-    if (!find_number_ready($pdo)) {
-        throw new InvalidArgumentException(t('Die Fundnummern brauchen die Migration 0070 — sie ist noch nicht eingespielt.'));
+    if (!number_series_ready($pdo, $kind)) {
+        throw new InvalidArgumentException($kind === 'collection'
+            ? t('Die Aufsammlungsnummern brauchen die Migration 0213 — sie ist noch nicht eingespielt.')
+            : t('Die Fundnummern brauchen die Migration 0070 — sie ist noch nicht eingespielt.'));
     }
-    $wasRestart = find_number_restart($pdo, $userId);
+    $c = number_series_columns($kind);
+    $wasRestart = find_number_restart($pdo, $userId, $kind);
 
     $pattern = trim($pattern);
     if (find_number_reserved($pattern)) {
@@ -177,10 +224,10 @@ function find_number_settings_save(PDO $pdo, int $userId, string $pattern, ?stri
         if ($nextNumber < 1 || $nextNumber > 99999999) {
             throw new InvalidArgumentException(t('Die nächste Nummer muss zwischen 1 und 99999999 liegen.'));
         }
-        $pdo->prepare('UPDATE map_users SET find_number_pattern = ?, find_counter = ? WHERE id = ?')
+        $pdo->prepare("UPDATE map_users SET {$c['pattern']} = ?, {$c['counter']} = ? WHERE id = ?")
             ->execute([$pattern === '' ? null : $pattern, $nextNumber, $userId]);
     } else {
-        $pdo->prepare('UPDATE map_users SET find_number_pattern = ? WHERE id = ?')
+        $pdo->prepare("UPDATE map_users SET {$c['pattern']} = ? WHERE id = ?")
             ->execute([$pattern === '' ? null : $pattern, $userId]);
     }
 
@@ -206,20 +253,20 @@ function find_number_settings_save(PDO $pdo, int $userId, string $pattern, ?stri
        where it has none, nothing would collide, and whoever ticks the
        box in the morning means the 01 today. So the section stays
        unstamped (NULL) and the first find draws 1 and stamps it. */
-    if (column_exists($pdo, 'map_users', 'find_number_restart')) {
+    if (column_exists($pdo, 'map_users', $c['restart'])) {
         $period = $restart ? find_number_period($pattern === '' ? null : $pattern, null) : null;
         if ($period === null) {
-            $pdo->prepare('UPDATE map_users SET find_number_restart = 0, find_counter_period = NULL WHERE id = ?')
+            $pdo->prepare("UPDATE map_users SET {$c['restart']} = 0, {$c['period']} = NULL WHERE id = ?")
                 ->execute([$userId]);
         } elseif ($next === null && !$wasRestart
-                  && find_number_highest($pdo, $userId, $pattern, $period, null) === 0) {
-            $pdo->prepare('UPDATE map_users SET find_number_restart = 1, find_counter_period = NULL WHERE id = ?')
+                  && find_number_highest($pdo, $userId, $pattern, $period, null, $kind) === 0) {
+            $pdo->prepare("UPDATE map_users SET {$c['restart']} = 1, {$c['period']} = NULL WHERE id = ?")
                 ->execute([$userId]);
         } elseif ($next !== null || !$wasRestart) {
-            $pdo->prepare('UPDATE map_users SET find_number_restart = 1, find_counter_period = ? WHERE id = ?')
+            $pdo->prepare("UPDATE map_users SET {$c['restart']} = 1, {$c['period']} = ? WHERE id = ?")
                 ->execute([$period['key'], $userId]);
         } else {
-            $pdo->prepare('UPDATE map_users SET find_number_restart = 1 WHERE id = ?')
+            $pdo->prepare("UPDATE map_users SET {$c['restart']} = 1 WHERE id = ?")
                 ->execute([$userId]);
         }
     }
@@ -267,23 +314,25 @@ function find_number_period(?string $pattern, ?string $foundAt): ?array
 }
 
 /** Is the per-section restart switched on? Columns arrive with 0072. */
-function find_number_restart(PDO $pdo, int $userId): bool
+function find_number_restart(PDO $pdo, int $userId, string $kind = 'find'): bool
 {
-    if (!column_exists($pdo, 'map_users', 'find_number_restart')) {
+    $c = number_series_columns($kind);
+    if (!column_exists($pdo, 'map_users', $c['restart'])) {
         return false;
     }
-    $stmt = $pdo->prepare('SELECT find_number_restart FROM map_users WHERE id = ?');
+    $stmt = $pdo->prepare("SELECT {$c['restart']} FROM map_users WHERE id = ?");
     $stmt->execute([$userId]);
     return (bool) $stmt->fetchColumn();
 }
 
 /** The section the counter counts in (0072) — null when none is stored. */
-function find_number_counter_period(PDO $pdo, int $userId): ?string
+function find_number_counter_period(PDO $pdo, int $userId, string $kind = 'find'): ?string
 {
-    if (!column_exists($pdo, 'map_users', 'find_counter_period')) {
+    $c = number_series_columns($kind);
+    if (!column_exists($pdo, 'map_users', $c['period'])) {
         return null;
     }
-    $stmt = $pdo->prepare('SELECT find_counter_period FROM map_users WHERE id = ?');
+    $stmt = $pdo->prepare("SELECT {$c['period']} FROM map_users WHERE id = ?");
     $stmt->execute([$userId]);
     $period = $stmt->fetchColumn();
     return $period === false || $period === null ? null : (string) $period;
@@ -300,15 +349,15 @@ function find_number_counter_period(PDO $pdo, int $userId): ?string
  * the old count while the mint began at 1. The browser twin is the
  * preview in administration.js.
  */
-function find_number_upcoming(PDO $pdo, int $userId, ?string $pattern): int
+function find_number_upcoming(PDO $pdo, int $userId, ?string $pattern, string $kind = 'find'): int
 {
-    $next = find_number_next($pdo, $userId);
+    $next = find_number_next($pdo, $userId, $kind);
     if ($pattern === null) {
         return $next;
     }
-    $period = find_number_restart($pdo, $userId) ? find_number_period($pattern, null) : null;
-    $floor = $period === null || $period['key'] === find_number_counter_period($pdo, $userId) ? $next : 1;
-    return max($floor, find_number_highest($pdo, $userId, $pattern, $period, null) + 1);
+    $period = find_number_restart($pdo, $userId, $kind) ? find_number_period($pattern, null) : null;
+    $floor = $period === null || $period['key'] === find_number_counter_period($pdo, $userId, $kind) ? $next : 1;
+    return max($floor, find_number_highest($pdo, $userId, $pattern, $period, null, $kind) + 1);
 }
 
 /**
@@ -426,27 +475,28 @@ function find_number_mint(PDO $pdo, int $userId, array $listIds, ?string $foundA
  * Inside the caller's transaction, so the lock holds until the number is
  * stored.
  */
-function find_number_draw(PDO $pdo, int $userId, string $pattern, ?string $foundAt): string
+function find_number_draw(PDO $pdo, int $userId, string $pattern, ?string $foundAt, string $kind = 'find'): string
 {
-    $restartReady = column_exists($pdo, 'map_users', 'find_counter_period');
-    $stmt = $pdo->prepare('SELECT find_counter'
-        . ($restartReady ? ', find_number_restart, find_counter_period' : '')
+    $c = number_series_columns($kind);
+    $restartReady = column_exists($pdo, 'map_users', $c['period']);
+    $stmt = $pdo->prepare("SELECT {$c['counter']} AS counter"
+        . ($restartReady ? ", {$c['restart']} AS restart, {$c['period']} AS period" : '')
         . ' FROM map_users WHERE id = ? FOR UPDATE');
     $stmt->execute([$userId]);
     $row = $stmt->fetch() ?: [];
-    $counter = max(1, (int) ($row['find_counter'] ?? 1));
-    $stored  = isset($row['find_counter_period']) ? (string) $row['find_counter_period'] : null;
+    $counter = max(1, (int) ($row['counter'] ?? 1));
+    $stored  = isset($row['period']) ? (string) $row['period'] : null;
     // Without a section in the pattern the flag means nothing — a restart
     // there would mint the same number twice.
-    $period = !empty($row['find_number_restart']) ? find_number_period($pattern, $foundAt) : null;
+    $period = !empty($row['restart']) ? find_number_period($pattern, $foundAt) : null;
 
     $floor = $period === null || $period['key'] === $stored ? $counter : 1;
-    $n = max($floor, find_number_highest($pdo, $userId, $pattern, $period, $foundAt) + 1);
+    $n = max($floor, find_number_highest($pdo, $userId, $pattern, $period, $foundAt, $kind) + 1);
 
     if ($period === null) {
-        $pdo->prepare('UPDATE map_users SET find_counter = ? WHERE id = ?')->execute([$n + 1, $userId]);
+        $pdo->prepare("UPDATE map_users SET {$c['counter']} = ? WHERE id = ?")->execute([$n + 1, $userId]);
     } elseif ($stored === null || strcmp($period['key'], $stored) >= 0) {
-        $pdo->prepare('UPDATE map_users SET find_counter = ?, find_counter_period = ? WHERE id = ?')
+        $pdo->prepare("UPDATE map_users SET {$c['counter']} = ?, {$c['period']} = ? WHERE id = ?")
             ->execute([$n + 1, $period['key'], $userId]);
     }
     // An older section: the stored counter belongs to a later one and
@@ -468,8 +518,10 @@ function find_number_draw(PDO $pdo, int $userId, string $pattern, ?string $found
  * anything the counter will reach and is left out — one mistyped import
  * must not throw the series into the millions.
  */
-function find_number_highest(PDO $pdo, int $userId, string $pattern, ?array $period, ?string $foundAt): int
+function find_number_highest(PDO $pdo, int $userId, string $pattern, ?array $period, ?string $foundAt,
+                             string $kind = 'find'): int
 {
+    $column = number_series_columns($kind)['number'];
     $when = null;
     if ($foundAt !== null) {
         $when = DateTime::createFromFormat('Y-m-d H:i:s', $foundAt) ?: null;
@@ -485,8 +537,8 @@ function find_number_highest(PDO $pdo, int $userId, string $pattern, ?array $per
     if ($regex === null) {
         return 0;
     }
-    $stmt = $pdo->prepare('SELECT find_number FROM map_points
-                            WHERE user_id = ? AND find_number LIKE ? LOCK IN SHARE MODE');
+    $stmt = $pdo->prepare("SELECT $column FROM map_points
+                            WHERE user_id = ? AND $column LIKE ? LOCK IN SHARE MODE");
     $stmt->execute([$userId, addcslashes($prefix, '\\%_') . '%']);
     $highest = 0;
     foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $number) {

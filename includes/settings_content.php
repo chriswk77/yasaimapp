@@ -152,10 +152,37 @@ function settings_process(PDO $pdo, int $userId): array
                 require_once __DIR__ . '/find_number.php';
                 // No next number any more: the pattern states it, written
                 // out, or leaves the counter where it is.
-                find_number_settings_save($pdo, $userId,
-                    (string) ($_POST['pattern'] ?? ''), null,
-                    ($_POST['restart'] ?? '') === '1');
-                $state['message'] = t('Gespeichert. Das gilt für alle Funde, die du ab jetzt anlegst.');
+                /* THE AUFSAMMLUNG'S PATTERN RIDES IN THE SAME FORM
+                   (10.12.2026: „kein extra Tab … nur ein weiteres
+                   Inputfeld"), saved by the same function as its own
+                   series. Both or neither: a refused second pattern must
+                   not leave the first one changed behind a red message. */
+                $withCollections = collection_number_ready($pdo) && isset($_POST['collection_pattern']);
+                $pdo->beginTransaction();
+                try {
+                    find_number_settings_save($pdo, $userId,
+                        (string) ($_POST['pattern'] ?? ''), null,
+                        ($_POST['restart'] ?? '') === '1');
+                    if ($withCollections) {
+                        find_number_settings_save($pdo, $userId,
+                            (string) $_POST['collection_pattern'], null,
+                            ($_POST['collection_restart'] ?? '') === '1', 'collection');
+                        /* ONE SHAPE FOR BOTH WOULD MAKE TWO THINGS READ THE
+                           SAME: the counters run apart, so „CW-2026-0001"
+                           would be a find and an Aufsammlung at once. */
+                        $findShape = find_number_pattern($pdo, $userId);
+                        if ($findShape !== null && $findShape === find_number_pattern($pdo, $userId, 'collection')) {
+                            throw new InvalidArgumentException(t('Fundnummer und Aufsammlungsnummer brauchen verschiedene Muster. Sonst sehen ein Fund und eine Aufsammlung gleich aus.'));
+                        }
+                    }
+                    $pdo->commit();
+                } catch (Throwable $e) {
+                    $pdo->rollBack();
+                    throw $e;
+                }
+                $state['message'] = $withCollections
+                    ? t('Gespeichert. Das gilt für alle Funde und Aufsammlungen, die du ab jetzt anlegst.')
+                    : t('Gespeichert. Das gilt für alle Funde, die du ab jetzt anlegst.');
                 break;
 
             /* THE MEASURING TOOL'S HOUSEHOLD (28.08.2026:
@@ -958,6 +985,52 @@ function settings_render(PDO $pdo, int $userId, array $state): void
                     h(t('eine Nummer von YASAIMAPP, zum Beispiel %s'))) ?></span>
                 <span id="find-number-preview-note" class="hint-text small"></span>
             </p>
+            <?php if (collection_number_ready($pdo)):
+                /* THE AUFSAMMLUNG'S NUMBER, the same field again
+                   (10.12.2026: „kein extra Tab, keine extra
+                   Musterbeschreibung, gar nichts weiter"): its own
+                   pattern, restart and preview line, built exactly like the
+                   ones above and kept live by the same script — the ids
+                   differ only in „collection" for „find". Without a pattern
+                   the preview names the shape that comes then
+                   (collection_number_default). */
+                require_once __DIR__ . '/collections.php';
+                $colPattern = find_number_pattern($pdo, $userId, 'collection') ?? '';
+                $colPeriod  = find_number_period($colPattern === '' ? null : $colPattern, null);
+                $colRestart = find_number_restart($pdo, $userId, 'collection');
+                $colHighestAll = $colPattern !== '' ? find_number_highest($pdo, $userId, $colPattern, null, null, 'collection') : 0;
+                $colHighestSection = $colPeriod !== null
+                    ? find_number_highest($pdo, $userId, $colPattern, $colPeriod, null, 'collection') : $colHighestAll;
+                ?>
+            <div class="field" style="margin-top:1.4rem">
+                <label for="settings-collection-pattern"><?= h(t('Muster für Aufsammlungen')) ?></label>
+                <input type="text" id="settings-collection-pattern" name="collection_pattern" maxlength="60"
+                       autocomplete="off" spellcheck="false"
+                       placeholder="<?= h(t('z. B. CW-A-JJJJ-NN')) ?>" value="<?= h($colPattern) ?>">
+            </div>
+            <label class="checkbox" id="collection-number-restart-row" style="margin-top:.8rem"
+                   <?= $colPeriod === null ? 'hidden' : '' ?>>
+                <input type="checkbox" name="collection_restart" value="1" id="collection-number-restart"
+                       <?= $colRestart ? 'checked' : '' ?>>
+                <span><?= str_replace('%s',
+                    '<b id="collection-number-restart-unit">' . h(t($colPeriod['unit'] ?? 'Jahr')) . '</b>',
+                    h(t('Mit jedem neuen %s wieder bei 1 anfangen. Weil das Datum im Muster steht, gibt es trotzdem keine Nummer doppelt.'))) ?></span>
+            </label>
+            <p class="find-number-preview-row"
+               data-counter="<?= (int) find_number_next($pdo, $userId, 'collection') ?>"
+               data-restart="<?= $colRestart ? '1' : '0' ?>"
+               data-period="<?= h((string) find_number_counter_period($pdo, $userId, 'collection')) ?>"
+               data-highest-all="<?= (int) $colHighestAll ?>"
+               data-highest-section="<?= (int) $colHighestSection ?>">
+                <?= h(t('Deine nächste Aufsammlung bekommt diese Nummer:')) ?>
+                <code id="collection-number-preview"<?= $colPattern === '' ? ' hidden' : '' ?>><?= h($colPattern !== ''
+                    ? find_number_render($colPattern, null, find_number_upcoming($pdo, $userId, $colPattern, 'collection')) : '') ?></code>
+                <span id="collection-number-preview-fallback"<?= $colPattern !== '' ? ' hidden' : '' ?>><?= str_replace('%s',
+                    '<code>' . h(collection_number_default($pdo, $userId, null)) . '</code>',
+                    h(t('eine Nummer von YASAIMAPP, zum Beispiel %s'))) ?></span>
+                <span id="collection-number-preview-note" class="hint-text small"></span>
+            </p>
+            <?php endif; ?>
             <div class="button-row right">
                 <button class="button subtle" type="submit" data-quiet-until-changed><?= icon('save') ?><?= h(t('Speichern')) ?></button>
             </div>

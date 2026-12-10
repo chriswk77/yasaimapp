@@ -109,9 +109,10 @@ function collection_day(mixed $value): ?string
 }
 
 /**
- * The next number for the box: CW-A-YYYY-NN, counted per user and
- * collecting year. Two digits at least; the hundredth Aufsammlung of a
- * year simply gets three.
+ * The next number for the box: the user's own pattern (Verwaltung →
+ * Fundnummer), or else CW-A-YYYY-NN, counted per user and collecting
+ * year. Two digits at least; the hundredth Aufsammlung of a year simply
+ * gets three.
  *
  * THE PERSON'S INITIALS IN FRONT (18.10.2026). Counted per
  * person, every collector has his own run without gaps — and so Anna's
@@ -129,6 +130,27 @@ function collection_day(mixed $value): ?string
  * it, so a changed name continues the run instead of starting it anew.
  */
 function collection_number_mint(PDO $pdo, int $userId, ?string $foundAt): string
+{
+    /* THE USER'S OWN PATTERN FIRST (10.12.2026), set beside the find
+       number's in Verwaltung → Fundnummer and minted by the very same
+       arithmetic (find_number_draw with the series 'collection'). Without
+       one — or before migration 0213 — the shape below stays. A given
+       number stays burnt either way: both count every collection_number
+       of the account, the converted Aufsammlungen included. */
+    require_once __DIR__ . '/find_number.php';
+    $pattern = find_number_pattern($pdo, $userId, 'collection');
+    if ($pattern !== null) {
+        return find_number_draw($pdo, $userId, $pattern, $foundAt, 'collection');
+    }
+    return collection_number_default($pdo, $userId, $foundAt);
+}
+
+/**
+ * The shape without a pattern of one's own — also what the settings'
+ * preview promises then. It only reads; minting is the insert that
+ * stores it.
+ */
+function collection_number_default(PDO $pdo, int $userId, ?string $foundAt): string
 {
     $year = substr((string) ($foundAt ?: date('Y-m-d')), 0, 4);
     /* NOT ONLY THE LIVING AUFSAMMLUNGEN: one turned into a find keeps its

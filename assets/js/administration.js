@@ -1176,18 +1176,26 @@ function drawOriginals() {
 // side what saving will make of the pattern.
 // ---------------------------------------------------------------------------
 
-onTabContent(function bindFindNumberPreview(root) {
+/* TWICE, ONCE PER SERIES (10.12.2026): the Aufsammlung's pattern stands
+   in the same form with the same parts, its ids saying „collection" where
+   the find's say „find" — the arithmetic is one. */
+onTabContent((root) => {
+    bindNumberPreview(root, 'find');
+    bindNumberPreview(root, 'collection');
+});
+
+function bindNumberPreview(root, kind) {
     /* ROOT, NOT document: the fields arrive with the Einstellungen
        fragment, and this runs once for the page and once per fragment
        (onTabContent). Asking the document would bind a second listener to
        the same field every time any OTHER tab is fetched. */
-    const patternField = root.querySelector('#settings-find-pattern');
-    const preview      = root.querySelector('#find-number-preview');
-    const fallback     = root.querySelector('#find-number-preview-fallback');
-    const note         = root.querySelector('#find-number-preview-note');
-    const restartRow   = root.querySelector('#find-number-restart-row');
-    const restartUnit  = root.querySelector('#find-number-restart-unit');
-    const restartBox   = root.querySelector('#find-number-restart');
+    const patternField = root.querySelector(`#settings-${kind}-pattern`);
+    const preview      = root.querySelector(`#${kind}-number-preview`);
+    const fallback     = root.querySelector(`#${kind}-number-preview-fallback`);
+    const note         = root.querySelector(`#${kind}-number-preview-note`);
+    const restartRow   = root.querySelector(`#${kind}-number-restart-row`);
+    const restartUnit  = root.querySelector(`#${kind}-number-restart-unit`);
+    const restartBox   = root.querySelector(`#${kind}-number-restart`);
     const row          = preview?.closest('.find-number-preview-row');
     if (!patternField || !preview || !row) return;
 
@@ -1262,7 +1270,7 @@ onTabContent(function bindFindNumberPreview(root) {
 
     patternField.addEventListener('input', draw);
     restartBox?.addEventListener('change', draw);
-});
+}
 
 // ---------------------------------------------------------------------------
 // Excursions (Gemeinsam → Exkursionen): only the window openers live

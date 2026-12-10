@@ -7045,6 +7045,18 @@ return [
         => ' — the pattern still lacks the running number, for example NNNN.',
     'Gespeichert. Das gilt für alle Funde, die du ab jetzt anlegst.'
         => 'Saved. This applies to all finds you create from now on.',
+    'Gespeichert. Das gilt für alle Funde und Aufsammlungen, die du ab jetzt anlegst.'
+        => 'Saved. This applies to all finds and collections you create from now on.',
+    'Muster für Aufsammlungen'
+        => 'Pattern for collections',
+    'z. B. CW-A-JJJJ-NN'
+        => 'e.g. CW-A-JJJJ-NN',
+    'Deine nächste Aufsammlung bekommt diese Nummer:'
+        => 'Your next collection gets this number:',
+    'Die Aufsammlungsnummern brauchen die Migration 0213 — sie ist noch nicht eingespielt.'
+        => 'The collection numbers need migration 0213 — it has not been applied yet.',
+    'Fundnummer und Aufsammlungsnummer brauchen verschiedene Muster. Sonst sehen ein Fund und eine Aufsammlung gleich aus.'
+        => 'The find number and the collection number need different patterns. Otherwise a find and a collection look the same.',
     'Das Muster ist zu lang. Es darf höchstens 60 Zeichen haben.'
         => 'The pattern is too long. It may have 60 characters at most.',
     'Im Muster fehlt die laufende Nummer. Schreib zum Beispiel NNNN — oder deine letzte Nummer, zum Beispiel 00543.'

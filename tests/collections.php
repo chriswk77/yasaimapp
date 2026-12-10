@@ -75,6 +75,31 @@ try {
         && $row($old)['collection_number'] === 'PA-A-2025-01', 'its own number for the box, counted per collecting year, the initials in front');
     check($row($a1)['cultured_at'] === '2026-09-04' && $row($a1)['culture_ended_at'] === null, 'in culture since, still running');
 
+    /* THE PATTERN OF ONE'S OWN (10.12.2026, migration 0213): the box
+       number follows the find number's system — same language, restart,
+       written-out last number — as a series of its own. */
+    if (collection_number_ready($pdo)) {
+        echo "The Aufsammlung's own pattern:\n";
+        find_number_settings_save($pdo, $anna, 'PA-K-JJJJ-NNN', null, true, 'collection');
+        $p1 = point_create($pdo, $anna, ['lat' => 52.53, 'lon' => 13.42, 'is_collection' => true,
+            'found_at' => '2025-09-12 10:00:00']);
+        $p2 = point_create($pdo, $anna, ['lat' => 52.53, 'lon' => 13.42, 'is_collection' => true,
+            'found_at' => '2026-01-05 10:00:00']);
+        check($row($p1)['collection_number'] === 'PA-K-2025-001' && $row($p2)['collection_number'] === 'PA-K-2026-001',
+            'the pattern mints the box number, anew each year with the restart — ' . $row($p1)['collection_number'] . ', ' . $row($p2)['collection_number']);
+        check($row($p1)['find_number'] === null && find_number_pattern($pdo, $anna) === null,
+            'the find number\'s series is untouched');
+        find_number_settings_save($pdo, $anna, 'K-0041', null, false, 'collection');
+        $p3 = point_create($pdo, $anna, ['lat' => 52.53, 'lon' => 13.42, 'is_collection' => true,
+            'found_at' => '2026-09-13 10:00:00']);
+        check($row($p3)['collection_number'] === 'K-0042', 'a written-out last number counts on from itself — ' . $row($p3)['collection_number']);
+        find_number_settings_save($pdo, $anna, '', null, false, 'collection');
+        $p4 = point_create($pdo, $anna, ['lat' => 52.53, 'lon' => 13.42, 'is_collection' => true,
+            'found_at' => '2026-09-14 10:00:00']);
+        check($row($p4)['collection_number'] === 'PA-A-2026-03', 'without a pattern the old shape goes on where it stood — ' . $row($p4)['collection_number']);
+        $pdo->exec("DELETE FROM map_points WHERE id IN ($p1, $p2, $p3, $p4)");
+    }
+
     echo "The species from it:\n";
     $s1 = point_create($pdo, $anna, ['lat' => 1, 'lon' => 1, 'title' => 'Ascobolus furfuraceus',
         'collection_id' => $a1, 'identified_at' => '2026-09-14', 'found_at' => '2026-09-14 20:00:00',
