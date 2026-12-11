@@ -6572,6 +6572,29 @@ export function mountPhotoWindow(host) {
         developSoon();
     }, { capture: true, passive: true });
     photoFrame.addEventListener('pointerleave', () => { if (maskPeek) { maskPeek = null; developSoon(); } });
+    /* AN ELLIPSE'S SIZE GRIPS SAY „GRÖSSE", NOT „VERSCHIEBEN" (11.12.2026:
+       „An den Handles im inneren Kreis … habe ich dort den Verschieben
+       Mauszeiger statt Größen ändern. Gehe ich direkt an die Linie, habe ich
+       dort eine Hand"). The squares took the move cursor every grip gets
+       from the stylesheet, the two lines the open hand. Each now shows the
+       double arrow that points the way the drag pulls: away from the
+       ellipse's centre, measured on the SCREEN — so a turned ellipse, a
+       zoomed picture and the spot on the line where the pointer rests all
+       come out right, which a cursor fixed at drawing time could not do
+       for the lines (one element, every direction round it). Set while the
+       pointer moves, before the press, so the drag keeps it. */
+    const RESIZE_CURSORS = ['ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize'];
+    photoFrame.addEventListener('pointermove', (e) => {
+        if (e.buttons) return;
+        const g = e.target.closest?.('[data-kind="radial"]:is([data-grip="rx"], [data-grip="ry"], [data-grip="outer"], [data-grip="inner"])');
+        if (!g) return;
+        const cx = Number(g.getAttribute('cx') ?? g.dataset.cx), cy = Number(g.getAttribute('cy') ?? g.dataset.cy);
+        const ctm = g.getScreenCTM?.();
+        if (!ctm || !Number.isFinite(cx) || !Number.isFinite(cy)) return;
+        const c = new DOMPoint(cx, cy).matrixTransform(ctm);
+        const deg = Math.atan2(e.clientY - c.y, e.clientX - c.x) * 180 / Math.PI;
+        g.style.cursor = RESIZE_CURSORS[((Math.round(deg / 45) % 4) + 4) % 4];
+    }, { capture: true, passive: true });
     photoFrame.addEventListener('pointerdown', () => { if (maskPeek) { maskPeek = null; developSoon(); } }, true);
     // A press on a pin chooses that place — its peek has done its work (spotPeek).
     photoFrame.addEventListener('pointerdown', () => { spotPeek = null; }, true);
@@ -8671,7 +8694,7 @@ export function mountPhotoWindow(host) {
                     const k = radialGripK(r);
                     for (const [g, [x, y]] of [['rx', at(rx * k, 0)], ['rx', at(-rx * k, 0)], ['ry', at(0, ry * k)], ['ry', at(0, -ry * k)]]) {
                         grip('rect', { x: x - 5 * u, y: y - 5 * u, width: 10 * u, height: 10 * u, fill: '#fff', stroke: '#000',
-                            'stroke-width': 1.5 * u }, g, kind, i);
+                            'stroke-width': 1.5 * u, 'data-cx': cx, 'data-cy': cy }, g, kind, i);
                     }
                     return;
                 }
