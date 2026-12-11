@@ -98,10 +98,28 @@ function asset_import_map(): string
         . "\n</script>\n";
 }
 
-/** Application-internal URL from a path without a leading slash. */
+/* THE SECOND MODEL OF „ENTFERNEN" IS A SLOT, AND IT STANDS EMPTY
+   (11.12.2026, after the maintainer's own test: „das angeblich starke
+   Modell … ist schlechter als das angeblich schwache … für das, was es
+   leistet, ist es viel zu groß. Also das nehmen wir wieder raus … Die
+   Grundfunktionalität, wie es momentan mit 2 Modellen abläuft, würde ich
+   behalten … weil bestimmt noch mal ein Modell kommt"). Moebius (623 MB)
+   filled worse than LaMa (66 MB) on his pictures. Everything a second
+   model needs stays in place and is what the next one plugs into: the
+   second bundle in the same store (inpaint.js, STRONG_FILES), its engine
+   and worker (inpaintstrong.js, inpaintstrongworker.js, the loop in
+   moebius.js), both fills kept per place with the switch between them,
+   „Erweitern"'s choice per area, and the second row in Offline-Daten.
+   Only this switch decides whether it is offered. A NEW MODEL: its files
+   in STRONG_FILES and in the list below, its loop in place of moebius.js,
+   and its name here. A place that was filled by the strong model keeps
+   that fill and its switch — the stored pixels need no model. */
+const INPAINT_STRONG_MODEL = null;   // 'moebius' would offer Moebius again
+
 /**
  * Are the strong model's files on this server — the second model of the
- * photo window's „Entfernen" (assets/js/moebius.js)?
+ * photo window's „Entfernen" (assets/js/moebius.js)? Never while the slot
+ * stands empty (INPAINT_STRONG_MODEL).
  *
  * THEY DO NOT COME WITH THE DEPLOYMENT (the choice of 14.11.2026):
  * the largest weighs 455 MB, more than a file may weigh on its way through
@@ -113,6 +131,9 @@ function asset_import_map(): string
  */
 function inpaint_strong_offered(): bool
 {
+    if (INPAINT_STRONG_MODEL === null) {
+        return false;
+    }
     static $there = null;
     if ($there === null) {
         $there = true;
@@ -127,6 +148,7 @@ function inpaint_strong_offered(): bool
     return $there;
 }
 
+/** Application-internal URL from a path without a leading slash. */
 function url(string $path = ''): string
 {
     return BASE_URL . ltrim($path, '/');
