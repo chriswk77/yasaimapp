@@ -87,6 +87,15 @@ $led = cloud_names_gallery_order([
 ], ['Belegfoto', 'Hauptmotiv', 'Kollektion', 'Sporen']);
 check(array_map(static fn(array $p): int => $p['row']['id'], $led) === [13, 12, 11],
     'the Hauptmotiv leads although the list starts with Belegfoto — then Belegfoto, then the spores');
+// The lead row of 11.12.2026 — Hauptmotiv, Arrangement, Studio, Belegfoto,
+// Größenvergleich, Habitat, Substrat — before the account's own list, which
+// here puts Substrat and Belegfoto first.
+$row = cloud_names_gallery_order([
+    $pic('cloud', 21, 'Substrat', 0), $pic('cloud', 22, 'Belegfoto', 1), $pic('cloud', 23, 'Studio', 2),
+    $pic('cloud', 24, 'Sporen', 3), $pic('cloud', 25, 'Arrangement', 4), $pic('cloud', 26, 'Habitat', 5),
+], ['Substrat', 'Belegfoto', 'Sporen', 'Studio', 'Arrangement', 'Habitat']);
+check(array_map(static fn(array $p): int => $p['row']['id'], $row) === [25, 23, 22, 26, 21, 24],
+    'Arrangement, Studio, Belegfoto, Habitat, Substrat lead in their row, the list\'s own order after them');
 
 echo "\nThe species and the find's own folder\n";
 check(cloud_name_species($pdo, ['user_id' => 1, 'title' => 'Boletus cf. edulis']) === 'Boletus cf. edulis',

@@ -49,7 +49,7 @@ import { mountCockpit } from './cockpit.js';
 import { saveSequenceFasta } from './photogallery.js';
 import { fitRows, widthsForHeight } from './rowfit.js';
 import { findNumberFallback } from './findnumber.js';
-import { subjectGroups } from './gallerysort.js';
+import { leadRank, subjectGroups } from './gallerysort.js';
 import { subjectIcon } from './subjecticons.js';
 import { vocab } from './vocabulary.js';
 import { hoverPick } from './hoverpick.js';
@@ -3295,8 +3295,8 @@ function forget(id) {
 
 /** The pictures of the open find in the shape the strip draws, from the records the viewer holds. */
 function picturesFrom(d) {
-    // The Hauptmotiv first — the tile shows the first picture (includes/finds.php has the same rule).
-    const rank = (x) => [(x.title ?? '').trim().toLowerCase() === 'hauptmotiv' ? 0 : 1, x.order ?? 65536, x.kind === 'photo' ? 0 : 1, x.id];
+    // The lead subjects first (leadRank) — the tile shows the first picture (includes/finds.php has the same rule).
+    const rank = (x) => [leadRank(x.title), x.order ?? 65536, x.kind === 'photo' ? 0 : 1, x.id];
     return [
         ...d.point.photos.map((x) => ({
             kind: 'photo', id: x.id, title: x.title ?? null, by: by(x), order: x.sort_order ?? 0,

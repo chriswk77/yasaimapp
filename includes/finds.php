@@ -244,11 +244,13 @@ function finds_overview(PDO $pdo, int $userId, bool $withLists = false): array
         // THE HAUPTMOTIV BEFORE ALL, because the tile shows the first
         // picture (12.10.2026: „als Vorschaubild für den Fund.
         // Momentan kommt Belegfoto vor") — the rule of the gallery, which
-        // has it on top as well (cloud_names_gallery_order). Then the
+        // has it on top as well (cloud_names_gallery_order). Since
+        // 11.12.2026 the whole lead of CLOUD_NAMES_DISPLAY_ORDER: a find
+        // without a Hauptmotiv shows its Arrangement, not a Substrat. Then the
         // dragged place, and the voucher before the recording on a tie —
         // the order the gallery had before 0148 gave both one number space.
         $rank = static fn(array $x): array => [
-            mb_strtolower(trim((string) ($x['title'] ?? ''))) === CLOUD_NAMES_LEAD ? 0 : 1,
+            cloud_names_display_rank($x['title'] ?? null),
             $x['order'], $x['kind'] === 'photo' ? 0 : 1, $x['id'],
         ];
         usort($list, static fn(array $a, array $b): int => $rank($a) <=> $rank($b));
@@ -520,7 +522,7 @@ function find_cockpit(PDO $pdo, int $userId, int $pointId): ?array
  * THE FIND'S FACE FOR THE MAP'S NAME TAG (12.10.2026: at the
  * desk a click on a point shows „nur noch den Namen und vielleicht eine
  * kleine Bildvorschau"). The first picture in the gallery's order — the
- * Hauptmotiv before all, then the dragged place, the voucher before the
+ * lead of CLOUD_NAMES_DISPLAY_ORDER before all, then the dragged place, the voucher before the
  * recording on a tie, as finds_overview() sorts a tile's pictures —, as the
  * address of its small preview; null for a find without a picture or one
  * the caller may not see. Through find_cockpit(), so the same rules decide
@@ -546,7 +548,7 @@ function find_cover(PDO $pdo, int $userId, int $pointId): ?string
         return null;
     }
     $rank = static fn(array $x): array => [
-        mb_strtolower(trim((string) ($x['title'] ?? ''))) === CLOUD_NAMES_LEAD ? 0 : 1,
+        cloud_names_display_rank($x['title'] ?? null),
         $x['order'], $x['kind'], $x['id'],
     ];
     usort($pictures, static fn(array $a, array $b): int => $rank($a) <=> $rank($b));

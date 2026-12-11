@@ -58,8 +58,26 @@ const CLOUD_NAMES_SOON_SECONDS = 20;
 /** Failing calls before a find leaves the queue; the daily sweep brings it back tomorrow. */
 const CLOUD_NAMES_ATTEMPTS = 5;
 
-/** The subject name that leads every gallery, and so the numbers (cloud_names_gallery_order). */
-const CLOUD_NAMES_LEAD = 'hauptmotiv';
+/* THE SUBJECT NAMES THAT LEAD, IN THIS ORDER, before the account's own
+   list (11.12.2026: „Also Hauptmotiv, Arrangement, Studio, Belegfoto";
+   the three after them came with the proposal he agreed to). A rule of
+   SHOWING: the list one names from keeps Belegfoto first, the quickest
+   tap in the woods. The Arrangement is laid out outside and is the
+   common picture of the whole find, so it stands before the Studio with
+   its lamp; the Belegfoto, often a quick shot, after both; the Substrat
+   shows the ground more than the mushroom. Before that day only the
+   Hauptmotiv led, and a find without one showed whatever came first —
+   a Substrat on its tile. The gallery, the tile, the map's name tag and
+   the numbers in the file names follow it alike; the twin in the
+   browser is LEAD_SUBJECTS in assets/js/gallerysort.js. */
+const CLOUD_NAMES_DISPLAY_ORDER = ['hauptmotiv', 'arrangement', 'studio', 'belegfoto', 'größenvergleich', 'habitat', 'substrat'];
+
+/** A subject name's place in CLOUD_NAMES_DISPLAY_ORDER — after all of them for any other name, or none. */
+function cloud_names_display_rank(?string $title): int
+{
+    $at = array_search(mb_strtolower(trim((string) $title)), CLOUD_NAMES_DISPLAY_ORDER, true);
+    return $at === false ? count(CLOUD_NAMES_DISPLAY_ORDER) : $at;
+}
 
 /** The suffix a parked picture wears for the moment of a swap. */
 const CLOUD_NAMES_PARKED = ' umbenennen';
@@ -582,10 +600,9 @@ function cloud_names_gallery_order(array $pictures, array $suggestions): array
     }
     $named = array_values(array_filter(array_keys($groups), static fn($k): bool => (string) $k !== ''));
     usort($named, static function ($a, $b) use ($order): int {
-        $leadA = mb_strtolower((string) $a) === CLOUD_NAMES_LEAD;
-        $leadB = mb_strtolower((string) $b) === CLOUD_NAMES_LEAD;
-        if ($leadA !== $leadB) {
-            return $leadA ? -1 : 1;
+        $lead = cloud_names_display_rank((string) $a) <=> cloud_names_display_rank((string) $b);
+        if ($lead !== 0) {
+            return $lead;
         }
         $ia = array_search(mb_strtolower((string) $a), $order, true);
         $ib = array_search(mb_strtolower((string) $b), $order, true);

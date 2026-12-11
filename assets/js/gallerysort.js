@@ -45,7 +45,8 @@
  * alphabetically among its kind, so that the order does not depend on
  * which picture was uploaded first. WITHOUT A NAME STANDS LAST.
  *
- * THE HAUPTMOTIV LEADS, whatever place it holds in the list
+ * THE HAUPTMOTIV LEADS, whatever place it holds in the list — and since
+ * 11.12.2026 the whole row of LEAD_SUBJECTS behind it
  * (06.10.2026: „dass das Hauptmotiv immer ganz oben ist. Dann vielleicht
  * das Belegfoto"). The list keeps Belegfoto first for its other job — the
  * quickest tap when naming in the woods (photos.php says so) —, and the
@@ -68,7 +69,7 @@
  */
 export function subjectGroups(entries, suggestions) {
     const order = (suggestions ?? []).map(w => w.trim().toLowerCase());
-    const lead = (name) => name.toLowerCase() === LEAD_SUBJECT;
+    const lead = (name) => leadRank(name);
     const groups = new Map();          // name (as typed) -> entries
     for (const e of entries) {
         const name = (e.title ?? '').trim();
@@ -78,7 +79,7 @@ export function subjectGroups(entries, suggestions) {
     }
     const named = [...groups.keys()].filter(k => k !== null);
     named.sort((a, b) => {
-        if (lead(a) !== lead(b)) return lead(a) ? -1 : 1;
+        if (lead(a) !== lead(b)) return lead(a) - lead(b);
         const ia = order.indexOf(a.toLowerCase());
         const ib = order.indexOf(b.toLowerCase());
         if (ia !== -1 && ib !== -1) return ia - ib;
@@ -94,8 +95,18 @@ export function subjectGroups(entries, suggestions) {
     }));
 }
 
-/** The subject name that stands first in every gallery (subjectGroups). */
-const LEAD_SUBJECT = 'hauptmotiv';
+/* THE SUBJECT NAMES THAT LEAD, IN THIS ORDER, before the account's own
+   list (11.12.2026: „Also Hauptmotiv, Arrangement, Studio, Belegfoto";
+   Größenvergleich, Habitat, Substrat came with the proposal he agreed
+   to). The reasons stand at the twin, CLOUD_NAMES_DISPLAY_ORDER in
+   includes/cloud_names.php — whoever changes one changes the other. */
+const LEAD_SUBJECTS = ['hauptmotiv', 'arrangement', 'studio', 'belegfoto', 'größenvergleich', 'habitat', 'substrat'];
+
+/** A subject name's place among LEAD_SUBJECTS — after all of them for any other name, or none. */
+export function leadRank(name) {
+    const at = LEAD_SUBJECTS.indexOf(String(name ?? '').trim().toLowerCase());
+    return at < 0 ? LEAD_SUBJECTS.length : at;
+}
 
 const HOLD_MS    = 450;  // touch: how long the finger rests before the tile lifts
 const HOLD_SLOP  = 10;   // px a resting finger may wander before it counts as a scroll
