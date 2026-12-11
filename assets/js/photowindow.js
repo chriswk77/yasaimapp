@@ -3154,8 +3154,8 @@ export function mountPhotoWindow(host) {
                 /* „UMKEHREN" IN THE ROW, BESIDE THE EYE (09.11.2026:
                    „Das Invertieren des Filters würde ich auch genau da oben
                    beim Filter in der Zeile machen … Ein Symbol für
-                   Invertieren"): a filled field with the oval cut out — the
-                   mask acting outside (icons.php, invert). Pressed while it is
+                   Invertieren"): a white disc half over a dark one — the
+                   change swaps sides (icons.php, invert). Pressed while it is
                    inverted; the little picture turns white on black with it. */
                 const flip = document.createElement('button');
                 flip.type = 'button';

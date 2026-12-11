@@ -1022,11 +1022,17 @@ function icon_stock_all(): array
         // Looking without touching: the eye. The phone's point peek shows
         // it where a shared find grants no writing right — the counterpart
         // of the pencil beside it.
-        /* INVERTED (photowindow.js, masksPanelDraw; 09.11.2026): a filled
-           field with an oval cut out of it — a mask that acts outside. */
+        /* INVERTED (photowindow.js, masksPanelDraw): two discs half over
+           each other, the white one in front of the dark one — the change
+           swaps sides. Until 11.12.2026 a filled field with an oval cut out
+           of it, which at button size read as a plain square („Das ist
+           irgendwie nur ein Quadrat. Können wir da nicht irgendwie so einen
+           schwarzen und einen weißen Kreis machen, der so halb übereinander
+           ist?"). The dark one is only the crescent the white one leaves
+           free, so the white one stays white on every ground. */
         'invert' => [
-            'path' => '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v11a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 5 5Z'
-                    . 'M7.5 12a4.5 3.6 0 1 0 9 0a4.5 3.6 0 1 0-9 0Z"/>',
+            'path' => '<path fill="currentColor" stroke="none" d="M12 6.8A6 6 0 1 0 12 17.2A6 6 0 0 1 12 6.8Z"/>'
+                    . '<circle cx="15" cy="12" r="6"/>',
         ],
         // The eye shut: a mask switched off (photowindow.js, masksPanelDraw; 09.11.2026).
         'eye-off' => [
