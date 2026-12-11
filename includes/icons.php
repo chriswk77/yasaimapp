@@ -566,6 +566,8 @@ function icon_stock_all(): array
         'subject-sclerotium' => ['path' => '<path d="M5 16.5c-.6-2.6 1-4.9 3.3-5.4 1-.2 1.6-1.2 2.9-1.4 1.6-.3 2.6.7 3.9.6 2.6-.2 4.6 1.6 4.6 4 0 1.6-.8 2.6-.6 3.6.2 1.4-1.4 2.6-3.6 2.4-1.4-.1-2.2.6-3.8.6-1.8 0-2.7-.8-4.1-.9C6.3 19.8 5.3 18 5 16.5Z"/><path d="M11.6 9.9c-.1-1.7-.4-3.2-.7-4.7"/><path d="M8.5 5.3a2.4 1.7 0 0 1 4.8 0Z"/><path d="M9 15.6h0M12.4 14.3h0M15.6 15.8h0M11.6 18h0" stroke-width="1.9"/>'],
         // Konidien: a conidiophore, a chain of conidia on each of its three tips
         'subject-conidia' => ['path' => '<path d="M12 21v-8.5"/><path d="M12 12.5 8.9 10.1M12 12.5l3.1-2.4M12 12.5v-1.1"/><circle cx="8.1" cy="8.7" r="1.2"/><circle cx="7.4" cy="6" r="1.2"/><circle cx="6.7" cy="3.3" r="1.2"/><circle cx="12" cy="9.9" r="1.2"/><circle cx="12" cy="7.2" r="1.2"/><circle cx="12" cy="4.5" r="1.2"/><circle cx="15.9" cy="8.7" r="1.2"/><circle cx="16.6" cy="6" r="1.2"/><circle cx="17.3" cy="3.3" r="1.2"/>'],
+        // Kristalle: a pointed prism between two small rhombs, as oxalate crystals lie in a mount
+        'subject-crystals' => ['path' => '<path d="M12 3l3 3.5v11L12 21l-3-3.5v-11Z"/><path d="M12 3v18"/><path d="M5.5 9.5 8 13l-2.5 4L3 13Z"/><path d="M18.5 7l2.5 3.3-2.5 3.7-2.5-3.7Z"/>'],
         // Text: the find details, a page of lines
         'subject-text' => ['path' => '<rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M8 8h8M8 11.5h8M8 15h5"/>'],
         // --- Tabs of the administration ----------------------------------

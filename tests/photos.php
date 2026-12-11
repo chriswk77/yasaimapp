@@ -367,7 +367,7 @@ check($oldMicro['photo_titles_micro'] === ['Sporen', 'Basidien', 'Mein Wort', 'Ã
                                           'Exkreszenzen', 'Exkreszenzen Hut', 'Exkreszenzen Stiel',
                                           'Gelatinierung', 'Gelatinierung Hut', 'Gelatinierung Stiel', 'Velum', 'Velum Hut', 'Velum Stiel', 'Hymenium', 'Randhaare', 'Excipulum',
                                           'Schnallen Hymenium', 'Schnallen Hut', 'Schnallen Stiel',
-                                          'Hyphen hymenial', 'Hyphen Kontext', 'Hyphen Stiel', 'Myzel', 'Capillitium', 'Sklerotium'],
+                                          'Hyphen hymenial', 'Hyphen Kontext', 'Hyphen Stiel', 'Myzel', 'Capillitium', 'Kristalle', 'Sklerotium'],
     'A micro list saved before the ledger gets the names added since â€” the baseline is written out, not the stock');
 $retired = measure_style_read(json_encode(['photo_titles_micro' => ['Sporen', 'Generative Hyphen', 'Bindehyphen', 'Mein Wort'],
                                           'photo_titles_micro_known' => PHOTO_TITLES_MICRO]));

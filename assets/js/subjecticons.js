@@ -43,6 +43,7 @@ const SUBJECT_ICONS = {
     'übersichtsschnitt':        'subject-overview',
     'sporen':                   'subject-spores',
     'konidien':                 'subject-conidia',
+    'kristalle':                'subject-crystals',
     'hymenium':                 'subject-hymenium',
     'basidien':                 'subject-basidia',
     'cheilozystiden':           'subject-cheilocystidia',

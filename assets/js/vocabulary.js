@@ -72,6 +72,7 @@ const WORDS = {
     'Hyphen Stiel': ['Hyphae stipe'],
     'Hyphen Hutdeckschicht': ['Hyphae pileipellis'],
     'Myzel': ['Mycelium'],
+    'Kristalle': ['Crystals'],
     'Lamellen': ['Lamellae'],
     'Poren': ['Pores'],
     // Retired layers that older measures still carry (photowindow.js, MEASURE_COLUMNS says why they went).

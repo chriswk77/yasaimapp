@@ -1769,6 +1769,13 @@ const PHOTO_TITLES_MICRO = [
     'Hymenium', 'Asci', 'Paraphysen', 'Randhaare', 'Excipulum', 'Schnallen',
     'Schnallen Hymenium', 'Schnallen Hut', 'Schnallen Stiel',
     'Hyphen hymenial', 'Hyphen Kontext', 'Hyphen Stiel', 'Myzel', 'Capillitium',
+    /* KRISTALLE (12.12.2026: „Kannst du mir bei den Motivnamen noch
+       Kristalle dazu nehmen"): the crystals a mount shows — oxalate on
+       the hyphae, the crust of an incrusted cystidium, the clusters in a
+       Mycena's flesh. Shown as „Crystals" (vocabulary.js), in both tabs
+       of the naming window, because asco and basidio alike bear them. A
+       picture name only — no measuring layer. */
+    'Kristalle',
     // In both lists, as the macro one says (PHOTO_TITLES_MACRO).
     'Sklerotium',
 ];
@@ -1817,7 +1824,7 @@ const PHOTO_TITLES_MICRO = [
    plain word under „Allgemein". */
 const PHOTO_TITLES_MICRO_GROUPS = [
     'asco' => [
-        'general'   => ['Übersichtsschnitt', 'Konidien', 'Sklerotium'],
+        'general'   => ['Übersichtsschnitt', 'Konidien', 'Sklerotium', 'Kristalle'],
         'hymenium'  => ['Hymenium', 'Asci', 'Paraphysen', 'Sporen'],
         'excipulum' => ['Excipulum', 'Randhaare'],
         // No clamps: ascomycetes have none.
@@ -1825,7 +1832,7 @@ const PHOTO_TITLES_MICRO_GROUPS = [
     ],
     'basidio' => [
         'general'   => ['Übersichtsschnitt', 'Konidien', 'Sklerotium', 'Schnallen', 'Velum', 'Seten',
-                        'Exkreszenzen', 'Gelatinierung'],
+                        'Exkreszenzen', 'Gelatinierung', 'Kristalle'],
         /* TOP TO BOTTOM AS ON THE FRUIT BODY (04.12.2026: „ganz oben
            die Pelles, dann das Hymenophor und dann der Stiel … der
            Standardpilz eben mit Hut und Stiel sollte uns als Vorlage
