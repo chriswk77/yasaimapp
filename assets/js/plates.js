@@ -5031,7 +5031,11 @@ export function mountPlates(host) {
         slider.type = 'range';
         // A cutout row may go below its cut and stand larger (plateparts.js, ROW_AIR_MIN_CROP).
         slider.min = String(cropRow ? ROW_AIR_MIN_CROP : 100);
-        slider.max = '100';
+        /* THE TOP IS 300, as rowLook and the server keep it (plate_block).
+           On 05.12.2026 it was cut to 100 by mistake, along with the soft
+           ground's strength below — then a cutout could only grow, never
+           take a margin, and a measured row's slider did not move at all. */
+        slider.max = '300';
         slider.step = '1';
         slider.value = String(Math.round(rowLook(d, styleNow()).air * 100));
         /* THE MARGIN IS SAID AS WHAT IS ADDED (08.11.2026: „bei
