@@ -1378,6 +1378,7 @@ export function mountPhotoWindow(host) {
 
     function developModeSet(mode) {
         developSwitcherSync();
+        const wasDeveloping = developMode;
         developMode = mode === 'develop' && desk.matches && developHere();
         photoWindow.classList.toggle('is-developing', developMode);
         // The whole page goes grey and quiet around the picture (app.css, is-editing-picture).
@@ -1405,6 +1406,14 @@ export function mountPhotoWindow(host) {
         developPanelDraw();
         exportSync();
         viewUpdate();
+        /* BACK FROM „BEARBEITEN" THE CUTOUTS ARE CUT ANEW (13.12.2026:
+           „bei dem Wechsel von Bearbeiten zu Messen müssten dann die
+           Ausschnitte neu geladen werden, weil sonst muss ich jedes Mal die
+           Seite aktualisieren"). The tiles read the settings as they now
+           stand (statsImage keys its picture by them, developSend hands them
+           to the find's lists); hidden while editing, the pane was simply
+           never drawn again. */
+        if (wasDeveloping && !developMode) statsRefresh();
     }
     document.getElementById('photo-mode')?.addEventListener('click', (e) => {
         const b = e.target.closest('[data-mode]');
@@ -2180,6 +2189,14 @@ export function mountPhotoWindow(host) {
         // Every thumbnail of this picture on the page follows — the strip, the tiles, the gallery. The VALID edit: `d`.
         developThumbsRefresh(key, d);
         host.developed?.(key, d);
+        /* THE STATISTICS' TILES read the find's own lists (statsSources), and
+           the record open here may be another object than the one there: a
+           picture brightened and then left behind would still be cut as it
+           was. Its twin carries the new settings too, as measuresShare does
+           for measures. */
+        const twins = cloud ? (cloudFilesShown.pointId === pointId ? cloudFilesShown.files : []) : (host.point(pointId)?.photos ?? []);
+        const twin = twins.find((x) => x.id === subject.id);
+        if (twin && twin !== subject) twin.develop = d;
         const body = { cloud, pointId, id: subject.id, develop: d };
         if (versions !== undefined) body.versions = versions;
         await editSave({ key, kind: 'own', gen: ++editGen, body }, true);
