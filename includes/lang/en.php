@@ -8802,8 +8802,16 @@ return [
         => 'The plate is then gone. The pictures in it stay where they are.',
     'Du hast an diesem Fund schon eine Tafel.'
         => 'You already have a plate on this find.',
-    'Die Tafel wurde inzwischen auf einem anderen Gerät gespeichert. Schließe sie und öffne sie neu, dann siehst du die neue Fassung.'
-        => 'The plate has been saved on another device in the meantime. Close it and open it again to see the new version.',
+    'Die Tafel wurde inzwischen auf einem anderen Gerät gespeichert.'
+        => 'The plate has been saved on another device in the meantime.',
+    'Auf einem anderen Gerät gespeichert'
+        => 'Saved on another device',
+    'Diese Tafel wurde inzwischen auf einem anderen Gerät gespeichert. Welchen Stand willst du behalten?'
+        => 'This plate has been saved on another device in the meantime. Which version do you want to keep?',
+    'Den Stand hier behalten'
+        => 'Keep the version here',
+    'Den anderen Stand übernehmen'
+        => 'Take the other version',
     'Ausschnitt ändern'
         => 'Change the cutout',
     'Ausschnitt fertig'

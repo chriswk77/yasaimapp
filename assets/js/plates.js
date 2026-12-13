@@ -575,6 +575,7 @@ export function mountPlates(host) {
         layout.pages.forEach(page => adopt(page.root));
         // A new plate is „saved" as its empty page: quiet until something lands on it.
         savedJson = JSON.stringify(bare(layout));
+        touched = false;
         // Each co-owner's plate is his own: the others look, print, take the PDF.
         editable = plate.may_edit === true && desk.matches;
         pageAt = 0;
@@ -651,7 +652,20 @@ export function mountPlates(host) {
         return listed && String(listed.updated_at ?? '') >= String(p.updated_at ?? '') ? listed : p;
     }
 
-    const dirty = () => editable && JSON.stringify(bare(layout)) !== savedJson;
+    /* NOTHING IS SAVED THAT NOBODY DID (13.12.2026: „auf dem anderen
+       Gerät gar nicht gearbeitet … es einfach irgendwie gespeichert"). A
+       plate drawn settles a few numbers of its own — a size snapped, a
+       default filled in —, and the autosave took that for work: a device
+       where the plate merely stood open stored the version it had opened,
+       over the one being worked on elsewhere. Until a hand or a key has
+       been in the editor since it opened, what changes is no change; the
+       first touch makes the plate the user's again. */
+    let touched = false;
+    win.addEventListener('pointerdown', () => { touched = true; }, true);
+    window.addEventListener('keydown', (e) => {
+        if (win.open && (win.contains(e.target) || e.target === document.body)) touched = true;
+    }, true);
+    const dirty = () => editable && touched && JSON.stringify(bare(layout)) !== savedJson;
 
     /* CLOSING SAVES WHAT IS STILL OPEN — the autosave's last second is
        not waited for. Only a save that fails asks: the changes would be
@@ -936,6 +950,92 @@ export function mountPlates(host) {
         if (state === 'saved') savedFade = setTimeout(() => savedSay(''), SAVED_SHOWN_MS);
     }
 
+    /**
+     * The save itself — and where the plate was saved on another device
+     * since this one opened it, THE QUESTION which version stays
+     * (13.12.2026: „Auf dem anderen Gerät wurde was gespeichert. Soll ich
+     * diesen Stand übernehmen von diesem Gerät? Ja, nein."). Until then
+     * the server's refusal said „schließe sie und öffne sie neu", and
+     * whoever did so threw away all of this device's work. Keeping this
+     * one sends it again with `force`; taking the other loads it here
+     * (takeNewest) and answers null. Dismissed, the plate stays unsaved and
+     * the question comes again with the next change.
+     */
+    async function saveRequest(sent) {
+        const body = (force) => JSON.stringify({ point_id: pointId, id: plate.id ?? 0,
+            since: plate.updated_at ?? null, layout: JSON.parse(sent), ...(force ? { force: true } : {}) });
+        try {
+            return await host.request('plates.php', { method: 'POST', body: body(false) });
+        } catch (e) {
+            if (e.status !== 409 || !plate.id) throw e;
+            const choice = await ask({
+                title: t('Auf einem anderen Gerät gespeichert'),
+                text: t('Diese Tafel wurde inzwischen auf einem anderen Gerät gespeichert. Welchen Stand willst du behalten?'),
+                buttons: [
+                    { label: t('Den anderen Stand übernehmen'), value: 'theirs' },
+                    { label: t('Den Stand hier behalten'), value: 'mine' },
+                ],
+            });
+            if (choice === 'mine') return host.request('plates.php', { method: 'POST', body: body(true) });
+            if (choice === 'theirs' && await takeNewest()) return null;
+            throw e;
+        }
+    }
+
+    /**
+     * The plate as it stands on the server now, in place of what this
+     * editor holds — after „Den anderen Stand übernehmen", and when the
+     * page comes back into view with nothing changed here (below). `there`
+     * when the caller has it already. True when it came.
+     */
+    async function takeNewest(there = null) {
+        if (!there) {
+            try {
+                const answer = await host.request(`plates.php?point=${pointId}`);
+                there = (answer?.plates ?? []).find(x => x.id === plate.id) ?? null;
+            } catch {
+                return false;
+            }
+        }
+        if (!there || !win.open) return false;
+        plate = there;
+        layout = JSON.parse(JSON.stringify(there.layout));
+        layout.pages.forEach(page => adopt(page.root));
+        savedJson = JSON.stringify(bare(layout));
+        failedJson = null;
+        touched = false;
+        const at = plates.findIndex(x => x.id === there.id);
+        if (at !== -1) plates[at] = there;
+        pageAt = Math.min(pageAt, layout.pages.length - 1);
+        selected = null;
+        framing = null;
+        render();
+        drawRow();
+        return true;
+    }
+
+    /* A PLATE LEFT OPEN CATCHES UP (13.12.2026). A device whose page stood
+       open while the plate was worked on elsewhere comes back with the old
+       version on its screen; worked on there, every save would ask the
+       question above. Coming into view again with nothing changed here, it
+       looks whether the server holds a newer version and takes it. Where
+       something was changed here, it keeps it — the save asks. */
+    async function catchUp() {
+        if (!win.open || !editable || !plate?.id || saving || document.hidden) return;
+        if (JSON.stringify(bare(layout)) !== savedJson) return;
+        let there;
+        try {
+            const answer = await host.request(`plates.php?point=${pointId}`);
+            there = (answer?.plates ?? []).find(x => x.id === plate.id) ?? null;
+        } catch {
+            return;
+        }
+        if (!there || there.updated_at === plate.updated_at || saving || JSON.stringify(bare(layout)) !== savedJson) return;
+        takeNewest(there);
+    }
+    document.addEventListener('visibilitychange', catchUp);
+    window.addEventListener('focus', catchUp);
+
     /** Save the plate; true when it went through. */
     async function save() {
         clearTimeout(autosaveTimer);
@@ -954,12 +1054,12 @@ export function mountPlates(host) {
         const mine = saving = (async () => {
             try {
                 if (unsure.length > 0 && plate.id) await unsureSettle();
-                const answer = await host.request('plates.php', {
-                    method: 'POST',
-                    // The version this editor began from: the same plate saved on
-                    // another device meanwhile refuses rather than be overwritten.
-                    body: JSON.stringify({ point_id: pointId, id: plate.id ?? 0, since: plate.updated_at ?? null, layout: JSON.parse(sent) }),
-                });
+                const answer = await saveRequest(sent);
+                // The other device's version was taken over (saveRequest): nothing of this one to store.
+                if (answer === null) {
+                    savedSay('');
+                    return true;
+                }
                 const saved = answer.plate;
                 plate = saved;
                 // The find's head says anew where it stands on the public site (findpublish.js) — a first plate, or somebody's picture added.

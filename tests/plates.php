@@ -261,6 +261,15 @@ try {
     $pdo->prepare('UPDATE map_plates SET updated_at = updated_at + INTERVAL 7 SECOND WHERE id = ?')->execute([$mine['id']]);
     check(str_starts_with(refused(fn() => plate_save($pdo, $holder, $find, $mine['id'], $layout, $changed['updated_at'])), 'Die Tafel wurde inzwischen'),
         'a save from an older version is refused instead of overwriting the newer one');
+    check(refused(fn() => plate_save($pdo, $holder, $find, $mine['id'], $layout, $changed['updated_at'])) !== ''
+        && (function () use ($pdo, $holder, $find, $mine, $layout, $changed) {
+            try { plate_save($pdo, $holder, $find, $mine['id'], $layout, $changed['updated_at']); } catch (PlateConflict) { return true; }
+            return false;
+        })(), 'the refusal is a PlateConflict, which the API answers with 409 and the editor asks about');
+    $layout['gutter'] = 2.5;
+    $kept = plate_save($pdo, $holder, $find, $mine['id'], $layout, $changed['updated_at'], true);
+    check($kept['layout']['gutter'] === 2.5, '„Den Stand hier behalten" (force) overwrites the newer version');
+    $layout['gutter'] = 1.5;
 
     $seen = plates_for_point($pdo, $co, $find);
     check(count($seen) === 2 && $seen[0]['id'] === $theirs['id'] && $seen[0]['may_edit'] && !$seen[1]['may_edit'],

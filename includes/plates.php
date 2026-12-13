@@ -641,13 +641,28 @@ function plates_for_point(PDO $pdo, int $viewerId, int $pointId): array
 }
 
 /**
+ * A save that would overwrite a version saved on another device since the
+ * editor opened its own. Its own class, so the API answers 409 and the
+ * editor ASKS which version stays (plates.js, saveRequest) — until
+ * 13.12.2026 it only said „schließe sie und öffne sie neu", and whoever did
+ * so lost everything this device had not yet got saved: „Jetzt ist meine
+ * ganze Arbeit weg von der Tafel, weil auf dem anderen Gerät wurde ein
+ * Anfangsstatus gespeichert … vielleicht ganz einfach nur mit Rückfrage".
+ */
+final class PlateConflict extends InvalidArgumentException
+{
+}
+
+/**
  * Save a plate — a new one when $id is null. Returns it as the browser
  * gets it. Throws InvalidArgumentException for the user.
  *
  * @param ?string $since the updated_at the editor opened — a plate saved
- *        since by somebody else is not overwritten
+ *        since on another device is not overwritten unasked (PlateConflict)
+ * @param bool $force the user answered „keep this device's version": the
+ *        newer one is overwritten
  */
-function plate_save(PDO $pdo, int $userId, int $pointId, ?int $id, mixed $layout, ?string $since = null): array
+function plate_save(PDO $pdo, int $userId, int $pointId, ?int $id, mixed $layout, ?string $since = null, bool $force = false): array
 {
     if (!point_in_circle($pdo, $userId, $pointId)) {
         throw new InvalidArgumentException(t('Tafeln machen der Besitzer und die Mitbesitzer eines Funds.'));
@@ -659,8 +674,8 @@ function plate_save(PDO $pdo, int $userId, int $pointId, ?int $id, mixed $layout
         if ($row === false || (int) $row['user_id'] !== $userId || (int) $row['point_id'] !== $pointId) {
             throw new InvalidArgumentException(t('Diese Tafel ist nicht deine — oder es gibt sie nicht mehr.'));
         }
-        if ($since !== null && $since !== (string) $row['updated_at']) {
-            throw new InvalidArgumentException(t('Die Tafel wurde inzwischen auf einem anderen Gerät gespeichert. Schließe sie und öffne sie neu, dann siehst du die neue Fassung.'));
+        if (!$force && $since !== null && $since !== (string) $row['updated_at']) {
+            throw new PlateConflict(t('Die Tafel wurde inzwischen auf einem anderen Gerät gespeichert.'));
         }
     }
     /* ONE PLATE PER PERSON AND FIND (06.10.2026: „Wir haben

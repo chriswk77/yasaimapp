@@ -3,7 +3,7 @@
  * Plates of a find (migration 0155) — see includes/plates.php.
  *
  *   GET  plates.php?point=<find>                        the plates one may see
- *   POST plates.php {point_id, id?, since?, layout}     save (new without id)
+ *   POST plates.php {point_id, id?, since?, force?, layout}  save (new without id; 409 when saved elsewhere since)
  *   POST plates.php {action: delete, id}                the maker takes it down
  *   POST plates.php {action: publish, id, on, note, cleared: [user id…]}
  *                                                       release the plate on the
@@ -179,7 +179,12 @@ if ($pointId <= 0) {
 }
 try {
     $since = is_string($input['since'] ?? null) ? $input['since'] : null;
-    $plate = plate_save($pdo, $userId, $pointId, $id > 0 ? $id : null, $input['layout'] ?? null, $since);
+    // „Den Stand hier behalten", answered in the editor (plates.js, saveRequest).
+    $force = ($input['force'] ?? false) === true;
+    $plate = plate_save($pdo, $userId, $pointId, $id > 0 ? $id : null, $input['layout'] ?? null, $since, $force);
+} catch (PlateConflict $e) {
+    // Its own status: the editor asks which version stays instead of showing the sentence.
+    json_error(error_for_user($e), 409);
 } catch (InvalidArgumentException $e) {
     json_error(error_for_user($e), 422);
 }
