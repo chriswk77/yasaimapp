@@ -11237,7 +11237,7 @@ export function mountPhotoWindow(host) {
         const tabNow = statsTabs.get(statsLabel) ?? null;
         if (mode === 'crop' && statsLabel !== MEASURE_FREE) {
             if (cropOfTab(tabNow) === null) {
-                statsTabs.set(statsLabel, cropTab(cropNames(statsSources(), statsLabel).at(-1) ?? ''));
+                cropTabEnsure();
                 statsRefresh();
             }
         } else if (tabNow !== null && (mode !== 'line' || cropOfTab(tabNow) !== null)) {
@@ -12509,6 +12509,26 @@ export function mountPhotoWindow(host) {
        for a part's tab and „Alles". */
     const cropTab = name => '\ncrop:' + name;
     const cropOfTab = tab => (typeof tab === 'string' && tab.startsWith('\ncrop:') ? tab.slice(6) : null);
+    /* A CUTOUT ALWAYS HAS A NAME (13.12.2026: „Ausschnitte brauchen ab
+       sofort immer einen Namen … Somit gibt es in der Sidebar auch nicht den
+       Reiter Alles. Jede Ausschnittreihe hat einen Namen"). The cutouts'
+       layer therefore always stands in a name's tab: the one on view, else
+       the name last cut, else the picture's Motivname — „bei dem ersten
+       Ausschnitt schon vorgewählt". A name is never chosen anew behind the
+       user's back once there is one; another picture's Motivname is picked
+       by hand. Cutouts from before, set without a name, keep their tab „ohne
+       Namen" while they exist, so they can be renamed (cropRename); no new
+       one joins them, as the tool refuses to cut without a name. Nothing
+       at all — no cutout, no Motivname — leaves no tab, and the first tap
+       asks for a name. */
+    function cropTabEnsure() {
+        const names = cropNames(statsSources(), CROP_LAYER);
+        const now = cropOfTab(statsTabs.get(CROP_LAYER) ?? null);
+        if (now !== null && (now !== '' || names.includes(''))) return;
+        const name = names.filter(n => n !== '').at(-1) ?? (String(measureSubject()?.title ?? '').trim() || null);
+        if (name !== null) statsTabs.set(CROP_LAYER, cropTab(name));
+        else statsTabs.delete(CROP_LAYER);
+    }
     // The statistics' choice per layer: null = all, '' = unmarked, a mark.
     const markFilters = new Map();
     // What the mark row over the picture stands for (markHintSync).
@@ -14024,6 +14044,7 @@ export function mountPhotoWindow(host) {
        order, any other after. Returns the tab on view. */
     function statsTabsSync(parts) {
         const bar = document.getElementById('photo-stats-tabs');
+        if (statsLabel === CROP_LAYER) cropTabEnsure();
         const tab = statsLabel === MEASURE_FREE ? null : (statsTabs.get(statsLabel) ?? null);
         const there = new Set(parts.map(r => r.part));
         if (tab !== null) there.add(tab);
@@ -14039,7 +14060,9 @@ export function mountPhotoWindow(host) {
         bar.textContent = '';
         bar.hidden = names.length === 0 && crops.length === 0;
         if (bar.hidden) return null;
-        for (const [value, words] of [[null, t('Alles')], ...names.map(n => [n, vocab(n)]),
+        // The cutouts' layer has nothing to sum up under „Alles": its rows are its names (cropTabEnsure).
+        const all = statsLabel === CROP_LAYER ? [] : [[null, t('Alles')]];
+        for (const [value, words] of [...all, ...names.map(n => [n, vocab(n)]),
             ...crops.map(n => [cropTab(n), n !== '' ? vocab(n) : t('ohne Namen')])]) {
             const b = document.createElement('button');
             b.type = 'button';
@@ -14165,7 +14188,8 @@ export function mountPhotoWindow(host) {
         // As long as a plate keeps a cutout's name (plates.php, plate_mark).
         // Shown international, kept as stored: „Spores" typed is „Sporen" (vocabulary.js).
         const to = vocabStored(answer).slice(0, 40);
-        if (to === from || layer !== statsLabel) return;
+        // A row always has a name (cropTabEnsure): an emptied field renames nothing.
+        if (to === '' || to === from || layer !== statsLabel) return;
         const may = (src) => (src.kind === 'cloud' ? src.obj.mine !== false : host.mayEditPhotos());
         const hits = statsSources().map(src => ({ src, ms: (src.obj.measures ?? [])
             .filter(m => m.type === 'crop' && measureLabel(m) === layer && measureCrop(m) === from) }))
@@ -14201,7 +14225,7 @@ export function mountPhotoWindow(host) {
             host.status(t('Die Ausschnitte heißen jetzt „%s", aber die Tafeln ließen sich nicht anpassen. Lege die Reihe dort neu an.', to), true);
             return;
         }
-        host.status(t('Umbenannt. Die Ausschnitte heißen jetzt „%s".', to === '' ? t('ohne Namen') : vocab(to)));
+        host.status(t('Umbenannt. Die Ausschnitte heißen jetzt „%s".', vocab(to)));
     }
 
     /* THE COUNT IN THE STATISTICS (18.11.2026: „Das muss dann auch
@@ -15493,6 +15517,14 @@ export function mountPhotoWindow(host) {
         }
         // The frame is pulled open, not tapped (boxDrawStart); a tap with the tool on does nothing.
         if (measureMode === 'box') return;
+        /* NO CUTOUT WITHOUT A NAME (13.12.2026, cropTabEnsure): refused at
+           the first tap, not after the fourth — four careful taps thrown
+           away would be work lost. */
+        if (measureMode === 'crop' && statsLabel !== MEASURE_FREE && measurePoints.length === 0
+            && !cropOfTab(statsTabs.get(statsLabel) ?? null)) {
+            host.status(t('Gib dem Ausschnitt zuerst einen Namen. Wähle ihn oben über dem Foto.'), true);
+            return;
+        }
 
         measurePoints.push(p);
         // The sector's three taps make its ellipse; it comes out chosen, for the slice (sectorPlace).
@@ -17220,7 +17252,10 @@ export function mountPhotoWindow(host) {
             /* The name of the next cutout IS the tab on view, as a line's
                part is: picking one switches the pane and the picture to it. */
             key: 'name', of: m => measureCrop(m) ?? '', stock: {},
-            stamps: { get: (label) => cropOfTab(statsTabs.get(label)) ?? '', set: (label, name) => statsTabSet(cropTab(name)) },
+            stamps: { get: (label) => {
+                if (label === CROP_LAYER) cropTabEnsure();
+                return cropOfTab(statsTabs.get(label)) ?? '';
+            }, set: (label, name) => statsTabSet(cropTab(name)) },
             say: () => t('Der Ausschnitt heißt:'), sayChosen: () => t('Dieser Ausschnitt heißt:'),
             none: () => t('ohne Namen'), example: () => t('z. B. Ascusspitzen Jod'), own: () => t('Eigener Name'),
             add: () => t('+ eigener Name'),
@@ -17418,13 +17453,15 @@ export function mountPhotoWindow(host) {
            der erste Ausschnitt auch heißen, den man in dem Bild dann
            generiert"). It stands first among the names to pick. From
            28.11.2026 the measuring layer's name stood there; with cutouts
-           apart from the layers it would tie them back together. A
-           suggestion, not a default: „ohne Namen" stays chosen until one
-           picks it. */
+           apart from the layers it would tie them back together. Chosen by
+           itself only for the first cutout of a find (cropTabEnsure, since
+           13.12.2026); after that it is picked like any other name. */
         const motif = String(measureSubject()?.title ?? '').trim();
         if (kind === 'name' && motif !== '' && !options.includes(motif)) options.unshift(motif);
         if (current !== '' && !options.includes(current)) options.push(current);
-        for (const [value, words] of [['', k.none()], ...options.map(o => [o, vocab(o)])]) {
+        // A cutout has no „ohne Namen" any more (cropTabEnsure); a mark or a part may still be nothing.
+        const none = kind === 'name' ? [] : [['', k.none()]];
+        for (const [value, words] of [...none, ...options.map(o => [o, vocab(o)])]) {
             const b = document.createElement('button');
             b.type = 'button';
             b.textContent = words;
