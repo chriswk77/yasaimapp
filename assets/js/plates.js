@@ -832,7 +832,10 @@ export function mountPlates(host) {
             const drawn = await renderPage({ layout: from.layout, page: from.layout.pages[i], pics: from.pics,
                 values: from.values, style: from.style, dpi: IMAGE_DPI });
             // A picture that would not load makes a page with a hole — that one is not kept.
-            if (drawn.missing > 0) continue;
+            if (drawn.missing > 0) {
+                imagesFailed(from.id, t('Die Tafel liegt nicht in deiner Cloud: Ein Foto auf Seite %d lädt gerade nicht. Ohne dieses Bild kann sie auch nicht veröffentlicht werden.', i + 1));
+                continue;
+            }
             const { bytes } = await jpegBytes(drawn.canvas, IMAGE_DPI);
             const form = new FormData();
             form.append('action', 'image');
@@ -840,7 +843,13 @@ export function mountPlates(host) {
             form.append('page', String(i + 1));
             form.append('hash', hash);
             form.append('image', new Blob([bytes], { type: 'image/jpeg' }), 'tafel.jpg');
-            const answer = await host.request('plates.php', { method: 'POST', body: form });
+            let answer;
+            try {
+                answer = await host.request('plates.php', { method: 'POST', body: form });
+            } catch (e) {
+                imagesFailed(from.id, t('Die Tafel ließ sich nicht in deine Cloud legen: %s', e.message || t('Es ist ein Fehler aufgetreten.')));
+                return laid;
+            }
             if (answer?.stored !== true) {
                 cloudReady = false;
                 return laid;
@@ -854,7 +863,26 @@ export function mountPlates(host) {
             }
         }
         if (!win.open || plate?.id !== from.id) drawRow();
+        // The find's globe asks anew: a find book takes a plate only once a page of it lies in the cloud (findpublish.js).
+        if (laid > 0) document.dispatchEvent(new CustomEvent('plates:saved', { detail: { pointId } }));
         return laid;
+    }
+
+    /* A PAGE THAT DID NOT GO UP SAYS SO (13.12.2026, a plate released for
+       the find book that never arrived there: „Sie wird mir einfach nicht
+       hochgeladen"). The page was meant as a convenience, made anew at the
+       next rest, and failed in silence. Since the find books it is more:
+       a find book takes a plate only as the page in the cloud
+       (publication.php), so a page that never goes up keeps the find off
+       the homepage while the globe stood green. Said once per plate and
+       visit — the face asks at every drawing, and the same toast ten
+       times is noise. */
+    const imagesFailedSaid = new Set();
+    function imagesFailed(id, text) {
+        console.warn('Tafel nicht in die Cloud gelegt:', text);
+        if (imagesFailedSaid.has(id)) return;
+        imagesFailedSaid.add(id);
+        toast(text, 'error');
     }
 
     const AUTOSAVE_MS = 1000;

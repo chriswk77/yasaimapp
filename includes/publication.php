@@ -248,8 +248,29 @@ function publication_plan(PDO $pdo, array $book): array
     foreach ($q as $row) {
         $points[(int) $row['id']] = $row;
     }
+    /* A PLATE TICKED BUT WITH NO PAGE IN THE CLOUD (13.12.2026). The book
+       takes a plate as the page the editor laid into the cloud; until one
+       lies there the find is left out above — and was left out without a
+       word, while the globe stood green. Named here, so the round's report
+       says why. */
+    $q = $pdo->prepare(
+        'SELECT pl.*, p.find_number, p.title AS point_title
+           FROM map_plates pl JOIN map_points p ON p.id = pl.point_id
+          WHERE pl.user_id = ? AND p.user_id = pl.user_id AND p.deleted_at IS NULL
+            AND NOT EXISTS (SELECT 1 FROM map_plate_images i WHERE i.plate_id = pl.id)'
+    );
+    $q->execute([$userId]);
+    foreach ($q as $plate) {
+        foreach (find_book_plate_state($pdo, $plate)['books'] as $b) {
+            if ($b['id'] === $book['id'] && $b['published']) {
+                $notes[] = sprintf('%s „%s": Tafel liegt noch nicht als Bild in der Cloud — erst dann wird sie gezeigt.',
+                    publication_find_label(['id' => $plate['point_id'], 'find_number' => $plate['find_number']]),
+                    trim((string) $plate['point_title']));
+            }
+        }
+    }
     if ($points === []) {
-        return ['finds' => [], 'notes' => ['Keine Funde mit Tafel gefunden.']];
+        return ['finds' => [], 'notes' => [...$notes, 'Keine Funde mit Tafel gefunden.']];
     }
     $ids = array_keys($points);
     $in  = implode(',', array_fill(0, count($ids), '?'));

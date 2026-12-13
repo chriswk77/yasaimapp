@@ -11299,6 +11299,14 @@ return [
         => 'e.g. photo bottom left by kind permission',
     'Noch nicht zu sehen: %s muss erst einverstanden sein.'
         => 'Not visible yet: %s has to agree first.',
+    'Noch nicht zu sehen: Die Homepage holt die Tafel als Bild aus deiner Cloud. Dafür brauchst du eine verbundene Cloud.'
+        => 'Not visible yet: the homepage fetches the plate as a picture from your cloud. For that you need a connected cloud.',
+    'Noch nicht zu sehen: Die Tafel liegt noch nicht als Bild in deiner Cloud. Öffne sie einmal unter „Tafeln“, dann wird sie dort abgelegt.'
+        => 'Not visible yet: the plate is not in your cloud as a picture yet. Open it once under “Plates” and it will be put there.',
+    'Die Tafel liegt nicht in deiner Cloud: Ein Foto auf Seite %d lädt gerade nicht. Ohne dieses Bild kann sie auch nicht veröffentlicht werden.'
+        => 'The plate is not in your cloud: a photo on page %d does not load right now. Without that picture it cannot be published either.',
+    'Die Tafel ließ sich nicht in deine Cloud legen: %s'
+        => 'The plate could not be put into your cloud: %s',
     'Veröffentlicht. Änderungen erscheinen innerhalb einer Stunde.'
         => 'Published. Changes appear within an hour.',
     'Die Tafel wird veröffentlicht. Sie erscheint innerhalb einer Stunde.'

@@ -37,6 +37,11 @@ const note = document.getElementById('finds-publish-note');
 let pointId = 0;
 let plateId = 0;
 let state = null;
+/* WHETHER A PAGE OF THE PLATE LIES IN THE CLOUD (13.12.2026). A find book
+   takes the plate as that picture (publication.php: no page, no find), so a
+   tick without one shows nothing — and the globe stood green over it. */
+let kept = false;
+let cloud = true;
 
 /** What a licence lets others do, in one plain sentence — by its code (find_books.php, FIND_BOOK_LICENCES). */
 function licenceWords(code) {
@@ -77,13 +82,15 @@ export async function publishFind(id) {
     }
     plateId = mine.id;
     state = mine.publish;
+    kept = (mine.images ?? []).length > 0;
+    cloud = answer?.cloud === true;
     draw();
     box.hidden = false;
 }
 
 /** The sum over all books: null (nowhere), 'waiting' (ticked, a consent missing) or 'shown'. */
 function summary() {
-    if (state.books.some(b => b.shown)) return 'shown';
+    if (kept && state.books.some(b => b.shown)) return 'shown';
     return state.books.some(b => b.published) ? 'waiting' : null;
 }
 
@@ -166,6 +173,8 @@ function drawBook(b) {
     line.setAttribute('aria-live', 'polite');
     line.textContent = !b.published ? ''
         : waiting.length ? t('Noch nicht zu sehen: %s muss erst einverstanden sein.', waiting.join(', '))
+        : !cloud ? t('Noch nicht zu sehen: Die Homepage holt die Tafel als Bild aus deiner Cloud. Dafür brauchst du eine verbundene Cloud.')
+        : !kept ? t('Noch nicht zu sehen: Die Tafel liegt noch nicht als Bild in deiner Cloud. Öffne sie einmal unter „Tafeln“, dann wird sie dort abgelegt.')
         : t('Veröffentlicht. Die Homepage zeigt es nach ihrem nächsten Abholen.');
     set.append(line);
     return set;
