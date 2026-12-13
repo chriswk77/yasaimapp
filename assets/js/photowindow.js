@@ -73,11 +73,12 @@ import { expandJob, expandJobArea, expandFill, expandCountAreas, expandSteps, ex
     EXPAND_LEVELS, EXPAND_LEVEL_DEFAULT, EXPAND_STRENGTH } from './expand.js';
 import { readCamera, stampJpeg, stampWebp } from './exifstamp.js';
 import { originalBlob, originalPeek, originalKeepsHere } from './originalcache.js';
+import { developImage } from './plateparts.js';
 import * as exif from './exif.js';
 import { drawMark, loadLogo, exportSize, scaleCanvas, flatCanvas, sharpenCanvas } from './exportmark.js';
 import { openExport, webpCan, exportName, exportDownload } from './exportwindow.js';
 import { findDetails, nameDay, namePlace } from './finddetails.js';
-import { subjectGroups } from './gallerysort.js';
+import { subjectGroups, sortableGallery } from './gallerysort.js';
 import { presetFit, presetScale } from './presetfit.js';
 import { hoverPick } from './hoverpick.js';
 import { personName } from './names.js';
@@ -12580,6 +12581,31 @@ export function mountPhotoWindow(host) {
     const statsImages = new Map();
     let statsRun = 0;
 
+    /* THE CUTOUTS ARE DRAGGED INTO THEIR ORDER (13.12.2026: „dass ich
+       die Ausschnitte neu anordnen kann, also die Position verschieben per
+       Drag and Drop"), with the gallery's own grip (gallerysort.js) — the
+       mouse after a few pixels, the finger after resting. Every cutout of
+       the row gets its place anew, 1 to n, on whichever picture it lies
+       (measurestats.js, cropRows reads it), and every picture that holds
+       one is saved; the plate's row follows, as it reads the same list.
+       Only where every one of them is the user's to change — the renaming
+       draws the same line (cropRename): half a row in order is no order. */
+    let cropDragRows = [];
+    sortableGallery(document.getElementById('photo-stats-thumbs'), (keys) => cropOrderSave(keys));
+    async function cropOrderSave(keys) {
+        const rows = keys.map((k) => cropDragRows[Number(k)]).filter(Boolean);
+        if (rows.length !== cropDragRows.length) return;
+        rows.forEach((r, i) => { r.m.place = i + 1; });
+        const pid = statsPointId();
+        const sources = [...new Map(rows.map((r) => [r.kind + ':' + r.obj.id, r])).values()];
+        try {
+            await Promise.all(sources.map((r) => measureSaveRequest({ kind: r.kind, obj: r.obj, pointId: pid })));
+        } catch {
+            host.status(t('Die Messungen ließen sich nicht speichern.'), true);
+        }
+        statsRefresh();
+    }
+
     /* THE TILES COME IN SLICES, AND A NEWER DRAWING ENDS THE OLDER ONE
        (29.11.2026, the phone, a spore measurement of 113: „wenn ich Rand und
        Größe verstelle … ein bisschen dann die Statistik hoch und runter
@@ -14483,6 +14509,33 @@ export function mountPhotoWindow(host) {
      *  the original stays the download the user asked for, never a side
      *  effect of a statistics pane. */
     function statsImage(r) {
+        /* AS DEVELOPED, IN THE ORIGINAL'S PLACES (13.12.2026: „werden mir
+           die Ausschnitte nicht mit Bearbeitung angezeigt … etwas heller
+           gemacht, sehe ich das in der Sidebar nicht"). The tiles cut from
+           the original's pixels, where the measures live; the plate always
+           drew the developed view (plateparts.js, loadFor). Here the
+           development is rendered WITHOUT its geometry — light, colour,
+           masks, the mended spots, all of which work in the source's own
+           pixels (develop.js, the shader's p) — so every measure keeps its
+           place and a mirror is still rowAsSeen's to show. Rendering the
+           whole view and carrying every measure into it, as picView does
+           for the plate, was the other way; it would have had to carry the
+           count frames and sectors too, which the plate's way never needed.
+           Keyed by the settings, so a changed edit is drawn anew; the plain
+           picture underneath is loaded once. */
+        const look = developEmpty(r.obj.develop) ? null : { ...r.obj.develop, geo: undefined };
+        const plain = statsPlainImage(r);
+        if (!look || developEmpty(look)) return plain;
+        const key = r.kind + ':' + r.obj.id + '#' + JSON.stringify(look);
+        if (!statsImages.has(key)) {
+            statsImages.set(key, plain.then((img) => developImage(img, look, (r.kind === 'cloud' ? 'cloud:' : 'photo:') + r.obj.id)
+                .then((out) => out ?? img, () => img)));
+        }
+        return statsImages.get(key);
+    }
+
+    /** The picture a tile is cut from, as it came — once per picture. */
+    function statsPlainImage(r) {
         const key = r.kind + ':' + r.obj.id;
         if (!statsImages.has(key)) {
             statsImages.set(key, new Promise((resolve, reject) => {
@@ -14542,6 +14595,9 @@ export function mountPhotoWindow(host) {
         // Picture cutouts keep the order they were cut in, as on the plate.
         const ordered = cutouts ? rows : sporeOrder(rows, sporeSortKey());
         sporeSortSync(cutouts ? 0 : rows.length);
+        // Cutouts move by dragging where every one may be changed (cropOrderSave).
+        const mayMove = (r) => (r.kind === 'cloud' ? r.obj.mine !== false : host.mayEditPhotos());
+        cropDragRows = cutouts && rows.length > 1 && rows.every(mayMove) ? ordered : [];
         /* ONE BOX FOR ALL, sized by the LARGEST spore (28.08.2026:
            „bei allen gleich … nach der größten Spore, sodass wir da keine
            Treppung drin haben") — and because the box is shared, so is the
@@ -14587,6 +14643,10 @@ export function mountPhotoWindow(host) {
             // Its place from the start — the picture comes in a later slice (tileSoon).
             holder.style.minWidth = frame.W + 'px';
             holder.style.minHeight = frame.H + 'px';
+            if (cropDragRows.length > 0) {
+                holder.dataset.sortKey = String(cropDragRows.indexOf(r));
+                holder.title = t('Ziehen, um die Reihenfolge zu ändern');
+            }
             box.append(holder);
             statsImage(r).then(img => tileSoon(run, () => {
                 let canvas = sporeCanvas(img, r, frame);

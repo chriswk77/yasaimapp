@@ -1152,6 +1152,15 @@ function photo_measures_write(array $d): ?array
             if ($name !== '') {
                 $clean['name'] = mb_substr($name, 0, 40);
             }
+            /* ITS PLACE IN THE ROW (13.12.2026: „die Ausschnitte neu
+               anordnen … per Drag and Drop"): dragged in the statistics'
+               tiles, one number per cutout across all pictures of the find
+               (measurestats.js, cropRows). Without one it stands in the
+               order it was cut, behind those that have one. */
+            $place = $m['place'] ?? null;
+            if (is_int($place) && $place >= 1 && $place <= 100000) {
+                $clean['place'] = $place;
+            }
         }
         if ($type === 'text') {
             // Several lines since 07.10.2026 — one kind of break, stored as \n.

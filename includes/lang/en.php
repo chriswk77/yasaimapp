@@ -5080,6 +5080,8 @@ return [
         => 'No cutout with this name yet. Choose “Picture cutout” and set four points.',
     'Diese Ausschnitte stehen auf der Tafel als eine Reihe, genau so wie hier.'
         => 'On the plate these cutouts stand as one row, just as here.',
+    'Ziehen, um die Reihenfolge zu ändern'
+        => 'Drag to change the order',
     'Alle drehen'
         => 'Turn all',
     'Alle Kacheln um 90° drehen'

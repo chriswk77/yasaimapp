@@ -381,6 +381,14 @@ export function cropRows(sources, label, name) {
             found.push({ s, m, len, breadth, umPerPx: measureUmPerPx(m, s.obj.scale ?? null) });
         }
     }
+    /* AS DRAGGED, where they were (13.12.2026: „die Ausschnitte neu
+       anordnen … per Drag and Drop"): m.place, written by the statistics'
+       tiles (photowindow.js, cropOrderSave) and kept by the server
+       (photos.php). The sort is stable, so whatever has no place — a
+       cutout set later — keeps the order it was cut in, behind the rest.
+       The plate's row reads the same, so both stand alike. */
+    const at = (f) => (Number.isInteger(f.m.place) ? f.m.place : Infinity);
+    found.sort((a, b) => at(a) - at(b) || 0);
     const scaled = found.length > 0 && found.every(f => f.umPerPx !== null);
     return found.map(({ s, m, len, breadth, umPerPx }) => {
         const L = scaled ? len * umPerPx : 1;

@@ -1152,6 +1152,23 @@
    one truth with measureFocus). Inside the tile, so the tiles, which touch,
    keep their places. */
 .photo-stats-thumb.is-open { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* A CUTOUT DRAGGED INTO ITS PLACE (13.12.2026, photowindow.js,
+   cropOrderSave) looks as a gallery picture lifted does (pointwindow.css):
+   above the others, the accent on its frame, a shadow under it. */
+.photo-stats-thumb[data-sort-key] {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+.photo-stats-thumb.is-dragging {
+    z-index: 2;
+    transition: none;
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .5);
+}
+.photo-stats-thumbs.is-sorting,
+.photo-stats-thumbs.is-sorting canvas { cursor: grabbing; }
 @media (hover: hover) {
     .photo-stats-thumb:hover:not(.is-open) {
         outline: 1px solid color-mix(in srgb, var(--text) 55%, transparent);
