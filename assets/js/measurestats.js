@@ -390,10 +390,23 @@ export function cropRows(sources, label, name) {
     const at = (f) => (Number.isInteger(f.m.place) ? f.m.place : Infinity);
     found.sort((a, b) => at(a) - at(b) || 0);
     const scaled = found.length > 0 && found.every(f => f.umPerPx !== null);
+    /* A ROW STANDS OR LIES (13.12.2026: „eine Hyphe … mit Septe … manchmal
+       will ich die halt auch liegend zeigen … im Kontext der
+       Hutdeckschicht … ein allgemeiner Schalter für diese Ausschnittreihe").
+       m.lie on its cutouts (photowindow.js, cropLieSet; photos.php keeps
+       it); one that lies lays the row down — after a merge of two rows the
+       switch sets them alike again. Lying, the frame is as tall as the cut
+       is broad and as wide as it is long: cropL and cropB, which every
+       frame and grid reads (rowGeometry, statsThumbs), swap, and axisL
+       keeps the length along the axis, which pins the zoom (sporeDraw).
+       Which end lies left the tile's mirror decides, as it decides top and
+       bottom of a standing one. */
+    const lying = found.some(f => f.m.lie === true);
     return found.map(({ s, m, len, breadth, umPerPx }) => {
         const L = scaled ? len * umPerPx : 1;
         const B = scaled ? breadth * umPerPx : breadth / len;
-        return { ...s, m, L, B, Q: null, cropL: L, cropB: B, crop: name, unscaled: !scaled };
+        return { ...s, m, L, B, Q: null, cropL: lying ? B : L, cropB: lying ? L : B, axisL: L, lying,
+            crop: name, unscaled: !scaled };
     });
 }
 
@@ -1550,12 +1563,13 @@ export function sporeDraw(ctx, img, spore, pxPerUm, frame = null, edge = null) {
     // The RECTANGLE'S µm span exactly len image pixels — that pins the
     // zoom. cropL, not L: a cutout's value is an inner length and says
     // nothing about how large the framed region is.
-    const zoom = spore.cropL * pxPerUm / len;
+    // axisL where the frame lies (cropRows): its cropL is then the breadth.
+    const zoom = (spore.axisL ?? spore.cropL) * pxPerUm / len;
     const mirror = String(m.mirror ?? '');
     ctx.save();
     ctx.scale(mirror.includes('h') ? -1 : 1, mirror.includes('v') ? -1 : 1);
-    // π/2 minus the axis angle stands the axis upright (+y).
-    ctx.rotate(Math.PI / 2 - Math.atan2(ay, ax));
+    // π/2 minus the axis angle stands the axis upright (+y); a lying row lays it along +x.
+    ctx.rotate((spore.lying ? 0 : Math.PI / 2) - Math.atan2(ay, ax));
     ctx.scale(zoom, zoom);
     ctx.translate(-cx, -cy);
     /* ONLY THE SPORE'S NEIGHBOURHOOD with a frame to fill: the circle its
@@ -1593,5 +1607,6 @@ export function sporeImagePxPerUm(img, spore) {
     if (spore.count) return spore.cropL > 0 ? spore.spanPx * across / spore.cropL : 0;
     const [a, b] = m.points;
     const len = Math.hypot((b[0] - a[0]) * across, (b[1] - a[1]) * across);
-    return spore.cropL > 0 ? len / spore.cropL : 0;
+    const along = spore.axisL ?? spore.cropL;
+    return along > 0 ? len / along : 0;
 }

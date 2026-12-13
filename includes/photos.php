@@ -1161,6 +1161,12 @@ function photo_measures_write(array $d): ?array
             if (is_int($place) && $place >= 1 && $place <= 100000) {
                 $clean['place'] = $place;
             }
+            /* WHETHER ITS ROW LIES (13.12.2026: „einmal vertikal und
+               horizontal umschaltet"): set on every cutout of the row
+               alike (measurestats.js, cropRows). Standing is its absence. */
+            if (($m['lie'] ?? null) === true) {
+                $clean['lie'] = true;
+            }
         }
         if ($type === 'text') {
             // Several lines since 07.10.2026 — one kind of break, stored as \n.

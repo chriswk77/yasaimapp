@@ -5074,6 +5074,10 @@ return [
         => 'No cutout with this name yet. Choose “Picture cutout” and set four points.',
     'Neuer Name der Ausschnitte'
         => 'New name of the cutouts',
+    'Stehend'
+        => 'Upright',
+    'Liegend'
+        => 'Lying',
     'Gib dem Ausschnitt zuerst einen Namen. Wähle ihn oben über dem Foto.'
         => 'Give the cutout a name first. Choose it above the photo.',
     'Ziehen, um die Reihenfolge zu ändern'

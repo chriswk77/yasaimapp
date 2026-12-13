@@ -635,6 +635,18 @@ function photo_window_render(): void
                     <button type="button" class="button subtle small" id="photo-stats-turn-button"
                             title="<?= h(t('Alle Kacheln um 90° drehen')) ?>"><?= icon('refresh') ?> <?= h(t('Alle drehen')) ?></button>
                 </div>
+                <?php /* A CUTOUT ROW STANDS OR LIES (13.12.2026: „wirklich
+                     einen Schalter, der einmal vertikal und horizontal
+                     umschaltet") — a long thin hypha upright, or lying as it
+                     lies in the cap's skin. One choice for the whole row, on
+                     the plate too; the tiles' mirrors decide the ends
+                     (photowindow.js, cropLieSet). Only in a cutout row. */ ?>
+                <div class="photo-stats-sort" id="photo-stats-lie" role="radiogroup"
+                     aria-label="<?= h(t('Ausrichtung')) ?>" hidden>
+                    <span><?= h(t('Ausrichtung')) ?></span>
+                    <button type="button" class="button subtle small" role="radio" data-lie="0"><?= h(t('Stehend')) ?></button>
+                    <button type="button" class="button subtle small" role="radio" data-lie="1"><?= h(t('Liegend')) ?></button>
+                </div>
                 <div class="photo-stats-thumbs" id="photo-stats-thumbs"></div>
                 </div>
             </div>

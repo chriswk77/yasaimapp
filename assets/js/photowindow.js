@@ -12961,6 +12961,8 @@ export function mountPhotoWindow(host) {
         if (statsPane.classList.contains('is-collapsed') && !statsPane.classList.contains('is-peek')) return;
         // The numbers' group, set aside by a cutout row (statsCropView).
         valuesGroupShow(true, true);
+        // Standing or lying belongs to a cutout row alone (cropLieSync).
+        document.getElementById('photo-stats-lie').hidden = true;
         if (statsLabel === MEASURE_FREE) {
             const box = document.getElementById('photo-stats-values');
             box.textContent = '';
@@ -14280,7 +14282,49 @@ export function mountPhotoWindow(host) {
             p.textContent = t('Noch kein Ausschnitt mit diesem Namen. Wähle „Bildausschnitt" und setze vier Punkte.');
             box.append(p);
         }
+        cropLieSync(rows);
         statsThumbs(rows, true);
+    }
+
+    /* STANDING OR LYING, for the whole row (13.12.2026: „ein allgemeiner
+       Schalter für diese Ausschnittreihe, der quasi die Richtung einmal
+       dreht … ich brauche nicht 90 Grad drehen, weiter um 90 Grad drehen").
+       Two words, not a quarter turn per press as a part's „Alle drehen":
+       the mirrors of the tiles already choose the ends. Written on every
+       cutout of the row (m.lie, measurestats.js cropRows) and saved on
+       every picture it lies on, so the plate's row lies too. Only where
+       every one of them is the user's to change — as the dragging. */
+    let cropLieRows = [];
+    function cropLieSync(rows) {
+        const box = document.getElementById('photo-stats-lie');
+        const may = (r) => (r.kind === 'cloud' ? r.obj.mine !== false : host.mayEditPhotos());
+        cropLieRows = rows.length > 0 && rows.every(may) ? rows : [];
+        box.hidden = cropLieRows.length === 0;
+        const lying = rows[0]?.lying === true;
+        for (const b of box.querySelectorAll('[data-lie]')) {
+            const on = (b.dataset.lie === '1') === lying;
+            b.classList.toggle('is-active', on);
+            b.setAttribute('aria-checked', String(on));
+        }
+    }
+    for (const b of document.querySelectorAll('#photo-stats-lie [data-lie]')) {
+        b.addEventListener('click', async () => {
+            const lie = b.dataset.lie === '1';
+            const rows = cropLieRows;
+            if (rows.length === 0 || (rows[0].lying === true) === lie) return;
+            for (const r of rows) {
+                if (lie) r.m.lie = true;
+                else delete r.m.lie;
+            }
+            const pid = statsPointId();
+            const sources = [...new Map(rows.map((r) => [r.kind + ':' + r.obj.id, r])).values()];
+            statsRefresh();
+            try {
+                await Promise.all(sources.map((r) => measureSaveRequest({ kind: r.kind, obj: r.obj, pointId: pid })));
+            } catch {
+                host.status(t('Die Messungen ließen sich nicht speichern.'), true);
+            }
+        });
     }
 
     /**
@@ -14755,7 +14799,14 @@ export function mountPhotoWindow(host) {
                the thumbnail shows, and its paraphysis may be twice as long
                as the frame is tall — the shared µm scale has to fit the
                frames, or every plain spore beside a cutout would shrink. */
-            const pxPerUm = (H / air) / Math.max(...rows.map(r => r.cropL));
+            let pxPerUm = (H / air) / Math.max(...rows.map(r => r.cropL));
+            /* A LYING CUTOUT ROW (cropLieSync) is as wide as the cut is
+               long: at the tiles' height a ten-to-one hypha would run far
+               past the pane. Then the pane's width sets the scale, and the
+               tile is only as tall as the hypha needs. */
+            const room = (box.clientWidth || Infinity) - 2;
+            const maxB = Math.max(...rows.map(r => r.cropB));
+            if (cutouts && maxB * pxPerUm * air > room) pxPerUm = room / air / maxB;
             /* NEVER NARROWER THAN THE TILE (04.10.2026: „in der
                Vorschau sieht es so aus, als ob die Kachel erst breiter wird,
                wenn ich sie aktiviere"). The tile has a minimum width for its
@@ -14773,7 +14824,9 @@ export function mountPhotoWindow(host) {
             probe.remove();
             const W = Math.max(24, tileMin,
                 Math.ceil(Math.max(...rows.map(r => r.cropB)) * pxPerUm * air));
-            return { W, H, pxPerUm };
+            // Narrowed by the pane, the tile gives up the height it no longer fills.
+            const tall = Math.min(H, Math.max(24, Math.ceil(Math.max(...rows.map(r => r.cropL)) * pxPerUm * air)));
+            return { W, H: tall, pxPerUm };
         })();
         for (const r of ordered) {
             const holder = document.createElement('span');
@@ -14877,7 +14930,8 @@ export function mountPhotoWindow(host) {
         const ctx = canvas.getContext('2d');
         ctx.scale(dpr, dpr);
         ctx.translate(frame.W / 2, frame.H / 2);
-        sporeDraw(ctx, img, rowAsSeen(spore, 'h'), frame.pxPerUm, frame);
+        // The mirror that leaves the axis in place: across it, upright or lying (rowAsSeen).
+        sporeDraw(ctx, img, rowAsSeen(spore, spore.lying ? 'v' : 'h'), frame.pxPerUm, frame);
         return canvas;
     }
 
@@ -15725,7 +15779,12 @@ export function mountPhotoWindow(host) {
                 if (part && cropOfTab(part) === null && done.type === 'line') done.part = part;
                 // A cutout takes the name of the cutout tab on view.
                 const named = cropOfTab(part ?? null);
-                if (named && done.type === 'crop') done.name = named;
+                if (named && done.type === 'crop') {
+                    done.name = named;
+                    // A new cutout lies where its row lies (cropLieSync).
+                    if (statsSources().some((src) => (src.obj.measures ?? [])
+                        .some((x) => x.type === 'crop' && measureCrop(x) === named && x.lie === true))) done.lie = true;
+                }
                 // On a picture one may only look at it stays this window's.
                 if (!scaleMayEdit()) done.temporary = true;
                 measures.push(done);
