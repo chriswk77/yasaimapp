@@ -13,9 +13,11 @@
  *   POST plates.php {action: crop_rename, point_id, layer, from, to}
  *                                                       a cutout name renamed in
  *                                                       every plate of the find
- *   POST plates.php multipart {action: image, id, page, hash, image}
+ *   POST plates.php multipart {action: image, id, page, hash, since?, image}
  *                                                       one drawn page into the
- *                                                       maker's cloud (plate_images.php)
+ *                                                       maker's cloud (plate_images.php);
+ *                                                       {stored: false, stale: true} when
+ *                                                       the plate was saved after `since`
  *
  * Online only, like the editor that sends it: a plate is made at the desk
  * with the pictures loaded, never in the woods — the queue has nothing to
@@ -105,7 +107,8 @@ if (($input['action'] ?? '') === 'image') {
     }
     try {
         $answer = plate_image_store($pdo, $userId, (int) ($input['id'] ?? 0), (int) ($input['page'] ?? 0),
-            (string) ($input['hash'] ?? ''), (string) file_get_contents($file['tmp_name']));
+            (string) ($input['hash'] ?? ''), (string) file_get_contents($file['tmp_name']), null,
+            is_string($input['since'] ?? null) && $input['since'] !== '' ? $input['since'] : null);
     } catch (InvalidArgumentException $e) {
         json_error(error_for_user($e), 422);
     } catch (RuntimeException $e) {

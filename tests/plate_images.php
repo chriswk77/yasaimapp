@@ -89,6 +89,15 @@ try {
     check(count(FakePcloud::$files) === $files && $again['fileid'] === $row['fileid'] && $again['hash'] === 'def456',
         'drawn anew, the page replaces itself in place — no „(1)" beside it');
 
+    $since = (string) $pdo->query('SELECT updated_at FROM map_plates WHERE id = ' . $plate)->fetchColumn();
+    $stale = plate_image_store($pdo, $user, $plate, 1, 'old111', $bytes, $open, '2000-01-01 00:00:00');
+    $kept = $pdo->query('SELECT hash FROM map_plate_images WHERE plate_id = ' . $plate . ' AND page = 1')->fetchColumn();
+    check($stale === ['stored' => false, 'stale' => true] && $kept === 'def456',
+        'a page drawn from a version saved over since is not laid over the newer one');
+    $fresh = plate_image_store($pdo, $user, $plate, 1, 'def457', $bytes, $open, $since);
+    check($fresh['stored'] === true && $pdo->query('SELECT hash FROM map_plate_images WHERE plate_id = ' . $plate . ' AND page = 1')->fetchColumn() === 'def457',
+        'drawn from the version the server holds, it is laid down');
+
     plate_image_store($pdo, $user, $plate, 2, 'p2', $bytes, $open);
     check(str_contains(refused(fn() => plate_image_store($pdo, $user, $plate, 3, 'x', $bytes, $open)), 'Seite')
           && str_contains(refused(fn() => plate_image_store($pdo, $stranger, $plate, 1, 'x', $bytes, $open)), 'nicht deine')

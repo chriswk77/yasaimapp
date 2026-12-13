@@ -105,13 +105,28 @@ function plate_images_of(PDO $pdo, array $plateIds): array
  * @throws RuntimeException the cloud refused
  */
 function plate_image_store(PDO $pdo, int $userId, int $plateId, int $page, string $hash, string $bytes,
-                           ?callable $open = null): array
+                           ?callable $open = null, ?string $since = null): array
 {
-    $stmt = $pdo->prepare('SELECT id, point_id, user_id, layout FROM map_plates WHERE id = ?');
+    $stmt = $pdo->prepare('SELECT id, point_id, user_id, layout, updated_at FROM map_plates WHERE id = ?');
     $stmt->execute([$plateId]);
     $plate = $stmt->fetch();
     if ($plate === false || (int) $plate['user_id'] !== $userId) {
         throw new InvalidArgumentException(t('Diese Tafel ist nicht deine — oder es gibt sie nicht mehr.'));
+    }
+    /* ONLY THE SAVED VERSION IS DRAWN INTO THE CLOUD (13.12.2026: „die
+       beiden offenen Tafelstände auf den beiden Rechnern [stören] sich
+       doch irgendwie gegenseitig" — three computers on one find at
+       times). Every page that holds the plate draws its page: the editor
+       at rest and on closing, the Fundbrowser's face where the kept page
+       looks old. A device that still held the version from before laid
+       THAT drawing over the newer one, and the overview showed an old
+       plate on every device, a hard reload included — its hash was the
+       row's, so nothing looked old to anybody. $since is the updated_at
+       the drawing was made from; a plate saved since is not drawn over,
+       the sender is told (stale) and fetches the plate anew. Without
+       $since (a page from before this day) as ever. */
+    if ($since !== null && $since !== (string) $plate['updated_at']) {
+        return ['stored' => false, 'stale' => true];
     }
     // The page count is the stored plate's, not the sender's word.
     $pages = count(json_decode((string) $plate['layout'], true)['pages'] ?? []);

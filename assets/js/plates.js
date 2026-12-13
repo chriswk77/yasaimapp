@@ -472,7 +472,7 @@ export function mountPlates(host) {
             new ResizeObserver(() => layoutAll(drawn.root, drawn.ctx)).observe(mini);
         };
         const kept = (p.images ?? []).find(x => x.page === 1);
-        if (live || !kept) {
+        if (live || !kept || !keptCurrent(p, kept, byKey, details)) {
             draw();
             return mini;
         }
@@ -500,6 +500,25 @@ export function mountPlates(host) {
             large.src = address + '&large=1';
         }
         return mini;
+    }
+
+    /* A KEPT PAGE IS SHOWN ONLY WHILE IT IS THE PLATE AS IT STANDS
+       (13.12.2026: after a plate was worked on at two computers, the
+       overview showed an old one for good, „auch mit einem Hard Refresh
+       nicht"). The kept page is laid down seconds after a save, by
+       whichever device holds the plate — until then, or when one went
+       wrong, it is the page from before. Of one's own plate at the desk
+       the page is hashed as the editor hashes it (imagesEnsureRun), and a
+       page whose hash is not the kept one is drawn here from the pictures,
+       as where none is kept; imagesEnsure lays the right one down meanwhile.
+       Somebody else's plate is hashed in another drawing style, so its
+       kept page is taken as it is. */
+    function keptCurrent(p, kept, byKey, details) {
+        if (p.may_edit !== true || !desk.matches) return true;
+        const lay = JSON.parse(JSON.stringify(p.layout));
+        lay.pages.forEach(page => adopt(page.root));
+        const plain = bare(lay);
+        return kept.hash === pageHash(plain, 0, { pics: byKey, values: details, style: styleNow() });
     }
 
     /* A NAME OF PICTURE CUTOUTS RENAMED in the photo window (22.11.2026,
@@ -768,10 +787,12 @@ export function mountPlates(host) {
         }
         if (!cloudReady || !editable || !plate?.id) return null;
         // What the SERVER holds — the page count the store checks against — with the pictures as they are now.
-        const from = { id: plate.id, layout: JSON.parse(savedJson), pics, values, style: styleNow(),
+        const from = { id: plate.id, since: plate.updated_at, layout: JSON.parse(savedJson), pics, values, style: styleNow(),
                        stored: new Map((plate.images ?? []).map(x => [x.page, x.hash])) };
         imaging = imagesDraw(from).catch((e) => console.warn('Tafel nicht in die Cloud gelegt:', e))
             .finally(imagesDone);
+        // Saved elsewhere meanwhile (plate_image_store, stale): the editor looks for the newer version.
+        imaging.then(() => { if (from.stale) catchUp(true); });
         return imaging;
     }
 
@@ -826,7 +847,7 @@ export function mountPlates(host) {
            in turn (measured 18.11.2026). */
         const lay = JSON.parse(JSON.stringify(p.layout));
         lay.pages.forEach(page => adopt(page.root));
-        const from = { id: p.id, layout: bare(lay), pics: new Map(picturesOf(pointId).map(x => [x.key, x])),
+        const from = { id: p.id, since: p.updated_at, layout: bare(lay), pics: new Map(picturesOf(pointId).map(x => [x.key, x])),
                        values: host.details(pointId), style: styleNow(),
                        stored: new Map(imagesOf(p).map(x => [x.page, x.hash])) };
         if (from.layout.pages.every((_, i) => from.stored.get(i + 1) === pageHash(from.layout, i, from))) return false;
@@ -834,7 +855,31 @@ export function mountPlates(host) {
         imaging = imagesDraw(from).then((n) => { laid = n; }).catch((e) => console.warn('Tafel nicht in die Cloud gelegt:', e))
             .finally(imagesDone);
         await imaging;
+        /* THE FACE HELD AN OLD VERSION (plate_image_store, stale): the
+           plates are fetched anew, and the face, drawn again, takes the
+           newer record (newestOf). Once per plate and visit — should the
+           server keep saying „old", the face does not ask in a circle. */
+        if (from.stale && !staleFetched.has(p.id)) {
+            staleFetched.add(p.id);
+            return platesFetch();
+        }
         return laid > 0;
+    }
+    const staleFetched = new Set();
+    /** The find's plates anew from the server, into the row; true when they came. */
+    async function platesFetch() {
+        const id = pointId;
+        let answer;
+        try {
+            answer = await host.request(`plates.php?point=${id}`);
+        } catch {
+            return false;
+        }
+        if (id !== pointId || !Array.isArray(answer?.plates)) return false;
+        // The plate open in the editor keeps its own record — catchUp decides about it.
+        plates = answer.plates.map(x => (win.open && plate?.id === x.id ? plates.find(y => y.id === x.id) ?? x : x));
+        drawRow();
+        return true;
     }
 
     /** Draw the pages of `from` whose hash the server does not hold and lay them into the cloud; how many were laid. */
@@ -856,12 +901,17 @@ export function mountPlates(host) {
             form.append('id', String(from.id));
             form.append('page', String(i + 1));
             form.append('hash', hash);
+            if (from.since) form.append('since', String(from.since));
             form.append('image', new Blob([bytes], { type: 'image/jpeg' }), 'tafel.jpg');
             let answer;
             try {
                 answer = await host.request('plates.php', { method: 'POST', body: form });
             } catch (e) {
                 imagesFailed(from.id, t('Die Tafel ließ sich nicht in deine Cloud legen: %s', e.message || t('Es ist ein Fehler aufgetreten.')));
+                return laid;
+            }
+            if (answer?.stale === true) {
+                from.stale = true;
                 return laid;
             }
             if (answer?.stored !== true) {
@@ -1020,8 +1070,8 @@ export function mountPlates(host) {
        question above. Coming into view again with nothing changed here, it
        looks whether the server holds a newer version and takes it. Where
        something was changed here, it keeps it — the save asks. */
-    async function catchUp() {
-        if (!win.open || !editable || !plate?.id || saving || document.hidden) return;
+    async function catchUp(asked = false) {
+        if (!win.open || !editable || !plate?.id || saving || (document.hidden && asked !== true)) return;
         if (JSON.stringify(bare(layout)) !== savedJson) return;
         let there;
         try {
@@ -5436,6 +5486,8 @@ export function mountPlates(host) {
         stripDraw();
         render();
         imagesSoon();
+        // Back in the tab after a while: saved elsewhere meanwhile, the newer version comes in (catchUp).
+        catchUp();
     }
 
     return {
