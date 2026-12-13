@@ -11307,6 +11307,14 @@ return [
         => 'The plate is not in your cloud: a photo on page %d does not load right now. Without that picture it cannot be published either.',
     'Die Tafel ließ sich nicht in deine Cloud legen: %s'
         => 'The plate could not be put into your cloud: %s',
+    'Noch nicht zu sehen: Der Fund liegt im Papierkorb.'
+        => 'Not visible yet: the find is in the trash.',
+    'Noch nicht zu sehen: Ein Fundbuch zeigt nur Funde, die in deiner eigenen Liste liegen. Dieser Fund gehört jemand anderem.'
+        => 'Not visible yet: a find book shows only finds in your own list. This find belongs to somebody else.',
+    'Noch nicht zu sehen: Der Name geht nicht bis zur Art. Dieses Fundbuch zeigt nur Arten. Das kannst du in den Einstellungen des Fundbuchs unter „Welche Funde zeigt es?“ ändern.'
+        => 'Not visible yet: the name does not go down to the species. This find book shows species only. You can change that in the find book\'s settings under “Which finds does it show?”.',
+    'Noch nicht zu sehen: Die Bestimmungssicherheit ist „%s“. Dieses Fundbuch zeigt nur: %s. Das kannst du in den Einstellungen des Fundbuchs unter „Welche Funde zeigt es?“ ändern.'
+        => 'Not visible yet: the certainty is “%s”. This find book shows only: %s. You can change that in the find book\'s settings under “Which finds does it show?”.',
     'Veröffentlicht. Änderungen erscheinen innerhalb einer Stunde.'
         => 'Published. Changes appear within an hour.',
     'Die Tafel wird veröffentlicht. Sie erscheint innerhalb einer Stunde.'

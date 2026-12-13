@@ -90,7 +90,7 @@ export async function publishFind(id) {
 
 /** The sum over all books: null (nowhere), 'waiting' (ticked, a consent missing) or 'shown'. */
 function summary() {
-    if (kept && state.books.some(b => b.shown)) return 'shown';
+    if (kept && state.books.some(b => b.shown && !b.refusal)) return 'shown';
     return state.books.some(b => b.published) ? 'waiting' : null;
 }
 
@@ -175,9 +175,17 @@ function drawBook(b) {
         : waiting.length ? t('Noch nicht zu sehen: %s muss erst einverstanden sein.', waiting.join(', '))
         : !cloud ? t('Noch nicht zu sehen: Die Homepage holt die Tafel als Bild aus deiner Cloud. Dafür brauchst du eine verbundene Cloud.')
         : !kept ? t('Noch nicht zu sehen: Die Tafel liegt noch nicht als Bild in deiner Cloud. Öffne sie einmal unter „Tafeln“, dann wird sie dort abgelegt.')
+        : b.refusal ? b.refusal
         : t('Veröffentlicht. Die Homepage zeigt es nach ihrem nächsten Abholen.');
     set.append(line);
     return set;
+}
+
+/* The answer to a tick carries no verdict (plates.php GET alone asks the
+   find book's rules); it stays what it was — a tick changes none of them. */
+function withRefusals(next) {
+    const before = new Map((state?.books ?? []).map(b => [b.id, b.refusal ?? null]));
+    return { ...next, books: next.books.map(b => ({ ...b, refusal: before.get(b.id) ?? null })) };
 }
 
 async function send(bookId, on, cleared, said) {
@@ -188,7 +196,7 @@ async function send(bookId, on, cleared, said) {
             method: 'POST',
             body: JSON.stringify({ action: 'publish', id, book: bookId, on, cleared }),
         });
-        if (id === plateId) state = answer.publish;
+        if (id === plateId) state = withRefusals(answer.publish);
         toast(said, 'success');
         announce();
     } catch (e) {
@@ -205,7 +213,7 @@ async function sendNote() {
             method: 'POST',
             body: JSON.stringify({ action: 'publish_note', id, note: note.value }),
         });
-        if (id === plateId) state = answer.publish;
+        if (id === plateId) state = withRefusals(answer.publish);
         toast(t('Zusatz gespeichert.'), 'success');
     } catch (e) {
         toast(e.message || t('Das ließ sich nicht speichern.'), 'error');

@@ -331,11 +331,8 @@ function publication_plan(PDO $pdo, array $book): array
     // German names in one sweep.
     $refs = [];
     foreach ($points as $id => $p) {
-        $species = json_decode((string) ($p['extra_species'] ?? ''), true);
-        $ref = is_array($species[''] ?? null) ? (string) (array_values($species[''])[0] ?? '') : '';
-        $points[$id]['ref'] = $ref;
-        $extra = json_decode((string) ($p['extra'] ?? ''), true);
-        $points[$id]['certainty'] = trim((string) (is_array($extra) ? ($extra[PUBLICATION_CERTAIN_FIELD] ?? '') : ''));
+        $points[$id] += publication_find_basis($p);
+        $ref = $points[$id]['ref'];
         if ($ref !== '') {
             $refs[] = $ref;
         }
@@ -353,11 +350,12 @@ function publication_plan(PDO $pdo, array $book): array
            Bestimmungssicherheit machen wir als Einstellung"). Without a
            species reference the name is open (a genus alone, „cf.",
            „s. l."); those need „auch offene Namen". */
-        if ($p['ref'] === '' && !$settings['open_names']) {
+        $refusal = publication_find_refusal($p, $settings);
+        if ($refusal === 'open') {
             $notes[] = sprintf('%s „%s": kein Name bis zur Art — in diesem Fundbuch nicht gezeigt.', publication_find_label($p), $title);
             continue;
         }
-        if (!in_array($p['certainty'], $settings['certainty'], true)) {
+        if ($refusal === 'certainty') {
             $notes[] = sprintf('%s „%s": Bestimmungssicherheit „%s" — in diesem Fundbuch nicht gezeigt.',
                 publication_find_label($p), $title, $p['certainty'] === '' ? 'leer' : $p['certainty']);
             continue;
@@ -589,6 +587,70 @@ function publication_find_keyings(PDO $pdo, int $userId, int $pointId): array
 }
 
 /** The find's public label — its number („Y-00033"), or a neutral one built from the id. */
+/**
+ * What a find book judges a find by: its species reference (empty for an
+ * open name — a genus alone, „cf.", „s. l.") and its certainty.
+ *
+ * @return array{ref: string, certainty: string}
+ */
+function publication_find_basis(array $p): array
+{
+    $species = json_decode((string) ($p['extra_species'] ?? ''), true);
+    $extra = json_decode((string) ($p['extra'] ?? ''), true);
+    return [
+        'ref'       => is_array($species[''] ?? null) ? (string) (array_values($species[''])[0] ?? '') : '',
+        'certainty' => trim((string) (is_array($extra) ? ($extra[PUBLICATION_CERTAIN_FIELD] ?? '') : '')),
+    ];
+}
+
+/**
+ * Whether the book's „Welche Funde" leaves a find out: 'open' (no name to
+ * the species, open names off), 'certainty' (not among the book's levels)
+ * or null. ONE RULE FOR THE ROUND AND THE GLOBE (13.12.2026): the plan
+ * leaves the find out by it, and the find's globe menu says it before the
+ * homepage fetches — a ticked plate that never arrived, with a green globe
+ * over it, was the reason (publication_find_verdict).
+ *
+ * @param array{ref: string, certainty: string} $basis
+ */
+function publication_find_refusal(array $basis, array $settings): ?string
+{
+    if ($basis['ref'] === '' && !$settings['open_names']) {
+        return 'open';
+    }
+    if (!in_array($basis['certainty'], $settings['certainty'], true)) {
+        return 'certainty';
+    }
+    return null;
+}
+
+/**
+ * Why a find book leaves the find of a ticked plate out, as a sentence for
+ * its maker — or null where nothing of the find's own keeps it off. The
+ * consents and the page in the cloud are said by the menu itself
+ * (findpublish.js); these are the rest of publication_plan's filters.
+ */
+function publication_find_verdict(PDO $pdo, array $book, array $plate): ?string
+{
+    $q = $pdo->prepare('SELECT id, user_id, deleted_at, extra_species, extra FROM map_points WHERE id = ?');
+    $q->execute([(int) $plate['point_id']]);
+    $p = $q->fetch();
+    if ($p === false || $p['deleted_at'] !== null) {
+        return t('Noch nicht zu sehen: Der Fund liegt im Papierkorb.');
+    }
+    // The plan reads the book owner's own finds only — a plate on a find somebody else holds stays out.
+    if ((int) $p['user_id'] !== (int) $plate['user_id']) {
+        return t('Noch nicht zu sehen: Ein Fundbuch zeigt nur Funde, die in deiner eigenen Liste liegen. Dieser Fund gehört jemand anderem.');
+    }
+    $basis = publication_find_basis($p);
+    return match (publication_find_refusal($basis, $book['settings'])) {
+        'open' => t('Noch nicht zu sehen: Der Name geht nicht bis zur Art. Dieses Fundbuch zeigt nur Arten. Das kannst du in den Einstellungen des Fundbuchs unter „Welche Funde zeigt es?“ ändern.'),
+        'certainty' => t('Noch nicht zu sehen: Die Bestimmungssicherheit ist „%s“. Dieses Fundbuch zeigt nur: %s. Das kannst du in den Einstellungen des Fundbuchs unter „Welche Funde zeigt es?“ ändern.',
+            $basis['certainty'] === '' ? t('leer') : $basis['certainty'], implode(', ', $book['settings']['certainty'])),
+        default => null,
+    };
+}
+
 function publication_find_label(array $p): string
 {
     $n = trim((string) ($p['find_number'] ?? ''));

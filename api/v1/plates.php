@@ -51,7 +51,15 @@ if ($method === 'GET') {
             if ($plate['mine']) {
                 $stmt = $pdo->prepare('SELECT * FROM map_plates WHERE id = ?');
                 $stmt->execute([$plate['id']]);
-                $plate['publish'] = find_book_plate_state($pdo, $stmt->fetch());
+                $row = $stmt->fetch();
+                $plate['publish'] = find_book_plate_state($pdo, $row);
+                require_once __DIR__ . '/../../includes/find_books.php';
+                // What else of the find keeps it off each book — the plan's own rules (publication_find_verdict).
+                foreach ($plate['publish']['books'] as &$b) {
+                    $book = find_book_get($pdo, $userId, $b['id']);
+                    $b['refusal'] = $book !== null ? publication_find_verdict($pdo, $book, $row) : null;
+                }
+                unset($b);
             }
         }
         unset($plate);
