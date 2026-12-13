@@ -4862,12 +4862,6 @@ return [
         => 'The cutouts stand in their own tabs above, one for each name.',
     'Noch kein Ausschnitt. Wähle „Bildausschnitt" und setze vier Punkte.'
         => 'No cutout yet. Choose “Picture cutout” and set four points.',
-    'Ausschnitte umbenennen'
-        => 'Rename cutouts',
-    'Wie sollen diese Ausschnitte heißen? Alle Ausschnitte mit diesem Namen bekommen den neuen Namen, auf allen Fotos des Funds und auf den Tafeln. Nimmst du einen Namen, den es schon gibt, stehen beide in einer Reihe.'
-        => 'What should these cutouts be called? Every cutout with this name gets the new name, on all pictures of the find and on the plates. If you pick a name that already exists, both stand in one row.',
-    'Wie sollen diese Ausschnitte heißen? Alle Ausschnitte mit diesem Namen bekommen den neuen Namen, auf allen Fotos des Funds und auf den Tafeln.'
-        => 'What should these cutouts be called? Every cutout with this name gets the new name, on all pictures of the find and on the plates.',
     'Einige dieser Ausschnitte liegen auf Fotos, die du nicht ändern darfst. Deshalb wurde nichts umbenannt.'
         => 'Some of these cutouts lie on pictures you may not change. So nothing was renamed.',
     'Die Ausschnitte heißen jetzt „%s", aber die Tafeln ließen sich nicht anpassen. Lege die Reihe dort neu an.'
@@ -5078,8 +5072,8 @@ return [
         => 'Bring to front – it then lies over everything else on this tile',
     'Noch kein Ausschnitt mit diesem Namen. Wähle „Bildausschnitt" und setze vier Punkte.'
         => 'No cutout with this name yet. Choose “Picture cutout” and set four points.',
-    'Diese Ausschnitte stehen auf der Tafel als eine Reihe, genau so wie hier.'
-        => 'On the plate these cutouts stand as one row, just as here.',
+    'Neuer Name der Ausschnitte'
+        => 'New name of the cutouts',
     'Gib dem Ausschnitt zuerst einen Namen. Wähle ihn oben über dem Foto.'
         => 'Give the cutout a name first. Choose it above the photo.',
     'Ziehen, um die Reihenfolge zu ändern'

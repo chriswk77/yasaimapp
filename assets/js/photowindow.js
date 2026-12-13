@@ -12600,6 +12600,12 @@ export function mountPhotoWindow(host) {
        the window closes — at 2048 px these are megabytes each. */
     const statsImages = new Map();
     let statsRun = 0;
+    /** The numbers' group and its head „Statistik" — a cutout row sets both aside (statsCropView). A function, not a const: statsRefresh may run before this line. */
+    function valuesGroupShow(group, head) {
+        const box = document.getElementById('photo-stats-values').closest('.photo-stats-group');
+        box.hidden = !group;
+        box.querySelector('h3').hidden = !head;
+    }
 
     /* THE CUTOUTS ARE DRAGGED INTO THEIR ORDER (13.12.2026: „dass ich
        die Ausschnitte neu anordnen kann, also die Position verschieben per
@@ -12953,6 +12959,8 @@ export function mountPhotoWindow(host) {
            (09.11.2026: after a reload the folded pane came up
            EMPTY on hover, its content never having been drawn). */
         if (statsPane.classList.contains('is-collapsed') && !statsPane.classList.contains('is-peek')) return;
+        // The numbers' group, set aside by a cutout row (statsCropView).
+        valuesGroupShow(true, true);
         if (statsLabel === MEASURE_FREE) {
             const box = document.getElementById('photo-stats-values');
             box.textContent = '';
@@ -13968,16 +13976,40 @@ export function mountPhotoWindow(host) {
         // Only the layers of the picture's scale (pictureScale) — the one on view always.
         const scale = pictureScale(subject);
         const layers = shown ? pictureLayers(true, true).filter((name) => name === statsLabel || layerFits(name, scale)) : [];
-        const key = layers.join('|') + '#' + statsLabel;
+        /* EVERY CUTOUT ROW IS A SWITCH OF ITS OWN (13.12.2026: „dass dort
+           eben der Ausschnittname steht und nicht Ausschnitte … jede Reihe
+           an sich oben schon in der Schnellauswahl steht mit ihrem Namen und
+           dort oben auch umbenannt werden kann"). In place of „Ausschnitte"
+           one switch per name, the cutout drawing in front, the row on view
+           marked; the name the next cutout gets stands there too before any
+           cutout carries it (cropTabEnsure). The pane's tabs for the names
+           go at the desk (statsTabsSync), where these switches stand; the
+           phone has no switches and keeps its tabs. */
+        if (layers.includes(CROP_LAYER)) cropTabEnsure();
+        const cropOn = statsLabel === CROP_LAYER ? cropOfTab(statsTabs.get(CROP_LAYER) ?? null) : null;
+        const crops = layers.includes(CROP_LAYER) ? cropNames(statsSources(), CROP_LAYER) : [];
+        if (cropOn !== null && !crops.includes(cropOn)) crops.push(cropOn);
+        const key = layers.join('|') + '#' + statsLabel + '#' + crops.join('|') + '#' + cropOn;
         if (key === layerChipsKey) return;
         layerChipsKey = key;
         box.textContent = '';
-        box.hidden = !layers.some(name => name !== statsLabel);
+        box.hidden = crops.length === 0 && !layers.some(name => name !== statsLabel);
         for (const name of layers) {
+            if (name === CROP_LAYER) {
+                for (const crop of crops) box.append(cropChip(crop, crop === cropOn));
+                continue;
+            }
             const b = document.createElement('button');
             b.type = 'button';
             b.className = 'button subtle small';
-            b.textContent = vocab(name);
+            /* A SIGN IN FRONT SAYS THE KIND (13.12.2026: „die Ausschnitte
+               … und die richtigen Messungen, Statistiken … mit einem kleinen
+               Symbol vorne dran markieren"): the ruler for a layer that
+               measures, the writing sign for one that writes, the cutout
+               drawing for a cutout row (cropChip). */
+            const writing = [...statsLabelSelect.options].find((o) => o.value === name)?.closest('optgroup')?.dataset.writing;
+            b.innerHTML = iconHtml(writing ? 'annotate' : 'ruler');
+            b.append(vocab(name));
             b.classList.toggle('is-active', name === statsLabel);
             b.setAttribute('aria-pressed', String(name === statsLabel));
             b.addEventListener('click', () => layerApply(name));
@@ -13985,6 +14017,83 @@ export function mountPhotoWindow(host) {
         }
         // In the row or below it (chipsRowSync) — the switches may have grown or gone.
         chipsRowSync();
+    }
+
+    /**
+     * A cutout row's switch: its name, chosen by a click; the pencil over
+     * its cutout drawing renames it IN PLACE (13.12.2026: „beim Überfahren
+     * eben den Stift einblenden. Und dann direkt das Inline bearbeiten ohne
+     * Modal"). The pencil takes the drawing's place, so showing it moves
+     * nothing. Enter or leaving the field renames, Escape keeps the name.
+     */
+    function cropChip(name, on) {
+        const chip = document.createElement('span');
+        chip.className = 'photo-crop-chip';
+        chip.classList.toggle('is-active', on);
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'button subtle small';
+        b.innerHTML = iconHtml('crop');
+        b.append(name !== '' ? vocab(name) : t('ohne Namen'));
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', String(on));
+        b.addEventListener('click', () => {
+            if (statsLabel !== CROP_LAYER) layerApply(CROP_LAYER);
+            statsTabSet(cropTab(name));
+        });
+        chip.append(b);
+        if (scaleMayEdit()) {
+            const edit = document.createElement('button');
+            edit.type = 'button';
+            edit.className = 'photo-crop-chip-edit';
+            edit.innerHTML = iconHtml('pencil');
+            edit.title = t('Umbenennen');
+            edit.setAttribute('aria-label', t('Umbenennen'));
+            edit.addEventListener('click', (e) => {
+                e.stopPropagation();
+                cropRenameInline(chip, name);
+            });
+            chip.append(edit);
+        }
+        return chip;
+    }
+
+    /** The field that renames a cutout row in place of `holder`'s content —
+     *  the quick switch at the desk, the pane's tab on the phone. Enter or
+     *  leaving the field renames, Escape keeps the name; either way the
+     *  switches and the pane are drawn anew. */
+    function cropRenameInline(holder, name) {
+        const field = document.createElement('input');
+        field.type = 'text';
+        field.maxLength = 40;
+        field.dataset.noClear = '';
+        field.className = 'photo-crop-chip-field';
+        field.value = name !== '' ? vocab(name) : '';
+        field.setAttribute('aria-label', t('Neuer Name der Ausschnitte'));
+        let done = false;
+        const finish = (keep) => {
+            if (done) return;
+            done = true;
+            // Shown international, kept as stored: „Spores" typed is „Sporen" (vocabulary.js).
+            const to = keep ? '' : vocabStored(field.value).slice(0, 40);
+            layerChipsKey = '';
+            if (to !== '' && to !== name) {
+                cropRename(name, to);
+            } else {
+                layerChipsSync();
+                statsRefresh();
+            }
+        };
+        field.addEventListener('keydown', (e) => {
+            // The window's keys (tools, layers) must not hear the letters.
+            e.stopPropagation();
+            if (e.key === 'Enter') { e.preventDefault(); finish(false); }
+            if (e.key === 'Escape') { e.preventDefault(); finish(true); }
+        });
+        field.addEventListener('blur', () => finish(false));
+        holder.replaceChildren(field);
+        field.focus();
+        field.select();
     }
 
     /* The numbers: the average front and centre („Maße rechnen
@@ -14059,6 +14168,8 @@ export function mountPhotoWindow(host) {
         const names = [...stock.filter(p => there.has(p)), ...[...there].filter(p => !stock.includes(p))];
         bar.textContent = '';
         bar.hidden = names.length === 0 && crops.length === 0;
+        // At the desk the cutout rows are chosen and renamed in the quick switches (cropChip).
+        bar.classList.toggle('is-crops', statsLabel === CROP_LAYER);
         if (bar.hidden) return null;
         // The cutouts' layer has nothing to sum up under „Alles": its rows are its names (cropTabEnsure).
         const all = statsLabel === CROP_LAYER ? [] : [[null, t('Alles')]];
@@ -14072,6 +14183,23 @@ export function mountPhotoWindow(host) {
             b.classList.toggle('is-active', value === tab);
             b.setAttribute('aria-selected', String(value === tab));
             b.addEventListener('click', () => { if (value !== tab) statsTabSet(value); });
+            /* THE ROW ON VIEW IS RENAMED AT ITS TAB on the phone, where the
+               quick switches do not stand (cropChip): a pencil after it,
+               always shown — a finger has no hover to call it up. */
+            if (value === tab && cropOfTab(value) !== null && scaleMayEdit()) {
+                const holder = document.createElement('span');
+                holder.className = 'photo-stats-tab-crop';
+                const edit = document.createElement('button');
+                edit.type = 'button';
+                edit.className = 'photo-crop-chip-edit';
+                edit.innerHTML = iconHtml('pencil');
+                edit.title = t('Umbenennen');
+                edit.setAttribute('aria-label', t('Umbenennen'));
+                edit.addEventListener('click', () => cropRenameInline(holder, cropOfTab(value)));
+                holder.append(b, edit);
+                bar.append(holder);
+                continue;
+            }
             bar.append(b);
         }
         return tab;
@@ -14139,23 +14267,18 @@ export function mountPhotoWindow(host) {
         const rows = cropRows(statsSources(), statsLabel, name);
         const box = document.getElementById('photo-stats-values');
         box.textContent = '';
-        const p = document.createElement('p');
-        p.className = 'hint-text small';
-        p.textContent = rows.length === 0
-            ? t('Noch kein Ausschnitt mit diesem Namen. Wähle „Bildausschnitt" und setze vier Punkte.')
-            : t('Diese Ausschnitte stehen auf der Tafel als eine Reihe, genau so wie hier.');
-        box.append(p);
-        if (rows.length > 0 && scaleMayEdit()) {
-            const line = document.createElement('div');
-            line.className = 'button-row';
-            const rename = document.createElement('button');
-            rename.type = 'button';
-            rename.className = 'button subtle small';
-            rename.innerHTML = iconHtml('pencil');
-            rename.append(t('Umbenennen'));
-            rename.addEventListener('click', () => cropRename(name));
-            line.append(rename);
-            box.append(line);
+        /* NO „STATISTIK" OVER CUTOUTS (13.12.2026: „das ist natürlich der
+           falsche Begriff"): they reckon nothing, so the numbers' group and
+           its head stand aside (statsRefresh brings them back), and the
+           sentence that the plate shows the same row went with the button
+           „Umbenennen" — the name is changed where it is chosen
+           (cropRenameInline). Only an empty row still says how to fill it. */
+        valuesGroupShow(rows.length === 0, false);
+        if (rows.length === 0) {
+            const p = document.createElement('p');
+            p.className = 'hint-text small';
+            p.textContent = t('Noch kein Ausschnitt mit diesem Namen. Wähle „Bildausschnitt" und setze vier Punkte.');
+            box.append(p);
         }
         statsThumbs(rows, true);
     }
@@ -14165,44 +14288,37 @@ export function mountPhotoWindow(host) {
      * nachträglich umbenennen … auch natürlich schon vergebene Namen").
      * One cutout could always be given another name — chosen, then a word
      * in the line over the picture —, but a name with ten cutouts on six
-     * pictures had to be given ten times. Here the name's tab renames them
+     * pictures had to be given ten times. Here the row's name renames them
      * all, on every picture of the find, and every plate of the find
-     * follows (plates.php, crop_rename), or its row would stand empty. A
-     * name already in use joins the two rows into one — said in the window
-     * before. Where one of the pictures is not the viewer's to change,
+     * follows (plates.php, crop_rename), or its row would stand empty.
+     * Typed in place since 13.12.2026 (cropRenameInline: „ohne Modal"), at
+     * the row's quick switch or, on the phone, its tab. A name already in
+     * use joins the two rows into one. Where one of the pictures is not the viewer's to change,
      * nothing is renamed: half a row under the old name and half under the
      * new would leave the plate's row short without a word.
      */
-    async function cropRename(from) {
-        const layer = statsLabel;
-        const others = cropNames(statsSources(), layer).filter(n => n !== from && n !== '');
-        const answer = await prompt({
-            title: t('Ausschnitte umbenennen'),
-            text: others.length > 0
-                ? t('Wie sollen diese Ausschnitte heißen? Alle Ausschnitte mit diesem Namen bekommen den neuen Namen, auf allen Fotos des Funds und auf den Tafeln. Nimmst du einen Namen, den es schon gibt, stehen beide in einer Reihe.')
-                : t('Wie sollen diese Ausschnitte heißen? Alle Ausschnitte mit diesem Namen bekommen den neuen Namen, auf allen Fotos des Funds und auf den Tafeln.'),
-            value: vocab(from),
-            button: t('Umbenennen'),
-        });
-        if (answer === null || answer === undefined) return;
-        // As long as a plate keeps a cutout's name (plates.php, plate_mark).
-        // Shown international, kept as stored: „Spores" typed is „Sporen" (vocabulary.js).
-        const to = vocabStored(answer).slice(0, 40);
+    async function cropRename(from, to) {
+        const layer = CROP_LAYER;
         // A row always has a name (cropTabEnsure): an emptied field renames nothing.
-        if (to === '' || to === from || layer !== statsLabel) return;
+        if (to === '' || to === from) return;
+        const followTab = () => {
+            if (statsLabel === CROP_LAYER && cropOfTab(statsTabs.get(CROP_LAYER) ?? null) === from) statsTabSet(cropTab(to));
+            else { statsRefresh(); drawOverlay(); }
+        };
         const may = (src) => (src.kind === 'cloud' ? src.obj.mine !== false : host.mayEditPhotos());
         const hits = statsSources().map(src => ({ src, ms: (src.obj.measures ?? [])
             .filter(m => m.type === 'crop' && measureLabel(m) === layer && measureCrop(m) === from) }))
             .filter(h => h.ms.length > 0);
-        if (hits.length === 0) return;
+        // A name no cutout carries yet — the one the next will get — is only the choice (cropTabEnsure).
+        if (hits.length === 0) { followTab(); return; }
         if (hits.some(h => !may(h.src))) {
             host.status(t('Einige dieser Ausschnitte liegen auf Fotos, die du nicht ändern darfst. Deshalb wurde nichts umbenannt.'), true);
+            layerChipsSync();
             return;
         }
         for (const { ms } of hits) {
             for (const m of ms) {
-                if (to === '') delete m.name;
-                else m.name = to;
+                m.name = to;
                 // Written in today's place, or an older one left without a name would take its layer's again (measureCrop).
                 m.label = CROP_LAYER;
             }
@@ -14214,7 +14330,7 @@ export function mountPhotoWindow(host) {
             host.status(t('Die Messungen ließen sich nicht speichern.'), true);
             return;
         }
-        statsTabSet(cropTab(to));
+        followTab();
         if (pid == null || pid < 0) return;
         try {
             const done = await request('plates.php', { method: 'POST',

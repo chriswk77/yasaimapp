@@ -621,6 +621,41 @@
 .photo-layer-chips .button { height: var(--field-height); }
 .photo-layer-chips .is-active { border-color: var(--accent); color: var(--accent-light); }
 @media (max-width: 860px) { .photo-layer-chips { display: none; } }
+/* A CUTOUT ROW'S SWITCH (photowindow.js, cropChip; 13.12.2026): its
+   name with the cutout drawing in front, and under the pointer a pencil in
+   the drawing's place — „beim Überfahren eben den Stift einblenden" —, so
+   showing it moves nothing beside it. A finger has no hover: there the
+   pencil stands on the row on view. */
+.photo-crop-chip { position: relative; display: inline-flex; }
+.photo-crop-chip > .photo-crop-chip-edit {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: calc(.7rem + 1em + .2rem);
+    padding: 0 0 0 .7rem;
+    border: none;
+    background: none;
+    color: var(--text);
+    font-size: var(--button-font-small);
+    text-align: left;
+    cursor: pointer;
+    visibility: hidden;
+}
+@media (hover: hover) {
+    .photo-crop-chip:hover > .photo-crop-chip-edit { visibility: visible; }
+    .photo-crop-chip:hover > .button > .icon { visibility: hidden; }
+}
+@media (hover: none) {
+    .photo-crop-chip.is-active > .photo-crop-chip-edit { visibility: visible; }
+    .photo-crop-chip.is-active > .button > .icon { visibility: hidden; }
+}
+/* The name typed in place, as tall as the switch it stands for. */
+.photo-crop-chip-field {
+    height: var(--field-height-small);
+    width: 12rem;
+    font-size: var(--button-font-small);
+}
 /* THE NAME AS TEXT where one may not name (06.10.2026) — no frame, no
    ground, the text's own colour and size: the house rule, a frame means
    one can write. */
@@ -1091,6 +1126,16 @@
     .photo-stats-tabs button:hover { color: var(--text); }
 }
 .photo-stats-tabs button.is-active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+/* At the desk a cutout row is chosen and renamed in the quick switches
+   (.photo-crop-chip), so its tabs here would say it twice; the phone has
+   no switches and keeps them, the row on view with its pencil after it. */
+@media (min-width: 861px) { .photo-stats-tabs.is-crops { display: none; } }
+.photo-stats-tab-crop { display: inline-flex; align-items: center; gap: .3rem; }
+.photo-stats-tabs .photo-stats-tab-crop > .photo-crop-chip-edit {
+    padding: .3rem .2rem;
+    border-bottom: none;
+    color: var(--text-quiet);
+}
 /* The part measures: a name in bold, its range after it — a line each. */
 .photo-stats-parts { margin: .8rem 0 .4rem; font-size: .9rem; }
 .photo-stats-parts > div { margin-bottom: .2rem; }
