@@ -2673,7 +2673,7 @@ function drawFace() {
     for (const p of tools.plates.list()) {
         const box = document.createElement('div');
         box.className = 'finds-face-item';
-        box.title = t('Im Reiter Tafeln öffnen');
+        box.title = t('Tafel groß ansehen');
         box._plate = p;
         platesBox.append(box);
         // Drawn once at a trial width: its height there gives the page's proportion.
@@ -3461,10 +3461,6 @@ function mountTools() {
         style: () => viewer.measureStyle,
         // In the tab „Tafeln" — unless something modal lies over the page.
         inPage: () => opened !== null && !document.querySelector('dialog:modal'),
-        // The face beside the texts leads into the plate in its tab.
-        showPlate: (p) => {
-            tools.plates.openPlate(p).then((ok) => { if (ok) showTab('plates'); });
-        },
     });
     return { viewer, plates };
 }

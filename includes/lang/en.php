@@ -9330,8 +9330,8 @@ return [
         => 'Overview, plates, photos, files, sequences or find spot',
     'Fotos, Dateien und Sequenzen des Fundes'
         => 'The find\'s photos, files and sequences',
-    'Im Reiter Tafeln öffnen'
-        => 'Open in the Plates tab',
+    'Tafel groß ansehen'
+        => 'View the plate large',
     'Im Reiter Fotos öffnen'
         => 'Open in the Fotos tab',
     'Text, Tafeln, Bilder, Dateien, Sequenzen oder Karte'
