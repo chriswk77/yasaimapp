@@ -188,25 +188,5 @@ function plate_window_render(): void
             <button type="button" class="button subtle small" id="plate-close-foot"><?= h(t('Schließen')) ?></button>
         </div>
     </dialog>
-    <?php /* THE PLATE LARGE, TO LOOK AT (14.12.2026: „ein Modal, wo die
-         Tafel aufgeht, schon in möglichst groß dargestellt … minimalistisch,
-         eigentlich ohne Text, nur mit einem Schließen-Button. Außer es sind 2
-         Tafeln pro Fund, dann mit einer Fußleiste zum Wechseln. Mit
-         Thumbnails"). Opened from the find's face (plates.js, viewLarge). The
-         cross in the corner is the desk's door, as in every full-screen
-         window; on the phone it goes (app.css) and the foot's Schließen
-         under the thumb takes its place. The strip of pages stands only
-         where there is more than one. */ ?>
-    <dialog class="plate-view" id="plate-view" aria-label="<?= h(t('Tafel')) ?>">
-        <button type="button" class="button subtle window-x plate-view-x" id="plate-view-x"
-                title="<?= h(t('Schließen')) ?>" aria-label="<?= h(t('Schließen')) ?>"><?= icon('close') ?></button>
-        <div class="plate-view-stage" id="plate-view-stage">
-            <div class="plate-page plate-view-page" id="plate-view-page"></div>
-        </div>
-        <div class="plate-view-foot">
-            <div class="plate-view-strip" id="plate-view-strip" role="group" aria-label="<?= h(t('Seiten')) ?>"></div>
-            <button type="button" class="button subtle plate-view-close" id="plate-view-close"><?= h(t('Schließen')) ?></button>
-        </div>
-    </dialog>
     <?php
 }

@@ -148,16 +148,16 @@ const valuesNew = (layer, pt = 9) => ({ kind: 'values', layer, lines: ['range', 
  * @param {{request: Function, point: (id: number) => ?object,
  *          pictures: (id: number) => object[], details: (id: number) => object,
  *          mayMake: (id: number) => boolean, photoTitles: () => ?string[],
- *          inPage?: () => boolean}} host
+ *          inPage?: () => boolean, showPlate?: (plate: object) => void}} host
  *   inPage     OPTIONAL: true where the editor stands IN the page — the
  *              Fundbrowser's tab „Tafeln" (12.10.2026); it then opens with
  *              show() and stays open between plates
+ *   showPlate  OPTIONAL: where a plate is opened from outside its row (the
+ *              find's face beside the texts) — the host's own way to it
  */
 /* Device pixels a strip picture may span before its 320-px preview gives
    way to the larger file — a third of upscaling, then it shows. */
 const STRIP_SHARP = 440;
-/* A page in the large view's strip (viewLarge) — small enough for a row of them, large enough to tell one plate from the next. */
-const VIEW_THUMB_W = 56;
 
 export function mountPlates(host) {
     /* The pictures as they are seen — turned and cut as developed (plateparts.js, picView). */
@@ -449,17 +449,17 @@ export function mountPlates(host) {
      * or when it will not load, or $live — drawn here from the pictures'
      * previews, as before.
      */
-    function miniPage(into, p, width, byKey, details, live = false, at = 0) {
+    function miniPage(into, p, width, byKey, details, live = false) {
         const mini = document.createElement('div');
         mini.className = 'plate-page plate-mini';
         mini.style.width = width + 'px';
         mini.style.height = width * 297 / 210 + 'px';
         into.append(mini);
-        if (!p.layout.pages?.[at]) return mini;
+        if (!p.layout.pages?.[0]) return mini;
         const draw = () => {
             mini.textContent = '';
             /* The face draws from the pictures' large files, the row's tiles from their previews (below). */
-            const ctx = { layout: p.layout, page: p.layout.pages[at], mm: width / 210, byKey, details, style: styleNow(), thumbs: width < 160, editable: false };
+            const ctx = { layout: p.layout, page: p.layout.pages[0], mm: width / 210, byKey, details, style: styleNow(), thumbs: width < 160, editable: false };
             /* A find's face is a page to read (face, below) and is set
                large like the reading page; the strip's tiles, 64 px wide,
                show no readable word anyway and stay as they are — a page
@@ -471,8 +471,8 @@ export function mountPlates(host) {
                until the next drawing. */
             new ResizeObserver(() => layoutAll(drawn.root, drawn.ctx)).observe(mini);
         };
-        const kept = (p.images ?? []).find(x => x.page === at + 1);
-        if (live || !kept || !keptCurrent(p, kept, byKey, details, at)) {
+        const kept = (p.images ?? []).find(x => x.page === 1);
+        if (live || !kept || !keptCurrent(p, kept, byKey, details)) {
             draw();
             return mini;
         }
@@ -481,7 +481,7 @@ export function mountPlates(host) {
         img.alt = '';
         img.draggable = false;
         img.addEventListener('error', draw, { once: true });
-        const address = `${window.START_DATA.baseUrl}pages/plate_image.php?id=${p.id}&page=${at + 1}&v=${kept.hash}`;
+        const address = `${window.START_DATA.baseUrl}pages/plate_image.php?id=${p.id}&page=1&v=${kept.hash}`;
         img.src = address;
         mini.append(img);
         /* THE FACE IN FULL (18.11.2026: „bei der Übersicht, bei
@@ -513,12 +513,12 @@ export function mountPlates(host) {
        as where none is kept; imagesEnsure lays the right one down meanwhile.
        Somebody else's plate is hashed in another drawing style, so its
        kept page is taken as it is. */
-    function keptCurrent(p, kept, byKey, details, at = 0) {
+    function keptCurrent(p, kept, byKey, details) {
         if (p.may_edit !== true || !desk.matches) return true;
         const lay = JSON.parse(JSON.stringify(p.layout));
         lay.pages.forEach(page => adopt(page.root));
         const plain = bare(lay);
-        return kept.hash === pageHash(plain, at, { pics: byKey, values: details, style: styleNow() });
+        return kept.hash === pageHash(plain, 0, { pics: byKey, values: details, style: styleNow() });
     }
 
     /* A NAME OF PICTURE CUTOUTS RENAMED in the photo window (22.11.2026,
@@ -5465,145 +5465,11 @@ export function mountPlates(host) {
             q.images = imagesOf(q);
             face(faceAt.el, faceAt.width, q);
         });
-        /* A CLICK SHOWS THE PLATE LARGE (14.12.2026, viewLarge below) — it led
-           into the editor in the tab „Tafeln" before, where the page could
-           only be zoomed inside its frame. The editor is the tab's row.
-           On the box and not the page: .plate-mini takes no pointer
-           (plates.css), it is a picture of a page. */
-        el.onclick = () => (viewWin ? viewLarge(p) : openPlate(p));
+        /* Into the plate — where the host has a place for it (the Fundbrowser's
+           tab), there. On the box and not the page: .plate-mini takes no
+           pointer (plates.css), it is a picture of a page. */
+        el.onclick = () => (host.showPlate ? host.showPlate(p) : openPlate(p));
         return true;
-    }
-
-    /*
-     * THE PLATE LARGE (14.12.2026: „ein Modal, wo die Tafel aufgeht, schon
-     * in möglichst groß dargestellt … minimalistisch, eigentlich ohne Text,
-     * nur mit einem Schließen-Button. Außer es sind 2 Tafeln pro Fund, dann
-     * mit einer Fußleiste zum Wechseln. Mit Thumbnails"). Every page of
-     * every plate of the find is one step of it; the strip below shows
-     * them as small pages and stands only where there are two or more.
-     * The page is fitted to the window at once — the kept page from the
-     * cloud, its preview first and the large one when it is whole, as the
-     * face does (miniPage); a page not kept, or not current, is drawn from
-     * the pictures. Wheel and fingers still zoom, a double click fits again
-     * (imagezoom.js, as in the picture viewer), and ← → step through the
-     * pages. Nothing in it writes: it is for looking.
-     */
-    const viewWin   = document.getElementById('plate-view');
-    const viewStage = document.getElementById('plate-view-stage');
-    const viewPage  = document.getElementById('plate-view-page');
-    const viewStrip = document.getElementById('plate-view-strip');
-    let viewItems = [];   // [{p, at}] — a plate and the index of one of its pages
-    let viewAt = 0;
-    let viewWhat = '';    // what the page holds — the same page at the same size is not drawn again
-    const viewZoom = viewWin ? imageZoom.bind(viewStage, viewPage, {
-        active: () => viewWin.open,
-        moved: () => {
-            viewPage.style.willChange = 'transform';
-            clearTimeout(viewRest);
-            viewRest = setTimeout(() => { viewPage.style.willChange = ''; }, 250);
-        },
-    }) : null;
-    let viewRest = 0;
-
-    function viewLarge(p) {
-        viewItems = plates.filter(q => q.layout?.pages?.length).map(newestOf)
-            .flatMap(q => q.layout.pages.map((_, at) => ({ p: q, at })));
-        if (!viewItems.length) return;
-        viewAt = Math.max(0, viewItems.findIndex(x => x.p.id === p.id));
-        viewWhat = '';
-        viewWin.classList.toggle('has-strip', viewItems.length > 1);
-        viewStripDraw();
-        viewWin.showModal();
-        viewDraw();
-    }
-
-    function viewGo(i) {
-        if (i < 0 || i >= viewItems.length || i === viewAt) return;
-        viewAt = i;
-        viewDraw();
-        viewStripMark();
-    }
-
-    function viewDraw() {
-        const { p, at } = viewItems[viewAt] ?? {};
-        if (!p) return;
-        const byKey = new Map(picturesOf(pointId).map(x => [x.key, x]));
-        const details = host.details(pointId);
-        // As large as the stage allows, with a hair of air so the paper's edge shows.
-        const h = Math.max(100, Math.min(viewStage.clientHeight - 16, (viewStage.clientWidth - 16) * 297 / 210));
-        const w = h * 210 / 297;
-        const kept = imagesOf(p).find(x => x.page === at + 1);
-        const current = kept && keptCurrent(p, kept, byKey, details, at);
-        const what = `${p.id}/${at}/${current ? kept.hash : '-'}/${Math.round(w)}`;
-        if (what === viewWhat) return;
-        const samePage = viewWhat.split('/').slice(0, 2).join('/') === what.split('/').slice(0, 2).join('/');
-        viewWhat = what;
-        viewPage.style.width = w + 'px';
-        viewPage.style.height = h + 'px';
-        if (!samePage) viewZoom.reset();
-        viewPage.textContent = '';
-        const drawn = () => {
-            viewPage.textContent = '';
-            drawPageShown(viewPage, { layout: p.layout, page: p.layout.pages[at], mm: h / 297, byKey, details,
-                                      style: styleNow(), thumbs: false, editable: false }, w, h);
-        };
-        if (!current) {
-            drawn();
-            return;
-        }
-        const img = document.createElement('img');
-        img.className = 'plate-view-image';
-        img.alt = t('Tafel, Seite %d', at + 1);
-        img.draggable = false;
-        const address = `${window.START_DATA.baseUrl}pages/plate_image.php?id=${p.id}&page=${at + 1}&v=${kept.hash}`;
-        // Where even the preview will not come, the page is drawn after all.
-        img.addEventListener('error', () => { if (img.isConnected) drawn(); }, { once: true });
-        img.src = address;
-        viewPage.append(img);
-        const large = new Image();
-        large.addEventListener('load', () => { if (img.isConnected) img.src = large.src; }, { once: true });
-        large.src = address + '&large=1';
-    }
-
-    function viewStripDraw() {
-        viewStrip.textContent = '';
-        if (viewItems.length < 2) return;
-        const byKey = new Map(picturesOf(pointId).map(x => [x.key, x]));
-        const details = host.details(pointId);
-        viewItems.forEach(({ p, at }, i) => {
-            const b = document.createElement('button');
-            b.type = 'button';
-            b.className = 'plate-view-thumb';
-            b.setAttribute('aria-label', t('Tafel, Seite %d', at + 1));
-            miniPage(b, p, VIEW_THUMB_W, byKey, details, false, at);
-            b.addEventListener('click', () => viewGo(i));
-            viewStrip.append(b);
-        });
-        viewStripMark();
-    }
-
-    function viewStripMark() {
-        [...viewStrip.children].forEach((b, i) => {
-            b.classList.toggle('is-active', i === viewAt);
-            b.setAttribute('aria-current', i === viewAt ? 'true' : 'false');
-        });
-        viewStrip.children[viewAt]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    }
-
-    if (viewWin) {
-        document.getElementById('plate-view-x').addEventListener('click', () => viewWin.close());
-        document.getElementById('plate-view-close').addEventListener('click', () => viewWin.close());
-        viewWin.addEventListener('keydown', (e) => {
-            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-                e.preventDefault();
-                viewGo(viewAt + (e.key === 'ArrowRight' ? 1 : -1));
-            }
-        });
-        viewWin.addEventListener('close', () => {
-            viewPage.textContent = '';
-            viewWhat = '';
-        });
-        window.addEventListener('resize', () => { if (viewWin.open) viewDraw(); });
     }
 
     /**
