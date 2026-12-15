@@ -148,12 +148,17 @@ export function expandJob(picture, view) {
     };
 }
 
-function cellsOf(n) {
+function cellsOf(n, shift = 0) {
     const CELL = SIDE - 2 * MARGIN;
     // A stage no larger than one square in a direction is one cell there.
     if (n <= SIDE) return [{ from: 0, to: n, at: 0 }];
-    const out = [];
-    for (let v = 0; v < n; v += CELL) out.push({ from: v, to: Math.min(n, v + CELL), at: Math.max(0, Math.min(n - SIDE, v - MARGIN)) });
+    /* `shift` moves the lattice by up to a cell (a new fill, `vary`): the
+       first cell is then narrower and every square after it lies
+       elsewhere on the picture. Below a rim's width it is none — a sliver
+       of a cell would cost a square of its own. */
+    const starts = [0];
+    for (let v = shift > MARGIN ? shift : CELL; v < n; v += CELL) starts.push(v);
+    const out = starts.map((v, i) => ({ from: v, to: i + 1 < starts.length ? starts[i + 1] : n, at: Math.max(0, Math.min(n - SIDE, v - MARGIN)) }));
     // The last cell reaches the edge; a thin rest joins the cell before it when the square still holds both.
     const last = out.at(-1), before = out.at(-2);
     if (before && last.to - before.from <= SIDE - MARGIN) {
@@ -165,7 +170,7 @@ function cellsOf(n) {
 }
 
 /** The cells of a stage that still hold at least `least` pixels to fill, each with the square about it. */
-function cellsLeft(hole, w, h, least, sums) {
+function cellsLeft(hole, w, h, least, sums, shift = [0, 0]) {
     const I = sums.length === (w + 1) * (h + 1) ? sums : new Uint32Array((w + 1) * (h + 1));
     for (let y = 0; y < h; y++) {
         let row = 0;
@@ -176,8 +181,8 @@ function cellsLeft(hole, w, h, least, sums) {
     }
     const sum = (x0, y0, x1, y1) => I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0];
     const out = [];
-    for (const cy of cellsOf(h)) {
-        for (const cx of cellsOf(w)) {
+    for (const cy of cellsOf(h, shift[1])) {
+        for (const cx of cellsOf(w, shift[0])) {
             const inside = sum(cx.from, cy.from, cx.to, cy.to);
             if (inside < least) continue;
             out.push({ x: cx.at, y: cy.at, all: sum(cx.at, cy.at, cx.at + SIDE, cy.at + SIDE), keep: { l: cx.from, t: cy.from, r: cx.to, b: cy.to } });
@@ -198,7 +203,7 @@ function nextTile(left) {
  * fading over a few pixels into what stands beside it —, and only inside
  * the square's own cell. The hole's pixels there are filled afterwards.
  */
-async function tileRun(ctx, hole, w, tile, { quick, seed, from, strength, progress, halted, flip = 0 }) {
+async function tileRun(ctx, hole, w, tile, { quick, seed, from, strength, progress, halted, flip = 0, random = null }) {
     const image = ctx.getImageData(tile.x, tile.y, SIDE, SIDE), d = image.data;
     const pixels = new Float32Array(3 * PLANE), mask = new Uint8Array(PLANE), maskF = new Float32Array(PLANE);
     /* `flip` (a new fill of one area, expandFill's `vary`): the square goes
@@ -212,6 +217,29 @@ async function tileRun(ctx, hole, w, tile, { quick, seed, from, strength, progre
             mask[p] = hole[(tile.y + y) * w + tile.x + x];
             maskF[q] = mask[p];
             for (let c = 0; c < 3; c++) pixels[c * PLANE + q] = d[p * 4 + c] / 255;
+        }
+    }
+    /* SOME OF THE SURROUNDINGS HIDDEN FROM THE MODEL (a new fill, `vary`,
+       15.12.2026: „Das sieht zumindest ziemlich gleich aus … vielleicht
+       kannst du das noch ein bisschen erhöhen, die Varietät"). Mirrored and
+       at another scale, the quick model still saw the same picture beside
+       the hole and continued it nearly alike. Now a few round patches of
+       that picture near the hole are taken from it as well — the model
+       fills them too, and what it continues is no longer the same. Only
+       the hole is written back (`mask` stays the real one): the picture
+       itself keeps its own pixels. */
+    if (random) {
+        const inside = [];
+        for (let p = 0; p < PLANE; p++) if (mask[p]) inside.push(p);
+        const veils = inside.length ? 3 + Math.floor(random() * 5) : 0;
+        for (let i = 0; i < veils; i++) {
+            const p = inside[Math.floor(random() * inside.length)], angle = random() * 2 * Math.PI, far = 24 + random() * 96;
+            const cx = (p % SIDE) + Math.cos(angle) * far, cy = Math.floor(p / SIDE) + Math.sin(angle) * far, r = 12 + random() * 44;
+            for (let y = Math.max(0, Math.floor(cy - r)); y < Math.min(SIDE, Math.ceil(cy + r)); y++) {
+                for (let x = Math.max(0, Math.floor(cx - r)); x < Math.min(SIDE, Math.ceil(cx + r)); x++) {
+                    if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) maskF[at(x, y)] = 1;
+                }
+            }
         }
     }
     // Both hand their buffers to a worker: `mask` is the copy that stays.
@@ -396,16 +424,20 @@ export async function expandFill(job, { quick = false, levels = 1, strength = .6
        elsewhere on the picture, and what the border continues is seen at
        another scale), and every square goes to the model mirrored one of
        four ways (tileRun). Larger only: a stage below the model's square
-       would be no smaller for it. */
+       would be no smaller for it. Since the same evening („Das sieht
+       zumindest ziemlich gleich aus") more of it: up to twice the size,
+       the lattice moved by a random piece of a cell, and a few patches of
+       the picture beside the hole hidden from the model (tileRun). */
     const random = vary ? seeded(vary) : null;
-    const grow = random ? 1 + random() * .5 : 1;
+    const grow = random ? 1 + random() : 1;
+    const shift = random ? [Math.floor(random() * (SIDE - 2 * MARGIN)), Math.floor(random() * (SIDE - 2 * MARGIN))] : [0, 0];
     const stages = [];
     for (let L = 1; L <= levels; L++) {
         const base = job.size(L), w = Math.round(base.w * grow), h = Math.round(base.h * grow);
         const { hole, n } = job.hole(w, h), least = L > 1 ? LEAST : 1;
         if (!n) return null;
         // The hole as it was before anything was filled: what the finished fill is cut by.
-        stages.push({ L, w, h, hole, whole: hole.slice(), least, count: cellsLeft(hole, w, h, least, []).length,
+        stages.push({ L, w, h, hole, whole: hole.slice(), least, count: cellsLeft(hole, w, h, least, [], shift).length,
             steps: quick ? 1 : L > 1 ? runsFor(strength) : RUNS });
     }
     /* THE WHOLE WAY IS KNOWN BEFORE IT STARTS (14.11.2026: „bin
@@ -427,7 +459,7 @@ export async function expandFill(job, { quick = false, levels = 1, strength = .6
             last.width = 0;
         }
         job.picture(ctx, w, h);
-        let left = cellsLeft(hole, w, h, least, sums);
+        let left = cellsLeft(hole, w, h, least, sums, shift);
         const say = (step, of, fresh = false) => {
             const now = stepsDone + Math.max(0, step - 1);
             report({ stage: L, stages: levels, tile: tiles, tiles: allTiles, step, of, left: (allSteps - now) * (stepsDone ? spent / stepsDone : pace),
@@ -441,11 +473,11 @@ export async function expandFill(job, { quick = false, levels = 1, strength = .6
             tiles++;
             const began = performance.now();
             await tileRun(ctx, hole, w, tile, { quick, seed: (seed * 1000 + L * 100 + count) >>> 0, from: L > 1, strength, halted,
-                flip: random ? Math.floor(random() * 4) : 0,
+                flip: random ? Math.floor(random() * 4) : 0, random,
                 progress: (step, of) => say(step, of) });
             stepsDone += steps;
             spent += (performance.now() - began) / 1000;
-            left = cellsLeft(hole, w, h, least, sums);
+            left = cellsLeft(hole, w, h, least, sums, shift);
             say(steps, steps, true);
         }
         last = canvas;
