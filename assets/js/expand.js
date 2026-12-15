@@ -198,21 +198,36 @@ function nextTile(left) {
  * fading over a few pixels into what stands beside it —, and only inside
  * the square's own cell. The hole's pixels there are filled afterwards.
  */
-async function tileRun(ctx, hole, w, tile, { quick, seed, from, strength, progress, halted }) {
+async function tileRun(ctx, hole, w, tile, { quick, seed, from, strength, progress, halted, flip = 0 }) {
     const image = ctx.getImageData(tile.x, tile.y, SIDE, SIDE), d = image.data;
     const pixels = new Float32Array(3 * PLANE), mask = new Uint8Array(PLANE), maskF = new Float32Array(PLANE);
+    /* `flip` (a new fill of one area, expandFill's `vary`): the square goes
+       to the model mirrored — 1 across, 2 upside down, 3 both — and its
+       answer is mirrored back. The model is not the same mirrored: it
+       continues another side of the same surroundings first. */
+    const at = (x, y) => (flip & 2 ? SIDE - 1 - y : y) * SIDE + (flip & 1 ? SIDE - 1 - x : x);
     for (let y = 0; y < SIDE; y++) {
         for (let x = 0; x < SIDE; x++) {
-            const p = y * SIDE + x;
+            const p = y * SIDE + x, q = at(x, y);
             mask[p] = hole[(tile.y + y) * w + tile.x + x];
-            maskF[p] = mask[p];
-            for (let c = 0; c < 3; c++) pixels[c * PLANE + p] = d[p * 4 + c] / 255;
+            maskF[q] = mask[p];
+            for (let c = 0; c < 3; c++) pixels[c * PLANE + q] = d[p * 4 + c] / 255;
         }
     }
     // Both hand their buffers to a worker: `mask` is the copy that stays.
     // The quick model's fills stand in one line; one overtaken while it waited is not computed (inpaint.js, fillPlanes).
-    const out = quick ? await inpaint.fillPlanes(pixels, maskF, halted).catch((error) => { throw error instanceof inpaint.Skipped ? new Halted() : error; })
+    const answer = quick ? await inpaint.fillPlanes(pixels, maskF, halted).catch((error) => { throw error instanceof inpaint.Skipped ? new Halted() : error; })
         : await strongPlanes(pixels, maskF, seed, progress, { from, strength });
+    let out = answer;
+    if (flip) {
+        out = new Float32Array(3 * PLANE);
+        for (let y = 0; y < SIDE; y++) {
+            for (let x = 0; x < SIDE; x++) {
+                const p = y * SIDE + x, q = at(x, y);
+                for (let c = 0; c < 3; c++) out[c * PLANE + p] = answer[c * PLANE + q];
+            }
+        }
+    }
     // How far a kept pixel lies from the hole, up to FEATHER: there the fill fades into the picture.
     const dist = new Uint8Array(PLANE).fill(255);
     for (let p = 0; p < PLANE; p++) if (mask[p]) dist[p] = 0;
@@ -338,6 +353,17 @@ export function expandSteps(stages, level, strength) {
     return steps;
 }
 
+/** A small generator of numbers 0 … 1 from a seed (mulberry32) — the same seed, the same row. */
+function seeded(seed) {
+    let a = seed >>> 0;
+    return () => {
+        a = (a + 0x6d2b79f5) >>> 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
 /** Thrown by expandFill when `halted()` said so. */
 export class Halted extends Error {}
 
@@ -350,6 +376,7 @@ export class Halted extends Error {}
  *   levels    how many stages the strong model runs (job.levels(want))
  *   strength  0 … 1, „Freiheit beim Verfeinern"
  *   seed      the strong model's — another seed, another border
+ *   vary      a seed for the QUICK model (a new fill of one area, 15.12.2026): 0 fills as ever
  *   pace      seconds a step, as measured before (for the first estimate)
  *   report    ({ stage, stages, tile, tiles, step, of, left, fresh, canvas, w, h, hole, pending }) — with every
  *             step, when a stage begins and after every square (`fresh`: the stage's pixels changed); `canvas` is
@@ -358,11 +385,24 @@ export class Halted extends Error {}
  *   halted    () => true stops after the square under way
  * @returns {Promise<{canvas, w, h, hole, tiles, pace}|null>} the last stage, opaque, and its hole — null where there is nothing to fill
  */
-export async function expandFill(job, { quick = false, levels = 1, strength = .6, seed = 1, pace = 1.5, report = () => {}, halted = () => false } = {}) {
+export async function expandFill(job, { quick = false, levels = 1, strength = .6, seed = 1, vary = 0, pace = 1.5, report = () => {}, halted = () => false } = {}) {
     if (quick) levels = 1;
+    /* ANOTHER FILL FROM THE SAME MODEL (15.12.2026: „die einzelnen
+       Dreiecke und Erweiterungen einfach noch mal neu rechnen lassen …
+       mit ein paar Zufallswerten, dass das Bild irgendwie anders
+       aussieht"). The quick model answers the same square always alike,
+       so with `vary` the SQUARES differ: the stage is laid out a random
+       piece larger (up to half again — the lattice of squares then falls
+       elsewhere on the picture, and what the border continues is seen at
+       another scale), and every square goes to the model mirrored one of
+       four ways (tileRun). Larger only: a stage below the model's square
+       would be no smaller for it. */
+    const random = vary ? seeded(vary) : null;
+    const grow = random ? 1 + random() * .5 : 1;
     const stages = [];
     for (let L = 1; L <= levels; L++) {
-        const { w, h } = job.size(L), { hole, n } = job.hole(w, h), least = L > 1 ? LEAST : 1;
+        const base = job.size(L), w = Math.round(base.w * grow), h = Math.round(base.h * grow);
+        const { hole, n } = job.hole(w, h), least = L > 1 ? LEAST : 1;
         if (!n) return null;
         // The hole as it was before anything was filled: what the finished fill is cut by.
         stages.push({ L, w, h, hole, whole: hole.slice(), least, count: cellsLeft(hole, w, h, least, []).length,
@@ -401,6 +441,7 @@ export async function expandFill(job, { quick = false, levels = 1, strength = .6
             tiles++;
             const began = performance.now();
             await tileRun(ctx, hole, w, tile, { quick, seed: (seed * 1000 + L * 100 + count) >>> 0, from: L > 1, strength, halted,
+                flip: random ? Math.floor(random() * 4) : 0,
                 progress: (step, of) => say(step, of) });
             stepsDone += steps;
             spent += (performance.now() - began) / 1000;

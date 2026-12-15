@@ -7822,7 +7822,8 @@ export function mountPhotoWindow(host) {
 
        WHAT IT DOES NOT DO, on purpose or not yet: no detector that hands
        blurred parts to the quick model (expand.js says why); no three
-       variants to choose from as on the test page; the generated border
+       variants side by side as on the test page — an area is filled anew
+       with „↻" instead, and „1" / „2" choose; the generated border
        cannot be retouched in „Ausbessern" (the places live in the
        original's pixels); a run does not go on when the window leaves the
        picture — it stops, and the coarse border stays. */
@@ -8058,7 +8059,7 @@ export function mountPhotoWindow(host) {
        four. While it runs, every stage is shown as it grows (run.live), the
        cells still to do pulse, and the area keeps what it showed until the
        new fill is whole — a run stopped or failed leaves it as it was. */
-    function expandStrongStart(area) {
+    function expandStrongStart(area, quick = false) {
         /* THE QUICK MODEL'S BORDER BECOMES THE PICTURE'S BEFORE THE STRONG
            ONE WORKS ON IT: while one crops it is a preview and belongs to
            nothing (expandPreview) — but an area's strong fill lies BESIDE
@@ -8071,7 +8072,14 @@ export function mountPhotoWindow(host) {
             if (!expandKeep(kept)) return;
         }
         if (!expandOpen() || !geoFill(develop)) return;
-        const want = { area, level: expandLevel(), strength: expandStrength(), seed: strongSeed() };
+        /* `quick`: THE QUICK MODEL ONCE MORE, OTHERWISE (15.12.2026, the
+           „↻" of expandPicksDraw) — one stage, a random seed for its
+           squares (expand.js, `vary`). It runs the same way as the strong
+           one and lands in the same place beside the border (geo.fill.fine,
+           level 1, freedom 0), so „1" and „2" choose between the first fill
+           and the new one, and the next „↻" replaces the new one. */
+        const want = quick ? { area, level: 1, strength: 0, seed: strongSeed(), quick: true }
+            : { area, level: expandLevel(), strength: expandStrength(), seed: strongSeed() };
         if (expandRun && !expandRun.stopped) {
             if (expandRun.area !== area && !expandRun.queue.some((q) => q.area === area)) expandRun.queue.push(want);
             // Its „2" turns pale: it waits.
@@ -8083,7 +8091,7 @@ export function mountPhotoWindow(host) {
         expandRun = run;
         clearTimeout(expandTimer);
         expandToken++;
-        expandBusy = run.busy = { sig: run.sig, quick: false, words: t('Starkes Modell wird gestartet …'), pending: null, w: 1, h: 1 };
+        expandBusy = run.busy = { sig: run.sig, quick: false, words: quick ? t('Die Fläche wird neu gefüllt …') : t('Starkes Modell wird gestartet …'), pending: null, w: 1, h: 1 };
         aiBusy++;
         developPanelDraw();
         // „Füllen abbrechen" comes into the crop's bar, and goes again (cropBarExpandRow).
@@ -8128,17 +8136,24 @@ export function mountPhotoWindow(host) {
         let source = null;
         try {
             if (!live()) return;
-            if (!await inpaint.ensureStrong() || !live()) return;
-            // The original, not the smaller copy a recording opens with: the finer stages need its pixels.
-            if (!await aiOriginal()) { if (live()) host.status(t('Das Original kam nicht an.'), true); return; }
-            if (!live()) return;
-            // The renderer takes the original where it has just arrived, so its working copy is that.
-            developRedraw();
-            source = expandSource();
-            if (!source) return;
+            let original = false;
             while (run.queue.length && live()) {
                 const want = run.queue.shift();
                 run.area = want.area;
+                // A new quick fill needs the quick model's files and the picture as it is drawn; the strong one its own files and the original.
+                if (!await (want.quick ? inpaint.ensure() : inpaint.ensureStrong()) || !live()) return;
+                if (!want.quick && !original) {
+                    // The original, not the smaller copy a recording opens with: the finer stages need its pixels.
+                    if (!await aiOriginal()) { if (live()) host.status(t('Das Original kam nicht an.'), true); return; }
+                    if (!live()) return;
+                    original = true;
+                    // The renderer takes the original where it has just arrived, so its working copy is that.
+                    developRedraw();
+                    source?.free();
+                    source = null;
+                }
+                source ??= expandSource();
+                if (!source) return;
                 if (developTab === 'tools') developPanelDraw();
                 await expandStrongArea(run, source.job, want, live);
                 run.area = 0;
@@ -8192,11 +8207,13 @@ export function mountPhotoWindow(host) {
             run.mask = expandMask(hole, w, h);
             run.maskOf = hole;
         };
-        const made = await expandFill(areaJob, { levels, strength: want.strength / 100, seed: want.seed, pace: expandPace(),
+        const made = await expandFill(areaJob, { quick: !!want.quick, vary: want.quick ? want.seed || 1 : 0,
+            levels, strength: want.strength / 100, seed: want.seed, pace: expandPace(),
             halted: () => !live(), report: (p) => {
                 if (!live()) return;
                 Object.assign(run.busy, { pending: p.pending, w: p.w, h: p.h });
-                expandSay(p.step > 0
+                if (want.quick) expandSay(t('Die Fläche wird neu gefüllt …'));
+                else expandSay(p.step > 0
                     ? t('Starkes Modell rechnet … Stufe %d von %d · Kachel %d von %d · Schritt %d von %d · noch etwa %s',
                         p.stage, p.stages, Math.max(1, p.tile), p.tiles, p.step, p.of, expandLasts(p.left))
                     : t('Starkes Modell rechnet … Stufe %d von %d', p.stage, p.stages));
@@ -8209,7 +8226,8 @@ export function mountPhotoWindow(host) {
                 expandShow();
             } });
         if (!made || !live() || geoFill(develop) !== fill) return;
-        settings.set('expandPace', Math.round(made.pace * 100) / 100);
+        // The pace is the strong model's, measured; the quick one says nothing about it.
+        if (!want.quick) settings.set('expandPace', Math.round(made.pace * 100) / 100);
         maskFor(made.hole, made.w, made.h);
         const image = expandImage(made.canvas, run.mask);
         made.canvas.width = 0;
@@ -8366,8 +8384,28 @@ export function mountPhotoWindow(host) {
         };
         for (const a of found.areas) {
             const layer = (fill.fine ?? []).find((l) => l.area === a.n) ?? null;
-            if (!layer && !offered) continue;
             const busy = run?.area === a.n, waits = !!run?.queue.some((q) => q.area === a.n), strong = (fill.pick ?? []).includes(a.n);
+            /* WITHOUT THE STRONG MODEL (15.12.2026, „so wie wir das mit
+               den 2 KIs hatten, einfach noch eine kleine Schaltfläche …
+               nochmal wiederholen"): „↻" fills the area anew with the
+               quick model, every time otherwise (expandStrongStart,
+               `quick`). Once there is a new fill, „1" is the first and
+               „2" the new one; the next „↻" replaces the „2", and the
+               one before stays until the new one is whole. Before any,
+               the „↻" stands alone — a „1" with nothing to choose
+               against would be a button that does nothing. */
+            if (!offered) {
+                const again = [];
+                if (layer) {
+                    again.push({ sign: '1', on: !strong, title: t('Variante 1: erste Füllung'), act: () => expandPick(a.n, false) });
+                    again.push({ sign: '2', on: strong, title: t('Variante 2: neue Füllung'), act: () => expandPick(a.n, true) });
+                }
+                if (busy) again.push({ sign: '↻', pulse: true, title: t('wird berechnet …'), act: null });
+                else if (waits) again.push({ sign: '↻', pale: true, title: t('wartet'), act: null });
+                else again.push({ sign: '↻', title: t('Diese Fläche noch einmal füllen – jedes Mal anders'), act: () => expandStrongStart(a.n, true) });
+                buttonsAt(a, again);
+                continue;
+            }
             const lasts = () => {
                 const steps = expandSteps(guess?.get(a.n) ?? [], expandLevel(), expandStrength() / 100);
                 return steps ? expandLasts(steps * expandPace()) : '';
@@ -8384,7 +8422,11 @@ export function mountPhotoWindow(host) {
             if (layer && offered && !busy && !waits) {
                 buttons.push({ sign: '↻', title: t('Variante 2 noch einmal füllen – jedes Mal anders'), act: () => expandStrongStart(a.n) });
             }
-            // Where the group lies: by the side or corner the area is, outside the frame where the window has room.
+            buttonsAt(a, buttons);
+        }
+
+        /* One area's buttons. Where the group lies: by the side or corner the area is, outside the frame where the window has room. */
+        function buttonsAt(a, buttons) {
             const W = buttons.length * S + (buttons.length - 1) * G;
             const wide = a.x1 - a.x0 > .6, tall = a.y1 - a.y0 > .6, up = a.cy < .5, left = a.cx < .5;
             const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -8457,7 +8499,7 @@ export function mountPhotoWindow(host) {
         const sig = geoSig(develop.geo), fill = geoFill(develop);
         const empty = !fill && expandPreview?.at !== sig && !expandBusy && expandQuickMissing;
         const running = !!expandRun && !expandRun.stopped;
-        if (!offered && !empty && !fill?.strong) return;
+        if (!offered && !empty && !fill?.strong && !running) return;
         const line = row();
         const word = (text, title = '') => {
             const w = document.createElement('span');
