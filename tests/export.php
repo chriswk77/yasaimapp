@@ -516,6 +516,23 @@ echo "\nThe MykIS sheet\n";
     check(mykis_place_name(['lat' => 50.0, 'lon' => 8.0, 'district' => 'Rambach'], 'exact') === 'Rambach'
         && mykis_place_name(['lat' => 50.0, 'lon' => 8.0, 'district' => 'Rambach'], 'q16') === '',
         'the district alone where no field name is to be had — and only at the finer levels');
+    $island = [['name' => 'Rettbergsaue', 'lat' => 50.0320, 'lon' => 8.2150],
+               ['name' => 'Am Rheinufer', 'lat' => 50.0290, 'lon' => 8.2150]];
+    check(place_name_nearest($island, 50.0310, 8.2150, PLACE_NAME_RADIUS_M, 'RLP') === 'Am Rheinufer'
+        && place_name_nearest($island, 50.0310, 8.2150, PLACE_NAME_RADIUS_M, 'HES') === 'Rettbergsaue'
+        && place_name_nearest($island, 50.0310, 8.2150) === 'Rettbergsaue',
+        'the Rettbergsaue is never the Ortslage of a find in Rheinland-Pfalz — the next name is');
+    $kellerts = ['lat' => 49.6555, 'lon' => 7.5030, 'region' => 'RLP', 'municipality' => 'Homberg (Kusel)', 'district' => 'X'];
+    check(mykis_place_name($kellerts, 'exact') === 'Kellertsberg' && mykis_town($kellerts, 'exact') === 'Homberg'
+        && mykis_place_name(['lat' => 49.6544, 'lon' => 7.4989] + $kellerts, 'q64') === 'westlich Kellertsberg',
+        'inside a coordinator\'s area the find takes the town and Ortslage named for it — the smaller area within the larger');
+    check(mykis_town($kellerts, 'q16') === 'Homberg (Kusel)' && mykis_place_name($kellerts, 'q16') === ''
+        && mykis_place_name(['region' => 'HES'] + $kellerts, 'exact') === 'X'
+        && mykis_place_name(['lat' => 49.70] + $kellerts, 'exact') === 'X',
+        'not at the coarser levels, not for another state, not a few kilometres off');
+    check(mykis_town(['lat' => 50.0316, 'lon' => 8.2140, 'region' => 'RLP', 'municipality' => 'Mainz'], 'exact') === 'Mainz-Mombach'
+        && mykis_place_name(['lat' => 50.0316, 'lon' => 8.2140, 'region' => 'RLP'], 'exact') === 'Mittelgewann, nördlicher Teil',
+        'the Mainz bank across from the Rettbergsaue takes the name of the bank');
     check(mykis_lists_store('{"hosts": [["Fagus sylvatica"]], "organ": ["Laubstreu"]}') === null
         && mykis_lists_store('kein JSON') === null && is_file($path) === $hadFile,
         'a file that is not the lists is refused and nothing written');

@@ -135,6 +135,8 @@ require_once __DIR__ . '/collections.php';
 require_once __DIR__ . '/mykis_hosts.php';
 // place_name_at(): the Ortslage, from the names fetched per state.
 require_once __DIR__ . '/place_names.php';
+// place_area_at(): the coordinators' own names for an area.
+require_once __DIR__ . '/place_areas.php';
 
 /** The template's head, in the template's order and spelling. */
 const MYKIS_COLUMNS = [
@@ -759,12 +761,39 @@ function mykis_place_name(array $p, string $level): string
     if (!in_array($level, ['q64', 'exact'], true)) {
         return '';
     }
+    // The coordinator's own name for the area, where there is one (place_areas.php).
+    $area = mykis_area($p);
+    if ($area !== null) {
+        return $area['place'];
+    }
     $parts = [trim((string) ($p['district'] ?? ''))];
     $pdo = place_names_source();
     if ($pdo !== null && is_numeric($p['lat'] ?? null) && is_numeric($p['lon'] ?? null)) {
-        $parts[] = place_name_at($pdo, (float) $p['lat'], (float) $p['lon']);
+        $parts[] = place_name_at($pdo, (float) $p['lat'], (float) $p['lon'], (string) ($p['region'] ?? ''));
     }
     return implode(', ', array_filter($parts, static fn ($part) => $part !== ''));
+}
+
+/** The area of a coordinator's naming the find lies in or near (place_areas.php), or null. */
+function mykis_area(array $p): ?array
+{
+    if (!is_numeric($p['lat'] ?? null) || !is_numeric($p['lon'] ?? null)) {
+        return null;
+    }
+    return place_area_at((string) ($p['region'] ?? ''), (float) $p['lat'], (float) $p['lon']);
+}
+
+/**
+ * The town of a find: the municipality — or, at the Sechzehntelquadrant
+ * and exact, the town a coordinator named for the area (place_areas.php:
+ * „Budenheim" where the municipality's answer was Mainz). At the coarser
+ * levels it stays the municipality: a coordinator's town is finer than
+ * that, and would tell what the finder chose not to.
+ */
+function mykis_town(array $p, string $level): string
+{
+    $area = in_array($level, ['q64', 'exact'], true) ? mykis_area($p) : null;
+    return $area['town'] ?? trim((string) ($p['municipality'] ?? ''));
 }
 
 /**
@@ -806,7 +835,7 @@ function mykis_row(array $p, string $holder, ?string $precision = null): array
         'BASIS_datum1'   => $date,
         'datum2'         => $date,
         'erfasser'       => $holder,
-        'BASIS_ort'      => trim((string) ($p['municipality'] ?? '')),
+        'BASIS_ort'      => mykis_town($p, $level),
         'BASIS_ortslage' => mykis_place_name($p, $level),
         'name_staat'     => 'Deutschland',
         'name_provinz'   => MYKIS_STATES[$region] ?? '',

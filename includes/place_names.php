@@ -42,6 +42,18 @@ const PLACE_NAME_URL = 'https://overpass-api.de/api/interpreter';
 /** How far a name may lie from the find and still be its Ortslage. */
 const PLACE_NAME_RADIUS_M = 1000;
 
+/* A NAME THAT BELONGS TO ONE STATE (16.12.2026: „die Redbergsaue ist
+   eine Insel … mitten auf dem Rhein und die gehört halt definitiv zu
+   Hessen. Also bitte die Redbergsaue nicht mehr als Namen vorschlagen für
+   rheinland-pfälzische Funde"). The names carry no state, and the nearest
+   one may lie across a border river: finds on the Mainz bank were given
+   the Wiesbaden island. A name listed here is skipped for a find of any
+   other state (MYKIS_STATES' codes), and the next one within reach is
+   taken. */
+const PLACE_NAME_STATES = [
+    'Rettbergsaue' => 'HES',
+];
+
 /** The sentence the coordinator's mail carries for OpenStreetMap's licence. */
 const PLACE_NAME_CREDIT = '© OpenStreetMap-Mitwirkende';
 
@@ -81,11 +93,15 @@ function place_name_distance(float $lat1, float $lon1, float $lat2, float $lon2)
  *
  * @param list<array{name: string, lat: float|string, lon: float|string}> $candidates
  */
-function place_name_nearest(array $candidates, float $lat, float $lon, float $radius = PLACE_NAME_RADIUS_M): string
+function place_name_nearest(array $candidates, float $lat, float $lon, float $radius = PLACE_NAME_RADIUS_M, string $region = ''): string
 {
     $best = '';
     $bestDistance = $radius;
     foreach ($candidates as $c) {
+        $only = PLACE_NAME_STATES[trim((string) $c['name'])] ?? null;
+        if ($only !== null && $region !== '' && $only !== strtoupper($region)) {
+            continue;
+        }
         $d = place_name_distance($lat, $lon, (float) $c['lat'], (float) $c['lon']);
         if ($d <= $bestDistance) {
             [$best, $bestDistance] = [(string) $c['name'], $d];
@@ -94,8 +110,8 @@ function place_name_nearest(array $candidates, float $lat, float $lon, float $ra
     return $best;
 }
 
-/** The Ortslage of a coordinate, from map_place_names, or ''. */
-function place_name_at(PDO $pdo, float $lat, float $lon): string
+/** The Ortslage of a coordinate, from map_place_names, or '' — for a find of $region, without names of another state (PLACE_NAME_STATES). */
+function place_name_at(PDO $pdo, float $lat, float $lon, string $region = ''): string
 {
     // A box around the point first — the index on lat narrows it, the
     // exact distance decides among the few left.
@@ -104,7 +120,7 @@ function place_name_at(PDO $pdo, float $lat, float $lon): string
     $stmt = $pdo->prepare('SELECT name, lat, lon FROM map_place_names
                             WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?');
     $stmt->execute([$lat - $dLat, $lat + $dLat, $lon - $dLon, $lon + $dLon]);
-    return place_name_nearest($stmt->fetchAll(PDO::FETCH_ASSOC), $lat, $lon);
+    return place_name_nearest($stmt->fetchAll(PDO::FETCH_ASSOC), $lat, $lon, PLACE_NAME_RADIUS_M, $region);
 }
 
 /**
