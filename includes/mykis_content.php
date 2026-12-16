@@ -283,7 +283,7 @@ $mkCopies = $mkState['last_copies'] ?? null;
     $places = place_names_state($pdo); ?>
 <div class="column-header">
     <p class="hint-text"><?= h($places === null
-        ? t('Die Ortslage ist der nächste Flurname, Weiler oder Wald im Umkreis von einem Kilometer. Sie kommt aus OpenStreetMap und geht nur bei Findern mit, die den Sechzehntelquadranten oder genaue Koordinaten abgeben. Die Namen kommen als Datei, die am Rechner gebaut wird.')
+        ? t('Die Ortslage ist der nächste Flurname, Weiler oder Wald im Umkreis von einem Kilometer. Sie kommt aus OpenStreetMap und geht bei allen Findern mit, auch bei denen, die gröber abgeben. Die Namen kommen als Datei, die am Rechner gebaut wird.')
         : t('Ortslagen aus OpenStreetMap: %d Namen, Stand %s.', $places['names'], date('d.m.Y', strtotime($places['made'])))) ?></p>
     <form method="post" action="<?= h($target) ?>" enctype="multipart/form-data" class="mykis-places">
         <?= csrf_field() ?>

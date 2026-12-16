@@ -514,8 +514,8 @@ echo "\nThe MykIS sheet\n";
         && $at(mykis_row($sure, 'X', 'exact'), 'BASIS_ortslage') === '',
         'without names in the database the Ortslage stays empty');
     check(mykis_place_name(['lat' => 50.0, 'lon' => 8.0, 'district' => 'Rambach'], 'exact') === 'Rambach'
-        && mykis_place_name(['lat' => 50.0, 'lon' => 8.0, 'district' => 'Rambach'], 'q16') === '',
-        'the district alone where no field name is to be had — and only at the finer levels');
+        && mykis_place_name(['lat' => 50.0, 'lon' => 8.0, 'district' => 'Rambach'], 'q4') === 'Rambach',
+        'the district alone where no field name is to be had — at every step a finder may choose');
     $island = [['name' => 'Rettbergsaue', 'lat' => 50.0320, 'lon' => 8.2150],
                ['name' => 'Am Rheinufer', 'lat' => 50.0290, 'lon' => 8.2150]];
     check(place_name_nearest($island, 50.0310, 8.2150, PLACE_NAME_RADIUS_M, 'RLP') === 'Am Rheinufer'
@@ -526,10 +526,11 @@ echo "\nThe MykIS sheet\n";
     check(mykis_place_name($kellerts, 'exact') === 'Kellertsberg' && mykis_town($kellerts, 'exact') === 'Homberg'
         && mykis_place_name(['lat' => 49.6544, 'lon' => 7.4989] + $kellerts, 'q64') === 'westlich Kellertsberg',
         'inside a coordinator\'s area the find takes the town and Ortslage named for it — the smaller area within the larger');
-    check(mykis_town($kellerts, 'q16') === 'Homberg (Kusel)' && mykis_place_name($kellerts, 'q16') === ''
+    check(mykis_town($kellerts, 'q4') === 'Homberg' && mykis_place_name($kellerts, 'q4') === 'Kellertsberg'
         && mykis_place_name(['region' => 'HES'] + $kellerts, 'exact') === 'X'
-        && mykis_place_name(['lat' => 49.70] + $kellerts, 'exact') === 'X',
-        'not at the coarser levels, not for another state, not a few kilometres off');
+        && mykis_place_name(['lat' => 49.70] + $kellerts, 'exact') === 'X'
+        && mykis_town(['lat' => 49.70] + $kellerts, 'exact') === 'Homberg (Kusel)',
+        'at the coarser steps too — but not for another state, not a few kilometres off');
     check(mykis_town(['lat' => 50.0316, 'lon' => 8.2140, 'region' => 'RLP', 'municipality' => 'Mainz'], 'exact') === 'Mainz-Mombach'
         && mykis_place_name(['lat' => 50.0316, 'lon' => 8.2140, 'region' => 'RLP'], 'exact') === 'Mittelgewann, nördlicher Teil',
         'the Mainz bank across from the Rettbergsaue takes the name of the bank');

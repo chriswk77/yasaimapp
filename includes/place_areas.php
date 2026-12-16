@@ -8,7 +8,8 @@
  * sofort so, wie [die Koordinatorin] es ausgewiesen hat." So a find of that state
  * inside — or near — such an area is delivered with those two words, in place of
  * the municipality and of the district with the nearest field name of
- * OpenStreetMap (mykis.php, mykis_town / mykis_place_name).
+ * OpenStreetMap (mykis.php, mykis_town / mykis_place_name) — at every
+ * step a finder may choose, as the Ortslage.
  *
  * WHAT STANDS HERE IS AN AREA, NOT A FIND: per name the box round the
  * finds that were named so, and nothing about them — no species, no date, no

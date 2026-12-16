@@ -6898,8 +6898,8 @@ return [
     'Das ist keine Datei mit Ortslagen — es wurde nichts übernommen.'
         => 'That is no file of Ortslagen — nothing was taken over.',
     'Ortslagen übernommen: %d Namen.' => 'Ortslagen taken over: %d names.',
-    'Die Ortslage ist der nächste Flurname, Weiler oder Wald im Umkreis von einem Kilometer. Sie kommt aus OpenStreetMap und geht nur bei Findern mit, die den Sechzehntelquadranten oder genaue Koordinaten abgeben. Die Namen kommen als Datei, die am Rechner gebaut wird.'
-        => 'The Ortslage is the nearest field name, hamlet or wood within one kilometre. It comes from OpenStreetMap and goes along only for finders who hand over the sixteenth quadrant or exact coordinates. The names come as a file built on a desk computer.',
+    'Die Ortslage ist der nächste Flurname, Weiler oder Wald im Umkreis von einem Kilometer. Sie kommt aus OpenStreetMap und geht bei allen Findern mit, auch bei denen, die gröber abgeben. Die Namen kommen als Datei, die am Rechner gebaut wird.'
+        => 'The Ortslage is the nearest field name, hamlet or wood within one kilometre. It comes from OpenStreetMap and goes along for every finder, also for those who hand over less precisely. The names come as a file built on a desk computer.',
     'Ortslagen aus OpenStreetMap: %d Namen, Stand %s.' => 'Ortslagen from OpenStreetMap: %d names, as of %s.',
     'Ortslagen hochladen' => 'Upload Ortslagen',
     'Neue Ortslagen hochladen' => 'Upload new Ortslagen',

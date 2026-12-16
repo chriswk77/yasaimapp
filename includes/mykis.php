@@ -55,11 +55,14 @@
  *     plants on all of them. Before that it stood behind the substrate in
  *     Wirt, where a reader had to cut the two apart again.
  *   - THE ORTSLAGE IS THE NEAREST FIELD NAME, hamlet, wood or peak from
- *     OpenStreetMap within a kilometre (27.11.2026, place_names.php) —
- *     and only for finders at the Sechzehntelquadrant or exact, because finer
- *     than that it would give away what a coarser choice kept back. The
- *     tour name was meant for it once, but on most finds it is
- *     „Tagestour".
+ *     OpenStreetMap within a kilometre (27.11.2026, place_names.php), or
+ *     a coordinator's own name for the area (place_areas.php) — for
+ *     EVERY finder since 16.12.2026, whatever step they chose („Die
+ *     Ortslage kommt rein. Egal wie sie sich entscheiden zu kartieren.
+ *     Das weist immer noch nicht die genaue Fundstelle aus, nur ein
+ *     großes Gebiet"; before, only at the Sechzehntelquadrant and exact,
+ *     and the coordinators added it by hand). The tour name was meant
+ *     for it once, but on most finds it is „Tagestour".
  *   - THE IDENTIFICATION CERTAINTY GOES TO Qualität AS WE WRITE IT — MykIS
  *     keeps no vocabulary of its own there.
  *   - EMPTY ON PURPOSE: the site note (fo_bemerkung), county, postcode, source, stage, revision,
@@ -747,7 +750,9 @@ function mykis_taxref(mixed $references): bool
 }
 
 /**
- * The Ortslage of a find — at the Sechzehntelquadrant and exact only.
+ * The Ortslage of a find, at every step a finder may choose (16.12.2026,
+ * the head of this file says why). A coordinator's name for the area
+ * first (place_areas.php); else
  * THE DISTRICT FIRST, THE FIELD NAME AFTER IT (02.12.2026, migration 0209:
  * „Rambach, Goldsteintal", the way the maintainer's own file names always
  * carried it): the Ortsteil inside the municipality, as the find keeps it
@@ -756,11 +761,8 @@ function mykis_taxref(mixed $references): bool
  * the sheet has named the database (place_names_source). Either alone where
  * the other is missing.
  */
-function mykis_place_name(array $p, string $level): string
+function mykis_place_name(array $p, string $level = 'exact'): string
 {
-    if (!in_array($level, ['q64', 'exact'], true)) {
-        return '';
-    }
     // The coordinator's own name for the area, where there is one (place_areas.php).
     $area = mykis_area($p);
     if ($area !== null) {
@@ -784,15 +786,13 @@ function mykis_area(array $p): ?array
 }
 
 /**
- * The town of a find: the municipality — or, at the Sechzehntelquadrant
- * and exact, the town a coordinator named for the area (place_areas.php:
- * „Budenheim" where the municipality's answer was Mainz). At the coarser
- * levels it stays the municipality: a coordinator's town is finer than
- * that, and would tell what the finder chose not to.
+ * The town of a find: the town a coordinator named for the area
+ * (place_areas.php: „Budenheim" where the municipality's answer was
+ * Mainz), else the municipality — at every step, as the Ortslage.
  */
-function mykis_town(array $p, string $level): string
+function mykis_town(array $p, string $level = 'exact'): string
 {
-    $area = in_array($level, ['q64', 'exact'], true) ? mykis_area($p) : null;
+    $area = mykis_area($p);
     return $area['town'] ?? trim((string) ($p['municipality'] ?? ''));
 }
 
@@ -1993,8 +1993,7 @@ function mykis_coordinator_mail(array $coordinators, array $files, int $part, in
                DGfM treats exact places better than any mail could say. */
             . "Messtischblatt bis zum Sechzehntelquadranten.\n\n"
             // OpenStreetMap's licence (ODbL) asks for its source by name.
-            . "Bei Findern, die den Sechzehntelquadranten oder genaue Koordinaten abgeben, steht in "
-                . "„BASIS_ortslage“ der Ortsteil"
+            . "In „BASIS_ortslage“ steht der Ortsteil"
                 . (place_names_source() === null ? '' : " und der nächste Flurname, Weiler oder Wald im Umkreis von "
                     . "einem Kilometer")
                 . ", nach OpenStreetMap (" . PLACE_NAME_CREDIT . ").\n\n"

@@ -28,11 +28,13 @@
  *   # YASAIMAPP Ortslagen 2026-11-27
  *   locality<TAB>Am Hirschberg<TAB>50.12345<TAB>8.67890
  *
- * ONLY FOR FINDERS WHO HAND OVER THAT MUCH (27.11.2026, „alle drei Punkte
- * passen"): a field name within a kilometre tells the place about as
- * precisely as the Sechzehntelquadrant (1.4 × 1.5 km). Whoever chose the
- * Quadrant or the Viertelquadrant would be given away by it, so mykis_row() asks only at 'q64'
- * and 'exact'.
+ * FOR EVERY FINDER (16.12.2026). From 27.11.2026 only finders at the
+ * Sechzehntelquadrant or exact had it, since a field name within a
+ * kilometre tells the place about as precisely as that step. The call
+ * that ended it: „Alle sollen die Ortslage bekommen. Auch die gröber
+ * kartieren. Die ganzen Landeskoordinatoren werden sie sonst händisch
+ * nachtragen müssen … Das weist immer noch nicht die genaue Fundstelle
+ * aus, nur ein großes Gebiet."
  */
 
 declare(strict_types=1);
