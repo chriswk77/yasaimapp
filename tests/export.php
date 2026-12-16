@@ -516,6 +516,9 @@ echo "\nThe MykIS sheet\n";
     check(mykis_place_name(['lat' => 50.0, 'lon' => 8.0, 'district' => 'Rambach'], 'exact') === 'Rambach'
         && mykis_place_name(['lat' => 50.0, 'lon' => 8.0, 'district' => 'Rambach'], 'q4') === 'Rambach',
         'the district alone where no field name is to be had — at every step a finder may choose');
+    check(mykis_place_join('Rambach', 'Goldsteintal') === 'Rambach, bei Goldsteintal'
+        && mykis_place_join('', 'Rettbergsaue') === 'bei Rettbergsaue' && mykis_place_join('Rambach', '') === 'Rambach',
+        '„bei" before the nearest name, never before the district');
     $island = [['name' => 'Rettbergsaue', 'lat' => 50.0320, 'lon' => 8.2150],
                ['name' => 'Am Rheinufer', 'lat' => 50.0290, 'lon' => 8.2150]];
     check(place_name_nearest($island, 50.0310, 8.2150, PLACE_NAME_RADIUS_M, 'RLP') === 'Am Rheinufer'

@@ -768,12 +768,27 @@ function mykis_place_name(array $p, string $level = 'exact'): string
     if ($area !== null) {
         return $area['place'];
     }
-    $parts = [trim((string) ($p['district'] ?? ''))];
     $pdo = place_names_source();
-    if ($pdo !== null && is_numeric($p['lat'] ?? null) && is_numeric($p['lon'] ?? null)) {
-        $parts[] = place_name_at($pdo, (float) $p['lat'], (float) $p['lon'], (string) ($p['region'] ?? ''));
-    }
-    return implode(', ', array_filter($parts, static fn ($part) => $part !== ''));
+    $near = $pdo !== null && is_numeric($p['lat'] ?? null) && is_numeric($p['lon'] ?? null)
+        ? place_name_at($pdo, (float) $p['lat'], (float) $p['lon'], (string) ($p['region'] ?? '')) : '';
+    return mykis_place_join(trim((string) ($p['district'] ?? '')), $near);
+}
+
+/**
+ * The district and the nearest name joined: „Rambach, bei Goldsteintal".
+ * „BEI" BEFORE THE NAME FROM OPENSTREETMAP (16.12.2026, after the
+ * Rettbergsaue: „wenn wir zu jeder Ortslage ein bei davor stellen würden.
+ * Dann wären das Funde in Rheinland-Pfalz, bei Redbergsaue"). The name is
+ * only the nearest within a kilometre — the find need not lie in it, nor
+ * in its state —, and „bei" says just that. Not before the district: the
+ * find does lie in it. Not before a coordinator's name (place_areas.php):
+ * „westlich Kellertsberg" is worded as it stands. The Rettbergsaue stays
+ * barred for Rheinland-Pfalz all the same (PLACE_NAME_STATES — „die Sperre
+ * lass mir drin").
+ */
+function mykis_place_join(string $district, string $near): string
+{
+    return implode(', ', array_filter([$district, $near !== '' ? 'bei ' . $near : ''], static fn ($part) => $part !== ''));
 }
 
 /** The area of a coordinator's naming the find lies in or near (place_areas.php), or null. */
@@ -1994,8 +2009,8 @@ function mykis_coordinator_mail(array $coordinators, array $files, int $part, in
             . "Messtischblatt bis zum Sechzehntelquadranten.\n\n"
             // OpenStreetMap's licence (ODbL) asks for its source by name.
             . "In „BASIS_ortslage“ steht der Ortsteil"
-                . (place_names_source() === null ? '' : " und der nächste Flurname, Weiler oder Wald im Umkreis von "
-                    . "einem Kilometer")
+                . (place_names_source() === null ? '' : " und, mit „bei“ davor, der nächste Flurname, Weiler oder Wald "
+                    . "im Umkreis von einem Kilometer")
                 . ", nach OpenStreetMap (" . PLACE_NAME_CREDIT . ").\n\n"
             . "Fragen zu einem Fund richten Sie bitte direkt an den Finder, unter der Adresse oben. "
             . ($whom !== '' ? "Eine Antwort auf diese Mail geht an $whom, zuständig für den Versand.\n\n" : "\n")
