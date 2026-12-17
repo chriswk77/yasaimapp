@@ -108,6 +108,9 @@ require_once __DIR__ . '/_frame.php';
  *   microscope's stand-in copy, a phone's shot without reception. One
  *   upload per picture, half a megabyte; a user whose cloud refuses is left
  *   until the next run. Usually nothing waits, and the call is one query.
+ *   Then photos_server_purge: a photo still here after three days is
+ *   announced to its owner (mail, the map's daily window), after the week
+ *   it is deleted — only at owners with a cloud (0215).
  *
  * thumbs — the pictures' small previews onto this server (includes/thumbs.php,
  *   10.10.2026): one request at the picture's cloud per preview and a short
@@ -489,8 +492,13 @@ function cron_job_photos_to_cloud(PDO $pdo, float $deadline): array
 {
     require_once PROJECT_PATH . '/includes/photo_cloud.php';
     ['moved' => $moved, 'open' => $open] = photos_to_cloud_run($pdo, $deadline);
-    return ['parts' => $moved > 0 ? [$moved . ' Foto' . ($moved === 1 ? '' : 's') . ' in die Cloud gebracht'] : [],
-            'open'  => $open];
+    // What is still here after the move had its chance: warned after three days, deleted after the week (0215).
+    ['warned' => $warned, 'deleted' => $deleted] = photos_server_purge($pdo, $deadline);
+    $parts = [];
+    if ($moved > 0) $parts[] = $moved . ' Foto' . ($moved === 1 ? '' : 's') . ' in die Cloud gebracht';
+    if ($warned > 0) $parts[] = $warned . ' angekündigt (Löschung nach einer Woche)';
+    if ($deleted > 0) $parts[] = $deleted . ' nach einer Woche gelöscht';
+    return ['parts' => $parts, 'open' => $open];
 }
 
 function cron_job_elevation(PDO $pdo, float $deadline): array

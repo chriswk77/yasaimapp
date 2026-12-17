@@ -18,6 +18,7 @@ require_once __DIR__ . '/includes/map_layers.php';
 require_once __DIR__ . '/includes/shapes.php';
 require_once __DIR__ . '/includes/page.php';
 require_once __DIR__ . '/includes/cloud.php';
+require_once __DIR__ . '/includes/photo_cloud.php';   // photos_server_doomed() for the waiting photos' window
 require_once __DIR__ . '/includes/photo_window.php';
 require_once __DIR__ . '/includes/plate_window.php';
 require_once __DIR__ . '/includes/point_window.php';
@@ -1711,6 +1712,35 @@ function clear_button(string $id, string $label): string
             <div class="dialog-footer">
                 <button type="submit" class="button subtle" value="later"><?= h(t('Später')) ?></button>
                 <a class="button" href="<?= h(url('pages/administration.php')) ?>#cloud_providers"><?= h(t('Zu den Cloud-Anbietern')) ?></a>
+            </div>
+        </form>
+    </dialog>
+    <?php endif; ?>
+
+    <?php /* PHOTOS THAT WILL BE DELETED FROM THIS SERVER (18.12.2026,
+         includes/photo_cloud.php): the owner's cloud has not taken them
+         for three days, and after the week they go. Once a day until then
+         (reminder.js — „bis zum Löschtermin halt täglich … Nicht, dass wenn
+         man ihn einmal wegklickt, die Download-Möglichkeit verschwunden
+         ist"), the download as the one loud button: it is what saves them
+         whatever the cloud does. Rendered only when something is due. */
+    $doomedPhotos = !$guest ? photos_server_doomed($pdo, (int) $me['id']) : null;
+    ?>
+    <?php if ($doomedPhotos !== null): ?>
+    <dialog class="form-window pinned-footer" id="waiting-photos-reminder">
+        <form method="dialog">
+            <h2><?= h(t('Fotos warten auf deine Cloud')) ?></h2>
+            <p><?= h($doomedPhotos['count'] === 1
+                ? t('1 Foto ist nicht in deine Cloud gekommen. Es liegt auf dem Server von YASAIMAPP und wird am %s gelöscht.',
+                    date('d.m.Y', (int) strtotime($doomedPhotos['from'])))
+                : t('%d Fotos sind nicht in deine Cloud gekommen. Sie liegen auf dem Server von YASAIMAPP und werden ab dem %s gelöscht.',
+                    $doomedPhotos['count'], date('d.m.Y', (int) strtotime($doomedPhotos['from'])))) ?></p>
+            <p><?= h(t('Prüfe unter Einstellungen → Cloud die Verbindung. Klappt sie wieder, ziehen die Fotos von selbst in deine Cloud.')) ?></p>
+            <p><?= h(t('Oder lade die Fotos herunter. Im Namen jeder Datei steht, zu welchem Fund sie gehört.')) ?></p>
+            <div class="dialog-footer">
+                <button type="submit" class="button subtle" value="later"><?= h(t('Später')) ?></button>
+                <a class="button subtle" href="<?= h(url('pages/administration.php')) ?>#cloud"><?= h(t('Zur Cloud')) ?></a>
+                <a class="button" href="<?= h(url('pages/waiting_photos.php')) ?>" download><?= h(t('Alle Fotos herunterladen')) ?></a>
             </div>
         </form>
     </dialog>

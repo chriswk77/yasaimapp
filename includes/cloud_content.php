@@ -667,6 +667,24 @@ function cloud_render(PDO $pdo, int $userId, array $state): void
     // A running move (includes/cloud_moves.php): the tile of the new cloud
     // loses „Trennen" and the move button, the panel below shows the move.
     $move = cloud_move_open($pdo, $userId);
+    /* PHOTOS THAT WILL BE DELETED FROM THE SERVER (18.12.2026,
+       includes/photo_cloud.php): the map's daily window links here, and
+       here the download stands for as long as they are due — a state with
+       its action, so it stays in the flow, above everything else of the
+       tab, because it is the one thing here with a deadline. */
+    require_once __DIR__ . '/photo_cloud.php';
+    $doomed = photos_server_doomed($pdo, $userId);
+    if ($doomed !== null) {
+        $day = date('d.m.Y', (int) strtotime($doomed['from']));
+        notice('warning', $doomed['count'] === 1
+            ? t('1 Foto ist nicht in deine Cloud gekommen. Es liegt auf dem Server von YASAIMAPP und wird am %s gelöscht.', $day)
+            : t('%d Fotos sind nicht in deine Cloud gekommen. Sie liegen auf dem Server von YASAIMAPP und werden ab dem %s gelöscht.', $doomed['count'], $day));
+        ?>
+<div class="button-row">
+    <a class="button" href="<?= h(url('pages/waiting_photos.php')) ?>" download><?= h(t('Alle Fotos herunterladen')) ?></a>
+</div>
+        <?php
+    }
     ?>
 
 <?php /* WHAT THE CLOUD BRINGS, FIRST (03.10.2026, second round:

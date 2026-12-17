@@ -10812,6 +10812,44 @@ return [
         => 'finish the curved length',
     'Zuschnitt übernehmen'
         => 'apply the crop',
+    'Fund ohne Namen'
+        => 'Find without a name',
+    'YASAIMAPP Fotos %s'
+        => 'YASAIMAPP photos %s',
+    'YASAIMAPP: Fotos warten auf deine Cloud'
+        => 'YASAIMAPP: photos are waiting for your cloud',
+    '1 Foto ist nicht in deine Cloud gekommen. Es liegt deshalb auf dem Server von YASAIMAPP.'
+        => '1 photo did not reach your cloud. It is therefore on the YASAIMAPP server.',
+    '%d Fotos sind nicht in deine Cloud gekommen. Sie liegen deshalb auf dem Server von YASAIMAPP.'
+        => '%d photos did not reach your cloud. They are therefore on the YASAIMAPP server.',
+    'Dort bleiben Fotos nur eine Woche. Ab dem %s werden sie gelöscht.'
+        => 'Photos stay there for one week only. From %s they will be deleted.',
+    'So rettest du sie:'
+        => 'How to save them:',
+    'Öffne YASAIMAPP und gehe zu Einstellungen → Cloud. Drücke dort „Verbindung prüfen“. Klappt die Verbindung wieder, ziehen die Fotos von selbst in deine Cloud.'
+        => 'Open YASAIMAPP and go to Settings → Cloud. Press “Check connection” there. Once the connection works again, the photos move into your cloud by themselves.',
+    'Oder lade die Fotos herunter. Auf der Karte erscheint dazu jeden Tag ein Hinweis mit dem Knopf „Alle Fotos herunterladen“. Den Knopf findest du auch unter Einstellungen → Cloud. Im Namen jeder Datei steht, zu welchem Fund sie gehört.'
+        => 'Or download the photos. For that, a notice with the button “Download all photos” appears on the map every day. You will also find the button under Settings → Cloud. The name of each file says which find it belongs to.',
+    'YASAIMAPP: Fotos gelöscht'
+        => 'YASAIMAPP: photos deleted',
+    '1 Foto lag länger als eine Woche auf dem Server von YASAIMAPP, weil deine Cloud es nicht angenommen hat. Es ist jetzt gelöscht.'
+        => '1 photo was on the YASAIMAPP server for more than a week because your cloud did not accept it. It has now been deleted.',
+    '%d Fotos lagen länger als eine Woche auf dem Server von YASAIMAPP, weil deine Cloud sie nicht angenommen hat. Sie sind jetzt gelöscht.'
+        => '%d photos were on the YASAIMAPP server for more than a week because your cloud did not accept them. They have now been deleted.',
+    'Fotos warten auf deine Cloud'
+        => 'Photos are waiting for your cloud',
+    '1 Foto ist nicht in deine Cloud gekommen. Es liegt auf dem Server von YASAIMAPP und wird am %s gelöscht.'
+        => '1 photo did not reach your cloud. It is on the YASAIMAPP server and will be deleted on %s.',
+    '%d Fotos sind nicht in deine Cloud gekommen. Sie liegen auf dem Server von YASAIMAPP und werden ab dem %s gelöscht.'
+        => '%d photos did not reach your cloud. They are on the YASAIMAPP server and will be deleted from %s.',
+    'Prüfe unter Einstellungen → Cloud die Verbindung. Klappt sie wieder, ziehen die Fotos von selbst in deine Cloud.'
+        => 'Check the connection under Settings → Cloud. Once it works again, the photos move into your cloud by themselves.',
+    'Oder lade die Fotos herunter. Im Namen jeder Datei steht, zu welchem Fund sie gehört.'
+        => 'Or download the photos. The name of each file says which find it belongs to.',
+    'Zur Cloud'
+        => 'To the cloud',
+    'Alle Fotos herunterladen'
+        => 'Download all photos',
     'Die Cloud hat das Foto nicht angenommen: %s'
         => 'The cloud did not accept the photo: %s',
     'Die Cloud hat das Foto nicht angenommen (%s). Es liegt stattdessen als Ersatzkopie auf dem Server von YASAIMAPP.'

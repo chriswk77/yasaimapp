@@ -562,6 +562,199 @@ function photos_to_cloud_run(PDO $pdo, float $deadline): array
     return ['moved' => $moved, 'open' => $open];
 }
 
+/* --- HOW LONG A PHOTO MAY WAIT HERE -------------------------------------
+
+   A WEEK, THEN IT IS DELETED (18.12.2026: „müssen wir hier eine maximale
+   Aufbewahrungszeit festlegen. Danach werden die Fotos einfach gelöscht.
+   Sonst müllt der Server zu. Bei nicht mehr funktionierenden
+   Cloud-Verbindungen. Ich schätze, eine Woche"). Only for owners WITH a
+   cloud: whoever has none keeps his voucher photos here on purpose, it is
+   their only place. A cloud that works takes them within minutes
+   (photos_to_cloud_run); what is still here after three days waits for a
+   cloud that refuses — an expired sign-in, a full storage.
+
+   NOBODY LOSES A PHOTO HE WAS NOT WARNED ABOUT. After three days the
+   owner gets a mail, and the map shows a window once a day with „Alle
+   Fotos herunterladen" until the day of deletion (the same day: „bis zum
+   Löschtermin halt täglich … Nicht, dass wenn man ihn einmal wegklickt,
+   die Download-Möglichkeit verschwunden ist"); Einstellungen → Cloud
+   carries the download too. The deletion waits for that warning
+   (server_warned_at, migration 0215) and for four days after it — so a
+   photo that lay here for months before its owner connected a cloud gets
+   its four days as well. Disconnect the cloud, and the photos are kept as
+   a cloudless owner's are, the warning forgotten; a cloud connected again
+   starts the clock anew. */
+const PHOTO_SERVER_WARN_DAYS   = 3;
+const PHOTO_SERVER_STAY_DAYS   = 7;
+const PHOTO_SERVER_NOTICE_DAYS = 4;
+
+/** Is the warning's column there (migration 0215)? Without it nothing is warned and nothing deleted. */
+function photos_server_purge_ready(PDO $pdo): bool
+{
+    return photos_ready($pdo) && column_exists($pdo, 'map_photos', 'cloud_fileid')
+        && column_exists($pdo, 'map_photos', 'server_warned_at') && cloud_ready($pdo);
+}
+
+/** The SQL moment a warned photo goes — the later of its week and its four days after the warning. */
+const PHOTO_SERVER_DELETE_AT = 'GREATEST(created_at + INTERVAL ' . PHOTO_SERVER_STAY_DAYS . ' DAY, server_warned_at + INTERVAL '
+    . PHOTO_SERVER_NOTICE_DAYS . ' DAY)';
+
+/**
+ * The owner's photos that will be deleted: how many, and the day the
+ * first of them goes — or null where nothing is due (no warning yet, no
+ * cloud, the migration missing). For the map's window and Einstellungen.
+ *
+ * @return ?array{count: int, from: string}  from as Y-m-d H:i:s
+ */
+function photos_server_doomed(PDO $pdo, int $userId): ?array
+{
+    if (!photos_server_purge_ready($pdo) || !photo_cloud_ready($pdo, $userId)) {
+        return null;
+    }
+    $stmt = $pdo->prepare('SELECT COUNT(*) AS n, MIN(' . PHOTO_SERVER_DELETE_AT . ') AS first FROM map_photos
+                            WHERE user_id = ? AND cloud_fileid IS NULL AND server_warned_at IS NOT NULL');
+    $stmt->execute([$userId]);
+    $row = $stmt->fetch();
+    return $row !== false && (int) $row['n'] > 0 ? ['count' => (int) $row['n'], 'from' => (string) $row['first']] : null;
+}
+
+/**
+ * The photos still waiting here, as files for the zip: a name that says
+ * which find they belong to, so they can be laid back into it by hand
+ * („dann später vielleicht, wenn alles geklärt ist, manuell dem Fund
+ * zuordnen"). Every waiting photo of the owner, warned or not.
+ *
+ * @return array<string, string>  name in the zip => path on this server
+ */
+function photos_server_files(PDO $pdo, int $userId): array
+{
+    if (!photos_ready($pdo) || !column_exists($pdo, 'map_photos', 'cloud_fileid')) {
+        return [];
+    }
+    $stmt = $pdo->prepare('SELECT f.id, f.filename, f.title AS subject, f.taken_at, f.created_at,
+                                  p.id AS point_id, p.title, p.find_number, p.found_at
+                             FROM map_photos f LEFT JOIN map_points p ON p.id = f.point_id
+                            WHERE f.user_id = ? AND f.cloud_fileid IS NULL ORDER BY f.point_id, f.id');
+    $stmt->execute([$userId]);
+    $files = [];
+    foreach ($stmt->fetchAll() as $r) {
+        $path = photo_file($userId, (string) $r['filename']);
+        if ($path === null || !is_file($path)) {
+            continue;
+        }
+        $day = substr((string) ($r['found_at'] ?: $r['created_at']), 0, 10);
+        $find = trim((string) ($r['title'] ?? '')) !== '' ? trim((string) $r['title']) : t('Fund ohne Namen');
+        $number = trim((string) ($r['find_number'] ?? '')) !== '' ? trim((string) $r['find_number']) : t('Punkt %d', (int) $r['point_id']);
+        $parts = [$day, $find, $number, trim((string) ($r['subject'] ?? '')), (string) $r['id']];
+        // A plain hyphen between the parts: some unzippers show a dash as „???".
+        $name = implode(' - ', array_filter($parts, static fn ($x) => $x !== ''));
+        // What no file system takes, and the separators of a path.
+        $name = trim((string) preg_replace('/[\/\\\\:*?"<>|\x00-\x1f]+/u', '-', $name));
+        $files[mb_substr($name, 0, 180) . '.jpg'] = $path;
+    }
+    return $files;
+}
+
+/**
+ * The warning and the deletion, for every owner with waiting photos — the
+ * five-minute bundle's second half of photos_to_cloud (cronjobs/_jobs.php),
+ * after the move had its chance.
+ *
+ * @return array{warned: int, deleted: int}
+ */
+function photos_server_purge(PDO $pdo, float $deadline): array
+{
+    $out = ['warned' => 0, 'deleted' => 0];
+    if (!photos_server_purge_ready($pdo)) {
+        return $out;
+    }
+    $users = $pdo->query('SELECT DISTINCT user_id FROM map_photos WHERE cloud_fileid IS NULL ORDER BY user_id')
+        ->fetchAll(PDO::FETCH_COLUMN);
+    foreach ($users as $user) {
+        if (microtime(true) >= $deadline) {
+            break;
+        }
+        $userId = (int) $user;
+        if (!photo_cloud_ready($pdo, $userId)) {
+            // No cloud (any more): the photos stay as a cloudless owner's do, and the clock starts anew with the next one.
+            $pdo->prepare('UPDATE map_photos SET server_warned_at = NULL
+                            WHERE user_id = ? AND cloud_fileid IS NULL AND server_warned_at IS NOT NULL')->execute([$userId]);
+            continue;
+        }
+        $warn = $pdo->prepare('UPDATE map_photos SET server_warned_at = NOW()
+                                WHERE user_id = ? AND cloud_fileid IS NULL AND server_warned_at IS NULL
+                                  AND created_at <= NOW() - INTERVAL ' . PHOTO_SERVER_WARN_DAYS . ' DAY');
+        $warn->execute([$userId]);
+        if ($warn->rowCount() > 0) {
+            $out['warned'] += $warn->rowCount();
+            photos_server_mail($pdo, $userId, 'warned', $warn->rowCount());
+        }
+        $due = $pdo->prepare('SELECT id FROM map_photos WHERE user_id = ? AND cloud_fileid IS NULL
+                                 AND server_warned_at IS NOT NULL AND ' . PHOTO_SERVER_DELETE_AT . ' <= NOW() ORDER BY id');
+        $due->execute([$userId]);
+        $gone = 0;
+        foreach ($due->fetchAll(PDO::FETCH_COLUMN) as $id) {
+            if (photo_delete($pdo, $userId, (int) $id)) {
+                $gone++;
+            }
+        }
+        if ($gone > 0) {
+            $out['deleted'] += $gone;
+            photos_server_mail($pdo, $userId, 'deleted', $gone);
+        }
+    }
+    return $out;
+}
+
+/** The owner's mail: warned (how many, from when they go) or deleted. Best effort, as every mail. */
+function photos_server_mail(PDO $pdo, int $userId, string $what, int $count): void
+{
+    require_once __DIR__ . '/mail.php';
+    $stmt = $pdo->prepare('SELECT * FROM map_users WHERE id = ? LIMIT 1');
+    $stmt->execute([$userId]);
+    $user = $stmt->fetch();
+    if ($user === false || (string) ($user['email'] ?? '') === '') {
+        return;
+    }
+    $hello = t('Hallo %s,', (string) ($user['first_name'] ?? '') !== '' ? (string) $user['first_name'] : user_display_name($user));
+    if ($what === 'warned') {
+        $doomed = photos_server_doomed($pdo, $userId);
+        $day = $doomed !== null ? date('d.m.Y', (int) strtotime($doomed['from'])) : '';
+        $subject = t('YASAIMAPP: Fotos warten auf deine Cloud');
+        $body = $hello . "
+
+"
+            . ($count === 1
+                ? t('1 Foto ist nicht in deine Cloud gekommen. Es liegt deshalb auf dem Server von YASAIMAPP.')
+                : t('%d Fotos sind nicht in deine Cloud gekommen. Sie liegen deshalb auf dem Server von YASAIMAPP.', $count))
+            . "
+
+" . t('Dort bleiben Fotos nur eine Woche. Ab dem %s werden sie gelöscht.', $day)
+            . "
+
+" . t('So rettest du sie:')
+            . "
+
+- " . t('Öffne YASAIMAPP und gehe zu Einstellungen → Cloud. Drücke dort „Verbindung prüfen“. Klappt die Verbindung wieder, ziehen die Fotos von selbst in deine Cloud.')
+            . "
+
+- " . t('Oder lade die Fotos herunter. Auf der Karte erscheint dazu jeden Tag ein Hinweis mit dem Knopf „Alle Fotos herunterladen“. Den Knopf findest du auch unter Einstellungen → Cloud. Im Namen jeder Datei steht, zu welchem Fund sie gehört.')
+            . "
+";
+    } else {
+        $subject = t('YASAIMAPP: Fotos gelöscht');
+        $body = $hello . "
+
+"
+            . ($count === 1
+                ? t('1 Foto lag länger als eine Woche auf dem Server von YASAIMAPP, weil deine Cloud es nicht angenommen hat. Es ist jetzt gelöscht.')
+                : t('%d Fotos lagen länger als eine Woche auf dem Server von YASAIMAPP, weil deine Cloud sie nicht angenommen hat. Sie sind jetzt gelöscht.', $count))
+            . "
+";
+    }
+    mail_send((string) $user['email'], $subject, $body);
+}
+
 /**
  * The measuring data as a sidecar file WITH the picture in the cloud
  * (28.08.2026) — since 10.11.2026 in the subfolder
