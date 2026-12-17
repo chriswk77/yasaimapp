@@ -333,8 +333,16 @@ export const RADIAL_SLIDERS = DEVELOP_GROUPS.flatMap((g) => g.sliders);
 export const RADIALS_MAX = 12;
 
 /** A new ellipse in the middle of the picture: a quarter of its width across, its edge soft. */
+/* A NEW ELLIPSE IS BORN INVERTED (17.12.2026: „mein häufigster Fall ist,
+   dass ich eine invertierte Ellipse brauche, also dass ich den äußeren
+   Bereich bearbeite. Deswegen hätte ich auch gerne, dass das
+   Standardverhalten ist … dass der äußere Bereich bearbeitbar ist"): the
+   effect lies outside it, the vignette round a subject; the button beside
+   the eye turns it round as before. Only the NEW one — a kept ellipse
+   carries its own invert, and one stored without it stays as it was
+   (photos.php, !empty). The gradient and the brush keep false. */
 export function radialNew(x = .5, y = .5, rx = .2, ry = .14) {
-    return { x, y, rx, ry, angle: 0, feather: 50, invert: false };
+    return { x, y, rx, ry, angle: 0, feather: 50, invert: true };
 }
 
 /* THE GRADIENT („Verlauf", 07.11.2026), Lightroom's linear one:
