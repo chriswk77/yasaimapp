@@ -565,15 +565,17 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     border-radius: 8px;
 }
 
-/* IN THE POINT WINDOW ONLY SCROLL FROM TWENTY ROWS ON.
-   The 11rem above showed a measured 5.2 entries — whoever keeps seven
-   lists thus scrolled in a little box to see their own lists, while
-   next to it the whole window had room. A scroll area inside a scroll
-   area is moreover the most unpleasant operation there is under the
-   finger: while swiping you catch now the one, now the other.
-   A row measures 2.15rem (34 px at base font 16 px), plus the box's
-   padding. Beyond that the window itself keeps scrolling. */
-#d-lists { max-height: calc(20 * 2.15rem + .7rem); }
+/* IN THE POINT WINDOW THE LISTS NEVER SCROLL BY THEMSELVES. The 11rem
+   above showed a measured 5.2 entries — whoever keeps seven lists thus
+   scrolled in a little box to see their own lists, while next to it the
+   whole window had room. Until 17.12.2026 the box still scrolled from
+   twenty rows on; with the Mappen, the joint tile and twelve species
+   packages to come that is no longer far away, and a scroll area inside
+   a scroll area is the most unpleasant operation there is under the
+   finger: while swiping you catch now the one, now the other. The window
+   itself scrolls (map.css says the same of the window before a new
+   point, and what it cost there). */
+#d-lists { max-height: none; overflow: visible; }
 
 /* „DIREKT TEILEN" — the tile under the list tiles (index.php says why). It
    is a box of its own after #d-lists, so it takes the tiles' gap as its
@@ -705,6 +707,19 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     inline-size: 17px;
     block-size: 17px;
     flex: none;
+}
+/* ONE OF THEM: a species list's box is round and carries a dot
+   (17.12.2026, listtree.js says why it is a checkbox all the same). The
+   look is the radio's of a .choice-row in app.css — the sign every
+   either-or of the application wears — and the dot is sized by the box, so
+   it grows with it on the phone. */
+.list-selection-entry input.one-of { position: relative; border-radius: 50%; }
+.list-selection-entry input.one-of::after {
+    content: '';
+    position: absolute;
+    inset: 24%;
+    border-radius: 50%;
+    background: var(--accent-light);
 }
 
 .coord-row { display: flex; gap: .4rem; align-items: center; }

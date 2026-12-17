@@ -1403,7 +1403,10 @@ function clear_button(string $id, string $label): string
             <div class="button-row" id="list-selection-more-row" hidden>
                 <button type="button" class="button subtle small" id="list-selection-more"><?= h(t('Listen ändern')) ?></button>
             </div>
-            <p class="hint-text small"><?= h(t('Mehrere möglich. Ohne Auswahl landet der Punkt unter „Ohne Liste“.')) ?></p>
+            <?php /* ONE SPECIES LIST, ANY NUMBER OF PLAIN ONES (17.12.2026,
+                 point_lists_one_species in data.php) — until then the line
+                 said „Mehrere möglich", which the round boxes no longer keep. */ ?>
+            <p class="hint-text small"><?= h(t('Von den Artenlisten nur eine, von den anderen Listen beliebig viele. Ohne Auswahl landet der Punkt unter „Ohne Liste“.')) ?></p>
 
             <div class="list-window-footer">
                 <button type="button" class="button subtle" id="list-selection-cancel"><?= h(t('Abbrechen')) ?></button>

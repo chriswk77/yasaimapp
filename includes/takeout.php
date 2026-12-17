@@ -320,6 +320,24 @@ function takeout_list_add(PDO $pdo, int $userId, int $pointId, int $listId): voi
     if (in_array($listId, $current, true)) {
         return;
     }
+    /* AN IMPORT NEVER TAKES A FIND OUT OF ITS SPECIES LIST (17.12.2026).
+       A find lies in at most one species list, and the list a request adds
+       wins (point_lists_one_species) — right for somebody who lays a find
+       elsewhere, wrong here: the import list of a file with finds is a
+       species list too, so every find the file merely MENTIONS again would
+       leave „Pilze" for it and stand in no list at all once the import is
+       taken back. The find stays where it is; the preview has counted it
+       as already there. */
+    if (column_exists($pdo, 'map_lists', 'is_species')) {
+        $space = implode(',', array_fill(0, count($current) + 1, '?'));
+        $stmt  = $pdo->prepare(
+            "SELECT id FROM map_lists WHERE user_id = ? AND is_species = 1 AND id IN ($space)");
+        $stmt->execute([$userId, ...$current, $listId]);
+        $species = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+        if (in_array($listId, $species, true) && count($species) > 1) {
+            return;
+        }
+    }
     point_lists_set($pdo, $userId, $pointId, [...$current, $listId]);
 }
 

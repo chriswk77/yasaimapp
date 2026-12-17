@@ -1647,6 +1647,7 @@ export function mountPointWindow(host) {
                 },
                 legacy: false,
                 unfolded: true,   // every sublist open in the point window, see the option
+                single: true,     // ONE list in all: every box wears the one-of look
             });
             drawExtraFields(foreignExtraValues(point), foreignFields(point));
         } else if (foreign) {

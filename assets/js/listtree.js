@@ -230,6 +230,11 @@ export function mountListTree(host) {
      *   geöffnet, aber wozu soll man sie zuklappen können?"): no triangle,
      *   no click on a Mappe or a heading. Until then a fold worked for the
      *   moment only, unstored.
+     * @param {boolean} single  The whole tree holds ONE mark — a co-owner's
+     *   filing of a find (pointwindow.js). Every box then wears the round
+     *   one-of look, plain lists too: since 17.12.2026 the square box says
+     *   „mehrere", and there it would promise what the window does not keep.
+     *   Only the sign; the caller keeps the mark single.
      */
     /**
      * The joint lists I may file points into — the leaves of every joint
@@ -249,7 +254,7 @@ export function mountListTree(host) {
         return out;
     }
 
-    function drawListSelection(container, { checked, onChange = null, legacy = false, skip = null, joint = false, unfolded = false, tilePerFolder = false }) {
+    function drawListSelection(container, { checked, onChange = null, legacy = false, skip = null, joint = false, unfolded = false, tilePerFolder = false, single = false }) {
         const children = listChildren();
         // The folded branches: the sidebar's remembered set, or one of this drawing's own.
         const folded = unfolded ? new Set() : state.collapsed;
@@ -346,6 +351,8 @@ export function mountListTree(host) {
                     box.type = 'checkbox';
                     box.value = String(list.id);
                     box.checked = checked(list);
+                    if (single) box.classList.add('one-of');
+                    else if (list.is_species) markOneOf(box);
                     label.append(box);
                 }
 
@@ -398,6 +405,7 @@ export function mountListTree(host) {
                 byId.set(list.id, entry);
 
                 box?.addEventListener('change', () => {
+                    onlyOneOf(box);
                     applyState();
                     onChange?.();
                 });
@@ -547,6 +555,9 @@ export function mountListTree(host) {
                     box.type = 'checkbox';
                     box.value = String(list.id);
                     box.checked = checked(list);
+                    // Mine and a species list: it counts among my either-or
+                    // (the server asks the same, point_lists_one_species).
+                    if (list.is_species && !list.sharing) markOneOf(box);
                     const symbol = document.createElement('span');
                     symbol.innerHTML = shapePoint(list.color, list.symbol);
                     const text = document.createElement('span');
@@ -568,6 +579,7 @@ export function mountListTree(host) {
                     rows.push(entry);
                     byId.set(list.id, entry);
                     box.addEventListener('change', () => {
+                        onlyOneOf(box);
                         applyState();
                         onChange?.();
                     });
@@ -575,6 +587,33 @@ export function mountListTree(host) {
             }
         }
         applyState();
+
+        /* A FIND LIES IN AT MOST ONE SPECIES LIST (17.12.2026, the rule
+           and its reasons stand at point_lists_one_species in data.php).
+           So my species lists are an either-or in this tree, and they look
+           it: a round box with a dot, where the plain lists keep the
+           square one with its tick — „mehrere" and „eine davon" must not
+           wear the same sign.
+
+           A CHECKBOX ALL THE SAME, NOT A RADIO. A point need not lie in
+           any species list (a burn site, a parking spot), and a radio
+           cannot be taken back by the click that set it — it would need a
+           row „keine Artenliste" in a window whose whole point is to be
+           read at a glance. And a find from before the rule may stand in
+           two: as checkboxes both show their mark until somebody chooses,
+           where a radio group would show one and the next save would
+           quietly drop the other. */
+        function markOneOf(box) {
+            box.classList.add('one-of');
+            box.dataset.oneOf = 'species';
+        }
+        /** The click that sets one species list takes the others' marks away. */
+        function onlyOneOf(box) {
+            if (!box.checked || box.dataset.oneOf !== 'species') return;
+            for (const other of container.querySelectorAll('input[data-one-of="species"]:checked')) {
+                if (other !== box) other.checked = false;
+            }
+        }
 
         /** Does the row lie under a collapsed branch? */
         function isHidden(entry) {

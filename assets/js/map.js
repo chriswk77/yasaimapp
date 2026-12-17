@@ -8882,6 +8882,19 @@ function selectLists() {
        Nothing ticked: there is nothing to shorten, the full tree comes
        straight away. */
     const preselected = (list) => state.visible.has(list.id) || state.visibleShared.has(list.id);
+    /* SEVERAL SPECIES LISTS TICKED IN THE SIDEBAR: THE LAST ONE USED IS
+       PROPOSED (17.12.2026: „bei 2 Listen nimm immer die zuletzt
+       verwendete Liste für den Vorschlag"). A find lies in at most one
+       species list (listtree.js, drawListSelection), so with „Pilze" and
+       „Flechten" both shown the window has to pick — and whoever maps ten
+       fungi presses „Weiter" ten times; the one lichen in between is one
+       tap, and the next point proposes „Flechten". All of them stay in the
+       short view: the proposal is one click away from its neighbour. */
+    const tickedSpecies = [...state.lists.values()]
+        .filter(l => l.is_species && !l.is_autolist && preselected(l));
+    const proposed = tickedSpecies.length > 1 ? lastSpeciesList(tickedSpecies) : null;
+    const proposal = (list) => preselected(list)
+        && (proposed === null || !list.is_species || list.sharing || list.id === proposed);
     const more = document.getElementById('list-selection-more');
     // The row, not the button, so no empty gap stays once it is pressed.
     const moreRow = document.getElementById('list-selection-more-row');
@@ -8889,9 +8902,9 @@ function selectLists() {
         drawListSelection(container, { checked, joint: true });
         moreRow.hidden = true;
     };
-    drawListSelection(container, { checked: preselected, joint: true, skip: (list) => !preselected(list) });
+    drawListSelection(container, { checked: proposal, joint: true, skip: (list) => !preselected(list) });
     if (container.querySelector('input[type="checkbox"]') === null) {
-        drawFull(preselected);
+        drawFull(proposal);
     } else {
         moreRow.hidden = false;
         more.onclick = () => {
@@ -9050,6 +9063,9 @@ function selectLists() {
         const onConfirm = (e) => {
             e.preventDefault();
             const chosen = [...container.querySelectorAll('input:checked')].map(b => Number(b.value));
+            // What the next window proposes among several species lists (lastSpeciesList).
+            const species = chosen.filter(id => state.lists.get(id)?.is_species);
+            if (species.length === 1) settings.set('lastSpeciesList', species[0]);
 
             const name = tourNoneWish ? '' : tourField.value.trim().slice(0, 120);
             // An edited name on the RUNNING tour renames it, points and all.
@@ -9135,6 +9151,28 @@ function selectLists() {
            taps into the field, and only then may the keyboard come. */
         windowEl.focus();
     });
+}
+
+/**
+ * Which of several species lists the window before a new point proposes:
+ * the one chosen there the last time on this device — and before any was,
+ * the species list of the newest own point, which is the same answer read
+ * from the data (a phone set up yesterday, a find mapped at the desk).
+ * Failing both, the first of them.
+ *
+ * @param {object[]} candidates the species lists ticked in the sidebar, at least one
+ * @return {number} a list id
+ */
+function lastSpeciesList(candidates) {
+    const ids = new Set(candidates.map(l => l.id));
+    const remembered = Number(settings.get('lastSpeciesList', 0));
+    if (ids.has(remembered)) return remembered;
+    let newest = null;
+    for (const p of state.points.values()) {
+        if (!(p.lists ?? []).some(id => ids.has(id))) continue;
+        if (newest === null || String(p.created_at ?? '') > String(newest.created_at ?? '')) newest = p;
+    }
+    return newest?.lists.find(id => ids.has(id)) ?? candidates[0].id;
 }
 
 /**

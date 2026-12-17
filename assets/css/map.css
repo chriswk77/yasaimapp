@@ -2845,22 +2845,24 @@ body.sidebar-collapsed .move-bar { left: 0; }
 .tour-field { margin-bottom: 1rem; }
 .tour-field .hint-text { margin: .35rem 0 0; }
 
-/* IN THE CHOICE WINDOW AS TALL AS THE SCREEN ALLOWS.
-   Nothing stood here before, so the base form's 11rem applied — 5.2
-   entries. The window thus started scrolling at as few as six lists,
-   while around it half the screen stayed empty; with subcategories that
-   limit is reached even faster. 60vh leaves heading, hint and footer
-   comfortable room beside it, and scrolling only starts when there
-   really are more lists than fit on the screen. */
-#list-selection-lists { max-height: 60vh; }
+/* IN THE CHOICE WINDOW THE LISTS NEVER SCROLL BY THEMSELVES
+   (17.12.2026, after a day in the woods: „dass ich beim Punktsetzen die
+   Brandstellen gar nicht ganz gesehen habe … in einem eigenen
+   Scrollbereich … dass man dann da Punkte hinter einem Scrollbalken
+   versteckt, das ist natürlich nicht Sinn der Sache"). This window is the
+   one glance at where the point goes, and a list below a scrollbar is a
+   list one does not see.
 
-/* On the phone no own height at all: there the window fills the screen
-   and scrolls as a whole. A scroll area inside a scroll area is the
-   most unpleasant operation there is under the finger — while swiping
-   you catch now the one, now the other. */
-@media (max-width: 860px) {
-    #list-selection-lists { max-height: none; }
-}
+   max-height: none HAD STOOD HERE FOR THE PHONE ALL ALONG AND DID NOT
+   HELP. The form is a column of fixed height, and the box — a scroll
+   area through .list-selection — may shrink in it: measured on a 375 px
+   phone with seven lists it stood 332 px tall over 365 px of content,
+   and the tile „Gemeinsame Listen" lay under its edge. So the box gives
+   up the scrolling AND the shrinking; the window scrolls as a whole,
+   under its footer. At the desk the same, where 60vh once let the box
+   scroll inside a window that scrolls itself — the trap „no scroll area
+   inside a scroll area" in both sizes. */
+#list-selection-lists { flex: none; max-height: none; overflow: visible; }
 
 /* The triangle itself — one size for all three fold sites. It measures
    what stands here, and no longer what the device's font makes of it.

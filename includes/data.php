@@ -3130,6 +3130,65 @@ function point_update(PDO $pdo, int $userId, int $pointId, array $data): bool
 }
 
 /**
+ * A FIND LIES IN AT MOST ONE SPECIES LIST (decided 17.12.2026: „eine Art in
+ * 2 Listen zu führen, ist problematisch, vor allem in 2 Artenlisten. Das
+ * dürfte ja eigentlich sich gegenseitig ausschließen"). The species list
+ * says what a point IS — which fields it shows, which names are suggested,
+ * whether it draws a find number and travels to the DGfM — and two of them
+ * would answer each of these twice. Plain lists only gather, so they
+ * overlap as they always did: a find in „Pilze" may lie in „Habitate" and
+ * in a joint working list beside it.
+ *
+ * „Ein Punkt liegt nur in einer Liste" was weighed first and dropped as
+ * too narrow: an own list of habitats beside a joint list of areas is no
+ * mistake.
+ *
+ * TRIMMED, NOT REFUSED. The windows offer the species lists as an
+ * either-or, so what arrives here with two is a tab from before the rule
+ * or a find waiting in a phone's queue since the woods — and a refusal
+ * there would cost the find. THE LIST THE REQUEST ADDS WINS: laying a find
+ * into „Flechten" that stood in „Pilze" is a move, whatever else the
+ * request still carries along. Of several added at once, the first in the
+ * sidebar's order.
+ *
+ * A DOUBLE FILING FROM BEFORE THE RULE IS LEFT ALONE while the request
+ * adds no species list: correcting a title must not quietly take a find
+ * out of a list nobody touched. It ends the first time somebody chooses.
+ *
+ * ONLY THE LISTS OF WHOEVER FILES: a joint list of somebody else is no
+ * species list of mine („Gemeinsam bearbeiten" on species lists ends in a
+ * step of its own).
+ *
+ * @param int[] $listIds the lists the request may file into, sifted
+ * @param int[] $before  what the point stood in until now
+ * @return int[]
+ */
+function point_lists_one_species(PDO $pdo, int $userId, array $listIds, array $before): array
+{
+    if (count($listIds) < 2 || !column_exists($pdo, 'map_lists', 'is_species')) {
+        return $listIds;
+    }
+    $space = implode(',', array_fill(0, count($listIds), '?'));
+    $stmt  = $pdo->prepare(
+        "SELECT id FROM map_lists
+          WHERE user_id = ? AND is_species = 1 AND id IN ($space)
+          ORDER BY sort_order, id"
+    );
+    $stmt->execute([$userId, ...$listIds]);
+    $species = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    if (count($species) < 2) {
+        return $listIds;
+    }
+    $added = array_values(array_diff($species, $before));
+    if ($added === []) {
+        return $listIds;
+    }
+    $keep = $added[0];
+    return array_values(array_filter($listIds,
+        static fn(int $id): bool => $id === $keep || !in_array($id, $species, true)));
+}
+
+/**
  * Set a point's list assignment.
  *
  * Foreign lists are silently sorted out — nobody should be able to hang a
@@ -3137,6 +3196,8 @@ function point_update(PDO $pdo, int $userId, int $pointId, array $data): bool
  * the interface does not even offer them; whatever arrives anyway is an
  * outdated or hand-crafted call, and the rest of the assignment should
  * not fail over it.
+ *
+ * AND AT MOST ONE SPECIES LIST COMES THROUGH (point_lists_one_species).
  */
 function point_lists_set(PDO $pdo, int $userId, int $pointId, array $listIds): void
 {
@@ -3180,6 +3241,7 @@ function point_lists_set(PDO $pdo, int $userId, int $pointId, array $listIds): v
             $own = array_values(array_unique(array_merge($own, array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN)))));
         }
     }
+    $own = point_lists_one_species($pdo, $userId, $own, $before);
 
     if ($withFilter) {
         // THE AUTO-LIST ROWS SURVIVE THE SETTING. The point window shows

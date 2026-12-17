@@ -3396,8 +3396,6 @@ return [
         => 'More than two measures in one cutout — that cannot be right.',
     'Mehrere Begriffe, mit Komma getrennt, gelten als oder — Zeilen untereinander als und.'
         => 'Several terms separated by commas count as or — rows beneath one another as and.',
-    'Mehrere möglich. Ohne Auswahl landet der Punkt unter „Ohne Liste“.'
-        => 'Several are possible. Without a selection the point goes under "No list".',
     'mehrzeilig'
         => 'multi-line',
     'Mein Bereich'
@@ -4637,6 +4635,8 @@ return [
         => 'From others',
     'deine Anfrage, noch ohne Antwort'
         => 'your request, no answer yet',
+    'Von den Artenlisten nur eine, von den anderen Listen beliebig viele. Ohne Auswahl landet der Punkt unter „Ohne Liste“.'
+        => 'Only one of the species lists, any number of the other lists. Without a selection the point goes under "No list".',
     'Von Hand'
         => 'By hand',
     'Die Kopie ist kein Schutz vor versehentlichem Löschen. Dafür gibt es den Papierkorb: Dort bleibt jeder gelöschte Fund liegen, bis du ihn endgültig entfernst.'
