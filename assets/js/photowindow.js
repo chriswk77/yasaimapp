@@ -1259,7 +1259,6 @@ export function mountPhotoWindow(host) {
     })();
     let brushPaint = null;          // {id, stroke}: the stroke in hand, already in its mask's list
     let maskShown = -1;             // the mask the renderer last laid red over the picture (masksOf's index)
-    let maskDrawn = null;           // the gradient being drawn or pulled right now — its red shows (maskOverlay)
     /** A brush mask chosen in „Masken": presses on the picture paint into it. */
     const brushOn = () => photoWindow.open && developMode && developTab === 'masks' && !developBefore
         && maskChosen?.kind === 'brush' && maskPlacing === null;
@@ -6622,18 +6621,17 @@ export function mountPhotoWindow(host) {
             const at = masksOf(develop).findIndex((x) => x.m === maskPeek);
             if (at >= 0) return at;
         }
-        /* THE GRADIENT SHOWS ITS RED WHILE IT IS DRAWN (17.12.2026: „die
-           Maske an sich, also das Rote, den Verlauf, diesen beim Aufziehen
-           schon mit anzeigen, damit man gleich sieht, ob die Maske normal
-           ist oder invertiert") — and while a grip of it is pulled, for the
-           same reason. Let go, the picture is bare again. */
-        if (maskDrawn && developMode && developTab === 'masks') {
-            const at = masksOf(develop).findIndex((x) => x.m === maskDrawn);
-            if (at >= 0) return at;
-        }
-        if (!brushOn()) return -1;
+        /* EVERY MASK IN HAND WEARS ITS RED, not only the brush
+           (17.12.2026: first „die Maske an sich, also das Rote, den Verlauf,
+           diesen beim Aufziehen schon mit anzeigen, damit man gleich sieht,
+           ob die Maske normal ist oder invertiert", then „den roten Bereich
+           dauerhaft anzeigen. Zumindest so lang, bis ich was an den Reglern
+           verschiebe"). The ellipse and the gradient follow the brush's rule
+           of 13.11.2026 below: drawn, pulled or only chosen, the red stands;
+           a moving slider lays it aside with the lines. */
+        if (!photoWindow.open || !developMode || developTab !== 'masks' || developBefore || maskPlacing !== null) return -1;
         const m = maskOf(maskChosen);
-        if (!m) return -1;
+        if (!m || m.empty) return -1;
         // While an effect slider moves, the result shows bare (maskSlideStart); after a click on empty ground too.
         if (maskSliding || maskBare) return -1;
         return masksOf(develop).findIndex((x) => x.m === m);
@@ -8659,7 +8657,7 @@ export function mountPhotoWindow(host) {
     function developHandles() {
         if (!developSvg) return;
         spotRing = null;
-        // The red veil follows the lines: a brush chosen and the lines not stepped aside (maskOverlay).
+        // The red veil follows the lines: a mask chosen and the lines not stepped aside (maskOverlay).
         if (maskOverlay() !== maskShown) developSoon();
         // The masks' little pictures follow every drag (maskThumbDraw).
         radialListEl?.querySelectorAll('canvas').forEach(maskThumbDraw);
@@ -8695,7 +8693,19 @@ export function mountPhotoWindow(host) {
             parent.append(n);
             return n;
         };
-        const el = into(group);
+        /* THE MASK IN HAND IS THE TOOL, NO DRAWING M HIDES (17.12.2026:
+           „bei den Verläufen würde ich die Linien auf jeden Fall nicht in die
+           Maskenebene setzen. Das ist ja das Werkzeug, mit dem ich arbeiten
+           muss, wo ich die ganzen Punkte zum Anfassen habe", and „die
+           Ellipse machen wir genauso"): what is drawn while toolNow stands
+           carries photo-develop-tool and stays (photowindow.css,
+           is-drawings-hidden). The other masks' pins still go. */
+        let toolNow = false;
+        const el = (name, attrs) => {
+            const n = into(group)(name, attrs);
+            if (toolNow) n.classList.add('photo-develop-tool');
+            return n;
+        };
         if (cropEditing) {
             cropDraw(into(developSvg));
             return;
@@ -8721,6 +8731,7 @@ export function mountPhotoWindow(host) {
 
         for (const kind of ['radial', 'linear', 'brush']) {
             maskList(kind).forEach((r, i) => {
+                toolNow = false;
                 if (kind === 'brush') {
                     /* A painted mask has no lines: its red veil shows it while it
                        is chosen (the renderer's `show`), and otherwise a pin at
@@ -8746,6 +8757,7 @@ export function mountPhotoWindow(host) {
                 }
                 // The mask in hand steps aside only while one of its sliders moves, or after a click on empty ground.
                 if (maskSliding || maskBare) return;
+                toolNow = true;
                 if (kind === 'radial') {
                     const [cx, cy] = centre, rx = r.rx * nw, ry = r.ry * nw, a = r.angle ?? 0;
                     // Both lines a little inside the passage (LINE_SHOWN).
@@ -8792,7 +8804,6 @@ export function mountPhotoWindow(host) {
                 dy /= len;
                 const L = Math.hypot(nw, nh) * 3;   // far past every edge, the picture zoomed out included
                 const across = ([x, y]) => ({ x1: x + dy * L, y1: y - dx * L, x2: x - dy * L, y2: y + dx * L });
-                const from = group.children.length;
                 twice('line', across(p1));
                 el('line', { ...across(centre), stroke: '#fff', 'stroke-width': u, 'stroke-opacity': .6 });
                 twice('line', across(p2), dash);
@@ -8803,15 +8814,9 @@ export function mountPhotoWindow(host) {
                     grip('circle', { cx: p1[0], cy: p1[1], r: 6 * u, fill: '#fff', stroke: '#000', 'stroke-width': 1.5 * u }, 'p1', kind, i);
                     grip('circle', { cx: p2[0], cy: p2[1], r: 6 * u, fill: '#000', stroke: '#fff', 'stroke-width': 1.5 * u }, 'p2', kind, i);
                 }
-                /* THE GRADIENT IN HAND IS THE TOOL, NO DRAWING M HIDES
-                   (17.12.2026: „bei den Verläufen würde ich die Linien auf
-                   jeden Fall nicht in die Maskenebene setzen. Das ist ja das
-                   Werkzeug, mit dem ich arbeiten muss, wo ich die ganzen
-                   Punkte zum Anfassen habe") — photowindow.css,
-                   is-drawings-hidden. The other masks' pins still go. */
-                for (const n of [...group.children].slice(from)) n.classList.add('photo-develop-tool');
             });
         }
+        toolNow = false;
         if (brushOn()) brushRingDraw(el, u);
     }
 
@@ -8842,7 +8847,6 @@ export function mountPhotoWindow(host) {
         const r = maskOf(chosen);
         if (!r) return;
         gripDrag = { id: e.pointerId, kind: grip.dataset.grip, mask: chosen.kind, r, start: picturePx(e), from: { ...r } };
-        if (chosen.kind === 'linear') maskDrawn = r;
         developSvg.setPointerCapture(e.pointerId);
         developHandles();
     });
@@ -8941,7 +8945,6 @@ export function mountPhotoWindow(host) {
         if (!gripDrag || gripDrag.id !== e.pointerId) return;
         const wasFeather = gripDrag.kind === 'inner';
         gripDrag = null;
-        maskDrawn = null;
         swallowClick();
         developQueue();
         // The soft edge's slider follows the inner line.
@@ -9126,7 +9129,6 @@ export function mountPhotoWindow(host) {
         }
         maskPlacing = null;
         placeDrag = { id: e.pointerId, r, kind, start: [px, py] };
-        if (kind === 'linear') maskDrawn = r;
         photoFrame.setPointerCapture(e.pointerId);
         developPanelDraw();
     }, true);
@@ -9157,7 +9159,6 @@ export function mountPhotoWindow(host) {
         e.stopPropagation();
         const { r, kind } = placeDrag;
         placeDrag = null;
-        maskDrawn = null;
         swallowClick();
         // A click without a drag: the usual size — a gradient a quarter of the picture deep, downwards.
         if (kind === 'radial' && r.rx < .02 && r.ry < .02) Object.assign(r, { rx: radialNew().rx, ry: radialNew().ry });

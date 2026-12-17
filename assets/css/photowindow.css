@@ -3423,8 +3423,8 @@
    they are the tool itself, and M stays meant for the masks and measures
    that wait behind it. */
 .photo-window-image.is-drawings-hidden .photo-develop-overlay.is-crop { visibility: visible; }
-/* …and the gradient in hand: its lines and grips are what one works with
-   (photowindow.js, developHandles). */
+/* …and the mask in hand, ellipse or gradient: its lines and grips are what
+   one works with (photowindow.js, developHandles). */
 .photo-window-image.is-drawings-hidden .photo-develop-tool { visibility: visible; }
 /* …and the measure one is setting right now — its taps and the line that
    rides with the pointer (photowindow.js, drawOverlay): hidden with the
