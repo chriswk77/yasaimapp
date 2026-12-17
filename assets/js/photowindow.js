@@ -4195,7 +4195,8 @@ export function mountPhotoWindow(host) {
         /* „Umkehren" moved into the mask's own row, beside the eye (masksPanelDraw).
            NO „WEICHE KANTE" SLIDER (09.11.2026: „das machen wir
            direkt im Bild bei den Ellipsen"): the soft rim is the gap between
-           the two lines, set by dragging the inner one (gripDrag, 'inner'). */
+           the two lines, set by dragging the outer one (gripDrag, 'outer';
+           the inner one scales the whole ellipse since 17.12.2026). */
         /* THE BRUSH'S OWN SETTINGS ARE A GROUP OF THE RAIL
            (13.11.2026, „die Pinseleinstellung nehmen wir doch mit in die
            Schnellauswahl"): Malen/Radieren, size, soft edge, flow, „Maske
@@ -8930,24 +8931,29 @@ export function mountPhotoWindow(host) {
             // To hundredths, as the server keeps it — whole numbers let the inner line creep.
             r.feather = feather;
         } else if (kind === 'inner') {
-            // Where the full effect begins, as a share of the outer line: the rest is the soft passage.
-            // The pointer sets the DRAWN inner line, the drawn outer one stays where it was.
-            const d0 = radialOuterShown(from);
-            const { k, feather } = radialFromShown(Math.max(0, Math.min(d0, out([lx, ly]))), d0);
+            /* THE INNER LINE SCALES THE WHOLE ELLIPSE, ITS SOFT RIM WITH IT
+               (17.12.2026: „die innere Ellipse, wenn ich die außerhalb der
+               Punkte anfasse, würde ich gerne alles vergrößern, also
+               inklusive des Verlaufes … die kleine Ellipse und die große
+               Ellipse gleichermaßen"). Until then the inner line moved alone
+               and the outer stood, so a pull here changed the soft rim; that
+               is the outer line's work since 09.11.2026 (above), and the
+               slider's. Now both lines grow by the pointer's share of where
+               the press began, the feather stays — the shape too. */
+            const k = out([lx, ly]) / (out(local(start)) || 1);
             r.rx = Math.min(5, Math.max(.005, from.rx * k));
             r.ry = Math.min(5, Math.max(.005, from.ry * k));
-            r.feather = feather;
         }
         developSoon();
         if (kind === 'inner' || kind === 'outer') developHandles();
     });
     const gripEnd = (e) => {
         if (!gripDrag || gripDrag.id !== e.pointerId) return;
-        const wasFeather = gripDrag.kind === 'inner';
+        const wasFeather = gripDrag.kind === 'outer';
         gripDrag = null;
         swallowClick();
         developQueue();
-        // The soft edge's slider follows the inner line.
+        // The soft edge's slider follows the outer line (the inner one scales the whole ellipse).
         if (wasFeather) developPanelDraw();
         developHandles();
     };
