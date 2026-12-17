@@ -627,9 +627,13 @@ export function mountPhotoGallery(host) {
             badge.title = t('Wird übertragen, sobald Verbindung da ist');
 
             wrapper.append(image, badge);
-            // A waiting photo carries no subject name yet — one gives it that
-            // in the picture window, and it only gets there after uploading.
-            tiles.push({ title: null, node: wrapper });
+            /* A WAITING PHOTO STANDS UNDER THE NAME IT WILL CARRY
+               (18.12.2026: the microscope's copies waited „als ohne
+               Motivname … mit einer Sanduhr"). The name asked at the
+               shutter travels in the copy's meta (photos.capture) and is set
+               on upload; the gallery read none and filed it under „Ohne
+               Motivnamen" until then. */
+            tiles.push({ title: e.meta?.title ?? null, node: wrapper });
         }
 
         /* THE LOCAL PICTURES STAND AT ONCE, without waiting for the cloud —
@@ -1874,6 +1878,8 @@ export function mountPhotoGallery(host) {
         const kept = await photos.capture(pointId, [file], [title], { hold: whole });
         const copy = kept.ids[0] ?? null;
         let arrived = null;   // what arrived, in words
+        let refused = null;   // why the whole picture did not reach the cloud
+        let fate = null;      // what becomes of the copy that goes instead (photos.settled)
         if (whole) {
             try {
                 const { uploadForPoint, SHRINK_EDGE } = await import('./cloudupload.js');
@@ -1885,7 +1891,10 @@ export function mountPhotoGallery(host) {
                 if (copy) await photos.drop(copy);
             } catch (e) {
                 console.warn('Microscope still did not reach the cloud, the copy goes instead:', e);
+                refused = e?.message || t('unbekannter Grund');
                 if (copy && scale) copyScales.set(copy, scale);
+                // Listening before the release: the transfer it starts may answer at once.
+                if (copy) fate = photos.settled(copy);
                 if (copy) await photos.release(copy);
             }
         } else if (copy && scale) {
@@ -1898,8 +1907,26 @@ export function mountPhotoGallery(host) {
             report(arrived);
             status(arrived);
         } else if (whole) {
-            report(t('In voller Größe ging es nicht in die Cloud — das Foto geht verkleinert hoch.'));
-            status(t('In voller Größe ging es nicht in die Cloud — das Foto geht verkleinert hoch.'), true);
+            /* SAID ONLY WHAT IS TRUE, AND WHY (18.12.2026: „es war eine
+               falsche Meldung, dass etwas in die Cloud geht. Stattdessen hat
+               es überhaupt nichts gemacht"). Until then this announced the
+               copy's upload and never looked whether it came: the cloud's
+               refusal was swallowed, and a copy the server refused vanished
+               with a toast that named no picture. Now the cloud's reason
+               stands in the message, and the copy's own fate follows it —
+               not awaited, the next still must not queue behind it. */
+            const first = t('Die Cloud hat das Foto nicht angenommen: %s', refused);
+            report(first);
+            status(first, true);
+            fate?.then(({ state, reason }) => {
+                const text = state === 'arrived'
+                    ? t('Die Cloud hat das Foto nicht angenommen (%s). Es ist stattdessen verkleinert auf dem Server gespeichert.', refused)
+                    : state === 'rejected'
+                        ? t('Das Foto ist NICHT gespeichert. Die Cloud hat es nicht angenommen (%s), und der Server hat auch die verkleinerte Kopie abgelehnt (%s).', refused, reason)
+                        : t('Die Cloud hat das Foto nicht angenommen (%s). Eine verkleinerte Kopie wartet auf diesem Gerät und geht hoch, sobald der Server erreichbar ist.', refused);
+                report(text);
+                status(text, state !== 'arrived');
+            });
         } else {
             report(t('1 Foto übernommen.'));
         }

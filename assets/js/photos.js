@@ -393,6 +393,32 @@ export async function release(id) {
     transfer();
 }
 
+/**
+ * WHAT BECAME OF A RELEASED COPY (18.12.2026: the microscope said „das
+ * Foto geht verkleinert hoch", and nothing arrived — „eine falsche
+ * Meldung … Stattdessen hat es überhaupt nichts gemacht"). Resolves
+ * 'arrived' once the server took it, 'rejected' (with the server's reason)
+ * once it refused it for good, 'waiting' when the network or the server
+ * keeps it on the device for now — or when nothing is heard within
+ * `wait` ms. Call it right after release(); the copy is never touched.
+ */
+export function settled(id, wait = 90000) {
+    return new Promise((resolve) => {
+        let off = () => {};
+        const end = (answer) => { clearTimeout(timer); off(); resolve(answer); };
+        const timer = setTimeout(() => end({ state: 'waiting' }), wait);
+        off = onChange((what) => {
+            if (what.entryId !== id && what.type !== 'waiting') return;
+            if (what.type === 'transferred') end({ state: 'arrived' });
+            else if (what.type === 'rejected') end({ state: 'rejected', reason: what.reason });
+            else if (what.type === 'waiting') {
+                store.all().then((all) => { if (all.some((e) => e.id === id)) end({ state: 'waiting', reason: what.reason }); },
+                    () => {});
+            }
+        });
+    });
+}
+
 /** Throw a held copy away — the full-size shot is in the cloud. */
 export async function drop(id) {
     const entry = (await store.all()).find((e) => e.id === id);
@@ -487,7 +513,7 @@ async function oneRound() {
                 // eternity and blocking everything behind it while at it.
                 console.warn('Photo finally rejected:', entry.id, e);
                 await store.remove(entry.id);
-                report({ type: 'rejected', pointId: entry.pointId, reason: e?.message || t('unbekannter Grund') });
+                report({ type: 'rejected', pointId: entry.pointId, entryId: entry.id, reason: e?.message || t('unbekannter Grund') });
             }
         }
 
