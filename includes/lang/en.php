@@ -11561,4 +11561,20 @@ return [
         => 'Anyone may pass the plate on unchanged if they name you – no changes, not for money.',
     'Niemand darf die Tafel ohne deine Erlaubnis verwenden. Ansehen ja, mitnehmen nein.'
         => 'Nobody may use the plate without your permission. Looking yes, taking no.',
+
+    // The list rebuild, step 2: among the species lists Organisieren moves (organize_content.php, organize.js; 17.12.2026)
+    'Runde Kästchen sind Artenlisten: Ein Fund liegt nur in einer. Wählst du eine andere, zieht er dorthin um. Alle übrigen Listen kommen dazu.'
+        => 'Round boxes are species lists: a find lies in only one. If you choose another, it moves there. All other lists are added.',
+    'Umzug in die Artenliste %s (raus aus %s)'
+        => 'move into the species list %s (out of %s)',
+    'Kein Punkt zieht nach „%s": Alle liegen schon in einer anderen Artenliste und bleiben dort. Dann verschwindet „%s".'
+        => 'No point moves to "%s": all of them already lie in another species list and stay there. Then "%s" disappears.',
+    ' Ein weiterer Fund liegt schon in einer anderen Artenliste. Er bleibt dort.'
+        => ' One more find already lies in another species list. It stays there.',
+    ' %s weitere Funde liegen schon in einer anderen Artenliste. Sie bleiben dort.'
+        => ' %s more finds already lie in another species list. They stay there.',
+    'Ein Fund bleibt in seiner Artenliste.'
+        => 'One find stays in its species list.',
+    '%d Funde bleiben in ihrer Artenliste.'
+        => '%d finds stay in their species list.',
 ];

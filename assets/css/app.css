@@ -2896,6 +2896,16 @@ input.organize-dialog-check.is-partial::after {
     content: ""; visibility: visible; display: block;
     width: .55rem; height: 2px; border-radius: 1px; background: var(--text-quiet);
 }
+/* ONE OF THEM: a species list's box is round, and „alle" is a dot
+   (17.12.2026, organize.js says what the click does). The same sign as
+   in the point window (pointwindow.css, .one-of) — square with a tick
+   means „kommt dazu", round with a dot „eine davon". The part keeps its
+   dash; the rule above reaches it. */
+input.organize-dialog-check.one-of { border-radius: 50%; }
+input.organize-dialog-check.one-of.is-full::after {
+    content: ""; display: block;
+    width: .5rem; height: .5rem; border-radius: 50%; background: var(--accent-light);
+}
 
 /* The dropdown menu (dialogs.js) — small, at the anchor, above everything.
    Not a dialog: it dims nothing, only the chosen entry opens a window. */

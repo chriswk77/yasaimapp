@@ -210,11 +210,18 @@ function organize_process(PDO $pdo, int $userId): array
                 break;
 
             case 'list_merge':
+                $stayed = 0;
                 $n = organize_merge($pdo, $userId,
-                    (int) ($_POST['list'] ?? 0), (int) ($_POST['target'] ?? 0));
+                    (int) ($_POST['list'] ?? 0), (int) ($_POST['target'] ?? 0), $stayed);
                 $result['message'] = $n === 1
                     ? t('Zusammengeführt — ein Punkt ist umgezogen, die Liste ist weg.')
                     : t('Zusammengeführt — %d Punkte sind umgezogen, die Liste ist weg.', $n);
+                // What stayed in a species list of its own (organize_merge says why).
+                if ($stayed > 0) {
+                    $result['message'] .= ' ' . ($stayed === 1
+                        ? t('Ein Fund bleibt in seiner Artenliste.')
+                        : t('%d Funde bleiben in ihrer Artenliste.', $stayed));
+                }
                 // The source no longer exists; the view jumps to the
                 // target, where what was just moved now lies.
                 $result['state']['list'] = (string) (int) ($_POST['target'] ?? 0);
@@ -984,10 +991,25 @@ function organize_point_save(PDO $pdo, int $userId, int $pointId): void
  * lock in list_delete only protects species lists that still carry
  * finds (list_branch_has_points, data.php).
  *
+ * A MERGE NEVER TAKES A FIND OUT OF ITS SPECIES LIST (17.12.2026, step 2 of
+ * the list rebuild). A find lies in at most one species list
+ * (point_lists_one_species, data.php), and laying it into another one MOVES
+ * it — that is right where somebody ticks the list for chosen points, and
+ * wrong here: whoever sorted an import list's lichens into „Flechten" and
+ * then merges the rest into „Pilze" would see the lichens dragged along,
+ * hundreds at a stroke and without a row saying which. So a point that
+ * already lies in ANOTHER species list of its holder only leaves the source
+ * and stays where it is; the window says how many beforehand, the message
+ * afterwards. The same call as at the import (takeout_list_add): what works
+ * through a whole list does not decide a find's kind.
+ *
+ * @param ?int $stayed out: how many points kept their own species list
+ *   instead of moving into the target
  * @return int how many points moved
  */
-function organize_merge(PDO $pdo, int $userId, int $sourceId, int $targetId): int
+function organize_merge(PDO $pdo, int $userId, int $sourceId, int $targetId, ?int &$stayed = null): int
 {
+    $stayed = 0;
     $source = organize_own_list($pdo, $userId, $sourceId);
     $target   = organize_own_list($pdo, $userId, $targetId);
     if ($sourceId === $targetId) {
@@ -1024,14 +1046,34 @@ function organize_merge(PDO $pdo, int $userId, int $sourceId, int $targetId): in
     );
     $stmt->execute([$sourceId, $userId]);
 
+    $pointIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+
+    // The other species lists a find may be standing in — only asked for
+    // where the target is one itself (see the head: such a find stays).
+    $otherSpecies = [];
+    if (!empty($target['is_species'])) {
+        $stmt = $pdo->prepare(
+            'SELECT id FROM map_lists
+              WHERE user_id = ? AND is_species = 1 AND deleted_at IS NULL AND id NOT IN (?, ?)'
+        );
+        $stmt->execute([$userId, $sourceId, $targetId]);
+        $otherSpecies = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+
     $moved = 0;
-    foreach (array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN)) as $pointId) {
+    foreach ($pointIds as $pointId) {
         $point  = point_load($pdo, $userId, $pointId);
         if ($point === null) {
             continue;
         }
         $lists = array_map('intval', (array) $point['lists']);
-        $new    = array_values(array_unique([...array_diff($lists, [$sourceId]), $targetId]));
+        $rest  = array_values(array_diff($lists, [$sourceId]));
+        if (array_intersect($rest, $otherSpecies) !== []) {
+            point_update($pdo, $userId, $pointId, ['lists' => $rest]);
+            $stayed++;
+            continue;
+        }
+        $new    = array_values(array_unique([...$rest, $targetId]));
         point_update($pdo, $userId, $pointId, ['lists' => $new]);
         $moved++;
     }
@@ -2401,6 +2443,12 @@ function organize_render(PDO $pdo, int $userId, array $result): void
 <dialog class="dialog organize-dialog" id="organize-dialog" tabindex="-1">
     <form method="dialog">
         <h2 class="dialog-title"><?= h(t('Listen der Auswahl')) ?></h2>
+        <?php /* WHAT A CLICK DOES STANDS BEFORE THE BOXES (17.12.2026, step 2 of
+             the list rebuild): among the species lists it MOVES, everywhere
+             else it adds — two different deeds behind what used to be one
+             kind of box. The round box says it, this sentence says it in
+             words, and the line under the lists names the lists. */ ?>
+        <p class="dialog-text"><?= h(t('Runde Kästchen sind Artenlisten: Ein Fund liegt nur in einer. Wählst du eine andere, zieht er dorthin um. Alle übrigen Listen kommen dazu.')) ?></p>
         <div class="organize-dialog-lists" id="organize-dialog-lists"></div>
         <p class="dialog-text" id="organize-dialog-summary"></p>
         <div class="dialog-footer">

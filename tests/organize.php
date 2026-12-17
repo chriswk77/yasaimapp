@@ -185,6 +185,35 @@ try {
           && $pdo->query("SELECT deleted_at FROM map_lists WHERE id = $species")->fetchColumn() !== null,
         'a species list dissolves too — it is empty after the move, the lock no longer takes hold');
 
+    echo "Among the species lists a merge moves nobody (list rebuild, step 2):\n";
+    $fungi   = list_create($pdo, $userId, ['name' => 'PRUEF Pilzliste', 'is_species' => true]);
+    $lichens = list_create($pdo, $userId, ['name' => 'PRUEF Flechtenliste', 'is_species' => true]);
+    $import  = list_create($pdo, $userId, ['name' => 'PRUEF Einlesen']);
+    $m1 = point_create($pdo, $userId, ['lat' => 52.61, 'lon' => 13.51,
+        'title' => 'PRUEF Sortiert', 'lists' => [$import, $lichens]]);
+    $m2 = point_create($pdo, $userId, ['lat' => 52.62, 'lon' => 13.52,
+        'title' => 'PRUEF Rest', 'lists' => [$import]]);
+
+    $n = count(organize_lists_apply($pdo, $userId, [$m2], [$fungi], []));
+    check($n === 1 && $listsOf($m2) === [$fungi, $import],
+        'a species list ticked for a point that lies in none is an adding');
+    $n = count(organize_lists_apply($pdo, $userId, [$m2], [$lichens], [$fungi]));
+    check($n === 1 && $listsOf($m2) === [$lichens, $import],
+        'another one ticked moves it — the window sends both halves');
+    $n = count(organize_lists_apply($pdo, $userId, [$m2], [$fungi], []));
+    check($n === 1 && $listsOf($m2) === [$fungi, $import],
+        'and a stale window that sends only the adding moves it all the same');
+    organize_lists_apply($pdo, $userId, [$m2], [], [$fungi]);
+
+    $stayed = null;
+    $n = organize_merge($pdo, $userId, $import, $fungi, $stayed);
+    check($n === 1 && $stayed === 1, 'the merge counts who moved and who stayed');
+    check($listsOf($m1) === [$lichens],
+        'a find sorted into another species list stays there and only leaves the source');
+    check($listsOf($m2) === [$fungi], 'the rest moves into the target');
+    check($pdo->query("SELECT deleted_at FROM map_lists WHERE id = $import")->fetchColumn() !== null,
+        'and the source is gone as ever');
+
     echo "The species-list lock protects the collection, not the empty shell:\n";
     $emptySpecies = list_create($pdo, $userId, ['name' => 'PRUEF Leere Arten', 'is_species' => true]);
     list_delete($pdo, $userId, $emptySpecies);

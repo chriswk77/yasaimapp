@@ -3276,6 +3276,61 @@ function startOrganize({ lists, folders = [], points, shared = [], foreign_point
            deltas() would not know which one counts. */
         const mirror = new Map();   // list id -> [{ check, paint }]
 
+        /* THE SPECIES LISTS ARE AN EITHER-OR, AND A CLICK AMONG THEM MOVES
+           (17.12.2026, step 2 of the list rebuild). A find lies in at most
+           one species list — the server keeps that (point_lists_one_species
+           in data.php) and would trim a second one away without a word. So
+           this window does it in sight: whoever sets one species list to
+           „alle" sees the others fall empty at the same click, and the
+           line below names the move. A plain list keeps adding, as ever.
+
+           ONE TARGET, AND EACH LIST'S OWN STATE BEHIND IT. While a species
+           list is the target, it shows „alle" and every other one empty;
+           let go of it, and the others stand again as they stood before —
+           their own state was never overwritten, only covered. Without
+           that, a click in and out of „Flechten" would leave „Pilze" empty,
+           and a look-and-undo would have moved thirty finds out of
+           everything.
+
+           A FIND FROM BEFORE THE RULE may stand in two: both rows then
+           show their marks as they are, and nothing changes until one of
+           them is touched. */
+        const species = new Map();   // list id -> { start, free }
+        let speciesTarget = null;
+        const speciesPaint = () => {
+            for (const [id, row] of species) {
+                const z = speciesTarget === null ? row.free : (id === speciesTarget ? 'full' : 'empty');
+                for (const s of mirror.get(id) ?? []) {
+                    s.check.dataset.state = z;
+                    s.paint();
+                }
+            }
+        };
+        const speciesClick = (id) => {
+            const row = species.get(id);
+            if (speciesTarget === id) {
+                // The target is let go: from „alle" to empty, like any box.
+                speciesTarget = null;
+                row.free = 'empty';
+            } else if (speciesTarget !== null) {
+                // Another list holds everything. This one takes over — unless
+                // everything lay here to begin with: then the click is the
+                // way back, and no move at all.
+                if (row.start === 'full') { speciesTarget = null; row.free = 'full'; }
+                else speciesTarget = id;
+            } else {
+                const z = row.free;
+                const next =
+                    z === 'partial' ? 'full'
+                  : z === 'full' ? 'empty'
+                  : (row.start === 'partial' ? 'partial' : 'full');
+                // „alle" where not all lay before: that is the move.
+                if (next === 'full' && row.start !== 'full') speciesTarget = id;
+                else row.free = next;
+            }
+            speciesPaint();
+        };
+
         const headingRow = (name, depth, hint = null) => {
             const heading = document.createElement('div');
             heading.className = 'organize-dialog-row is-heading';
@@ -3304,6 +3359,11 @@ function startOrganize({ lists, folders = [], points, shared = [], foreign_point
             check.dataset.list  = l.id;
             check.dataset.start = initial;
             check.dataset.state = initial;
+            // One of them: the round box, as in the point window (listtree.js).
+            if (l.is_species) {
+                check.classList.add('one-of');
+                if (!species.has(l.id)) species.set(l.id, { start: initial, free: initial });
+            }
 
             const nameEl = document.createElement('span');
             nameEl.textContent = l.name;
@@ -3322,6 +3382,11 @@ function startOrganize({ lists, folders = [], points, shared = [], foreign_point
 
             check.addEventListener('click', (e) => {
                 e.preventDefault();   // we toggle ourselves, in three steps
+                if (l.is_species) {
+                    speciesClick(l.id);
+                    summary();
+                    return;
+                }
                 const z = check.dataset.state;
                 const next =
                     z === 'partial' ? 'full'
@@ -3487,9 +3552,23 @@ function startOrganize({ lists, folders = [], points, shared = [], foreign_point
 
     function summary() {
         const { added, removed, containers, containersOut } = deltas();
+        /* A MOVE IS SAID AS ONE (17.12.2026): „+Flechten, −Pilze" are the
+           two halves of one deed, and read as two they hide that the finds
+           change their kind. Only where a species list comes in AND another
+           one goes out; a species list alone coming in is an adding like
+           any other, and one alone going out a taking away. */
+        const isSpecies = (id) => listById.get(Number(id))?.is_species === true;
+        const into = added.filter(isSpecies);
+        const outOf = removed.filter(isSpecies);
+        const move = into.length === 1 && outOf.length > 0;
+        const quoted = (id) => `„${listById.get(Number(id))?.name}"`;
         const parts = [
-            ...added.map((id) => `+„${listById.get(Number(id))?.name}"`),
-            ...removed.map((id) => `−„${listById.get(Number(id))?.name}"`),
+            ...(move ? [t('Umzug in die Artenliste %s (raus aus %s)',
+                quoted(into[0]), outOf.map(quoted).join(', '))] : []),
+            ...added.filter((id) => !(move && isSpecies(id)))
+                .map((id) => `+„${listById.get(Number(id))?.name}"`),
+            ...removed.filter((id) => !(move && isSpecies(id)))
+                .map((id) => `−„${listById.get(Number(id))?.name}"`),
             ...containers.map((id) => `+„${sharedById.get('c:' + id)?.name}"`),
             // On taking out, the line says WHAT the points fall out of:
             // if an original list hangs in the container, they leave that
@@ -4078,9 +4157,28 @@ function startOrganize({ lists, folders = [], points, shared = [], foreign_point
             hint: (value) => {
                 const target = listById.get(Number(value));
                 if (!target) return '';
-                let text = n === 1
+                /* WHO ALREADY LIES IN ANOTHER SPECIES LIST STAYS THERE
+                   (organize_merge says why) — counted here, so the window
+                   says it before the list is gone and not only after. And
+                   counted OUT of the first sentence: „2 Punkte ziehen um"
+                   followed by „2 bleiben" was what the first draft said of
+                   the same two points. */
+                const staying = !target.is_species ? 0
+                    : points.reduce((k, p) => k + (p.lists.includes(source.id)
+                        && p.lists.some((id) => id !== source.id && id !== target.id
+                            && listById.get(id)?.is_species) ? 1 : 0), 0);
+                const moving = n - staying;
+                if (staying > 0 && moving === 0) {
+                    return t('Kein Punkt zieht nach „%s": Alle liegen schon in einer anderen Artenliste und bleiben dort. Dann verschwindet „%s".', target.name, source.name);
+                }
+                let text = moving === 1
                     ? t('Ein Punkt zieht nach „%s", dann verschwindet „%s". Was schon im Ziel hängt, wird nicht doppelt zugeordnet.', target.name, source.name)
-                    : t('%s Punkte ziehen nach „%s", dann verschwindet „%s". Was schon im Ziel hängt, wird nicht doppelt zugeordnet.', n, target.name, source.name);
+                    : t('%s Punkte ziehen nach „%s", dann verschwindet „%s". Was schon im Ziel hängt, wird nicht doppelt zugeordnet.', moving, target.name, source.name);
+                if (staying > 0) {
+                    text += staying === 1
+                        ? t(' Ein weiterer Fund liegt schon in einer anderen Artenliste. Er bleibt dort.')
+                        : t(' %s weitere Funde liegen schon in einer anderen Artenliste. Sie bleiben dort.', staying);
+                }
                 if (rootOf(source.id)?.is_species && !rootOf(target.id)?.is_species) {
                     text += t(' Achtung: „%s" gehört zu einer Artenliste, das Ziel nicht — die Funde verlieren dort Fundfelder-Anzeige und Artenauswertung.', source.name);
                 }
