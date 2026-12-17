@@ -81,8 +81,7 @@ try {
         'the comma list is sieved and deduplicated, junk falls out');
 
     echo "The deltas — every point keeps what the selection does not share:\n";
-    // Since the container checkmarks make partial calls, applying returns
-    // the IDS of the changed points, no longer the bare count.
+    // Applying returns the IDS of the changed points, not the bare count.
     $n = count(organize_lists_apply($pdo, $userId, [$p1, $p2, $p3], [$species], [$beeches]));
     check($n === 3, 'three points changed');
     check($listsOf($p1) === [$species],
@@ -405,8 +404,7 @@ try {
        what organize_process reads. A field that exists in the markup and
        is read nowhere would be just as quiet. */
     preg_match_all("/\\\$_POST\['([a-z_]+)'\]/", $php, $read);
-    foreach (['add', 'remove', 'add_container', 'add_container_original',
-              'remove_container', 'field', 'value', 'clear',
+    foreach (['add', 'remove', 'field', 'value', 'clear',
               'mode', 'start', 'restart', 'scope', 'old', 'adopt'] as $key) {
         check(in_array($key, $read[1], true),
             "organize_process reads „$key\"");

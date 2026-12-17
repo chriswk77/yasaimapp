@@ -321,8 +321,6 @@ return [
         => ' (%s by others)',
     '(+%d zugeordnet)'
         => '(+%d assigned)',
-    ' (auch aus %s)'
-        => ' (also from %s)',
     ' (Gruppe)'
         => ' (group)',
     '(keine Fläche)'
@@ -1423,10 +1421,6 @@ return [
         => 'The photo could not be deleted.',
     'Die Auskunft kommt von Nominatim, dem Ortsdienst von OpenStreetMap — gestiftet, nicht gekauft. Er erlaubt eine Anfrage je Sekunde, und daran hält sich dieses Werkzeug: rund zehn Punkte je Häppchen von %d Sekunden. Der Lauf darf jederzeit unterbrochen und wieder gestartet werden.'
         => 'The answer comes from Nominatim, OpenStreetMap\'s place service — donated, not bought. It allows one request per second, and this tool keeps to that: around ten points per chunk of %d seconds. The run may be interrupted and restarted at any time.',
-    'Die Auswahl enthält die Liste %s vollständig.'
-        => 'The selection contains the list %s completely.',
-    'Die Auswahl enthält die Listen %s vollständig.'
-        => 'The selection contains the lists %s completely.',
     'Die Autoliste braucht einen Namen.'
         => 'The auto list needs a name.',
     'Die beiden Passwörter stimmen nicht überein.'
@@ -1619,8 +1613,6 @@ return [
         => 'This excursion has ended — since %s no more finds can be added. Thanks for joining in!',
     'Diese Felder hat jemand anderes verändert. Dein zuletzt selbst eingegebener Stand bleibt als Anker liegen, bis du dich entscheidest — zurückholen oder übernehmen.'
         => 'Someone else changed these fields. Your last self-entered state stays put as an anchor until you decide — restore it or accept the change.',
-    'Diese Freigabe gibt es nicht (mehr).'
-        => 'This share does not exist (any more).',
     'Diese Freigabe gibt es nicht mehr.'
         => 'This share no longer exists.',
     'Die Seiten in der Reihenfolge, in der man ihnen begegnet. Wer etwas Bestimmtes sucht, springt über das Verzeichnis.'
@@ -1859,8 +1851,6 @@ return [
         => 'Custom fields',
     'Eigene Freigaben'
         => 'Own shares',
-    'eigene Liste mit genau dieser Auswahl — sie wächst nur, wenn du selbst nachlegst'
-        => 'its own list with exactly this selection — it only grows when you add to it yourself',
     'Deine Cloud'
         => 'Your cloud',
     'Eimer (Bucket)'
@@ -2300,8 +2290,6 @@ return [
         => 'One find would be created',
     'Jedes Schutzgebiet zählt beim Bundesamt für Naturschutz zu genau einem Bundesland und kommt mit diesem vollständig, auch mit dem Teil jenseits der Grenze. Hessen bringt also seine Gebiete ganz mit, aber nicht die rheinland-pfälzischen, die nach Hessen hineinragen. Wer nahe einer Landesgrenze unterwegs ist, lädt deshalb beide Länder.'
         => 'At the Federal Agency for Nature Conservation every protected area counts towards exactly one federal state and comes complete with it, including the part beyond the border. Hesse therefore brings its own areas whole, but not the Rhineland-Palatinate ones that reach into Hesse. Whoever is out near a state border therefore loads both states.',
-    'Eingehängt: „%s".'
-        => 'Mounted: "%s".',
     'Eingehängte Listen'
         => 'Hung-in lists',
     'eingeladen von %s'
@@ -3494,8 +3482,6 @@ return [
         => 'MO',
     'Molise'
         => 'Molise',
-    'Momentaufnahme'
-        => 'Snapshot',
     'Monat'
         => 'month',
     'Monate mit Funden'
@@ -3944,10 +3930,6 @@ return [
         => 'Load original — try again',
     'Original laden · %s'
         => 'Load original · %s',
-    'Originalliste einhängen'
-        => 'Mount the original list',
-    'Originallisten einhängen'
-        => 'Mount the original lists',
     'Original wiederhergestellt — auf allen Geräten beim nächsten Abgleich.'
         => 'Original restored — on all devices at the next sync.',
     'Original wiederherstellen?'
@@ -4697,8 +4679,6 @@ return [
         => 'Birds',
     'Waadt'
         => 'Vaud',
-    'wachsend — auch was du dort später hinzufügst, sehen die Mitglieder'
-        => 'growing — the members also see what you add there later',
     'Wahre Länge der Strecke'
         => 'True length of the line',
     'Wallis'
@@ -4783,8 +4763,6 @@ return [
         => 'READING THEM BACK IN',
     'Wiederherstellen'
         => 'Restore',
-    'Wie in die Freigabe?'
-        => 'How into the share?',
     'Wie lang ist die gezogene Strecke wirklich?'
         => 'How long is the drawn line really?',
     'Hier stellst du ein, wie der Maßstab und deine Messlinien auf einem Foto aussehen.'
@@ -5292,10 +5270,6 @@ return [
         => ' — up to date',
     '— alle —'
         => '— all —',
-    ' — aus %s fallen sie nicht, die folgen ihrem Filter'
-        => ' — they do not fall out of %s, which follow their filters',
-    ' — aus %s fallen sie nicht, die folgt ihrem Filter'
-        => ' — they do not fall out of %s, which follows its filter',
     ' — beim Anbieter liegt Neueres'
         => ' — the provider has something newer',
     '— keine Tour —'

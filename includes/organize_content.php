@@ -64,59 +64,30 @@ function organize_process(PDO $pdo, int $userId): array
                 if ($pointIds === []) {
                     throw new InvalidArgumentException(t('Keine Punkte gewählt.'));
                 }
-                // The check on a CONTAINER (add_container) becomes an
-                // ordinary list here: one's own that is mounted there —
-                // if need be it comes into being first
-                // (organize_container_target). After that it is the same
-                // sorting-in as everywhere.
-                $add = organize_ids((string) ($_POST['add'] ?? ''));
-                foreach (organize_ids((string) ($_POST['add_container'] ?? '')) as $containerId) {
-                    $add[] = organize_container_target($pdo, $userId, $containerId);
-                }
-
-                // OR AS ORIGINALS (add_container_original): if the
-                // selection contains whole lists and the maintainer chose the
-                // growing share in the confirmation prompt, the lists
-                // THEMSELVES are mounted — only the rest of the selection
-                // goes into the vehicle list.
-                $changed   = [];
-                $mounted = [];
-                foreach (organize_ids((string) ($_POST['add_container_original'] ?? '')) as $containerId) {
-                    [$names, $rest] = organize_container_originals($pdo, $userId, $containerId, $pointIds);
-                    $mounted = array_merge($mounted, $names);
-                    if ($rest !== []) {
-                        $changed = array_merge($changed, organize_lists_apply(
-                            $pdo, $userId, $rest,
-                            [organize_container_target($pdo, $userId, $containerId)], []));
-                    }
-                }
-
-                // Removing via the container check (remove_container): the
-                // points leave all OWN leaves mounted there — original
-                // lists too, because their assignment IS the membership in
-                // the container. The dialog announces that beforehand.
-                $remove = organize_ids((string) ($_POST['remove'] ?? ''));
-                foreach (organize_ids((string) ($_POST['remove_container'] ?? '')) as $containerId) {
-                    $remove = array_merge($remove, organize_container_leaves($pdo, $userId, $containerId));
-                }
-
-                $changed = array_merge($changed, organize_lists_apply(
+                /* ONLY THE OWN LISTS (18.12.2026: „Freigaben raus"). Until
+                   then the window carried a second block of boxes, one per
+                   share, from the time when one hung one's lists into
+                   somebody's container: a tick there made a list of the
+                   share's name and mounted it. Since „Listen teilen"
+                   (0160) nobody hangs anything into a share — a share IS
+                   an own list with recipients —, so the block showed the
+                   own shared lists a second time, with a state of their
+                   own that the rows above knew nothing of. The fields
+                   add_container, add_container_original and
+                   remove_container went with it; a page still open from
+                   before sends them into the void, and its list ticks
+                   count as ever. */
+                $changed = organize_lists_apply(
                     $pdo, $userId, $pointIds,
-                    array_values(array_unique($add)),
-                    array_values(array_unique($remove))));
+                    organize_ids((string) ($_POST['add'] ?? '')),
+                    organize_ids((string) ($_POST['remove'] ?? '')));
 
-                $n = count(array_unique($changed));
+                $n = count($changed);
                 $result['message'] = match (true) {
-                    $n === 0 && $mounted === []
-                             => t('Nichts zu ändern — die Zuordnung stimmte schon.'),
-                    $n === 0 => '',
+                    $n === 0 => t('Nichts zu ändern — die Zuordnung stimmte schon.'),
                     $n === 1 => t('Die Listen eines Punktes sind angepasst.'),
                     default  => t('Die Listen von %d Punkten sind angepasst.', $n),
                 };
-                if ($mounted !== []) {
-                    $result['message'] = trim($result['message'] . ' '
-                        . t('Eingehängt: „%s".', implode('", „', array_unique($mounted))));
-                }
                 break;
 
             /* THE PENCIL AT THE ROW (the sketch, 24.08.2026):
@@ -1097,301 +1068,6 @@ function organize_ids(string $raw): array
 }
 
 /**
- * The own target list in a container — for the container check in the
- * lists dialog.
- *
- * Points never hang directly in a container, but in an OWN list mounted
- * there. The check on the container should still feel like a list check
- * (the call, 14.08.2026: "I want checkboxes") — so this function
- * takes care of the intermediate step instead of handing it to the user
- * as a separate work step:
- *
- *   1. If an own LEAF list already hangs in the container, it is the
- *      target. The check only shows in the dialog when nothing hangs,
- *      but a doubly submitted form must not create a second list.
- *   2. Otherwise: if there is an own leaf list named exactly like the
- *      container, THAT one is mounted — whoever keeps a list "Kartierung
- *      Nordhang" and checks the container of the same name means it.
- *   3. Otherwise a new list with the container's name comes into being
- *      and is mounted.
- *
- * share_create checks membership and overlap with already shared
- * branches — if that fails, its message comes onto the page as an error,
- * and nothing is half done: the list from step 3 would then be created,
- * but empty and unmounted — a second attempt picks it up again via
- * step 2.
- */
-function organize_container_target(PDO $pdo, int $userId, int $containerId): int
-{
-    // Leaf means: no (living) sublist — only leaves carry points.
-    $leafCondition = 'NOT EXISTS (SELECT 1 FROM map_lists k
-                                    WHERE k.parent_id = l.id AND k.deleted_at IS NULL)';
-
-    // ONLY THE VEHICLE counts as an existing target, not just any mounted
-    // leaf: if an ORIGINAL list hangs in the container and you check the
-    // container, the new points must not slip silently into the tended
-    // original list — that one is filled via its own check. Before
-    // migration 0051 the marking does not exist; then another leaf simply
-    // comes into being via the name search below, and that is the lesser
-    // damage.
-    if (column_exists($pdo, 'map_lists', 'is_container_list')) {
-        $stmt = $pdo->prepare(
-            "SELECT cl.list_id
-               FROM map_container_lists cl
-               JOIN map_lists l ON l.id = cl.list_id AND l.deleted_at IS NULL
-              WHERE cl.container_id = ? AND cl.user_id = ?
-                AND l.is_container_list = 1 AND $leafCondition
-              ORDER BY cl.list_id
-              LIMIT 1"
-        );
-        $stmt->execute([$containerId, $userId]);
-        $existing = $stmt->fetchColumn();
-        if ($existing !== false) {
-            return (int) $existing;
-        }
-    }
-
-    $stmt = $pdo->prepare('SELECT name FROM map_containers WHERE id = ?');
-    $stmt->execute([$containerId]);
-    $name = $stmt->fetchColumn();
-    if ($name === false) {
-        throw new InvalidArgumentException(t('Diese Freigabe gibt es nicht (mehr).'));
-    }
-
-    // No auto list as the vehicle, not even via name equality: nothing
-    // could be put into it (point_lists_set sifts it out), and the
-    // container check would run into the void without anyone seeing it.
-    $stmt = $pdo->prepare(
-        "SELECT l.id FROM map_lists l
-          WHERE l.user_id = ? AND l.name = ? AND l.deleted_at IS NULL AND $leafCondition"
-        . (autolists_ready($pdo) ? ' AND l.filter IS NULL' : '') . '
-          ORDER BY l.id
-          LIMIT 1'
-    );
-    $stmt->execute([$userId, $name]);
-    $listId = $stmt->fetchColumn();
-
-    if ($listId !== false) {
-        $listId = (int) $listId;
-    } else {
-        $listId = list_create($pdo, $userId, ['name' => $name]);
-        // MARK AS A CONTAINER LIST (migration 0051): nobody created this
-        // list deliberately — it is the vehicle of the container check and
-        // shall appear only under its container, not under "Meine
-        // Listen". ONLY the self-created one: whoever mounts their
-        // existing list via step 2 keeps it deliberately and keeps it in
-        // the tree.
-        if (column_exists($pdo, 'map_lists', 'is_container_list')) {
-            $pdo->prepare('UPDATE map_lists SET is_container_list = 1 WHERE id = ?')
-                ->execute([$listId]);
-        }
-    }
-
-    share_create($pdo, $userId, $containerId, $listId);
-    return $listId;
-}
-
-/**
- * The leaves of one's own branches mounted in a container — that is
- * where the points that are "in the container" lie. For removal via the
- * container check: remove acts on exactly these leaves.
- *
- * @return int[]
- */
-function organize_container_leaves(PDO $pdo, int $userId, int $containerId): array
-{
-    $stmt = $pdo->prepare(
-        'SELECT list_id FROM map_container_lists WHERE container_id = ? AND user_id = ?'
-    );
-    $stmt->execute([$containerId, $userId]);
-    $roots = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
-    if ($roots === []) {
-        return [];
-    }
-
-    $stmt = $pdo->prepare('SELECT id, parent_id FROM map_lists WHERE user_id = ? AND deleted_at IS NULL');
-    $stmt->execute([$userId]);
-    $children = [];
-    foreach ($stmt->fetchAll() as $z) {
-        $children[(int) ($z['parent_id'] ?? 0)][] = (int) $z['id'];
-    }
-
-    $leaves = [];
-    $stack   = $roots;
-    while ($stack !== []) {
-        $id = array_pop($stack);
-        if (($children[$id] ?? []) === []) {
-            $leaves[] = $id;
-            continue;
-        }
-        foreach ($children[$id] as $child) {
-            $stack[] = $child;
-        }
-    }
-    return $leaves;
-}
-
-/**
- * Mount whole lists from the selection into the container as ORIGINALS —
- * the growing answer of the confirmation prompt in the lists dialog.
- *
- * If the selection contains every living point assignment of a list, the
- * list is completely selected; contiguous complete branches are mounted
- * at their topmost node (one share instead of five, as when mounting via
- * the administration too). Empty leaves do not count (they contain
- * nothing one could share), container lists do not (vehicles of other
- * containers do not belong in this one), and whatever overlaps an
- * already mounted own branch stays out — its points ARE already in the
- * container.
- *
- * What comes back are the names of the mounted roots and the REST of the
- * selection: points that afterwards lie in no mounted own branch. For
- * those the caller creates the vehicle list — snapshot as before.
- *
- * The server recomputes the completeness itself instead of believing the
- * browser: between showing and submitting a point may have been added on
- * another device, and mounting a list that is no longer fully selected
- * as an original would silently share more than the selection.
- *
- * @return array{0: string[], 1: int[]}  [names of the mounted, rest]
- */
-function organize_container_originals(PDO $pdo, int $userId, int $containerId, array $pointIds): array
-{
-    $selected  = array_fill_keys(array_map('intval', $pointIds), true);
-    $withParents = column_exists($pdo, 'map_lists', 'parent_id');
-    $withVehicle = column_exists($pdo, 'map_lists', 'is_container_list');
-
-    $stmt = $pdo->prepare(
-        'SELECT id, name' . ($withParents ? ', parent_id' : '')
-        . ($withVehicle ? ', is_container_list' : '') . '
-           FROM map_lists WHERE user_id = ? AND deleted_at IS NULL'
-    );
-    $stmt->execute([$userId]);
-    $lists = [];
-    $children = [];
-    foreach ($stmt->fetchAll() as $z) {
-        $id = (int) $z['id'];
-        $lists[$id] = $z;
-        $children[(int) ($z['parent_id'] ?? 0)][] = $id;
-    }
-    if ($lists === []) {
-        return [[], array_keys($selected)];
-    }
-
-    // Living point assignments per list, in one go.
-    $space = implode(',', array_fill(0, count($lists), '?'));
-    $stmt  = $pdo->prepare(
-        "SELECT pl.list_id, pl.point_id
-           FROM map_point_lists pl
-           JOIN map_points p ON p.id = pl.point_id AND p.deleted_at IS NULL
-          WHERE pl.list_id IN ($space)"
-    );
-    $stmt->execute(array_keys($lists));
-    $pointsPer = [];
-    foreach ($stmt->fetchAll() as $z) {
-        $pointsPer[(int) $z['list_id']][] = (int) $z['point_id'];
-    }
-
-    // A node is complete when every non-empty leaf below it is completely
-    // selected — and at least one of them exists.
-    $branchPoints = function (int $id) use (&$branchPoints, $children, $pointsPer): array {
-        $all = $pointsPer[$id] ?? [];
-        foreach ($children[$id] ?? [] as $child) {
-            $all = array_merge($all, $branchPoints($child));
-        }
-        return $all;
-    };
-    $complete = function (int $id) use (&$complete, $children, $pointsPer, $selected): array {
-        // Returns: [non-empty leaves, complete ones among them]
-        if (($children[$id] ?? []) === []) {
-            $own = $pointsPer[$id] ?? [];
-            if ($own === []) {
-                return [0, 0];
-            }
-            foreach ($own as $p) {
-                if (!isset($selected[$p])) {
-                    return [1, 0];
-                }
-            }
-            return [1, 1];
-        }
-        $leaves = 0;
-        $full     = 0;
-        foreach ($children[$id] as $child) {
-            [$b, $v] = $complete($child);
-            $leaves += $b;
-            $full     += $v;
-        }
-        return [$leaves, $full];
-    };
-
-    // Already mounted own branches of this container, as id sets.
-    $stmt = $pdo->prepare(
-        'SELECT list_id FROM map_container_lists WHERE container_id = ? AND user_id = ?'
-    );
-    $stmt->execute([$containerId, $userId]);
-    $covered = [];    // pointId => true, already lies in the container
-    $occupied    = [];    // listId  => true, belongs to a mounted branch
-    foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $rootId) {
-        $stack = [(int) $rootId];
-        while ($stack !== []) {
-            $id = array_pop($stack);
-            $occupied[$id] = true;
-            foreach ($pointsPer[$id] ?? [] as $p) {
-                $covered[$p] = true;
-            }
-            foreach ($children[$id] ?? [] as $child) {
-                $stack[] = $child;
-            }
-        }
-    }
-
-    // Collect the topmost complete nodes and mount them.
-    $names = [];
-    $descend = function (int $parentId) use (&$descend, &$names, &$covered, &$occupied,
-                                           $children, $lists, $complete, $branchPoints,
-                                           $pdo, $userId, $containerId, $withVehicle): void {
-        foreach ($children[$parentId] ?? [] as $id) {
-            if ($withVehicle && (int) ($lists[$id]['is_container_list'] ?? 0) === 1) {
-                continue;
-            }
-            // If the node overlaps a mounted branch, the level below
-            // decides — the root itself must not hang a second time.
-            if (isset($occupied[$id])) {
-                continue;
-            }
-            [$leaves, $full] = $complete($id);
-            if ($leaves > 0 && $leaves === $full) {
-                try {
-                    share_create($pdo, $userId, $containerId, $id);
-                } catch (InvalidArgumentException) {
-                    // Overlap or race — then not as an original after all;
-                    // the points fall into the rest and take the snapshot
-                    // route.
-                    $descend($id);
-                    continue;
-                }
-                $names[] = (string) $lists[$id]['name'];
-                foreach ($branchPoints($id) as $p) {
-                    $covered[$p] = true;
-                }
-                continue;
-            }
-            $descend($id);
-        }
-    };
-    $descend(0);
-
-    $rest = [];
-    foreach (array_keys($selected) as $p) {
-        if (!isset($covered[$p])) {
-            $rest[] = $p;
-        }
-    }
-    return [$names, $rest];
-}
-
-/**
  * Apply the two deltas of the lists dialog to every point.
  *
  * Per point: load its own assignment, subtract remove, add add — whatever
@@ -1428,10 +1104,10 @@ function organize_lists_apply(PDO $pdo, int $userId, array $pointIds,
     }
 
     // Auto lists stay out of the COMPARISON too: remove can carry their ids
-    // (the container check collects all mounted leaves, one of them may
-    // hang among those), but point_lists_set preserves their rows
-    // anyway — if they stood in the comparison, every such order would
-    // count as a "change" without ever being one, stand bump included.
+    // (a hand-made request, a page from before the window stopped offering
+    // them), but point_lists_set preserves their rows anyway — if they
+    // stood in the comparison, every such order would count as a "change"
+    // without ever being one, stand bump included.
     $autoIds = [];
     if ($withAuto) {
         $stmt = $pdo->prepare('SELECT id FROM map_lists WHERE user_id = ? AND filter IS NOT NULL');
@@ -1461,10 +1137,8 @@ function organize_lists_apply(PDO $pdo, int $userId, array $pointIds,
         point_update($pdo, $userId, $pointId, ['lists' => $new]);
         $changed[] = $pointId;
     }
-    // The IDS, not merely the count: since the container checks make
-    // their own partial calls (rest into the vehicle list), the message
-    // counts the union — and the same id from two calls must not count
-    // twice.
+    // The ids, not merely the count: the message counts them, the tests
+    // name them.
     return $changed;
 }
 
@@ -1866,6 +1540,13 @@ function organize_render(PDO $pdo, int $userId, array $result): void
         'symbol'    => (string) ($l['symbol'] ?? 'circle'),
         'parent_id' => $l['parent_id'],
         'folder_id' => $l['folder_id'] ?? null,
+        /* THE PLACE IN THE TOP ROW (18.12.2026). Mappen and loose lists
+           stand in ONE row by sort_order (folders.php) — and the number
+           never came along here, so the browser sorted every loose list as
+           0: they all stood before the first Mappe, by name, while the
+           sidebar showed them in between. Found when the list window was
+           to stand „wie die Seitenleiste". */
+        'sort_order' => (int) ($l['sort_order'] ?? 0),
         'is_species' => (bool) $l['is_species'],
         // Container lists (migration 0051) do not stand in the own tree —
         // only under their container.
@@ -2778,9 +2459,6 @@ function organize_render(PDO $pdo, int $userId, array $result): void
     <input type="hidden" name="points" value="">
     <input type="hidden" name="add" value="">
     <input type="hidden" name="remove" value="">
-    <input type="hidden" name="add_container" value="">
-    <input type="hidden" name="add_container_original" value="">
-    <input type="hidden" name="remove_container" value="">
     <?php organize_state_inputs() ?>
 </form>
 <?php /* The tour actions: rename, merge, delete (tour_set — one operation,

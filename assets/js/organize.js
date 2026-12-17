@@ -17,7 +17,7 @@
  * must never happen here.
  */
 
-import { confirm, prompt, choose, popupMenu, report } from './dialogs.js';
+import { confirm, prompt, popupMenu, report } from './dialogs.js';
 import { t } from './i18n.js';
 import { icon } from './icons.js';
 import { tickBox, tickOf } from './tickbox.js';
@@ -272,6 +272,22 @@ function startOrganize({ lists, folders = [], points, shared = [], foreign_point
         const set = foreignBranches.get(id) ?? new Set();
         return foreignPoints.reduce((n, p) => n + (p.lists.some((x) => set.has(x)) ? 1 : 0), 0);
     };
+
+    /* THE TOP ROW (0168): Mappen and loose lists in ONE order, by
+       sort_order and then by name — the sidebar's row (listtree.js), and
+       drawn from here by the tree and by the list window alike, so the two
+       cannot come to stand in different orders. Each item is { l } for a
+       loose list or { f, inside } for a Mappe with its lists. */
+    function topItems() {
+        const loose = [];
+        const inFolder = new Map(folders.map((f) => [f.id, []]));
+        for (const l of childrenOf(null)) {
+            if (l.folder_id != null && inFolder.has(l.folder_id)) inFolder.get(l.folder_id).push(l);
+            else loose.push({ l, sort: l.sort_order ?? 0, name: l.name });
+        }
+        return [...loose, ...folders.map((f) => ({ f, inside: inFolder.get(f.id), sort: f.sort_order ?? 0, name: f.name }))]
+            .sort((a, b) => (a.sort - b.sort) || String(a.name).localeCompare(String(b.name), 'de'));
+    }
 
     /* The tree as a flat sequence in display order — for select lists. */
     function treeSequence() {
@@ -2111,18 +2127,10 @@ function startOrganize({ lists, folders = [], points, shared = [], foreign_point
            map and it is folded here. Its count is the union of its lists'
            points, a point in two of them counting once. */
         const drawTop = () => {
-            const loose = [];
-            const inFolder = new Map(folders.map((f) => [f.id, []]));
-            for (const l of childrenOf(null)) {
-                if (l.folder_id != null && inFolder.has(l.folder_id)) inFolder.get(l.folder_id).push(l);
-                else loose.push({ l, sort: l.sort_order ?? 0, name: l.name });
-            }
-            const items = [...loose, ...folders.map((f) => ({ f, sort: f.sort_order ?? 0, name: f.name }))]
-                .sort((a, b) => (a.sort - b.sort) || String(a.name).localeCompare(String(b.name), 'de'));
-            for (const item of items) {
+            for (const item of topItems()) {
                 if (item.l) { descend(null, 0, [item.l]); continue; }
                 const key = 'f' + item.f.id;
-                const inside = inFolder.get(item.f.id).filter((l) => !l.is_container_list);
+                const inside = item.inside.filter((l) => !l.is_container_list);
                 const leaves = inside.flatMap((l) => drawableKids(l.id).length > 0 ? ownLeafIds(l.id) : [l.id]);
                 const chosen = leaves.filter((k) => state.lists.has(k));
                 const ids = new Set(inside.flatMap((l) => [...branchSet(l.id)]));
@@ -3269,12 +3277,12 @@ function startOrganize({ lists, folders = [], points, shared = [], foreign_point
         const chosen = points.filter((p) => selection.has(p.id));
         const countIn = (id) => chosen.reduce((n, p) => n + (p.lists.includes(id) ? 1 : 0), 0);
 
-        /* THE SAME LIST CAN STAND THERE TWICE — once in one's own tree,
-           once under the container it is mounted in. It is ONE checkbox in
-           two rows: a click on the one flips the other too, otherwise two
-           statements about the same list would stand in the window, and
-           deltas() would not know which one counts. */
-        const mirror = new Map();   // list id -> [{ check, paint }]
+        /* Each list's box and its painter — the either-or below repaints
+           rows that were not the one clicked. (Until 18.12.2026 a list
+           could stand in the window twice, once more under a share, and
+           this map held both rows; with the block „Freigaben" gone every
+           list stands once.) */
+        const boxes = new Map();   // list id -> { check, paint }
 
         /* THE SPECIES LISTS ARE AN EITHER-OR, AND A CLICK AMONG THEM MOVES
            (17.12.2026, step 2 of the list rebuild). A find lies in at most
@@ -3299,11 +3307,11 @@ function startOrganize({ lists, folders = [], points, shared = [], foreign_point
         let speciesTarget = null;
         const speciesPaint = () => {
             for (const [id, row] of species) {
-                const z = speciesTarget === null ? row.free : (id === speciesTarget ? 'full' : 'empty');
-                for (const s of mirror.get(id) ?? []) {
-                    s.check.dataset.state = z;
-                    s.paint();
-                }
+                const box = boxes.get(id);
+                if (!box) continue;
+                box.check.dataset.state = speciesTarget === null ? row.free
+                    : (id === speciesTarget ? 'full' : 'empty');
+                box.paint();
             }
         };
         const speciesClick = (id) => {
@@ -3388,170 +3396,73 @@ function startOrganize({ lists, folders = [], points, shared = [], foreign_point
                     return;
                 }
                 const z = check.dataset.state;
-                const next =
+                check.dataset.state =
                     z === 'partial' ? 'full'
                   : z === 'full' ? 'empty'
                   : (check.dataset.start === 'partial' ? 'partial' : 'full');
-                for (const s of mirror.get(l.id) ?? []) {
-                    s.check.dataset.state = next;
-                    s.paint();
-                }
+                paint();
                 summary();
             });
 
-            if (!mirror.has(l.id)) mirror.set(l.id, []);
-            mirror.get(l.id).push({ check, paint });
+            boxes.set(l.id, { check, paint });
 
             row.append(check, nameEl, countEl);
             container.append(row);
         };
 
-        const descend = (parentId, depth) => {
-            for (const l of childrenOf(parentId)) {
-                // Container lists stand in the section below, at their
-                // container — up here they would be the same checkbox
-                // twice.
-                if (l.is_container_list) continue;
+        const descend = (items, depth) => {
+            for (const l of items) {
                 // Auto lists are no targets: their content comes solely
                 // from their filter. A checkbox here would promise a
-                // filling that the server (punkt_listen_setzen) does not
+                // filling that the server (point_lists_set) does not
                 // accept at all.
                 if (l.is_autolist) continue;
                 if (!isLeaf(l.id)) {
                     /* A heading, not a receptacle: points live only in
-                       leaves (see punkt_listen_setzen). */
+                       leaves (see point_lists_set). */
                     headingRow(l.name, depth);
-                    descend(l.id, depth + 1);
+                    descend(childrenOf(l.id), depth + 1);
                     continue;
                 }
                 leafRow(l, depth);
             }
         };
-        descend(null, 0);
+        /* IN THE SIDEBAR'S ORDER (18.12.2026: „ordne das Fenster wie die
+           Seitenleiste"): Mappen and loose lists in one row, a Mappe as a
+           heading with its lists beneath it (topItems). Until then the
+           window ran through the lists flat, by their numbers alone — the
+           order of no other place, with „Insekten" before „Pilze" because
+           both are the first of their Mappe. A Mappe whose lists are all
+           left out (auto lists) gets no heading: a head over nothing.
 
-        /* THE CONTAINERS AS TARGETS — the checkbox sits on the CONTAINER,
-           always, and only there (the call of 14.08.2026: the
-           result is hung onto the container; the lists inside are content,
-           not targets). It toggles in three stages like a list checkbox:
-           in, partly, out — "in" means the point lies in one of my lists
-           mounted there. Putting in, the server handles via the vehicle
-           list (organize_container_target); taking out releases the points
-           from all own leaves mounted there. */
-        if (shared.length > 0) {
-            const titleEl = document.createElement('div');
-            titleEl.className = 'organize-tree-title';
-            titleEl.textContent = t('Freigaben');
-            container.append(titleEl);
-
-            for (const c of shared) {
-                const leaves = ownContainerLeaves(c);
-                const have  = chosen.reduce((n, p) =>
-                    n + (p.lists.some((id) => leaves.has(id)) ? 1 : 0), 0);
-                const initial = have === 0 ? 'empty'
-                    : (have === chosen.length ? 'full' : 'partial');
-
-                const row = document.createElement('label');
-                row.className = 'organize-dialog-row';
-                row.style.setProperty('--depth', 0);
-
-                const check = document.createElement('input');
-                check.type = 'checkbox';
-                check.className = 'organize-dialog-check';
-                check.dataset.container = c.id;
-                check.dataset.start  = initial;
-                check.dataset.state = initial;
-
-                const nameEl = document.createElement('span');
-                nameEl.textContent = c.name;
-                const hintEl = document.createElement('span');
-                hintEl.className = 'item-data';
-                hintEl.textContent = c.is_mine ? '' : '· ' + c.owner;
-                const countEl = document.createElement('span');
-                countEl.className = 'organize-dialog-count';
-
-                const paint = () => {
-                    const z = check.dataset.state;
-                    check.classList.toggle('is-full', z === 'full');
-                    check.classList.toggle('is-partial', z === 'partial');
-                    countEl.textContent = z === 'partial' ? t('%s von %s', have, chosen.length)
-                        : (z === 'full' ? t('alle') : '');
-                    nativeState(check, z);
-                };
-                paint();
-
-                check.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    const z = check.dataset.state;
-                    check.dataset.state =
-                        z === 'partial' ? 'full'
-                      : z === 'full' ? 'empty'
-                      : (initial === 'partial' ? 'partial' : 'full');
-                    paint();
-                    summary();
-                });
-
-                row.append(check, nameEl, hintEl, countEl);
-                container.append(row);
-            }
+           NOTHING FOLDS HERE, whatever the sidebar keeps folded: this
+           window asks where the points go, and a list behind a fold is one
+           the answer cannot name. */
+        for (const item of topItems()) {
+            if (item.l) { descend([item.l], 0); continue; }
+            if (!item.inside.some((l) => !l.is_autolist)) continue;
+            headingRow(item.f.name, 0);
+            descend(item.inside, 1);
         }
         summary();
     }
 
-    /** The leaves of my branches mounted in this container — that is where
-     *  the points lie that are "in the container". */
-    function ownContainerLeaves(c) {
-        const leaves = new Set();
-        const descend = (id) => {
-            const children = childrenOf(id);
-            if (children.length === 0) { leaves.add(id); return; }
-            for (const k of children) descend(k.id);
-        };
-        for (const f of c.shares) {
-            for (const root of f.children.get(null) ?? []) {
-                if (listById.has(root.id)) descend(root.id);
-            }
-        }
-        return leaves;
-    }
-
+    /** What the window changes: the lists whose box left its starting state. */
     function deltas() {
-        const added            = [];
-        const removed          = [];
-        const containers       = [];
-        const containersOut    = [];
-        /* A list can stand in the window twice (own tree and container
-           section, see mirror in fillDialog) — it is counted once.
-           The states are equal via the mirror anyway; here it is only
-           about not sending them twice. */
-        const seen = new Set();
+        const added   = [];
+        const removed = [];
         for (const check of el('organize-dialog-lists').querySelectorAll('.organize-dialog-check')) {
-            // The checkbox on a container toggles like a list checkbox —
-            // in, the server handles via one's own list there
-            // (organize_container_target); out releases the points from all
-            // own leaves mounted there.
-            if (check.dataset.container) {
-                // start/state and their three values live SOLELY in this
-                // file — fillDialog() sets them, this loop reads them.
-                // Which is exactly why they could be translated without a
-                // risk the form field names did not have: a name only one
-                // file uses cannot fall out of step with a second one.
-                // The CSS had been saying is-full/is-partial all along.
-                const { start: initial, state: z } = check.dataset;
-                if (z === 'full' && initial !== 'full') containers.push(check.dataset.container);
-                if (z === 'empty' && initial !== 'empty') containersOut.push(check.dataset.container);
-                continue;
-            }
+            // start/state and their three values live SOLELY in this file —
+            // fillDialog() sets them, this loop reads them.
             const { start: initial, state: z, list } = check.dataset;
-            if (seen.has(list)) continue;
-            seen.add(list);
             if (z === 'full' && initial !== 'full') added.push(list);
             if (z === 'empty' && initial !== 'empty') removed.push(list);
         }
-        return { added, removed, containers, containersOut };
+        return { added, removed };
     }
 
     function summary() {
-        const { added, removed, containers, containersOut } = deltas();
+        const { added, removed } = deltas();
         /* A MOVE IS SAID AS ONE (17.12.2026): „+Flechten, −Pilze" are the
            two halves of one deed, and read as two they hide that the finds
            change their kind. Only where a species list comes in AND another
@@ -3569,33 +3480,6 @@ function startOrganize({ lists, folders = [], points, shared = [], foreign_point
                 .map((id) => `+„${listById.get(Number(id))?.name}"`),
             ...removed.filter((id) => !(move && isSpecies(id)))
                 .map((id) => `−„${listById.get(Number(id))?.name}"`),
-            ...containers.map((id) => `+„${sharedById.get('c:' + id)?.name}"`),
-            // On taking out, the line says WHAT the points fall out of:
-            // if an original list hangs in the container, they leave that
-            // one too — it is the same assignment, and keeping quiet would
-            // be the sort of surprise you only understand days later.
-            ...containersOut.map((id) => {
-                const c = sharedById.get('c:' + id);
-                const leaves = [...ownContainerLeaves(c)]
-                    .map((l) => listById.get(l)).filter(Boolean);
-                const originals = leaves
-                    .filter((l) => !l.is_container_list && !l.is_autolist)
-                    .map((l) => `„${l.name}"`);
-                /* If an AUTO LIST hangs in the container, the checkbox
-                   cannot take its points out — their assignment belongs
-                   to the filter. That has to stand here, or you wonder
-                   why the points "stay in the container". */
-                const auto = leaves.filter((l) => l.is_autolist)
-                    .map((l) => `„${l.name}"`);
-                let text = `−„${c?.name}"` + (originals.length > 0
-                    ? t(' (auch aus %s)', originals.join(', ')) : '');
-                if (auto.length > 0) {
-                    text += auto.length === 1
-                        ? t(' — aus %s fallen sie nicht, die folgt ihrem Filter', auto.join(', '))
-                        : t(' — aus %s fallen sie nicht, die folgen ihrem Filter', auto.join(', '));
-                }
-                return text;
-            }),
         ];
         const n = selection.size;
         el('organize-dialog-summary').textContent = parts.length === 0
@@ -3606,106 +3490,16 @@ function startOrganize({ lists, folders = [], points, shared = [], foreign_point
         el('organize-dialog-ok').disabled = parts.length === 0;
     }
 
-    /**
-     * Completely chosen own lists — the topmost nodes beneath which EVERY
-     * point lies in the selection. Empty leaves do not count (they contain
-     * nothing one could share), container lists neither (they are
-     * vehicles, not lists one keeps). The server computes the same thing
-     * once more — this here only decides whether to ask.
-     *
-     * THE COUNTERS WERE COUNTING PAST THEMSELVES until 21.08.2026: the
-     * object was created as {total, inside} and raised as z.gesamt++ /
-     * z.drin++ — the halves of one rename, and neither side complains. In
-     * JavaScript undefined++ is NaN and costs not a word, so total stayed
-     * at 0, isComplete() bailed out at its first line, and this function
-     * always returned the empty list. The consequence was invisible and
-     * pointed the wrong way: whole lists went into a container as a
-     * snapshot without anyone being asked whether they should grow along.
-     */
-    function completeLists() {
-        const per = new Map();   // list id -> { total, inside }
-        for (const p of points) {
-            for (const id of p.lists) {
-                if (!per.has(id)) per.set(id, { total: 0, inside: 0 });
-                const z = per.get(id);
-                z.total++;
-                if (selection.has(p.id)) z.inside++;
-            }
-        }
-        const isComplete = (id) => {
-            let full = 0, missing = false;
-            (function ab(i) {
-                const children = childrenOf(i);
-                if (children.length === 0) {
-                    const z = per.get(i);
-                    if (!z || z.total === 0) return;
-                    if (z.inside === z.total) full++; else missing = true;
-                    return;
-                }
-                for (const k of children) ab(k.id);
-            })(id);
-            return full > 0 && !missing;
-        };
-        const topmost = [];
-        const descend = (parentId) => {
-            for (const l of childrenOf(parentId)) {
-                if (l.is_container_list) continue;
-                if (isComplete(l.id)) { topmost.push(l); continue; }
-                descend(l.id);
-            }
-        };
-        descend(null);
-        return topmost;
-    }
-
-    dialog.querySelector('form').addEventListener('submit', async (e) => {
+    dialog.querySelector('form').addEventListener('submit', (e) => {
         e.preventDefault();
-        const { added, removed, containers, containersOut } = deltas();
-        if (added.length === 0 && removed.length === 0
-            && containers.length === 0 && containersOut.length === 0) {
-            dialog.close();
-            return;
-        }
-
-        // IF WHOLE LISTS SIT IN THE SELECTION, the maintainer decides himself
-        // HOW they go into the container — when sharing, nothing should
-        // happen tacitly, and the two paths differ exactly where it
-        // counts: whether the share grows along or is frozen. Cancel
-        // leads back into the open dialog, without consequence.
-        let snapshot  = containers;
-        let originals = [];
-        if (containers.length > 0) {
-            const full = completeLists();
-            if (full.length > 0) {
-                const names = full.map((l) => `„${l.name}"`).join(', ');
-                const single  = full.length === 1;
-                const choice = await choose({
-                    title: t('Wie in die Freigabe?'),
-                    text: single
-                        ? t('Die Auswahl enthält die Liste %s vollständig.', names)
-                        : t('Die Auswahl enthält die Listen %s vollständig.', names),
-                    options: [
-                        { value: 'originals',
-                          label: single ? t('Originalliste einhängen') : t('Originallisten einhängen'),
-                          hint: t('wachsend — auch was du dort später hinzufügst, sehen die Mitglieder') },
-                        { value: 'snapshot', label: t('Momentaufnahme'),
-                          hint: t('eigene Liste mit genau dieser Auswahl — sie wächst nur, wenn du selbst nachlegst') },
-                    ],
-                });
-                if (choice === null) return;
-                if (choice === 'originals') { originals = containers; snapshot = []; }
-            }
-        }
-
+        const { added, removed } = deltas();
         dialog.close();
+        if (added.length === 0 && removed.length === 0) return;
         // THE KEYS ARE THE FORM'S FIELD NAMES — English, like the names in
         // the markup and the $_POST keys in organize_content.php. They
         // were German here until 21.08.2026 while the other two sides had
         // long been translated, and nothing said a word (see submitForm).
-        submitForm(el('organize-lists-form'), { add: added.join(','), remove: removed.join(','),
-                                               add_container: snapshot.join(','),
-                                               add_container_original: originals.join(','),
-                                               remove_container: containersOut.join(',') });
+        submitForm(el('organize-lists-form'), { add: added.join(','), remove: removed.join(',') });
     });
     dialog.querySelector('.dialog-footer .subtle').addEventListener('click', () => dialog.close());
 
