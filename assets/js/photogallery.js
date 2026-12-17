@@ -1907,7 +1907,14 @@ export function mountPhotoGallery(host) {
             report(arrived);
             status(arrived);
         } else if (whole) {
-            /* SAID ONLY WHAT IS TRUE, AND WHY (18.12.2026: „es war eine
+            /* „ERSATZKOPIE", NOT „VERKLEINERT" (18.12.2026: „Wozu überhaupt
+               die verkleinerte Version? … Oder gibt es eine noch kleinere
+               Version?"). The copy photos.capture keeps is 2048 px at the
+               long edge, the same edge a micrograph goes into the cloud
+               with — what differs is WHERE it lands (our server, not his
+               cloud) and that it is encoded once more. „Verkleinert" made a
+               third, smaller picture out of it.
+               SAID ONLY WHAT IS TRUE, AND WHY (18.12.2026: „es war eine
                falsche Meldung, dass etwas in die Cloud geht. Stattdessen hat
                es überhaupt nichts gemacht"). Until then this announced the
                copy's upload and never looked whether it came: the cloud's
@@ -1920,10 +1927,10 @@ export function mountPhotoGallery(host) {
             status(first, true);
             fate?.then(({ state, reason }) => {
                 const text = state === 'arrived'
-                    ? t('Die Cloud hat das Foto nicht angenommen (%s). Es ist stattdessen verkleinert auf dem Server gespeichert.', refused)
+                    ? t('Die Cloud hat das Foto nicht angenommen (%s). Es liegt stattdessen als Ersatzkopie auf dem Server von YASAIMAPP.', refused)
                     : state === 'rejected'
-                        ? t('Das Foto ist NICHT gespeichert. Die Cloud hat es nicht angenommen (%s), und der Server hat auch die verkleinerte Kopie abgelehnt (%s).', refused, reason)
-                        : t('Die Cloud hat das Foto nicht angenommen (%s). Eine verkleinerte Kopie wartet auf diesem Gerät und geht hoch, sobald der Server erreichbar ist.', refused);
+                        ? t('Das Foto ist NICHT gespeichert. Die Cloud hat es nicht angenommen (%s), und der Server hat auch die Ersatzkopie abgelehnt (%s).', refused, reason)
+                        : t('Die Cloud hat das Foto nicht angenommen (%s). Eine Ersatzkopie wartet in diesem Browser und geht auf den Server von YASAIMAPP, sobald er erreichbar ist.', refused);
                 report(text);
                 status(text, state !== 'arrived');
             });

@@ -10814,12 +10814,12 @@ return [
         => 'apply the crop',
     'Die Cloud hat das Foto nicht angenommen: %s'
         => 'The cloud did not accept the photo: %s',
-    'Die Cloud hat das Foto nicht angenommen (%s). Es ist stattdessen verkleinert auf dem Server gespeichert.'
-        => 'The cloud did not accept the photo (%s). It has been saved on the server instead, reduced in size.',
-    'Das Foto ist NICHT gespeichert. Die Cloud hat es nicht angenommen (%s), und der Server hat auch die verkleinerte Kopie abgelehnt (%s).'
-        => 'The photo has NOT been saved. The cloud did not accept it (%s), and the server refused the reduced copy as well (%s).',
-    'Die Cloud hat das Foto nicht angenommen (%s). Eine verkleinerte Kopie wartet auf diesem Gerät und geht hoch, sobald der Server erreichbar ist.'
-        => 'The cloud did not accept the photo (%s). A reduced copy is waiting on this device and will be uploaded as soon as the server can be reached.',
+    'Die Cloud hat das Foto nicht angenommen (%s). Es liegt stattdessen als Ersatzkopie auf dem Server von YASAIMAPP.'
+        => 'The cloud did not accept the photo (%s). It has been saved on the YASAIMAPP server as a stand-in copy instead.',
+    'Das Foto ist NICHT gespeichert. Die Cloud hat es nicht angenommen (%s), und der Server hat auch die Ersatzkopie abgelehnt (%s).'
+        => 'The photo has NOT been saved. The cloud did not accept it (%s), and the server refused the stand-in copy as well (%s).',
+    'Die Cloud hat das Foto nicht angenommen (%s). Eine Ersatzkopie wartet in diesem Browser und geht auf den Server von YASAIMAPP, sobald er erreichbar ist.'
+        => 'The cloud did not accept the photo (%s). A stand-in copy is waiting in this browser and goes to the YASAIMAPP server as soon as it can be reached.',
     'Zuschnitt abbrechen'
         => 'cancel the crop',
     'Hilfe zum Werkzeug'
