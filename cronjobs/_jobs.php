@@ -103,6 +103,12 @@ require_once __DIR__ . '/_frame.php';
  *   per run. When the walk has passed the last folder it notes „done", and
  *   every call after that is a file read.
  *
+ * photos_to_cloud — the pictures waiting on this server for the cloud
+ *   (includes/photo_cloud.php, photos_to_cloud_run, 18.12.2026): a
+ *   microscope's stand-in copy, a phone's shot without reception. One
+ *   upload per picture, half a megabyte; a user whose cloud refuses is left
+ *   until the next run. Usually nothing waits, and the call is one query.
+ *
  * thumbs — the pictures' small previews onto this server (includes/thumbs.php,
  *   10.10.2026): one request at the picture's cloud per preview and a short
  *   pause, some eighty per run while the stock is first filled; afterwards
@@ -123,6 +129,7 @@ function cron_jobs(): array
         'protected_areas' => ['label' => 'Schutzgebiete', 'lock' => 'protected-areas', 'run' => 'cron_job_protected_areas'],
         'place_names'     => ['label' => 'Ortslagen', 'lock' => 'place_names', 'run' => 'cron_job_place_names'],
         'cloud_moves'     => ['label' => 'Umzüge', 'lock' => 'cloud_moves', 'run' => 'cron_job_cloud_moves'],
+        'photos_to_cloud' => ['label' => 'Fotos in die Cloud', 'lock' => 'photos_to_cloud', 'run' => 'cron_job_photos_to_cloud'],
         'mykis'           => ['label' => 'Kartierung', 'lock' => 'mykis', 'run' => 'cron_job_mykis'],
         'rain'            => ['label' => 'Regen', 'lock' => 'rain', 'run' => 'cron_job_rain'],
         'growth'          => ['label' => 'Wuchschance', 'lock' => 'growth', 'run' => 'cron_job_growth'],
@@ -319,7 +326,7 @@ function cron_job_login_attempts(PDO $pdo, float $deadline): array
  * what it does not finish it continues the next night, as before.
  */
 const CRON_GROUPS = [
-    'every_5_minutes' => ['cloud_moves', 'growth', 'stations', 'elevation', 'municipalities', 'protected_areas', 'place_names', 'cloud_names', 'picture_stamps', 'thumbs', 'sidecar_move'],
+    'every_5_minutes' => ['cloud_moves', 'photos_to_cloud', 'growth', 'stations', 'elevation', 'municipalities', 'protected_areas', 'place_names', 'cloud_names', 'picture_stamps', 'thumbs', 'sidecar_move'],
     'hourly'   => ['species', 'mykis', 'cloud_copies'],
     'daily'    => ['login_attempts', 'cloud_names_all', 'rain', 'picture_archives', 'backup'],
 ];
@@ -476,6 +483,14 @@ function cron_job_cloud_moves(PDO $pdo, float $deadline): array
     require_once PROJECT_PATH . '/includes/cloud_moves.php';
     return ['parts' => cloud_moves_summary(cloud_moves_run($pdo, $deadline)),
             'open'  => cloud_moves_pending($pdo)];
+}
+
+function cron_job_photos_to_cloud(PDO $pdo, float $deadline): array
+{
+    require_once PROJECT_PATH . '/includes/photo_cloud.php';
+    ['moved' => $moved, 'open' => $open] = photos_to_cloud_run($pdo, $deadline);
+    return ['parts' => $moved > 0 ? [$moved . ' Foto' . ($moved === 1 ? '' : 's') . ' in die Cloud gebracht'] : [],
+            'open'  => $open];
 }
 
 function cron_job_elevation(PDO $pdo, float $deadline): array

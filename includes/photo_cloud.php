@@ -502,6 +502,67 @@ function photos_to_cloud(PDO $pdo, int $userId, ?int $pointId = null, int $atMos
 }
 
 /**
+ * THE WAITING ROOM EMPTIED BY THE CLOCK (18.12.2026: „2 Fotos pro Öffnen
+ * ist keine gute Idee, denn ich mache manchmal bis zu 50 Mikroskopfotos
+ * … Das heißt, das Umziehen müssten wir einem Cron-Job überlassen").
+ * A picture reaches this server when its way into the cloud failed — the
+ * microscope's stand-in copy, a phone without reception — and the upload
+ * request tries the push once (api/v1/photos.php). What that leaves lying
+ * went on only when somebody opened the find, two at a time
+ * (api/v1/cloud.php, 'files'): fifty micrographs wanted twenty-five
+ * openings that never come. Now the five-minute bundle carries them
+ * (cronjobs/_jobs.php, photos_to_cloud), oldest first, every user with a
+ * cloud.
+ *
+ * A USER WHOSE CLOUD REFUSES IS LEFT FOR THIS RUN at his first picture
+ * that has its file and still did not go — the provider is down or full,
+ * and the next ninety would cost ninety refusals. A row whose file is
+ * missing costs nothing and is passed by, so it can never block the
+ * ones behind it.
+ *
+ * @return array{moved: int, open: int}  open: still waiting at users with a cloud
+ */
+function photos_to_cloud_run(PDO $pdo, float $deadline): array
+{
+    if (!photos_ready($pdo) || !column_exists($pdo, 'map_photos', 'cloud_fileid') || !cloud_ready($pdo)) {
+        return ['moved' => 0, 'open' => 0];
+    }
+    $users = $pdo->query('SELECT DISTINCT user_id FROM map_photos WHERE cloud_fileid IS NULL ORDER BY user_id')
+        ->fetchAll(PDO::FETCH_COLUMN);
+    $rows = $pdo->prepare('SELECT * FROM map_photos WHERE user_id = ? AND cloud_fileid IS NULL ORDER BY id');
+    $moved = 0;
+    $open = 0;
+    foreach ($users as $user) {
+        $userId = (int) $user;
+        if (!photo_cloud_ready($pdo, $userId)) {
+            continue;
+        }
+        $rows->execute([$userId]);
+        $waiting = $rows->fetchAll();
+        $left = count($waiting);
+        foreach ($waiting as $photo) {
+            if (microtime(true) >= $deadline) {
+                break;
+            }
+            if (photo_to_cloud($pdo, $userId, $photo)) {
+                $moved++;
+                $left--;
+                continue;
+            }
+            $path = photo_file($userId, (string) $photo['filename']);
+            if ($path !== null && is_file($path)) {
+                break;
+            }
+        }
+        $open += $left;
+        if (microtime(true) >= $deadline) {
+            break;
+        }
+    }
+    return ['moved' => $moved, 'open' => $open];
+}
+
+/**
  * The measuring data as a sidecar file WITH the picture in the cloud
  * (28.08.2026) — since 10.11.2026 in the subfolder
  * „Bearbeitung" of the picture's folder (SIDECAR_FOLDER): a safety copy, so a database crash could be
