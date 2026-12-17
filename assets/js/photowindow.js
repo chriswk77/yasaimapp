@@ -6900,6 +6900,15 @@ export function mountPhotoWindow(host) {
             if (claim()) pathFinish();
             return;
         }
+        /* ENTER IS „FERTIG" WHILE CROPPING (17.12.2026: „den Zuschnitt
+           bestätigen mit Enter, also das Fenster schließen und den Zuschnitt
+           anwenden") — the twin of Escape, which cancels (escapeStep).
+           Prevented for the same reason as above: a button of the crop bar
+           may hold the focus. */
+        if (k === 'Enter' && developMode && cropEditing) {
+            if (claim()) cropDone();
+            return;
+        }
         if (!developMode) {
             const mode = RAIL_KEYS[k];
             if (mode === undefined) return;
@@ -6996,6 +7005,7 @@ export function mountPhotoWindow(host) {
             return out;
         }
         out.push({ title: t('Bearbeiten'), rows: [[t('O halten'), t('das Original zeigen')], ['R', t('Zuschneiden, Drehen')],
+            ...(cropEditing ? [[t('Enter'), t('Zuschnitt übernehmen')], ['Esc', t('Zuschnitt abbrechen')]] : []),
             ...(versionsEl && !versionsEl.hidden ? [['V', t('nächste Bearbeitung')]] : [])] });
         const brushRows = [[t('Shift + Mausrad'), t('Pinselgröße')], [t('Ctrl + Mausrad'), t('weiche Kante')]];
         if (developTab === 'spots') {
@@ -7427,16 +7437,19 @@ export function mountPhotoWindow(host) {
         const cancel = add(t('Abbrechen'), () => escapeStep());
         cancel.className = 'photo-crop-cancel';
         cancel.title = t('Alles bleibt, wie es vor dem Zuschneiden war');
-        const done = add(t('Fertig'), () => {
-            cropEditing = false;
-            cropBefore = null;
-            photoZoom.reset();
-            developPanelDraw();
-            viewUpdate();
-        });
+        const done = add(t('Fertig'), cropDone);
         done.className = 'photo-crop-done';
         done.title = t('Esc bricht ab und lässt alles, wie es vorher war');
         cropBarExpandRow(add, row);
+    }
+
+    /** „Fertig" — and Enter (photoKeys): the crop, the turn and the line stand as they are. */
+    function cropDone() {
+        cropEditing = false;
+        cropBefore = null;
+        photoZoom.reset();
+        developPanelDraw();
+        viewUpdate();
     }
 
     /* The crop over the whole turned picture: the outside darkened, the edges
@@ -8655,6 +8668,8 @@ export function mountPhotoWindow(host) {
         expandPlateSync();
         // An SVG element has no `hidden` property of its own (it is no HTMLElement) — the attribute it is.
         developSvg.toggleAttribute('hidden', !show);
+        // The crop's frame is no drawing M hides (photowindow.css, is-drawings-hidden).
+        developSvg.classList.toggle('is-crop', show && cropEditing);
         developSvg.textContent = '';
         if (!show) return;
         const nw = photoImageEl.naturalWidth, nh = photoImageEl.naturalHeight;

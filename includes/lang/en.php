@@ -10836,6 +10836,10 @@ return [
         => 'Enter',
     'gebogene Länge abschließen'
         => 'finish the curved length',
+    'Zuschnitt übernehmen'
+        => 'apply the crop',
+    'Zuschnitt abbrechen'
+        => 'cancel the crop',
     'Hilfe zum Werkzeug'
         => 'Help for the tool',
     'gewählte Stelle löschen'

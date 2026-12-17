@@ -3417,6 +3417,12 @@
    ring stays, which shows where one paints. */
 .photo-window-image.is-drawings-hidden :is(.photo-overlay, .photo-develop-overlay) { visibility: hidden; }
 .photo-window-image.is-drawings-hidden .photo-brush-ring { visibility: visible; }
+/* …and the crop's frame, the straightening line and the border's choices
+   while „Zuschneiden, Drehen" is in hand (17.12.2026: „der
+   Zuschnittrahmen und der Ausrichten-Strich etc., das sind keine Masken"):
+   they are the tool itself, and M stays meant for the masks and measures
+   that wait behind it. */
+.photo-window-image.is-drawings-hidden .photo-develop-overlay.is-crop { visibility: visible; }
 /* …and the measure one is setting right now — its taps and the line that
    rides with the pointer (photowindow.js, drawOverlay): hidden with the
    rest, the next one would be measured blind. */
