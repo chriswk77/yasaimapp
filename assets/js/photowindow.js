@@ -1259,6 +1259,7 @@ export function mountPhotoWindow(host) {
     })();
     let brushPaint = null;          // {id, stroke}: the stroke in hand, already in its mask's list
     let maskShown = -1;             // the mask the renderer last laid red over the picture (masksOf's index)
+    let maskDrawn = null;           // the gradient being drawn or pulled right now — its red shows (maskOverlay)
     /** A brush mask chosen in „Masken": presses on the picture paint into it. */
     const brushOn = () => photoWindow.open && developMode && developTab === 'masks' && !developBefore
         && maskChosen?.kind === 'brush' && maskPlacing === null;
@@ -6621,6 +6622,15 @@ export function mountPhotoWindow(host) {
             const at = masksOf(develop).findIndex((x) => x.m === maskPeek);
             if (at >= 0) return at;
         }
+        /* THE GRADIENT SHOWS ITS RED WHILE IT IS DRAWN (17.12.2026: „die
+           Maske an sich, also das Rote, den Verlauf, diesen beim Aufziehen
+           schon mit anzeigen, damit man gleich sieht, ob die Maske normal
+           ist oder invertiert") — and while a grip of it is pulled, for the
+           same reason. Let go, the picture is bare again. */
+        if (maskDrawn && developMode && developTab === 'masks') {
+            const at = masksOf(develop).findIndex((x) => x.m === maskDrawn);
+            if (at >= 0) return at;
+        }
         if (!brushOn()) return -1;
         const m = maskOf(maskChosen);
         if (!m) return -1;
@@ -8782,15 +8792,24 @@ export function mountPhotoWindow(host) {
                 dy /= len;
                 const L = Math.hypot(nw, nh) * 3;   // far past every edge, the picture zoomed out included
                 const across = ([x, y]) => ({ x1: x + dy * L, y1: y - dx * L, x2: x - dy * L, y2: y + dx * L });
+                const from = group.children.length;
                 twice('line', across(p1));
                 el('line', { ...across(centre), stroke: '#fff', 'stroke-width': u, 'stroke-opacity': .6 });
                 twice('line', across(p2), dash);
-                if (!may) return;
-                hold('line', across(p1), 'line1', kind, i);
-                hold('line', across(p2), 'line2', kind, i);
-                grip('circle', { cx: centre[0], cy: centre[1], r: 6 * u, fill: '#fff', stroke: '#000', 'stroke-width': 1.5 * u }, 'move', kind, i);
-                grip('circle', { cx: p1[0], cy: p1[1], r: 6 * u, fill: '#fff', stroke: '#000', 'stroke-width': 1.5 * u }, 'p1', kind, i);
-                grip('circle', { cx: p2[0], cy: p2[1], r: 6 * u, fill: '#000', stroke: '#fff', 'stroke-width': 1.5 * u }, 'p2', kind, i);
+                if (may) {
+                    hold('line', across(p1), 'line1', kind, i);
+                    hold('line', across(p2), 'line2', kind, i);
+                    grip('circle', { cx: centre[0], cy: centre[1], r: 6 * u, fill: '#fff', stroke: '#000', 'stroke-width': 1.5 * u }, 'move', kind, i);
+                    grip('circle', { cx: p1[0], cy: p1[1], r: 6 * u, fill: '#fff', stroke: '#000', 'stroke-width': 1.5 * u }, 'p1', kind, i);
+                    grip('circle', { cx: p2[0], cy: p2[1], r: 6 * u, fill: '#000', stroke: '#fff', 'stroke-width': 1.5 * u }, 'p2', kind, i);
+                }
+                /* THE GRADIENT IN HAND IS THE TOOL, NO DRAWING M HIDES
+                   (17.12.2026: „bei den Verläufen würde ich die Linien auf
+                   jeden Fall nicht in die Maskenebene setzen. Das ist ja das
+                   Werkzeug, mit dem ich arbeiten muss, wo ich die ganzen
+                   Punkte zum Anfassen habe") — photowindow.css,
+                   is-drawings-hidden. The other masks' pins still go. */
+                for (const n of [...group.children].slice(from)) n.classList.add('photo-develop-tool');
             });
         }
         if (brushOn()) brushRingDraw(el, u);
@@ -8823,6 +8842,7 @@ export function mountPhotoWindow(host) {
         const r = maskOf(chosen);
         if (!r) return;
         gripDrag = { id: e.pointerId, kind: grip.dataset.grip, mask: chosen.kind, r, start: picturePx(e), from: { ...r } };
+        if (chosen.kind === 'linear') maskDrawn = r;
         developSvg.setPointerCapture(e.pointerId);
         developHandles();
     });
@@ -8921,6 +8941,7 @@ export function mountPhotoWindow(host) {
         if (!gripDrag || gripDrag.id !== e.pointerId) return;
         const wasFeather = gripDrag.kind === 'inner';
         gripDrag = null;
+        maskDrawn = null;
         swallowClick();
         developQueue();
         // The soft edge's slider follows the inner line.
@@ -9105,6 +9126,7 @@ export function mountPhotoWindow(host) {
         }
         maskPlacing = null;
         placeDrag = { id: e.pointerId, r, kind, start: [px, py] };
+        if (kind === 'linear') maskDrawn = r;
         photoFrame.setPointerCapture(e.pointerId);
         developPanelDraw();
     }, true);
@@ -9135,6 +9157,7 @@ export function mountPhotoWindow(host) {
         e.stopPropagation();
         const { r, kind } = placeDrag;
         placeDrag = null;
+        maskDrawn = null;
         swallowClick();
         // A click without a drag: the usual size — a gradient a quarter of the picture deep, downwards.
         if (kind === 'radial' && r.rx < .02 && r.ry < .02) Object.assign(r, { rx: radialNew().rx, ry: radialNew().ry });
