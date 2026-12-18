@@ -313,7 +313,12 @@ function share_rights_form(array $f, string $target, int $points = 0): void
             <input type="hidden" name="action" value="rights">
             <input type="hidden" name="share" value="<?= (int) $f['id'] ?>">
 
-            <?php if (array_key_exists('joint', $f)): ?>
+            <?php /* NOT OFFERED FOR A SPECIES LIST (17.12.2026,
+                 list_joint_allowed in container.php; the caller asks and
+                 hands the answer over as joint_offer) — only one that
+                 stands on from before keeps its box, so it can be taken
+                 out. */ ?>
+            <?php if (array_key_exists('joint', $f) && ($f['joint'] || ($f['joint_offer'] ?? true))): ?>
                 <?php /* GEMEINSAM BEARBEITEN (21./22.09.2026): the members
                      fill and tend the list together — every right below at
                      once, and setting points into it. Migration 0110.
@@ -686,7 +691,7 @@ function share_block(PDO $pdo, int $userId, array $c, array $details, array $add
                                 <?= h($points === 1 ? t('1 Punkt') : t('%d Punkte', $points)) ?> ·
                                 <?= h(!empty($f['joint']) ? t('gemeinsam: alle bearbeiten alles, jeder setzt Punkte') : share_rights_readable($f['rights'])) ?></span>
                             <?php if ($f['user_id'] === $userId && share_rights_ready($pdo)): ?>
-                                <?php share_rights_form($f, $target, $points); ?>
+                                <?php share_rights_form($f + ['joint_offer' => list_joint_allowed($pdo, (int) $f['list_id'])], $target, $points); ?>
                             <?php endif; ?>
                         </span>
                         <?php if ($f['user_id'] === $userId || $isOwner): ?>

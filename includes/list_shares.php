@@ -35,6 +35,25 @@
  * keeps working without knowing about recipients. The difference to the
  * old joint list: the others' rights are exactly the ticks, no longer
  * everything at once, and the filter applies to every viewer.
+ *
+ * THAT ONE TICK EXISTS ONLY FOR A PLAIN LIST (decided 17.12.2026, step 5
+ * of the list rebuild; the reasoning stands at list_joint_allowed() in
+ * container.php). A species list is shared with every other right and
+ * with a filter; list_share_save() refuses a recipient GAINING
+ * `own_points` there, and the overview tells the window (joint_allowed),
+ * which then does not offer the tick.
+ *
+ * WHAT STOOD BEFORE THE RULE KEEPS WORKING. A recipient who already works
+ * in a species list — none on the installation this was built for, but
+ * the code is public — keeps his tick until the owner takes it out, and
+ * his points go home then as they always did. DISCARDED: dropping the
+ * tick with the next save of that list's recipients. The window sends the
+ * whole set at every change, so ticking a second friend would have sent
+ * the first one's points home without anybody having asked for it — and
+ * this is the one part of the window where every step is a question
+ * (recipients.js). The same stance as for a species list of the old kind
+ * (list_packages.php): it works on, cannot come into being any more, and
+ * has one way out.
  */
 
 declare(strict_types=1);
@@ -579,7 +598,7 @@ function list_share_chat_member(PDO $pdo, int $userId, int $containerId): bool
  * window can show them all with their boxes (the same picture as „Direkt
  * teilen" in the point window).
  *
- * @return array{container:?int, recipients: array[], friends: array[], groups: array[], points:int}
+ * @return array{container:?int, recipients: array[], friends: array[], groups: array[], points:int, joint_allowed:bool}
  */
 function list_share_overview(PDO $pdo, int $ownerId, int $listId): array
 {
@@ -642,6 +661,9 @@ function list_share_overview(PDO $pdo, int $ownerId, int $listId): array
         'groups'     => $groups,
         'fields'     => array_column(list_fields_of_root($pdo, $listId), 'name'),
         'points'     => (int) $stmt->fetchColumn(),
+        // Whether „eigene Punkte in die Liste setzen" is on offer — not
+        // for a species list. The window draws by it and knows no rule.
+        'joint_allowed' => list_joint_allowed($pdo, $listId),
     ];
 }
 
@@ -708,6 +730,31 @@ function list_share_save(PDO $pdo, int $ownerId, int $listId, array $recipients)
     }
 
     $containerId = list_share_container($pdo, $listId);
+
+    /* NOBODY BEGINS TO WORK IN A SPECIES LIST (17.12.2026, the file's
+       head). Asked BEFORE anything is written — a share that came into
+       being only to be refused would leave an empty container behind.
+       Refused loudly and not dropped: a tick one believes to have set and
+       that never arrives is the error list_share_rights_clean() names.
+       Whoever carries the tick from before may be sent along again. */
+    if (!list_joint_allowed($pdo, $listId)) {
+        $working = [];
+        if ($containerId !== null) {
+            $stmt = $pdo->prepare('SELECT type, target_id, rights FROM map_container_members WHERE container_id = ?');
+            $stmt->execute([$containerId]);
+            foreach ($stmt->fetchAll() as $z) {
+                if (in_array('own_points', rights_read($z['rights']), true)) {
+                    $working[$z['type'] . ':' . (int) $z['target_id']] = true;
+                }
+            }
+        }
+        foreach ($wanted as $key => $w) {
+            if (in_array('own_points', $w['rights'], true) && !isset($working[$key])) {
+                throw new InvalidArgumentException(t('In eine Artenliste setzt nur du selbst Punkte. Gemeinsam arbeiten könnt ihr in einer normalen Liste.'));
+            }
+        }
+    }
+
     if ($containerId === null && $wanted === []) {
         return ['container' => null, 'added' => 0, 'removed' => 0, 'home' => 0];
     }
@@ -925,11 +972,17 @@ function list_share_picture_removed_note(PDO $pdo, int $userId, int $pointId, in
 /**
  * A recipient's rights as one plain phrase, from the owner's side — the
  * PHP twin of summary() in assets/js/recipients.js: every tick by name, no
- * levels.
+ * levels. $jointAllowed is the overview's joint_allowed of that list.
  */
-function list_share_rights_readable(array $rights, array $fields = []): string
+function list_share_rights_readable(array $rights, array $fields = [], bool $jointAllowed = true): string
 {
-    $all = array_diff(LIST_SHARE_RIGHTS, $rights) === []
+    /* „ALLES" IS EVERYTHING THE LIST OFFERS. In a species list the tick
+       `own_points` is not on offer (list_joint_allowed), so whoever has
+       every other right there „darf alles" — otherwise the phrase could
+       never be reached and the row would spell out eight rights for
+       ever. The same in allowsAll() of recipients.js. */
+    $offered = $jointAllowed ? LIST_SHARE_RIGHTS : array_values(array_diff(LIST_SHARE_RIGHTS, ['own_points']));
+    $all = array_diff($offered, $rights) === []
         && (in_array('field:*', $rights, true)
             || array_diff(array_map(static fn(string $f): string => 'field:' . $f, $fields), $rights) === []);
     if ($all) {
@@ -994,7 +1047,7 @@ function list_shares_given(PDO $pdo, int $ownerId): array
             'name'       => list_share_path($pdo, $listId),
             'recipients' => array_map(static fn(array $r): array => $r + [
                 'what' => ($r['filter_text'] !== null ? t('Filter: %s', $r['filter_text']) : t('sieht alle Punkte'))
-                    . ' · ' . list_share_rights_readable($r['rights'], $fields),
+                    . ' · ' . list_share_rights_readable($r['rights'], $fields, $data['joint_allowed']),
             ], $data['recipients']),
         ];
     }
@@ -1032,7 +1085,7 @@ function list_shares_received(PDO $pdo, int $userId): array
             'owner'     => (string) $c['owner_name'],
             'what'      => ($filters === null ? t('du siehst alle Punkte')
                     : t('du siehst: %s', implode(' ' . t('oder') . ' ', array_map('list_share_filter_readable', $filters))))
-                . ' · ' . list_share_rights_readable($viewer['rights'], $fields),
+                . ' · ' . list_share_rights_readable($viewer['rights'], $fields, list_joint_allowed($pdo, $listId)),
             'joint'     => $viewer['own_points'],
         ];
     }

@@ -26,6 +26,14 @@
  *
  *   THE OLD DOORS REFUSE a list share — hanging in, taking people in.
  *
+ *   NOBODY BEGINS TO WORK IN A SPECIES LIST (17.12.2026): the tick
+ *   `own_points` is refused there while every other right and the filter
+ *   go on; the overview says so to the window; whoever carries the tick
+ *   from before keeps it until it is taken out, and his points go home
+ *   then. If that falls, somebody else's finds land in a person's pool of
+ *   finds — or, the other way round, a save of the recipients sends
+ *   points home that nobody asked to move.
+ *
  * Everything created is removed again at the end.
  */
 
@@ -203,6 +211,87 @@ try {
         ->fetchAll(PDO::FETCH_COLUMN);
     check($home === [joint_home_name('PRUEF Pilze')], "without the tick ben's find went home into his own list");
     check(!list_share_chat_member($pdo, $ben, $cId), 'and he, who only looks now, is out of the chat');
+
+    echo "A species list is shared, never worked in together:\n";
+    /* Made by hand: list_create() makes plain lists only since the
+       packages (0216), and the rule goes by the flag, whatever the list's
+       kind — a package or one of the old kind. */
+    $species = list_create($pdo, $anna, ['name' => 'PRUEF Artenliste', 'color' => '#336699', 'symbol' => 'circle']);
+    $pdo->prepare('UPDATE map_lists SET is_species = 1 WHERE id = ?')->execute([$species]);
+    $pdo->prepare('INSERT INTO map_list_fields (list_id, name, type, is_species, sort_order) VALUES (?, ?, ?, 0, 0)')
+        ->execute([$species, 'PRUEF Substrat', 'text']);
+    $russula = point_create($pdo, $anna, ['lat' => 50.6, 'lon' => 8.6, 'title' => 'Russula emetica', 'lists' => [$species]]);
+
+    check(list_joint_allowed($pdo, $root) && !list_joint_allowed($pdo, $species),
+        'the tick is on offer for the plain list, not for the species list');
+    check(list_share_overview($pdo, $anna, $root)['joint_allowed'] === true
+          && list_share_overview($pdo, $anna, $species)['joint_allowed'] === false,
+        'and the overview tells the window so');
+
+    $said = '';
+    try {
+        list_share_save($pdo, $anna, $species, [['type' => 'friend', 'id' => $ben, 'rights' => ['title', 'own_points']]]);
+    } catch (InvalidArgumentException $e) {
+        $said = $e->getMessage();
+    }
+    check(str_contains($said, 'Artenliste'), 'own_points on a species list is refused, in words that name the reason');
+    check(list_share_container($pdo, $species) === null, 'and the refusal leaves no empty share behind');
+
+    $every = array_values(array_diff(LIST_SHARE_RIGHTS, ['own_points']));
+    $shared = list_share_save($pdo, $anna, $species, [
+        ['type' => 'friend', 'id' => $ben, 'rights' => array_merge($every, ['field:*'])],
+        ['type' => 'friend', 'id' => $dora, 'rights' => ['title'], 'filter' => ['terms' => [['type' => 'contains', 'text' => 'russula']]]],
+    ]);
+    $sId = (int) $shared['container'];
+    check($sId > 0 && $ids(container_points($pdo, $sId, [], $dora)) === [$russula],
+        'every other right and the filter share a species list as before');
+    check(!in_array($species, joint_list_ids($pdo, $ben), true), 'ben, with every right there is to give, may not file into it');
+    check((int) $pdo->query("SELECT joint FROM map_container_lists WHERE container_id = $sId")->fetchColumn() === 0,
+        'the share row is not joint');
+    check(list_share_rights_readable(array_merge($every, ['field:*']), ['PRUEF Substrat'], false) === t('darf alles'),
+        'whoever has all a species list offers „darf alles"');
+    check(list_share_rights_readable(array_merge($every, ['field:*']), ['PRUEF Substrat']) !== t('darf alles'),
+        'in a plain list the same ticks are not yet all of them');
+    check(rejected(fn() => list_share_save($pdo, $anna, $species, [
+            ['type' => 'friend', 'id' => $ben, 'rights' => array_merge($every, ['field:*'])],
+            ['type' => 'friend', 'id' => $dora, 'rights' => ['title', 'own_points']],
+        ])), 'a recipient already there cannot gain the tick either');
+    $doraRights = rights_read($pdo->query("SELECT rights FROM map_container_members WHERE container_id = $sId AND type = 'friend' AND target_id = $dora")->fetchColumn());
+    check($doraRights === ['title'], 'and the refused save changed nothing');
+
+    echo "One who works in a species list from before the rule:\n";
+    $pdo->prepare("UPDATE map_container_members SET rights = ? WHERE container_id = ? AND type = 'friend' AND target_id = ?")
+        ->execute([json_encode(['title', 'own_points']), $sId, $ben]);
+    list_share_joint_sync($pdo, $sId);
+    check(in_array($species, joint_list_ids($pdo, $ben), true), 'he may go on filing into it');
+    $bensOld = point_create($pdo, $ben, ['lat' => 50.7, 'lon' => 8.7, 'title' => 'Lactarius rufus', 'lists' => [$species]]);
+    check((int) $pdo->query("SELECT COUNT(*) FROM map_point_lists WHERE point_id = $bensOld AND list_id = $species")->fetchColumn() === 1,
+        'and his find lies in the species list');
+    // The window sends the whole set at every change — here dora's filter goes.
+    $kept = list_share_save($pdo, $anna, $species, [
+        ['type' => 'friend', 'id' => $ben, 'rights' => ['title', 'own_points']],
+        ['type' => 'friend', 'id' => $dora, 'rights' => ['title']],
+    ]);
+    check($kept['home'] === 0
+          && (int) $pdo->query("SELECT COUNT(*) FROM map_point_lists WHERE point_id = $bensOld AND list_id = $species")->fetchColumn() === 1,
+        'a save that sends his tick along again leaves him and his find where they are');
+    check(rejected(fn() => list_share_save($pdo, $anna, $species, [
+            ['type' => 'friend', 'id' => $ben, 'rights' => ['title', 'own_points']],
+            ['type' => 'friend', 'id' => $dora, 'rights' => ['title', 'own_points']],
+        ])), 'but nobody joins him');
+    $out = list_share_save($pdo, $anna, $species, [
+        ['type' => 'friend', 'id' => $ben, 'rights' => ['title']],
+        ['type' => 'friend', 'id' => $dora, 'rights' => ['title']],
+    ]);
+    $bensHome = $pdo->query("SELECT l.name FROM map_point_lists pl JOIN map_lists l ON l.id = pl.list_id WHERE pl.point_id = $bensOld")
+        ->fetchAll(PDO::FETCH_COLUMN);
+    check($out['home'] === 1 && $bensHome === [joint_home_name('PRUEF Artenliste')],
+        'the tick taken out, his find goes home into a list of his own');
+    check(rejected(fn() => list_share_save($pdo, $anna, $species, [
+            ['type' => 'friend', 'id' => $ben, 'rights' => ['title', 'own_points']],
+            ['type' => 'friend', 'id' => $dora, 'rights' => ['title']],
+        ])), 'and once out, the tick cannot be set again');
+    list_share_save($pdo, $anna, $species, []);
 
     echo "Looks per viewer:\n";
     shared_look_set($pdo, $ben, $leaf, '#00ff00', 'flag');

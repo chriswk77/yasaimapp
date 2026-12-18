@@ -312,6 +312,22 @@ try {
         )->fetchColumn();
         check(rejected(fn() => share_joint_set($pdo, $ben, $fgId, true)),
             'only the sharer switches her list to joint');
+        /* NOT A SPECIES LIST (17.12.2026, list_joint_allowed) — the old
+           box's switch asks the same question as the tick of „Listen
+           teilen". Only the step from off to on is refused: the form
+           sends the switch with every save of the rights, and one that
+           stands on from before must survive that. */
+        $sharedList = (int) $pdo->query("SELECT list_id FROM map_container_lists WHERE id = $fgId")->fetchColumn();
+        $pdo->exec("UPDATE map_lists SET is_species = 1 WHERE id = $sharedList");
+        check(rejected(fn() => share_joint_set($pdo, $anna, $fgId, true)),
+            'a species list is not switched to joint');
+        check(!rejected(fn() => share_joint_set($pdo, $anna, $fgId, false)),
+            'a save that leaves the switch off goes through');
+        $pdo->exec("UPDATE map_container_lists SET joint = 1 WHERE id = $fgId");
+        check(!rejected(fn() => share_joint_set($pdo, $anna, $fgId, true)),
+            'one that stands on from before the rule survives a save');
+        $pdo->exec("UPDATE map_container_lists SET joint = 0 WHERE id = $fgId");
+        $pdo->exec("UPDATE map_lists SET is_species = 0 WHERE id = $sharedList");
         check(!in_array($leaf, joint_list_ids($pdo, $ben), true),
             'before the switch ben may not file into the leaf');
         $before = point_create($pdo, $ben, ['lat' => 51.15, 'lon' => 10.15, 'title' => 'PRUEF Bens Versuch', 'lists' => [$leaf]]);

@@ -76,6 +76,14 @@ const COLLECTION_START_FIELDS = [COLLECTION_SUBSTRATE_FIELD];
  * species too — the same right that lets him file his points into that
  * list. The species stays HIS find (shared is sight and work, never
  * ownership); place, day and finder are still the Aufsammlung's.
+ *
+ * THAT LIST IS A PLAIN ONE SINCE 17.12.2026 (step 5 of the list rebuild,
+ * list_joint_allowed in container.php): nobody begins to work in a
+ * species list any more. Whoever shares a dung now lays the Aufsammlung
+ * into a plain list — beside his species list, where it may stay — and
+ * shares THAT with the tick. This door asks only whether the Aufsammlung
+ * lies in a list the other works in, so it needed no change; where his
+ * species then lies is collection_species_lists().
  */
 function collection_parent(PDO $pdo, int $userId, mixed $id): array
 {
@@ -209,6 +217,9 @@ function collection_before_create(PDO $pdo, int $userId, array $data): array
         return $data;
     }
     $parent = collection_parent($pdo, $userId, $data['collection_id']);
+    if ((int) $parent['user_id'] !== $userId) {
+        $data['lists'] = collection_species_lists($pdo, $userId, (int) $parent['id'], (array) ($data['lists'] ?? []));
+    }
     $data['lat'] = (float) $parent['lat'];
     $data['lon'] = (float) $parent['lon'];
     $data['accuracy_m'] = $parent['accuracy_m'];
@@ -234,6 +245,66 @@ function collection_before_create(PDO $pdo, int $userId, array $data): array
         }
     }
     return $data;
+}
+
+/**
+ * SOMEBODY ELSE'S AUFSAMMLUNG, ONE'S OWN SPECIES LIST (17.12.2026, step 5
+ * of the list rebuild).
+ *
+ * The window sends a new species with the Aufsammlung's lists
+ * (collectionui.js), and until this step the other one's species went
+ * into the HOLDER's species list, through the tick „eigene Punkte setzen"
+ * on it. That tick is gone for species lists (list_joint_allowed), and
+ * point_lists_set() drops a list one may not file into without a word —
+ * so his species would have ended in the plain working list alone: no
+ * find, no fields, no link into the name lists, no find number.
+ *
+ * It is HIS find, so it lies in HIS species list — of the same group as
+ * the one the holder filed the Aufsammlung under: what grows from a dung
+ * in her „Pilze" is a fungus in his „Pilze" too. „Jeder mit seiner
+ * eigenen Ablage", as for every shared find (point_owners.php); the
+ * filing he gets as the Aufsammlung's co-owner is that list as well
+ * (collection_after_create takes the first own list it finds here).
+ *
+ * NOTHING IS GUESSED. An Aufsammlung that lies in no fixed species list
+ * names no group, and a group he has switched off is not switched on for
+ * him: then the lists stay as sent and he files the find himself. One of
+ * his own species lists among the lists sent is his choice and stands.
+ *
+ * @param array<int|string> $lists as the request sent them
+ * @return array<int|string>
+ */
+function collection_species_lists(PDO $pdo, int $userId, int $collectionId, array $lists): array
+{
+    require_once __DIR__ . '/list_packages.php';
+    $mine = list_packages_of($pdo, $userId);   // nothing before 0216
+    if ($mine === []) {
+        return $lists;
+    }
+    if ($lists !== []) {
+        $marks = implode(',', array_fill(0, count($lists), '?'));
+        $stmt  = $pdo->prepare("SELECT 1 FROM map_lists
+                                 WHERE id IN ($marks) AND user_id = ? AND is_species = 1 AND deleted_at IS NULL LIMIT 1");
+        $stmt->execute([...array_map('intval', array_values($lists)), $userId]);
+        if ($stmt->fetchColumn() !== false) {
+            return $lists;
+        }
+    }
+    $stmt = $pdo->prepare(
+        'SELECT l.package
+           FROM map_point_lists pl
+           JOIN map_points p ON p.id = pl.point_id
+           JOIN map_lists l ON l.id = pl.list_id AND l.user_id = p.user_id
+          WHERE pl.point_id = ? AND l.is_species = 1 AND l.package IS NOT NULL AND l.deleted_at IS NULL
+          LIMIT 1'
+    );
+    $stmt->execute([$collectionId]);
+    $key = list_package_clean($stmt->fetchColumn());
+    if ($key === null || !isset($mine[$key])) {
+        return $lists;
+    }
+    $lists[] = $mine[$key]['id'];
+    return $lists;
 }
 
 /** Right after the insert, inside its transaction: the columns of 0174. */

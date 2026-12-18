@@ -99,7 +99,6 @@ try {
          Waldbrände   (plain)
          Auto         (auto list over Meine Funde and Waldbrände) */
     $root = list_create($pdo, $anna, ['name' => 'PRUEF Meine Funde', 'color' => '#336699', 'symbol' => 'circle']);
-    $pdo->exec("UPDATE map_lists SET is_species = 1 WHERE id = $root");
     $pilze    = $legacy($anna, 'PRUEF Pilze', $root, '#996633', 'mushroom');
     $flechten = $legacy($anna, 'PRUEF Flechten', $root, '#669933', 'lichen');
     $gebiete  = $legacy($anna, 'PRUEF Gebiete', $root, '#999999', 'circle');
@@ -129,6 +128,13 @@ try {
          'filter' => ['terms' => [['type' => 'contains', 'text' => 'boletus']]]],
     ]);
     $shareId = (int) $saved['container'];
+    /* A SPECIES LIST WORKED IN TOGETHER — a state from before 17.12.2026,
+       when list_share_save() began to refuse the tick `own_points` on a
+       species list (list_joint_allowed). The old tree this tool converts
+       is older than that rule, so the flag is set AFTER the share was
+       made: the conversion has to carry over what it finds, the tick and
+       the species flag together. */
+    $pdo->exec("UPDATE map_lists SET is_species = 1 WHERE id = $root");
     $pdo->prepare("INSERT INTO map_container_messages (container_id, user_id, text, created_at) VALUES (?, ?, 'PRUEF hallo', NOW())")
         ->execute([$shareId, $ben]);
     shared_look_set($pdo, $ben, $root, '#123456', null);

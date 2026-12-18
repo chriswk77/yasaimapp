@@ -11717,4 +11717,12 @@ return [
         => 'One is still waiting. Click "Lay into the species list" once more.',
     '%d warten noch. Klicke noch einmal auf „In die Artenliste legen".'
         => '%d are still waiting. Click "Lay into the species list" once more.',
+
+    /* The list rebuild, step 5 (decided 17.12.2026): only a plain list is
+       worked in together — the refusal of the server and the note beside
+       a tick left from before the rule (recipients.js). */
+    'In eine Artenliste setzt nur du selbst Punkte. Gemeinsam arbeiten könnt ihr in einer normalen Liste.'
+        => 'Only you set points into a species list. You can work together in a plain list.',
+    'In eine Artenliste setzt sonst nur du selbst Punkte. Nimmst du den Haken heraus, gehen die Punkte von %s zurück, in eine eigene Liste. Danach lässt er sich hier nicht wieder setzen.'
+        => 'Otherwise only you set points into a species list. If you take the tick out, the points of %s go back, into a list of their own. After that it cannot be set here again.',
 ];

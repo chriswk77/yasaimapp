@@ -767,6 +767,31 @@ function share_joint_ready(PDO $pdo): bool
 }
 
 /**
+ * ONLY A PLAIN LIST IS WORKED IN TOGETHER (decided 17.12.2026, step 5 of
+ * the list rebuild: „gemeinsame Bearbeiten von Artenlisten geht nicht").
+ *
+ * A species list is its owner's pool of finds — one per group, fixed
+ * (list_packages.php), and a find lies in at most one of them per person.
+ * Somebody else's finds set into it would lie in two species lists, his
+ * own and this one, and the pool would stop being one person's. It is
+ * also the very list the rule of 22.09.2026 keeps joint work away from:
+ * a joint list is a small working list — areas, burn sites —, never the
+ * 1,800 finds. A species list can still be SHARED, with every other
+ * right and with a filter; only setting one's own points into it is out.
+ *
+ * ONE QUESTION FOR BOTH DOORS: the tick `own_points` of „Listen teilen"
+ * (list_share_save) and the old box's switch (share_joint_set) ask here.
+ * Whoever maps a wood together waits for the joint autolist, the step
+ * after this one.
+ */
+function list_joint_allowed(PDO $pdo, int $listId): bool
+{
+    $stmt = $pdo->prepare('SELECT is_species FROM map_lists WHERE id = ?');
+    $stmt->execute([$listId]);
+    return (int) $stmt->fetchColumn() !== 1;
+}
+
+/**
  * Every right there is on this share — SHARE_RIGHTS plus one field: right
  * per extra field of the sharer's root. What a joint list grants to every
  * member; handed out as the same list of keys the granted rights use, so
@@ -798,6 +823,14 @@ function share_joint_set(PDO $pdo, int $userId, int $shareId, bool $on): void
     }
     if ((int) $row['user_id'] !== $userId) {
         throw new InvalidArgumentException(t('Gemeinsam bearbeiten schaltet nur, wem die geteilte Liste gehört.'));
+    }
+    /* NOT ON FOR A SPECIES LIST (list_joint_allowed). Only the step from
+       off to on is refused: the form sends this switch along with every
+       save of the rights, and one that stands on from before the rule
+       must not make those saves fail. It keeps working until its owner
+       switches it off. */
+    if ($on && (int) $row['joint'] !== 1 && !list_joint_allowed($pdo, (int) $row['list_id'])) {
+        throw new InvalidArgumentException(t('In eine Artenliste setzt nur du selbst Punkte. Gemeinsam arbeiten könnt ihr in einer normalen Liste.'));
     }
     /* SWITCHED OFF, THE LIST IS THE SHARER'S AGAIN (step 3, 22.09.2026):
        the others' points go back to them — a list they may only read is

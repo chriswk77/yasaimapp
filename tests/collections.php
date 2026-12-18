@@ -205,17 +205,56 @@ try {
 
     /* ANNA SHARES THE DUNG, BEN DETERMINES (15.10.2026): her
        list with the tick „eigene Punkte setzen" for him, and his species
-       hangs into her Aufsammlung — his find, her place, day and finder. */
+       hangs into her Aufsammlung — his find, her place, day and finder.
+
+       THE LIST IS A PLAIN ONE SINCE 17.12.2026 (step 5 of the list
+       rebuild): nobody begins to work in a species list. The Aufsammlung
+       lies in her species list AND in a plain working list, the tick
+       stands on the working list — and his species goes into HIS OWN
+       species list of the same group (collection_species_lists), not
+       into hers. If that falls, a friend's species from a shared dung is
+       no find any more: it would lie in the working list alone. */
     require_once __DIR__ . '/../includes/list_shares.php';
+    require_once __DIR__ . '/../includes/list_packages.php';
     if (list_shares_ready($pdo) && friends_ready($pdo)) {
         friendship_request($pdo, $anna, $ben);
         $fId = (int) $pdo->query("SELECT id FROM map_friends WHERE from_user_id = $anna AND to_user_id = $ben")->fetchColumn();
         friendship_accept($pdo, $ben, $fId);
-        list_share_save($pdo, $anna, $fungi, [['type' => 'friend', 'id' => $ben, 'rights' => ['own_points']]]);
+        $refusedTick = false;
+        try {
+            list_share_save($pdo, $anna, $fungi, [['type' => 'friend', 'id' => $ben, 'rights' => ['own_points']]]);
+        } catch (InvalidArgumentException $e) {
+            $refusedTick = true;
+        }
+        check($refusedTick, 'the tick „eigene Punkte setzen" is refused on her species list');
+        $cultures = list_create($pdo, $anna, ['name' => 'PRUEF Kulturen', 'color' => '#888888', 'symbol' => 'circle']);
+        point_update($pdo, $anna, $a1, ['lists' => [$fungi, $cultures]]);
+        list_share_save($pdo, $anna, $cultures, [['type' => 'friend', 'id' => $ben, 'rights' => ['own_points']]]);
+        // Her species list is her „Pilze"; he has his own.
+        $bensFungi = null;
+        if (list_packages_ready($pdo)) {
+            $pdo->exec("UPDATE map_lists SET package = 'fungi' WHERE id = $fungi");
+            $bensFungi = list_package_on($pdo, $ben, 'fungi');
+        }
+        // What the window sends: the Aufsammlung's lists, hers included.
         $bens = point_create($pdo, $ben, ['lat' => 1, 'lon' => 1, 'title' => 'Coprinopsis radiata',
-            'collection_id' => $a1, 'identified_at' => '2026-09-20', 'lists' => [$fungi], 'extra' => ['Bestimmer' => 'Ben']]);
+            'collection_id' => $a1, 'identified_at' => '2026-09-20', 'lists' => [$fungi, $cultures], 'extra' => ['Bestimmer' => 'Ben']]);
         $rb = $row($bens);
-        check((int) $rb['user_id'] === $ben && (int) $rb['collection_id'] === $a1, "with „eigene Punkte setzen\" Ben's species hangs into her Aufsammlung, and it is his");
+        check((int) $rb['user_id'] === $ben && (int) $rb['collection_id'] === $a1, "with „eigene Punkte setzen\" on the working list Ben's species hangs into her Aufsammlung, and it is his");
+        $bensLists = array_map('intval', $pdo->query("SELECT list_id FROM map_point_lists WHERE point_id = $bens ORDER BY list_id")->fetchAll(PDO::FETCH_COLUMN));
+        if ($bensFungi !== null) {
+            $expected = [$cultures, $bensFungi];
+            sort($expected);
+            check($bensLists === $expected, 'it lies in the working list and in HIS OWN species list of the same group — not in hers');
+            $ownFiling = $pdo->query("SELECT list_id FROM map_point_owners WHERE point_id = $a1 AND user_id = $ben")->fetchColumn();
+            check((int) $ownFiling === $bensFungi, 'and that list is where he files the Aufsammlung he co-owns now');
+            // His own choice stands: a species list of his among the lists sent is not doubled.
+            check(collection_species_lists($pdo, $ben, $a1, [$bensFungi]) === [$bensFungi], 'a species list of his own among the lists sent is his choice');
+            // No group named, nothing guessed: an Aufsammlung outside every fixed species list.
+            check(collection_species_lists($pdo, $ben, $old, [$cultures]) === [$cultures], 'an Aufsammlung in no species list names no group — nothing is added');
+        } else {
+            echo "  (migration 0216 missing — where his species lies is not checked)\n";
+        }
         check((float) $rb['lat'] === (float) $row($a1)['lat'] && $rb['found_at'] === $row($a1)['found_at']
             && ($extra($bens)['Finder'] ?? '') === ($extra($a1)['Finder'] ?? null) && $extra($bens)['Bestimmer'] === 'Ben',
             "place, day and finder are hers, the determiner his");
@@ -226,9 +265,9 @@ try {
         echo "Stepping out („So ist das gerecht\"):\n";
         // Ben steps out of a second one: his species go with him, hers stay.
         $a3 = point_create($pdo, $anna, ['lat' => 52.53, 'lon' => 13.43, 'is_collection' => true,
-            'found_at' => '2026-09-12 10:00:00', 'lists' => [$fungi]]);
+            'found_at' => '2026-09-12 10:00:00', 'lists' => [$fungi, $cultures]]);
         $hers3 = point_create($pdo, $anna, ['lat' => 1, 'lon' => 1, 'title' => 'Pilobolus', 'collection_id' => $a3, 'lists' => [$fungi]]);
-        $his3 = point_create($pdo, $ben, ['lat' => 1, 'lon' => 1, 'title' => 'Sordaria', 'collection_id' => $a3, 'lists' => [$fungi]]);
+        $his3 = point_create($pdo, $ben, ['lat' => 1, 'lon' => 1, 'title' => 'Sordaria', 'collection_id' => $a3, 'lists' => [$fungi, $cultures]]);
         point_owner_leave($pdo, $a3, $ben);
         check($row($his3)['deleted_at'] !== null && $row($hers3)['deleted_at'] === null && $row($a3)['deleted_at'] === null,
             'a co-owner who steps out takes his own species into his trash; the Aufsammlung and hers stay');

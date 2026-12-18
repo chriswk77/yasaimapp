@@ -275,9 +275,25 @@ function summary(r) {
     return parts.join(' · ');
 }
 
+/**
+ * WHETHER „EIGENE PUNKTE IN DIE LISTE SETZEN" IS ON OFFER — not for a
+ * species list (decided 17.12.2026, step 5 of the list rebuild; the rule
+ * and its reason stand at list_joint_allowed() in includes/container.php).
+ * The server says so with the overview and refuses the tick itself; this
+ * module only draws by the answer. An answer without the field comes from
+ * a server older than the rule, and there the tick is on offer.
+ */
+function jointOffered() {
+    return overviews.get(shown)?.joint_allowed !== false;
+}
+
+/* „Alles" is everything the list offers: where the tick `own_points` is
+   not on offer, whoever has every other right „darf alles" — the phrase
+   could not be reached otherwise. The PHP twin does the same
+   (list_share_rights_readable). */
 function allowsAll(rights) {
     const fields = overviews.get(shown)?.fields ?? [];
-    return RIGHTS.every(k => rights.includes(k))
+    return RIGHTS.every(k => rights.includes(k) || (k === 'own_points' && !jointOffered()))
         && (rights.includes('field:*') || fields.every(f => rights.includes('field:' + f)));
 }
 
@@ -285,7 +301,20 @@ function allowsAll(rights) {
 // The gear: one recipient's rights
 // ---------------------------------------------------------------------------
 
-let editing = null;   // { who, rights: Set, filter }
+let editing = null;   // { who, rights: Set, filter, working }
+
+/**
+ * Whether the gear shows the row for `own_points`: wherever it is on
+ * offer — and for whoever carries the tick from before the rule
+ * (editing.working, read when the gear opens). A tick that is set and not
+ * shown could not be taken out, and its owner could not see why the line
+ * says „setzt eigene Punkte". It stays for the whole visit of the gear, so
+ * a slip can be undone before „Übernehmen"; once saved without it, the row
+ * is gone at the next opening and the server refuses it.
+ */
+function ownPointsShown() {
+    return jointOffered() || editing?.working === true;
+}
 
 function rightRows(who) {
     const fields = overviews.get(shown)?.fields ?? [];
@@ -304,9 +333,13 @@ function rightRows(who) {
         ['edit_photos', t('deine Fotos bearbeiten: eigene Bearbeitungen anlegen'),
             t('%s legt eigene Bearbeitungen neben deine. Deine Bearbeitungen bleiben, wie sie sind. Gültig machen kannst nur du.', who.name)],
         ['delete', t('Punkte in deinen Papierkorb legen'), t('Nur du holst sie zurück.')],
-        ['own_points', t('eigene Punkte in die Liste setzen'),
-            t('Dann arbeitet ihr gemeinsam an der Liste. Was %s hineinsetzt, gehört weiter %s. Die Liste steht dann unter „Gemeinsame Listen", und ihr habt einen Chat dazu.', who.name, who.name)],
     ];
+    if (ownPointsShown()) {
+        rows.push(['own_points', t('eigene Punkte in die Liste setzen'), jointOffered()
+            ? t('Dann arbeitet ihr gemeinsam an der Liste. Was %s hineinsetzt, gehört weiter %s. Die Liste steht dann unter „Gemeinsame Listen", und ihr habt einen Chat dazu.', who.name, who.name)
+            // The one left from before the rule: what taking it out does, and that it is a one-way step.
+            : t('In eine Artenliste setzt sonst nur du selbst Punkte. Nimmst du den Haken heraus, gehen die Punkte von %s zurück, in eine eigene Liste. Danach lässt er sich hier nicht wieder setzen.', who.name)]);
+    }
     return rows;
 }
 
@@ -317,7 +350,8 @@ function has(rights, key) {
 function openRights(who) {
     const current = recipientsOf(shown).get(keyOf(who));
     if (!current) return;
-    editing = { who, rights: new Set(current.rights ?? []), filter: current.filter ?? null };
+    editing = { who, rights: new Set(current.rights ?? []), filter: current.filter ?? null,
+        working: (current.rights ?? []).includes('own_points') };
     const listName = shown === root.id ? root.name
         : (overviews.get(root.id)?.sublists ?? []).find(s => s.list === shown)?.name ?? root.name;
     document.getElementById('recipient-rights-heading').textContent = t('„%s" für %s', listName, who.name);
@@ -417,7 +451,10 @@ function rightRow(label, note, tick, onToggle) {
 
 document.getElementById('recipient-all').addEventListener('click', () => {
     if (!editing) return;
-    for (const k of RIGHTS) editing.rights.add(k);
+    // Every row the table shows — so not the tick a species list does not offer.
+    for (const k of RIGHTS) {
+        if (k !== 'own_points' || ownPointsShown()) editing.rights.add(k);
+    }
     editing.rights.add('field:*');
     drawRights();
 });
