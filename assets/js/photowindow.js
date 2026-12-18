@@ -491,7 +491,7 @@ export function mountPhotoWindow(host) {
            with it, past the outline: the farthest point held (lengthHeld)
            was then a place the hand never pointed at. The first tap and the
            breadth keep the wandering; only this one step does without it. */
-        if (lengthHolding()) return null;
+        if (lengthPhase()) return null;
         /* Resting over a control: the buttons and fields in the frame, the
            scale bar one drags, the tool rail whose words unfold over the
            picture's left edge, an open menu. */
@@ -6996,8 +6996,8 @@ export function mountPhotoWindow(host) {
             out.push({ title: t('Messen'), rows: [['1', t('Strecke')], ['2', t('Gebogene Länge')], ['3', t('Länge × Breite')],
                 ['4', t('Länge × Breite, gebogen')], ['5', t('Sondermessungen')], ['Q', t('Text')], ['W', t('Pfeil')],
                 ['R', t('Poren zählen')], ['6', t('Lamellen zählen')], ['T', t('Bildausschnitt')], ['A', t('Auswählen')]].filter(offered) });
-            // The held farthest point of a length (lengthHeld) — named while one is being set.
-            if (lengthHolding()) out[out.length - 1].rows.push([t('Shift + Klick'), t('Ende genau am Zeiger statt am weitesten Punkt')]);
+            // The farthest point of a length on the right button (lengthSeeking) — named while one is being set.
+            if (lengthPhase()) out[out.length - 1].rows.push([t('Rechte Maustaste halten'), t('weitesten Punkt suchen, Loslassen setzt ihn')]);
             // Enter belongs to the polyline (photoKeys) — named where that tool is offered.
             if (offered(['2'])) out[out.length - 1].rows.push([t('Enter'), t('gebogene Länge abschließen')]);
             return out;
@@ -9259,15 +9259,27 @@ export function mountPhotoWindow(host) {
        pointer but holds the point FARTHEST from the first tap among where
        the pointer was in the last LENGTH_HOLD_MS. Run the pointer along the
        far side of the outline, and the corner that makes the length stays
-       put; the click takes it, wherever the pointer then stands. What lay
-       too far out, a slip past the outline, falls out of the window by
-       itself. SHIFT AT THE CLICK takes the pointer exactly, for a length
-       that is meant shorter. A finger has no hover and nothing is held. */
+       put. What lay too far out, a slip past the outline, falls out of the
+       window by itself. A finger has no hover and nothing is held.
+
+       ON THE RIGHT BUTTON, OFF OTHERWISE (the same day: „können wir diese
+       längste Strecke-Funktion auf die rechte Maustaste setzen. Also, dass
+       sie normalerweise ausgeschaltet ist"). The first build held the
+       point the whole time, and the click — wherever the pointer then
+       stood — took it; „das ist halt ungewohnt". Now a left click sets the
+       end where it points, as every other tap. HELD DOWN, the right button
+       seeks: the trail and the held ring appear, and LETTING GO sets the
+       end at the farthest point — the press is the search, the release the
+       answer, no click into the void. Its press never reaches the pan
+       (imagezoom pans with any button) nor opens the browser's menu. */
     const LENGTH_HOLD_MS = 5000;
     let lengthTrail = [];   // [{ p, at }] — where the pointer was, newest last
     let lengthHoldTimer = 0;
-    const lengthHolding = () => (measureMode === 'line' || (measureMode === 'rect' && frameRect === null))
+    let lengthSeeking = false;   // the right button is down and seeks
+    /** The second tap of a length is due — „Strecke" or the axis of „Länge × Breite". */
+    const lengthPhase = () => (measureMode === 'line' || (measureMode === 'rect' && frameRect === null))
         && measurePoints.length === 1 && calibrating === null;
+    const lengthHolding = () => lengthSeeking && lengthPhase();
     /** The farthest point from the first tap in the window — or null. */
     function lengthHeld() {
         if (!lengthHolding()) return null;
@@ -9384,6 +9396,49 @@ export function mountPhotoWindow(host) {
         if (measureHover === null) return;
         measureHover = null;
         guideDraw();
+    });
+
+    /* THE RIGHT BUTTON SEEKS THE FARTHEST POINT (lengthSeeking). In the
+       capture phase, so the press is ours before the pan hears it; the
+       release sets the end through the same click every tap takes — at the
+       held point's place on the screen, so nothing of the click's checks
+       is written twice. */
+    photoFrame.addEventListener('pointerdown', (e) => {
+        if (e.button !== 2 || e.pointerType === 'touch' || !lengthPhase() || spacePan) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const at = clientNatural(e.clientX, e.clientY);
+        lengthSeeking = true;
+        lengthTrail = at?.inside ? [{ p: at.p, at: performance.now() }] : [];
+        if (at) measureHover = at.p;
+        try { photoFrame.setPointerCapture(e.pointerId); } catch { /* the pointer left already */ }
+        guideDraw();
+        lengthHoldWatch();
+    }, true);
+    function lengthSeekEnd(e, set) {
+        if (!lengthSeeking) return;
+        const held = lengthHeld() ?? (measureHover && lengthPhase() ? measureHover : null);
+        lengthSeeking = false;
+        lengthTrail = [];
+        clearTimeout(lengthHoldTimer);
+        try { photoFrame.releasePointerCapture(e.pointerId); } catch { /* not captured */ }
+        if (set && held !== null && lengthPhase()) {
+            const [x, y] = naturalClient(held);
+            photoFrame.dispatchEvent(new MouseEvent('click', { clientX: x, clientY: y, bubbles: true, cancelable: true }));
+        } else {
+            guideDraw();
+        }
+    }
+    photoFrame.addEventListener('pointerup', (e) => {
+        if (e.button !== 2 || !lengthSeeking) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        lengthSeekEnd(e, true);
+    }, true);
+    photoFrame.addEventListener('pointercancel', (e) => lengthSeekEnd(e, false), true);
+    // The browser's own menu stays shut wherever a length is being set.
+    photoFrame.addEventListener('contextmenu', (e) => {
+        if (lengthPhase() || lengthSeeking) e.preventDefault();
     });
 
     function svgMark(x, y) {
@@ -15767,11 +15822,7 @@ export function mountPhotoWindow(host) {
         // and through the view, so a turned or cut picture hits its pixel.
         const at = clientNatural(e.clientX, e.clientY);
         if (!at || !at.inside) return;
-        let p = at.p;
-        // The length's end: the farthest point held, unless Shift asks for the pointer (lengthHeld).
-        if (lengthHolding() && !e.shiftKey && e.pointerType !== 'touch') {
-            p = lengthHeld() ?? p;
-        }
+        const p = at.p;
         lengthTrail = [];
         clearTimeout(lengthHoldTimer);
 
