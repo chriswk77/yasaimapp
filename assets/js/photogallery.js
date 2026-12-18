@@ -1784,13 +1784,6 @@ export function mountPhotoGallery(host) {
     // the scale of the objective it was taken through.
     // ---------------------------------------------------------------------------
 
-    /* The scales of copies that went up instead of their whole still — set
-       on the copy as soon as the server knows it (photos.onChange below).
-       Only for the life of this page: at the desk with reception the copy
-       goes up within seconds, and one lost on a reload is measured again in
-       the photo window, as every picture without a scale. */
-    const copyScales = new Map();
-
     /* ONE STILL AFTER THE OTHER into the cloud — the reasoning of
        cloudupload.js (one uplink, the first ones through). The shutter does
        not wait for it: the next slide is taken while the last still is
@@ -1875,7 +1868,10 @@ export function mountPhotoGallery(host) {
         };
         const title = answer?.title ?? null;
         const whole = start.cloudUpload === true && navigator.onLine;
-        const kept = await photos.capture(pointId, [file], [title], { hold: whole });
+        /* The scale and the medium go INTO the copy (photos.capture), so a
+           copy that goes up instead of the whole still — now, or after a
+           reload — carries them itself (18.12.2026, photo_create). */
+        const kept = await photos.capture(pointId, [file], [title], { hold: whole, notes: [{ scale, media }] });
         const copy = kept.ids[0] ?? null;
         let arrived = null;   // what arrived, in words
         let refused = null;   // why the whole picture did not reach the cloud
@@ -1892,13 +1888,10 @@ export function mountPhotoGallery(host) {
             } catch (e) {
                 console.warn('Microscope still did not reach the cloud, the copy goes instead:', e);
                 refused = e?.message || t('unbekannter Grund');
-                if (copy && scale) copyScales.set(copy, scale);
                 // Listening before the release: the transfer it starts may answer at once.
                 if (copy) fate = photos.settled(copy);
                 if (copy) await photos.release(copy);
             }
-        } else if (copy && scale) {
-            copyScales.set(copy, scale);
         }
         say('');
         if (kept.errors.length > 0) {
@@ -2135,17 +2128,6 @@ export function mountPhotoGallery(host) {
         // The copy's server id — the original that replaces it later needs it.
         if (what.type === 'transferred' && what.photo?.id && what.entryId) {
             galleryOriginals.copyArrived(what.entryId, what.photo.id);
-        }
-
-        // A microscope still's copy: its scale, now that it has a row.
-        if (what.type === 'transferred' && what.photo?.id && copyScales.has(what.entryId)) {
-            const scale = copyScales.get(what.entryId);
-            copyScales.delete(what.entryId);
-            what.photo.scale = scale;
-            request('photos.php', {
-                method: 'POST',
-                body: JSON.stringify({ id: what.photo.id, scale, _methode: 'PATCH' }),
-            }).catch((e) => console.warn('Scale not set on the copy:', e));
         }
 
         if (what.type === 'transferred' && what.photo?.id) {

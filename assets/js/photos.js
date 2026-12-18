@@ -321,7 +321,14 @@ async function draw(bitmap, target, quality) {
  *        throws it away; out.ids names them, one per file (null for a file
  *        that could not be read).
  */
-export async function capture(pointId, files, titles = [], { hold = false } = {}) {
+/**
+ * @param {{scale?: ?object, media?: ?string[]}[]} notes  per file, in the same
+ *        order (18.12.2026): a microscope still's scale and medium, so its
+ *        stand-in copy carries them to the server ITSELF — kept in the store
+ *        with it, they survive a reload, which a note in the page's memory
+ *        did not.
+ */
+export async function capture(pointId, files, titles = [], { hold = false, notes = [] } = {}) {
     const out = { captured: 0, errors: [], ids: [] };
     if (!files || files.length === 0) return out;
 
@@ -345,7 +352,10 @@ export async function capture(pointId, files, titles = [], { hold = false } = {}
                 /* THE MOTIVNAME TRAVELS ALONG IN THE META. upload()
                    attaches everything in it as an ordinary form field,
                    and photo_create reads it there — one path, no second. */
-                meta:     titles[i] ? { ...prepared.meta, title: titles[i] } : prepared.meta,
+                meta:     { ...prepared.meta, ...(titles[i] ? { title: titles[i] } : {}),
+                            // As JSON: upload() sends every meta field as a plain form field (photo_create reads them).
+                            ...(notes[i]?.scale ? { scale: JSON.stringify(notes[i].scale) } : {}),
+                            ...(notes[i]?.media?.length ? { media: JSON.stringify(notes[i].media) } : {}) },
             });
             out.captured++;
             out.ids.push(id);

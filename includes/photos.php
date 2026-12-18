@@ -3343,6 +3343,29 @@ function photo_create(PDO $pdo, int $userId, int $pointId, array $image, ?array 
             $pdo->prepare('UPDATE map_photos SET title = ? WHERE id = ?')
                 ->execute([$title, $photoId]);
         }
+        /* AND THE SCALE AND THE MEDIUM THE SAME WAY (18.12.2026: „bei den
+           Fotos, die jetzt erstmal nicht in die Cloud geladen wurden, wurde
+           das Medium vergessen und der Maßstab … obwohl der natürlich beim
+           Mikroskopieren angegeben war"). A microscope still whose cloud
+           refused goes up as its stand-in copy; the scale was set on it
+           afterwards from the page's memory, lost with every reload, and
+           the medium never at all. Now both travel in the copy's meta as
+           JSON (photos.js, capture) and are written with the row. Best
+           effort like the name: an unusable value is left out, the picture
+           comes in all the same. */
+        $scaleIn = is_string($meta['scale'] ?? null) ? json_decode($meta['scale'], true) : null;
+        if (is_array($scaleIn) && column_exists($pdo, 'map_photos', 'scale')) {
+            try {
+                $pdo->prepare('UPDATE map_photos SET scale = ? WHERE id = ?')
+                    ->execute([json_encode(photo_scale_write($scaleIn), JSON_UNESCAPED_SLASHES), $photoId]);
+            } catch (InvalidArgumentException) {
+                // A scale that does not hold — measured again in the photo window, as any picture without one.
+            }
+        }
+        $mediaIn = is_string($meta['media'] ?? null) ? photo_media_clean(json_decode($meta['media'], true)) : null;
+        if ($mediaIn !== null && $mediaIn !== [] && column_exists($pdo, 'map_photos', 'media')) {
+            $pdo->prepare('UPDATE map_photos SET media = ? WHERE id = ?')->execute([json_encode($mediaIn), $photoId]);
+        }
         // Co-ownership and the copies (point_owners.php) — bookkeeping
         // only, the bytes travel later; it never throws past here.
         point_photo_attached($pdo, $pointId, $userId, 'photo', $photoId);
