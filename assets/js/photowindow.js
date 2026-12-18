@@ -9276,6 +9276,7 @@ export function mountPhotoWindow(host) {
     let lengthTrail = [];   // [{ p, at }] — where the pointer was, newest last
     let lengthHoldTimer = 0;
     let lengthSeeking = false;   // the right button is down and seeks
+    let lengthSeekMenu = false;  // the browser's menu event of that press is still to come
     /** The second tap of a length is due — „Strecke" or the axis of „Länge × Breite". */
     const lengthPhase = () => (measureMode === 'line' || (measureMode === 'rect' && frameRect === null))
         && measurePoints.length === 1 && calibrating === null;
@@ -9409,6 +9410,7 @@ export function mountPhotoWindow(host) {
         e.stopImmediatePropagation();
         const at = clientNatural(e.clientX, e.clientY);
         lengthSeeking = true;
+        lengthSeekMenu = true;
         lengthTrail = at?.inside ? [{ p: at.p, at: performance.now() }] : [];
         if (at) measureHover = at.p;
         try { photoFrame.setPointerCapture(e.pointerId); } catch { /* the pointer left already */ }
@@ -9436,10 +9438,23 @@ export function mountPhotoWindow(host) {
         lengthSeekEnd(e, true);
     }, true);
     photoFrame.addEventListener('pointercancel', (e) => lengthSeekEnd(e, false), true);
-    // The browser's own menu stays shut wherever a length is being set.
+    /* THE MENU EVENT OF THAT PRESS IS SWALLOWED, in the capture phase —
+       or it reaches „right-click ends the tool" further down and throws
+       the length away. Found the same day in the live app, not in the
+       test: a script's pointer events bring no contextmenu, a real hand
+       does. And it comes at different moments: on the Mac with the PRESS
+       (the seek had not begun yet, measureEnd took the first tap), on
+       Windows after the RELEASE (the end is set by then, the phase over).
+       So a flag spans the whole press and is cleared by its menu event or
+       by the next left press — not lengthPhase(), which is false by the
+       time the Windows event arrives. */
     photoFrame.addEventListener('contextmenu', (e) => {
-        if (lengthPhase() || lengthSeeking) e.preventDefault();
-    });
+        if (!lengthSeekMenu && !lengthSeeking && !(lengthPhase() && !spacePan)) return;
+        lengthSeekMenu = false;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+    }, true);
+    window.addEventListener('pointerdown', (e) => { if (e.button === 0) lengthSeekMenu = false; }, true);
 
     function svgMark(x, y) {
         return measureDraw.mark(x, y, measureStyle, overlayHair * lineWeight);
