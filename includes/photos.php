@@ -1497,6 +1497,18 @@ function cloud_file_scale_store(PDO $pdo, int $userId, int $fileId, ?array $scal
             $fileId,
             $userId,
         ]);
+    /* THE FILE LEARNS THE NEW SCALE (18.12.2026, picture_stamps.php):
+       the stamp worker looks at a recording again when it was never looked
+       at — a voucher photo gets there through its find's updated_at
+       (photo_point_touched), a recording has no such nudge. Its copies in
+       the co-owners' clouds follow. */
+    if (column_exists($pdo, 'map_cloud_files', 'stamped_at')) {
+        $pdo->prepare('UPDATE map_cloud_files SET stamped_at = NULL WHERE id = ?')->execute([$fileId]);
+        if (table_exists($pdo, 'map_cloud_copies') && column_exists($pdo, 'map_cloud_copies', 'stamped_at')) {
+            $pdo->prepare("UPDATE map_cloud_copies SET stamped_at = NULL WHERE origin_kind = 'cloud' AND origin_id = ?")
+                ->execute([$fileId]);
+        }
+    }
     /* NO photo_point_touched here, deliberately: cloud recordings do not
        travel in the point baggage. The browser fetches them per point via
        api/v1/cloud.php (cloud_files_for_point) — fresh on every opening,

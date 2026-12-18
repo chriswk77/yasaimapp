@@ -29,7 +29,7 @@
  */
 
 import { t } from './i18n.js';
-import { readCamera, stampJpeg } from './exifstamp.js';
+import { readCamera, stampJpeg, readMicro, microCarried } from './exifstamp.js';
 import { cpuCanvas, canvasJpeg, cameOutBlack } from './cpucanvas.js';
 import { toast } from './toast.js';
 
@@ -252,6 +252,9 @@ export async function shrunk(bitmap, file, originalName = file.name) {
             from: { w: bitmap.width, h: bitmap.height },
             to:   { w: canvas.width, h: canvas.height },
             when: new Date(),
+            // A micrograph's geometry goes along (exifstamp.js, MICROGRAPH GEOMETRY).
+            micro: microCarried(readMicro(await file.slice(0, 512 * 1024).arrayBuffer()),
+                { w: bitmap.width }, { w: canvas.width }),
         });
         blob = new Blob([bytes], { type: 'image/jpeg' });
     } catch (e) {

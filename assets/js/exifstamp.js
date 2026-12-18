@@ -98,9 +98,20 @@ export function cameraOf(found) {
  * own notation.
  *
  * @param {{from: {w: number, h: number}, to: {w: number, h: number},
- *          originalName: string, when: Date}} info
+ *          originalName: string, when: Date, micro?: object}} info
  */
 export function noteText(info) {
+    const base = workNote(info);
+    /* WHERE IN THE CAMERA'S PICTURE A CUT LIES (18.12.2026, see
+       MICROGRAPH GEOMETRY below) — a fact that never changes, so it may
+       stand in every place the note goes. */
+    const cut = info.micro?.cut, frame = info.micro?.frame;
+    return cut && frame
+        ? base + ' ' + t('Ausschnitt %d × %d Pixel aus dem Kamerabild %d × %d Pixel.', cut.w, cut.h, frame.w, frame.h)
+        : base;
+}
+
+function workNote(info) {
     const day = info.when.toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: 'numeric' });
     /* A DEVELOPED PICTURE („Bild exportieren", 07.11.2026) is a new picture
        made from the original, not a smaller copy of it: its size says
@@ -148,6 +159,119 @@ export function noteText(info) {
         day, info.originalName);
 }
 
+/* --- Micrograph geometry --------------------------------------------------
+ *
+ * THE PICTURE SAYS WHAT IT IS CUT FROM AND HOW LARGE A PIXEL IS
+ * (18.12.2026: „Wir sollten das besser in die Exif-Daten direkt
+ * reinschreiben. Originalgröße, Eichbildgröße, verkleinert, Ausschnitt.").
+ * A core-area cut of 1792 × 1792 out of a 3584 × 2746 still and a whole
+ * still shrunk to 2048 look alike from outside — smaller than the preset's
+ * calibration image and of another shape — and a preset set on them later
+ * had to guess. It guessed „shrunk", and a cut measured half again too
+ * large. The page that knew it (microscope.js) was gone by then, and the
+ * sidecar beside the cloud file only comes into being in the cloud — a
+ * copy that waited on this server had none.
+ *
+ * So the file carries it, under YASAIMAPP's own XMP namespace:
+ *   FrameWidth/Height   the camera's picture the shot came from
+ *   CutX/Y/Width/Height the cut inside it, in the camera's pixels — absent
+ *                       for a whole picture
+ *   UmPerPixel          µm per pixel OF THIS FILE, ScaleName the objective
+ *   ScaleNote           the same as a sentence, which also stands in the
+ *                       note — kept apart so the server can find and
+ *                       replace it when the scale changes later
+ *                       (includes/picture_stamps.php)
+ * THE NUMBERS ONLY IN XMP, THE SENTENCE IN BOTH (asked „EXIF oder XMP?",
+ * 18.12.2026, the choice left to this side). EXIF has no field for a
+ * camera picture, a cut or µm per pixel — there they would stand in a
+ * private tag or as text in a field meant for something else, which no
+ * program reads either, and two copies of one number can disagree. XMP is
+ * made for exactly this: named values under one's own namespace, which
+ * exiftool, digiKam and Lightroom show and keep. What a person reads — the
+ * sentence — stands in EXIF and XMP alike, so every program shows it.
+ *
+ * Frame and cut never change; a shrinking only changes UmPerPixel
+ * (microCarried). THE SCALE SENTENCE IS NOT IN UserComment: the server
+ * keeps ImageDescription, XPComment and the XMP in step with a changed
+ * scale, and UserComment sits in a directory it does not rewrite — a
+ * sentence there would go stale and contradict the others. */
+
+/**
+ * The geometry the file carries — or null. Reads the XMP packet in the
+ * head of a JPEG or WebP as text: our attributes are written by us, in one
+ * form, and need no XML parser.
+ * @param {ArrayBuffer|Uint8Array} buffer the first few hundred kilobytes
+ * @returns {{frame?: {w: number, h: number}, cut?: {x: number, y: number, w: number, h: number},
+ *            um?: number, name?: string, note?: string, original?: {w: number, h: number}}|null}
+ */
+export function readMicro(buffer) {
+    const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+    const text = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+    const at = text.indexOf(XMP_NS);
+    if (at < 0) return null;
+    const end = text.indexOf('</x:xmpmeta>', at);
+    const packet = text.slice(at, end < 0 ? at + 65536 : end);
+    const value = (k) => {
+        const m = packet.match(new RegExp(`yasaimapp:${k}="([^"]*)"`));
+        return m ? unxml(m[1]) : null;
+    };
+    const num = (k) => {
+        const v = Number(value(k));
+        return value(k) !== null && Number.isFinite(v) && v > 0 ? v : null;
+    };
+    const out = {};
+    if (num('FrameWidth') && num('FrameHeight')) out.frame = { w: num('FrameWidth'), h: num('FrameHeight') };
+    if (out.frame && num('CutWidth') && num('CutHeight')) {
+        out.cut = { x: Number(value('CutX')) || 0, y: Number(value('CutY')) || 0, w: num('CutWidth'), h: num('CutHeight') };
+    }
+    if (num('UmPerPixel')) out.um = num('UmPerPixel');
+    if (value('ScaleName')) out.name = value('ScaleName');
+    if (value('ScaleNote')) out.note = value('ScaleNote');
+    if (num('OriginalWidth') && num('OriginalHeight')) out.original = { w: num('OriginalWidth'), h: num('OriginalHeight') };
+    return Object.keys(out).length ? out : null;
+}
+
+/**
+ * The geometry to write into a picture made from another — a shrinking
+ * keeps frame and cut and makes every pixel larger by the factor. Null
+ * where the source carried none.
+ */
+export function microCarried(micro, from, to) {
+    if (!micro || !(micro.frame || micro.um)) return null;
+    const factor = from?.w > 0 && to?.w > 0 ? from.w / to.w : 1;
+    return {
+        frame: micro.frame ?? null,
+        cut: micro.cut ?? null,
+        um: micro.um ? micro.um * factor : null,
+        name: micro.name ?? null,
+    };
+}
+
+/**
+ * The geometry of a shot the microscope just made: the camera's picture,
+ * the cut in it (or null) and the scale this file carries — the same
+ * stored shape a photo's scale has (photos.php), its line 1000 px long.
+ */
+export function microOf(frame, cut, scale, fileWidth) {
+    const um = scale && scale.line ? scale.um / Math.hypot(scale.line[1][0] - scale.line[0][0], scale.line[1][1] - scale.line[0][1])
+        * (scale.width || fileWidth) / fileWidth : null;
+    return {
+        frame,
+        cut: cut ? { x: cut.x, y: cut.y, w: cut.w, h: cut.h } : null,
+        um: Number.isFinite(um) && um > 0 ? um : null,
+        name: scale?.name ?? null,
+    };
+}
+
+/** „Maßstab: 1 Pixel = 0,0469 µm (100x)." — or '' without a scale. */
+export function scaleNote(micro) {
+    if (!(micro?.um > 0)) return '';
+    const n = micro.um.toLocaleString(lang, { maximumSignificantDigits: 4 });
+    return micro.name
+        ? t('Maßstab: 1 Pixel = %s µm (%s).', n, String(micro.name).slice(0, 80))
+        : t('Maßstab: 1 Pixel = %s µm.', n);
+}
+
 /**
  * The shrunk JPEG with the note and the camera's data in it: a fresh EXIF
  * segment and an XMP packet, set in after the start and the JFIF header —
@@ -165,8 +289,9 @@ export function stampJpeg(jpeg, info) {
     const safe = { ...info, originalName: String(info.originalName ?? '').slice(0, 200),
         artist: String(info.artist ?? '').slice(0, 200), copyright: String(info.copyright ?? '').slice(0, 200) };
     const note = noteText(safe);
-    const exif = segment(0xE1, concat(ascii('Exif\0\0', false), tiffBlock(safe, note)));
-    const xmp  = segment(0xE1, concat(ascii('http://ns.adobe.com/xap/1.0/\0', false), utf8(xmpPacket(safe, note))));
+    const full = withScale(note, safe.micro);
+    const exif = segment(0xE1, concat(ascii('Exif\0\0', false), tiffBlock(safe, full, note)));
+    const xmp  = segment(0xE1, concat(ascii('http://ns.adobe.com/xap/1.0/\0', false), utf8(xmpPacket(safe, full))));
     /* THE COLOUR PROFILE, where the caller hands one on (jpegProfile). It
        REPLACES the canvas's own: Chrome writes an sRGB profile into every
        JPEG it encodes (measured, 474 bytes), and a file with two profiles
@@ -268,6 +393,7 @@ export function stampWebp(webp, info) {
     const safe = { ...info, originalName: String(info.originalName ?? '').slice(0, 200),
         artist: String(info.artist ?? '').slice(0, 200), copyright: String(info.copyright ?? '').slice(0, 200) };
     const note = noteText(safe);
+    const full = withScale(note, safe.micro);
     const head = new Uint8Array(10);
     head[0] = (old ? old.body[0] : 0) | (alpha ? 0x10 : 0) | 0x08 | 0x04;   // alpha, EXIF, XMP
     const w = info.to.w - 1, h = info.to.h - 1;
@@ -276,8 +402,8 @@ export function stampWebp(webp, info) {
     const inner = concat(
         chunk('VP8X', head),
         ...kept.map((c) => chunk(c.id, c.body)),
-        chunk('EXIF', tiffBlock(safe, note)),
-        chunk('XMP ', utf8(xmpPacket(safe, note))),
+        chunk('EXIF', tiffBlock(safe, full, note)),
+        chunk('XMP ', utf8(xmpPacket(safe, full))),
     );
     return concat(ascii('RIFF', false), long(inner.length + 4), ascii('WEBP', false), inner);
 }
@@ -298,7 +424,7 @@ const BYTE = 1, ASCII = 2, SHORT = 3, LONG = 4, RATIONAL = 5, UNDEFINED = 7, SRA
  * the standard demands; values longer than four bytes follow their IFD on
  * even offsets.
  */
-function tiffBlock(info, note) {
+function tiffBlock(info, note, plain = note) {
     const gps = gpsEntries(info.gps);
     const ifd0 = [
         [0x010E, ASCII, ascii(note)],
@@ -319,7 +445,8 @@ function tiffBlock(info, note) {
     ];
     const exif = [
         ...(info.taken ? [[0x9003, ASCII, ascii(info.taken)]] : []),
-        [0x9286, UNDEFINED, concat(ascii('UNICODE\0', false), utf16le(note))],
+        // Without the scale sentence — see MICROGRAPH GEOMETRY.
+        [0x9286, UNDEFINED, concat(ascii('UNICODE\0', false), utf16le(plain))],
         [0xA002, LONG, long(info.to.w)],
         [0xA003, LONG, long(info.to.h)],
         ...shotEntries(info.shot),
@@ -464,7 +591,7 @@ function xmpPacket(info, note) {
         + '    xmlns:dc="http://purl.org/dc/elements/1.1/"\n'
         + '    xmlns:tiff="http://ns.adobe.com/tiff/1.0/"\n'
         + '    xmlns:exif="http://ns.adobe.com/exif/1.0/"\n'
-        + '    xmlns:yasaimapp="urn:yasaimapp:xmp:1.0/"\n'
+        + `    xmlns:yasaimapp="${XMP_NS}"\n`
         + '    tiff:Orientation="1"\n'
         + `    exif:PixelXDimension="${info.to.w}"\n`
         + `    exif:PixelYDimension="${info.to.h}"\n`
@@ -473,6 +600,7 @@ function xmpPacket(info, note) {
         // A developed picture may be cut — its size is no factor of the original's.
         + (info.developed ? '' : `    yasaimapp:ShrinkFactor="${factor}"\n`)
         + (info.hideName ? '' : `    yasaimapp:OriginalName="${xml(info.originalName)}"\n`)
+        + microAttributes(info.micro)
         + '    >\n'
         + (info.artist ? '   <dc:creator>\n    <rdf:Seq>\n'
             + `     <rdf:li>${xml(info.artist)}</rdf:li>\n`
@@ -489,6 +617,39 @@ function xmpPacket(info, note) {
         + ' </rdf:RDF>\n'
         + '</x:xmpmeta>\n'
         + '<?xpacket end="w"?>';
+}
+
+/** The geometry as attributes of the packet's description (MICROGRAPH GEOMETRY). */
+function microAttributes(micro) {
+    if (!micro) return '';
+    const whole = (n) => Math.round(Number(n) || 0);
+    let out = '';
+    if (micro.frame?.w > 0 && micro.frame?.h > 0) {
+        out += `    yasaimapp:FrameWidth="${whole(micro.frame.w)}"\n    yasaimapp:FrameHeight="${whole(micro.frame.h)}"\n`;
+        if (micro.cut?.w > 0 && micro.cut?.h > 0) {
+            out += `    yasaimapp:CutX="${whole(micro.cut.x)}"\n    yasaimapp:CutY="${whole(micro.cut.y)}"\n`
+                + `    yasaimapp:CutWidth="${whole(micro.cut.w)}"\n    yasaimapp:CutHeight="${whole(micro.cut.h)}"\n`;
+        }
+    }
+    if (micro.um > 0) {
+        out += `    yasaimapp:UmPerPixel="${Number(micro.um.toPrecision(6))}"\n`
+            + (micro.name ? `    yasaimapp:ScaleName="${xml(String(micro.name).slice(0, 80))}"\n` : '')
+            + `    yasaimapp:ScaleNote="${xml(scaleNote(micro))}"\n`;
+    }
+    return out;
+}
+
+/** The note with the scale sentence behind it, where there is a scale. */
+function withScale(note, micro) {
+    const s = scaleNote(micro);
+    return s ? note + ' ' + s : note;
+}
+
+/** YASAIMAPP's own XMP namespace — a URN, see xmpPacket. */
+const XMP_NS = 'urn:yasaimapp:xmp:1.0/';
+
+function unxml(text) {
+    return String(text).replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 }
 
 /* --- Small bytes ---------------------------------------------------------- */

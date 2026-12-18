@@ -24,6 +24,43 @@ export function presetFit(preset, w, h) {
 }
 
 /**
+ * THE FIT FROM WHAT THE PICTURE SAYS OF ITSELF (18.12.2026, exifstamp.js,
+ * MICROGRAPH GEOMETRY) — or null where it says nothing, and presetFit's
+ * guess (or the question) remains. A micrograph names the camera's picture
+ * it came from and the cut inside it: the preset is fitted to the CAMERA'S
+ * picture (a stack's half-size frame is the preset's camera, shrunk), and
+ * the cut keeps that picture's pixels. The reference width is the cut's
+ * own width, the field's factor rides on the length (umFactor) — exact,
+ * and the width stays a whole number as photos.php keeps it. A picture
+ * shrunk by YASAIMAPP without that knowledge still names its original
+ * size, and is fitted at that size.
+ *
+ * Independent of how large the file now is: a shrinking afterwards makes
+ * the measured width smaller, and measureUmPerPx divides by it.
+ */
+export function presetFitKnown(preset, micro) {
+    const frame = micro?.frame;
+    if (frame?.w > 0 && frame?.h > 0) {
+        const f = presetFit(preset, frame.w, frame.h);
+        if (f.kind === 'mixed') return null;
+        const region = micro.cut ?? frame;
+        return {
+            kind: micro.cut ? 'crop' : f.kind,
+            width: region.w,
+            umFactor: (f.width ?? frame.w) / frame.w,
+            factor: f.factor,
+            known: true,
+        };
+    }
+    const original = micro?.original;
+    if (original?.w > 0 && original?.h > 0) {
+        const f = presetFit(preset, original.w, original.h);
+        return f.kind === 'mixed' ? null : { ...f, known: true };
+    }
+    return null;
+}
+
+/**
  * The scale a preset stamps on a picture — MATERIALISED as a synthetic line
  * of 1000 px, so a picture's scale keeps ONE stored shape whether it was
  * calibrated by hand or stamped from a preset, and it travels to viewers
@@ -33,7 +70,7 @@ export function presetFit(preset, w, h) {
 export function presetScale(preset, fit, corner = 'br') {
     return {
         line:   [[0, 0], [1000, 0]],
-        um:     1000 * preset.um_per_px,
+        um:     1000 * preset.um_per_px * (fit.umFactor ?? 1),
         corner,
         name:   preset.name,
         width:  fit.width,

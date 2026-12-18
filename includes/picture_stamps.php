@@ -75,6 +75,8 @@ const XMP_DC   = 'http://purl.org/dc/elements/1.1/';
    with /terms/, exiftool called the field „XMP-tmp0:ScientificName", a
    stranger. The name is for people opening their pictures in those tools. */
 const XMP_DWC  = 'http://rs.tdwg.org/dwc/index.htm';
+/* YASAIMAPP's own namespace — the one assets/js/exifstamp.js writes. */
+const XMP_YASAIMAPP = 'urn:yasaimapp:xmp:1.0/';
 
 function picture_stamps_ready(PDO $pdo): bool
 {
@@ -87,10 +89,23 @@ function picture_stamps_ready(PDO $pdo): bool
 /**
  * What a find's pictures should carry.
  *
- * @param array $point a map_points row (lat, lon, elevation_m, title, extra)
- * @return array{lat: float, lon: float, alt: ?float, name: ?string}
+ * THE SCALE TOO (18.12.2026: „Wir sollten das besser in die Exif-Daten
+ * direkt reinschreiben"). A picture with a scale carries µm per pixel —
+ * as numbers in YASAIMAPP's XMP namespace, as a sentence in the
+ * description —, and a scale set or changed later is written after it,
+ * so a picture copied out of the cloud stays measurable. The microscope
+ * writes it at the shot (assets/js/exifstamp.js, MICROGRAPH GEOMETRY);
+ * this keeps it true. What is compared is the scale's SPAN, the µm across
+ * the picture's whole width: the file in the cloud may be smaller than the
+ * picture on record, and only its own width, read from its bytes, turns
+ * the span into µm per pixel (jpeg_stamp).
+ *
+ * @param array $point   a map_points row (lat, lon, elevation_m, title, extra)
+ * @param array $picture the picture's scale (JSON as stored), its width on
+ *                       record and its owner's language — [] for none
+ * @return array{lat: float, lon: float, alt: ?float, name: ?string, scale: ?array}
  */
-function picture_stamp_wanted(array $point): array
+function picture_stamp_wanted(array $point, array $picture = []): array
 {
     $extra = json_decode((string) ($point['extra'] ?? ''), true);
     $certainty = is_array($extra) ? trim((string) ($extra['Bestimmungssicherheit'] ?? '')) : '';
@@ -102,7 +117,64 @@ function picture_stamp_wanted(array $point): array
         'alt'  => is_numeric($height) ? round((float) $height, 1) : null,
         'name' => in_array($certainty, PICTURE_STAMPS_CERTAIN, true) && $title !== ''
             ? mb_substr($title, 0, 120) : null,
+        'scale' => picture_stamp_scale($picture),
     ];
+}
+
+/**
+ * The span a picture's scale stands for — µm across its whole width — with
+ * the objective's name and the language of the sentence; null without a
+ * usable scale. The stored shape of photos.php: a line, its µm, and the
+ * width the line was drawn at (absent: the picture's width on record).
+ *
+ * @return array{span: float, name: ?string, lang: string}|null
+ */
+function picture_stamp_scale(array $picture): ?array
+{
+    $scale = json_decode((string) ($picture['scale'] ?? ''), true);
+    if (!is_array($scale) || !is_array($scale['line'] ?? null) || count($scale['line']) !== 2) {
+        return null;
+    }
+    [$a, $b] = $scale['line'];
+    if (!is_array($a) || !is_array($b) || !is_numeric($a[0] ?? null) || !is_numeric($a[1] ?? null)
+        || !is_numeric($b[0] ?? null) || !is_numeric($b[1] ?? null)) {
+        return null;
+    }
+    $length = hypot((float) $b[0] - (float) $a[0], (float) $b[1] - (float) $a[1]);
+    $um = (float) ($scale['um'] ?? 0);
+    $width = (int) ($scale['width'] ?? 0) ?: (int) ($picture['width'] ?? 0);
+    if ($length <= 0 || $um <= 0 || $width <= 0) {
+        return null;
+    }
+    $name = trim((string) ($scale['name'] ?? ''));
+    return [
+        'span' => (float) sprintf('%.6g', $um / $length * $width),
+        'name' => $name === '' ? null : mb_substr($name, 0, 80),
+        'lang' => isset(LANGUAGES[(string) ($picture['lang'] ?? '')]) ? (string) $picture['lang'] : 'de',
+    ];
+}
+
+/**
+ * „Maßstab: 1 Pixel = 0,0469 µm (100x)." in the owner's language — the
+ * sentence assets/js/exifstamp.js (scaleNote) writes at the shot, four
+ * significant digits.
+ */
+function picture_stamp_scale_note(float $um, ?string $name, string $lang): string
+{
+    $digits = max(0, 3 - (int) floor(log10($um)));
+    $number = number_format($um, $digits, $lang === 'de' ? ',' : '.', '');
+    if (str_contains($number, $lang === 'de' ? ',' : '.')) {
+        $number = rtrim(rtrim($number, '0'), $lang === 'de' ? ',' : '.');
+    }
+    $before = lang_current();
+    lang_force($lang);
+    try {
+        return $name !== null
+            ? t('Maßstab: 1 Pixel = %s µm (%s).', $number, $name)
+            : t('Maßstab: 1 Pixel = %s µm.', $number);
+    } finally {
+        lang_force($before);
+    }
 }
 
 /** The stamp line — what is written, as one comparable string. */
@@ -114,7 +186,9 @@ function picture_stamp_line(array $w): string
         number_format($w['lon'], 6, '.', ''),
         $w['alt'] === null ? '' : number_format($w['alt'], 1, '.', ''),
         str_replace('|', '/', (string) ($w['name'] ?? '')),
-    ]);
+    ]) . (($w['scale'] ?? null) === null ? ''
+        // Only where there is a scale: every other picture keeps its line, and is not written again for it.
+        : '|s:' . sprintf('%.6g', $w['scale']['span']) . ':' . str_replace('|', '/', (string) ($w['scale']['name'] ?? '')));
 }
 
 /** The name a stamp line wrote, or null — to take it out again. */
@@ -168,17 +242,54 @@ function jpeg_stamp(string $jpeg, array $w, ?string $oldName = null): string
     $rest = substr($jpeg, $pos);
 
     $exifAt = $xmpAt = null;
+    $frameWidth = $frameHeight = 0;
     foreach ($segments as $i => [$marker, $data]) {
         if ($marker === 0xE1 && $exifAt === null && strncmp($data, "Exif\0\0", 6) === 0) {
             $exifAt = $i;
         } elseif ($marker === 0xE1 && $xmpAt === null && strncmp($data, XMP_HEAD, strlen(XMP_HEAD)) === 0) {
             $xmpAt = $i;
+        } elseif ($marker >= 0xC0 && $marker <= 0xCF && !in_array($marker, [0xC4, 0xC8, 0xCC], true)
+            && strlen($data) >= 5 && $frameWidth === 0) {
+            // The frame header: precision, height, width.
+            $frameHeight = unpack('n', substr($data, 1, 2))[1];
+            $frameWidth  = unpack('n', substr($data, 3, 2))[1];
         }
+    }
+    $tiffIn = $exifAt === null ? null : substr($segments[$exifAt][1], 6);
+    $packet = $xmpAt === null ? null : substr($segments[$xmpAt][1], strlen(XMP_HEAD));
+
+    /* THE SCALE: µm per pixel of THIS file — the span over the width the
+       picture is SHOWN at (a quarter turn swaps the two). The sentence the
+       previous stamp (or the shot) wrote is found by its XMP twin and
+       replaced, never added a second time. Neither old nor new: nothing
+       about the descriptions is touched. */
+    $oldNote = null;
+    if ($packet !== null && preg_match('/yasaimapp:ScaleNote="([^"]*)"/', $packet, $m)) {
+        $oldNote = html_entity_decode($m[1], ENT_QUOTES | ENT_XML1, 'UTF-8');
+    }
+    $scaleXmp = null;
+    if (($w['scale'] ?? null) !== null) {
+        $shown = in_array(exif_tiff_orientation($tiffIn), [5, 6, 7, 8], true) ? $frameHeight : $frameWidth;
+        if ($shown > 0) {
+            $um = $w['scale']['span'] / $shown;
+            $scaleXmp = ['um' => $um, 'name' => $w['scale']['name'],
+                         'note' => picture_stamp_scale_note($um, $w['scale']['name'], $w['scale']['lang'])];
+        }
+    }
+    $describe = null;
+    if ($scaleXmp !== null || $oldNote !== null) {
+        $describe = static function (string $text) use ($oldNote, $scaleXmp): string {
+            if ($oldNote !== null && $oldNote !== '') {
+                $text = str_replace($oldNote, '', $text);
+            }
+            $text = trim((string) preg_replace('/ {2,}/', ' ', $text));
+            return $scaleXmp === null ? $text : trim($text . ' ' . $scaleXmp['note']);
+        };
     }
 
     // THE GPS, into the EXIF block — a new one where the file has none,
     // behind the JFIF header if there is one.
-    $tiff = exif_tiff_with_gps($exifAt === null ? null : substr($segments[$exifAt][1], 6), $w);
+    $tiff = exif_tiff_with_gps($tiffIn, $w, $describe);
     $exif = [0xE1, "Exif\0\0" . $tiff];
     if (strlen($exif[1]) + 2 > 0xFFFF) {
         throw new RuntimeException('Der EXIF-Block würde zu groß.');
@@ -195,8 +306,8 @@ function jpeg_stamp(string $jpeg, array $w, ?string $oldName = null): string
 
     // THE NAME, into the XMP — only touched when there is a name to write or
     // one of ours to take out.
-    $packet = $xmpAt === null ? null : substr($segments[$xmpAt][1], strlen(XMP_HEAD));
-    $newPacket = xmp_with_name($packet, $w['name'], $oldName);
+    $newPacket = xmp_with_name($packet, $w['name'], $oldName,
+        $describe === null ? null : ['scale' => $scaleXmp, 'describe' => $describe]);
     if ($newPacket !== null) {
         $xmp = [0xE1, XMP_HEAD . $newPacket];
         if (strlen($xmp[1]) + 2 > 0xFFFF) {
@@ -224,7 +335,7 @@ function jpeg_stamp(string $jpeg, array $w, ?string $oldName = null): string
  * IFD0 offset is the only byte changed in front of them. Every offset the
  * camera wrote stays true. In the file's own byte order.
  */
-function exif_tiff_with_gps(?string $tiff, array $w): string
+function exif_tiff_with_gps(?string $tiff, array $w, ?callable $describe = null): string
 {
     if ($tiff === null) {
         // No EXIF at all: a little-endian header and an empty IFD0, which the
@@ -270,10 +381,79 @@ function exif_tiff_with_gps(?string $tiff, array $w): string
     $out .= gps_ifd($w, $gpsAt, $p16, $p32);
     $out .= strlen($out) % 2 ? "\0" : '';
     $entries[0x8825] = $p16(0x8825) . $p16(4) . $p32(1) . $p32($gpsAt);
+
+    /* THE DESCRIPTIONS, where the scale sentence is to be replaced
+       (jpeg_stamp): ImageDescription (ASCII, UTF-8 inside as exiftool and
+       exifstamp.js write it) and XPComment (UTF-16, the Windows Explorer's
+       „Kommentare") — appended like the GPS, the old bytes left where they
+       are. UserComment in the Exif directory is never given the sentence
+       (exifstamp.js), so it has nothing to go stale. */
+    if ($describe !== null) {
+        $bytesOf = static function (string $raw) use ($tiff): string {
+            $count = unpack(substr($tiff, 0, 2) === 'II' ? 'V' : 'N', substr($raw, 4, 4))[1];
+            if ($count <= 4) {
+                return substr($raw, 8, $count);
+            }
+            return (string) substr($tiff, unpack(substr($tiff, 0, 2) === 'II' ? 'V' : 'N', substr($raw, 8, 4))[1], $count);
+        };
+        $put = static function (int $tag, int $type, string $bytes) use (&$out, &$entries, $p16, $p32): void {
+            $out .= strlen($out) % 2 ? "\0" : '';
+            if (strlen($bytes) <= 4) {
+                $entries[$tag] = $p16($tag) . $p16($type) . $p32(strlen($bytes)) . str_pad($bytes, 4, "\0");
+                return;
+            }
+            $entries[$tag] = $p16($tag) . $p16($type) . $p32(strlen($bytes)) . $p32(strlen($out));
+            $out .= $bytes;
+        };
+        $was = isset($entries[0x010E]) ? rtrim($bytesOf($entries[0x010E]), "\0") : '';
+        $now = $describe($was);
+        if ($now === '') {
+            unset($entries[0x010E]);
+        } else {
+            $put(0x010E, 2, $now . "\0");
+        }
+        $was = '';
+        if (isset($entries[0x9C9C])) {
+            $raw = $bytesOf($entries[0x9C9C]);
+            while (strlen($raw) >= 2 && substr($raw, -2) === "\0\0") {
+                $raw = substr($raw, 0, -2);
+            }
+            $was = (string) mb_convert_encoding($raw, 'UTF-8', 'UTF-16LE');
+        }
+        $now = $describe($was);
+        if ($now === '') {
+            unset($entries[0x9C9C]);
+        } else {
+            $put(0x9C9C, 1, mb_convert_encoding($now, 'UTF-16LE', 'UTF-8') . "\0\0");
+        }
+        $out .= strlen($out) % 2 ? "\0" : '';
+    }
     ksort($entries);
     $ifdAt = strlen($out);
     $out .= $p16(count($entries)) . implode('', $entries) . $p32($next);
     return substr($out, 0, 4) . $p32($ifdAt) . substr($out, 8);
+}
+
+/** The orientation IFD0 names (1 to 8), 1 where it names none. */
+function exif_tiff_orientation(?string $tiff): int
+{
+    if ($tiff === null || strlen($tiff) < 8) {
+        return 1;
+    }
+    $le = substr($tiff, 0, 2) === 'II';
+    $u16 = static fn(int $at): int => unpack($le ? 'v' : 'n', substr($tiff, $at, 2))[1];
+    $ifd0 = unpack($le ? 'V' : 'N', substr($tiff, 4, 4))[1];
+    if ($ifd0 < 8 || $ifd0 + 2 > strlen($tiff)) {
+        return 1;
+    }
+    $count = $u16($ifd0);
+    for ($i = 0; $i < $count && $ifd0 + 2 + 12 * $i + 10 <= strlen($tiff); $i++) {
+        if ($u16($ifd0 + 2 + 12 * $i) === 0x0112) {
+            $value = $u16($ifd0 + 2 + 12 * $i + 8);
+            return $value >= 1 && $value <= 8 ? $value : 1;
+        }
+    }
+    return 1;
 }
 
 /**
@@ -329,9 +509,9 @@ function gps_ifd(array $w, int $at, callable $p16, callable $p32): string
  * @throws RuntimeException when an existing packet is not readable XML —
  *         a packet one cannot read is a packet one must not rewrite
  */
-function xmp_with_name(?string $packet, ?string $name, ?string $oldName): ?string
+function xmp_with_name(?string $packet, ?string $name, ?string $oldName, ?array $scale = null): ?string
 {
-    if ($packet === null && $name === null) {
+    if ($packet === null && $name === null && ($scale['scale'] ?? null) === null) {
         return null;
     }
     $doc = new DOMDocument();
@@ -401,6 +581,52 @@ function xmp_with_name(?string $packet, ?string $name, ?string $oldName): ?strin
         $bag->parentNode->parentNode->removeChild($bag->parentNode);   // an empty dc:subject goes
     }
 
+    /* THE SCALE (jpeg_stamp): the numbers under YASAIMAPP's namespace, as
+       exifstamp.js writes them, and the sentence in the description —
+       replaced, never doubled. $scale null: not touched at all. */
+    if ($scale !== null) {
+        foreach ($descriptions as $d) {
+            foreach (['UmPerPixel', 'ScaleName', 'ScaleNote'] as $key) {
+                $d->removeAttributeNS(XMP_YASAIMAPP, $key);
+                foreach (iterator_to_array($d->getElementsByTagNameNS(XMP_YASAIMAPP, $key)) as $old) {
+                    $old->parentNode->removeChild($old);
+                }
+            }
+        }
+        $new = $scale['scale'];
+        if ($new !== null) {
+            $descriptions[0]->setAttributeNS(XMP_YASAIMAPP, 'yasaimapp:UmPerPixel', sprintf('%.6g', $new['um']));
+            if ($new['name'] !== null) {
+                $descriptions[0]->setAttributeNS(XMP_YASAIMAPP, 'yasaimapp:ScaleName', $new['name']);
+            }
+            $descriptions[0]->setAttributeNS(XMP_YASAIMAPP, 'yasaimapp:ScaleNote', $new['note']);
+        }
+        $li = null;
+        foreach ($descriptions as $d) {
+            foreach ($d->getElementsByTagNameNS(XMP_DC, 'description') as $description) {
+                $li ??= $description->getElementsByTagNameNS(XMP_RDF, 'li')->item(0);
+            }
+        }
+        if ($li !== null) {
+            $text = ($scale['describe'])(trim($li->textContent));
+            if ($text === '') {
+                $description = $li->parentNode->parentNode;
+                $description->parentNode->removeChild($description);
+            } else {
+                $li->textContent = $text;
+            }
+        } elseif ($new !== null) {
+            $description = $doc->createElementNS(XMP_DC, 'dc:description');
+            $alt = $doc->createElementNS(XMP_RDF, 'rdf:Alt');
+            $li = $doc->createElementNS(XMP_RDF, 'rdf:li');
+            $li->setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:lang', 'x-default');
+            $li->appendChild($doc->createTextNode(($scale['describe'])('')));
+            $alt->appendChild($li);
+            $description->appendChild($alt);
+            $descriptions[0]->appendChild($description);
+        }
+    }
+
     return "<?xpacket begin=\"\u{FEFF}\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>\n"
         . $doc->saveXML($doc->documentElement)
         . "\n<?xpacket end=\"w\"?>";
@@ -455,16 +681,26 @@ function picture_stamps_due(PDO $pdo, int $limit): array
              OR (x.stamp LIKE "fail|%" AND x.stamped_at < NOW() - INTERVAL 1 DAY))';
     $pointColumns = 'p.lat AS p_lat, p.lon AS p_lon, p.elevation_m AS p_elevation_m,
                      p.title AS p_title, p.extra AS p_extra';
+    // The owner's language, for the scale sentence (picture_stamp_scale_note).
+    $lang = column_exists($pdo, 'map_users', 'lang') ? 'u.lang' : 'NULL';
     $items = [];
     $sets = [
-        'photo' => "SELECT x.*, $pointColumns FROM map_photos x JOIN map_points p ON p.id = x.point_id
+        'photo' => "SELECT x.*, $pointColumns, x.scale AS s_scale, x.width AS s_width, $lang AS s_lang
+                      FROM map_photos x JOIN map_points p ON p.id = x.point_id
+                      LEFT JOIN map_users u ON u.id = x.user_id
                      WHERE p.deleted_at IS NULL AND $due ORDER BY x.id LIMIT $limit",
-        'cloud' => "SELECT x.*, $pointColumns FROM map_cloud_files x JOIN map_points p ON p.id = x.point_id
+        'cloud' => "SELECT x.*, $pointColumns, x.scale AS s_scale, x.width AS s_width, $lang AS s_lang
+                      FROM map_cloud_files x JOIN map_points p ON p.id = x.point_id
+                      LEFT JOIN map_users u ON u.id = x.user_id
                      WHERE p.deleted_at IS NULL AND x.fileid <> '' AND $due ORDER BY x.id LIMIT $limit",
-        'copy'  => "SELECT x.*, $pointColumns FROM map_cloud_copies x
+        // A copy carries its origin's scale — a picture is ONE record, only its bytes are replicated.
+        'copy'  => "SELECT x.*, $pointColumns, COALESCE(o1.scale, o2.scale) AS s_scale,
+                           COALESCE(o1.width, o2.width) AS s_width, $lang AS s_lang
+                      FROM map_cloud_copies x
                       LEFT JOIN map_photos o1 ON x.origin_kind = 'photo' AND o1.id = x.origin_id
                       LEFT JOIN map_cloud_files o2 ON x.origin_kind = 'cloud' AND o2.id = x.origin_id
                       JOIN map_points p ON p.id = COALESCE(o1.point_id, o2.point_id)
+                      LEFT JOIN map_users u ON u.id = x.user_id
                      WHERE x.status = 'copied' AND x.fileid IS NOT NULL AND x.fileid <> ''
                        AND p.deleted_at IS NULL AND $due ORDER BY x.id LIMIT $limit",
     ];
@@ -472,7 +708,8 @@ function picture_stamps_due(PDO $pdo, int $limit): array
         foreach ($pdo->query($sql) as $row) {
             $point = ['lat' => $row['p_lat'], 'lon' => $row['p_lon'], 'elevation_m' => $row['p_elevation_m'],
                       'title' => $row['p_title'], 'extra' => $row['p_extra']];
-            $items[] = ['kind' => $kind, 'row' => $row, 'point' => $point];
+            $picture = ['scale' => $row['s_scale'], 'width' => $row['s_width'], 'lang' => $row['s_lang']];
+            $items[] = ['kind' => $kind, 'row' => $row, 'point' => $point, 'picture' => $picture];
         }
     }
     return $items;
@@ -489,7 +726,7 @@ function picture_stamp_item(PDO $pdo, array $item, callable $storage): string
     $table = ['photo' => 'map_photos', 'cloud' => 'map_cloud_files', 'copy' => 'map_cloud_copies'][$item['kind']];
     $row = $item['row'];
     $id = (int) $row['id'];
-    $want = picture_stamp_wanted($item['point']);
+    $want = picture_stamp_wanted($item['point'], $item['picture'] ?? []);
     $line = picture_stamp_line($want);
     $mark = static function (string $stamp, array $more = []) use ($pdo, $table, $id): void {
         $set = 'stamp = ?, stamped_at = NOW()';

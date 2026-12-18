@@ -84,7 +84,7 @@ ob_start();
 imagejpeg($image, null, 90);
 $plain = (string) ob_get_clean();
 
-$want = ['lat' => 50.123456, 'lon' => 9.654321, 'alt' => 245.3, 'name' => 'Boletus edulis'];
+$want = ['lat' => 50.123456, 'lon' => 9.654321, 'alt' => 245.3, 'name' => 'Boletus edulis', 'scale' => null];
 
 echo "\nWhat a find wants\n";
 $point = ['lat' => '50.1234561', 'lon' => '9.6543209', 'elevation_m' => '245.31', 'title' => ' Boletus  edulis ',
@@ -123,6 +123,41 @@ $gps = php_gps($work, $south);
 check($gps !== null && abs($gps['lat'] + 33.5) < 1e-6 && abs($gps['lon'] + 70.25) < 1e-6,
     'south and west keep their signs');
 check(!str_contains($south, 'http://ns.adobe.com/xap/1.0/'), 'without a name no XMP is written into a file that had none');
+
+echo "\nThe scale (18.12.2026)\n";
+/* A 64 px file whose picture on record was 128 wide — the scale line drawn
+   there, 46.9 µm over 1000 px: 0.0469 µm per pixel of the record, 0.0938
+   per pixel of this file, which is half as wide. */
+$scaled = picture_stamp_wanted($point, ['scale' => json_encode(['line' => [[0, 0], [1000, 0]], 'um' => 46.9,
+    'corner' => 'br', 'width' => 128, 'name' => '100x']), 'width' => 64, 'lang' => 'de']);
+check($scaled['scale'] === ['span' => 6.0032, 'name' => '100x', 'lang' => 'de'], 'the span: µm across the whole width');
+check(picture_stamp_line($scaled) === $line . '|s:6.0032:100x', 'only a picture with a scale has more in its line');
+check(picture_stamp_wanted($point, ['scale' => null, 'width' => 64])['scale'] === null
+      && picture_stamp_wanted($point, ['scale' => json_encode(['line' => [[0, 0], [0, 0]], 'um' => 5]), 'width' => 64])['scale'] === null,
+    'no scale, or one without a length, is none');
+$description = static function (string $jpeg) use ($work): string {
+    file_put_contents("$work/d.jpg", $jpeg);
+    return (string) (@exif_read_data("$work/d.jpg", 'IFD0')['ImageDescription'] ?? '');
+};
+$one = jpeg_stamp($plain, $scaled);
+check($description($one) === 'Maßstab: 1 Pixel = 0,0938 µm (100x).', 'the sentence, per pixel of THIS file: ' . $description($one));
+check(str_contains($one, 'yasaimapp:UmPerPixel="0.0938"') && str_contains($one, 'yasaimapp:ScaleName="100x"'),
+    'the numbers in YASAIMAPP\'s XMP namespace');
+$x = exiftool_read($exiftool, $work, $one);
+if ($x !== null) {
+    check(($x['XMP-dc:Description'] ?? null) === 'Maßstab: 1 Pixel = 0,0938 µm (100x).'
+          && str_contains((string) ($x['IFD0:XPComment'] ?? ''), '0,0938'), 'exiftool reads the sentence in XMP and XPComment');
+    check(!isset($x['ExifTool:Warning']) && !isset($x['ExifTool:Error']), 'exiftool finds nothing to warn about');
+}
+$changed = picture_stamp_wanted($point, ['scale' => json_encode(['line' => [[0, 0], [1000, 0]], 'um' => 23.45,
+    'corner' => 'br', 'width' => 64, 'name' => '40x']), 'width' => 64, 'lang' => 'en']);
+$two = jpeg_stamp($one, $changed, 'Boletus edulis');
+check($description($two) === 'Scale: 1 pixel = 0.02345 µm (40x).', 'a changed scale REPLACES the sentence: ' . $description($two));
+// The old EXIF bytes stay behind, unread (APPENDED, NEVER INSERTED) — the XMP is rewritten whole.
+check(substr_count($two, 'yasaimapp:UmPerPixel') === 1 && !str_contains($two, 'UmPerPixel="0.0938"'), 'and the old numbers are gone');
+$three = jpeg_stamp($two, $want, 'Boletus edulis');
+check($description($three) === '' && !str_contains($three, 'yasaimapp:ScaleNote="'), 'a scale taken away takes its sentence along');
+check(picture_data($three) === picture_data($plain), 'not one byte of the picture data changed');
 
 try {
     jpeg_stamp('GIF89a…', $want);

@@ -11,7 +11,9 @@
  * start, JFIF head, colour profile, picture data.
  */
 
-import { stampJpeg, stampWebp, noteText, readCamera, cameraOf, shotOf, jpegProfile } from '../assets/js/exifstamp.js';
+import { stampJpeg, stampWebp, noteText, readCamera, cameraOf, shotOf, jpegProfile, readMicro, microCarried, microOf } from '../assets/js/exifstamp.js';
+import { presetFit, presetFitKnown, presetScale } from '../assets/js/presetfit.js';
+import { measureUmPerPx } from '../assets/js/measurestats.js';
 import * as exif from '../assets/js/exif.js';
 import { spawnSync } from 'node:child_process';
 import { writeFileSync, mkdtempSync, rmSync } from 'node:fs';
@@ -89,7 +91,7 @@ check(stampJpeg(png, info) === png, 'what is no JPEG comes back untouched');
 
 console.log('A picture made of several („Ebenen", 11.11.2026)');
 check(noteText({ ...info, to: info.from, layers: 3 })
-    === `Zusammengesetzt durch YASAIMAPP am ${info.when.toLocaleDateString('de', { day: '2-digit', month: '2-digit', year: 'numeric' })} aus 3 Aufnahmen desselben Motivs (${info.from.w} × ${info.from.h} Pixel). Grundlage: ${info.originalName}.`,
+    === `Zusammengesetzt durch YASAIMAPP am ${info.when.toLocaleDateString('de', { day: '2-digit', month: '2-digit', year: 'numeric' })} aus 3 Fotos desselben Motivs (${info.from.w} × ${info.from.h} Pixel). Grundlage: ${info.originalName}.`,
     'says that it is put together, of how many, and what it rests on');
 
 console.log('A micrograph drawn in the microscope window (13.11.2026) names its camera');
@@ -358,6 +360,49 @@ console.log('\nThe colour profile handed on (Ebenen, 14.11.2026)\n');
     const plain = jpegProfile(stampJpeg(CANVAS_JPEG, info));
     check(plain !== null && Buffer.compare(Buffer.from(plain), Buffer.from(own)) === 0, 'without one, the canvas\'s own profile stays as it was');
     check(jpegProfile(Uint8Array.of(0x89, 0x50, 0x4E, 0x47)) === null, 'no JPEG, no profile');
+}
+
+console.log('\nA micrograph\'s geometry (18.12.2026)\n');
+{
+    /* A core-area cut of 1792 × 1792 out of a 3584 × 2746 still; the preset
+       100x calibrated on that camera at 3584 × 2746, 0.0469 µm per pixel. */
+    const preset = { id: 7, name: '100x', um_per_px: 0.0469, width: 3584, height: 2746 };
+    const frame = { w: 3584, h: 2746 };
+    const cut = { x: 896, y: 477, w: 1792, h: 1792, from: 3584 };
+    const wholeScale = { line: [[0, 0], [1000, 0]], um: 46.9, corner: 'br', width: 3584, name: '100x' };
+    const cutScale = { ...wholeScale, um: wholeScale.um * wholeScale.width / cut.from, width: cut.w };
+    const micro = microOf(frame, cut, cutScale, cut.w);
+    check(Math.abs(micro.um - 0.0469) < 1e-9 && micro.cut.w === 1792 && !('from' in micro.cut),
+        'the cut keeps the camera\'s pixels: 0.0469 µm each');
+    const shot = stampJpeg(CANVAS_JPEG, { captured: true, from: { w: 1792, h: 1792 }, to: { w: 1792, h: 1792 }, when, micro });
+    const back = readMicro(shot);
+    check(back?.frame?.w === 3584 && back.frame.h === 2746 && back.cut?.x === 896 && back.cut.w === 1792
+          && Math.abs(back.um - 0.0469) < 1e-9 && back.name === '100x',
+        'written and read back: camera picture, cut, µm per pixel, objective');
+    const read = readExif(shot);
+    check(read.description.includes('Ausschnitt 1792 × 1792 Pixel aus dem Kamerabild 3584 × 2746 Pixel.')
+          && read.description.endsWith('Maßstab: 1 Pixel = 0,0469 µm (100x).'),
+        'the note says it in words: ' + read.description);
+    const smaller = microCarried(back, { w: 1792 }, { w: 896 });
+    check(smaller.frame.w === 3584 && smaller.cut.w === 1792 && Math.abs(smaller.um - 0.0938) < 1e-9,
+        'shrunk to half: frame and cut stay, a pixel covers twice as much');
+    check(microCarried(null, { w: 2 }, { w: 1 }) === null, 'a picture without geometry hands on none');
+
+    // THE CASE OF 18.12.2026: a preset set by hand on such a cut.
+    check(presetFit(preset, 1792, 1792).kind === 'mixed', 'from its size alone the cut is a riddle');
+    const fit = presetFitKnown(preset, back);
+    const stamped = presetScale(preset, fit);
+    const perPx = measureUmPerPx({ width: 1792 }, stamped);
+    check(fit.kind === 'crop' && Math.abs(perPx - 0.0469) < 1e-9, 'with what the picture says it measures true: ' + perPx);
+    const perPxSmall = measureUmPerPx({ width: 896 }, presetScale(preset, presetFitKnown(preset, smaller)));
+    check(Math.abs(perPxSmall - 0.0938) < 1e-9, '… and on its shrunk copy as well');
+
+    // A stack of MicroCam's half-size live frames, and its cut.
+    const half = { frame: { w: 1792, h: 1373 }, cut: { x: 448, y: 238, w: 896, h: 896 } };
+    const halfPx = measureUmPerPx({ width: 896 }, presetScale(preset, presetFitKnown(preset, half)));
+    check(Math.abs(halfPx - 0.0938) < 1e-9, 'a cut of a half-size stack: the camera shrunk, the cut not');
+    check(presetFitKnown(preset, { original: { w: 3584, h: 2746 } })?.kind === 'same'
+          && presetFitKnown(preset, null) === null, 'a shrunk picture fits at its original size; nothing said, nothing known');
 }
 
 console.log(failed === 0 ? '\nAll good.' : `\n${failed} check(s) failed.`);

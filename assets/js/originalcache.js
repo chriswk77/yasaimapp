@@ -207,6 +207,38 @@ export async function originalPeek(f, kind = 'cloud') {
 }
 
 /**
+ * THE HEAD OF A PICTURE'S ORIGINAL — its first `bytes`, where EXIF and XMP
+ * stand: from the store where the original lies there, else from `url`,
+ * reading only as far as needed and breaking the download off. Kept
+ * nothing: a head is no original. For the info tab and for the scale
+ * presets, which read what a picture says of itself (presetFitKnown).
+ * @returns {Promise<{buffer: ArrayBuffer, bytes: number|null}>}
+ */
+export async function originalHead(f, url, kind = 'cloud', bytes = 512 * 1024) {
+    const kept = await originalPeek(f, kind);
+    if (kept) return { buffer: await kept.slice(0, bytes).arrayBuffer(), bytes: kept.size };
+    const stop = new AbortController();
+    const answer = await fetch(url, { credentials: 'same-origin', signal: stop.signal });
+    if (!answer.ok) throw new Error(String(answer.status));
+    const length = Number(answer.headers.get('Content-Length')) || null;
+    const head = new Uint8Array(bytes);
+    let got = 0;
+    const reader = answer.body.getReader();
+    try {
+        while (got < head.length) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            const take = Math.min(value.length, head.length - got);
+            head.set(value.subarray(0, take), got);
+            got += take;
+        }
+    } finally {
+        stop.abort();
+    }
+    return { buffer: head.buffer.slice(0, got), bytes: length };
+}
+
+/**
  * A picture's original as a Blob: from the cache where it lies there,
  * else from `url` — and then kept for the next time. Throws where the
  * network does not answer.

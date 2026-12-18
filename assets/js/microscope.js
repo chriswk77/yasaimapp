@@ -45,7 +45,7 @@ import { icon, iconHtml } from './icons.js';
 import { MEDIA, MEDIA_INFO, mediaAlphabetical } from './media.js';
 import { scaleBarLength, scaleLabel, rectDims, valueLines } from './measurestats.js';
 import * as imageZoom from './imagezoom.js';
-import { readCamera, stampJpeg } from './exifstamp.js';
+import { readCamera, stampJpeg, microOf } from './exifstamp.js';
 import { cpuCanvas, canvasJpeg } from './cpucanvas.js';
 
 const MICROCAM = 'http://127.0.0.1:47811';
@@ -1613,7 +1613,12 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
      * frame of the largest mode it runs in, the one grid it always has
      * (openWebcam).
      */
-    async function takeStill(s, cutting = false) {
+    async function takeStill(s, cutting = false, preset = null) {
+        /* THE GEOMETRY GOES INTO THE FILE (18.12.2026, exifstamp.js,
+           MICROGRAPH GEOMETRY): the camera's picture, the cut in it and the
+           scale of each file — so a scale set later, on whatever copy,
+           knows a cut from a shrinking instead of guessing. */
+        const scale = scaleFor(preset);
         let blob = null;
         let cut = null;
         let cutBlob = null;
@@ -1624,10 +1629,11 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
             drawOriented(whole.g, video, whole.canvas.width, whole.canvas.height);
             const { canvas } = whole;
             blob = await canvasJpeg(canvas, 0.92);
-            if (blob) blob = await stamped(s, blob, { captured: true, to: { w: canvas.width, h: canvas.height } });
+            const frame = { w: canvas.width, h: canvas.height };
+            if (blob) blob = await stamped(s, blob, { captured: true, to: frame, micro: microOf(frame, null, scale, frame.w) });
             cut = cutting && blob ? zoneCut(canvas.width, canvas.height) : null;
             if (cut) {
-                cutBlob = await cutJpeg(s, canvas, cut, { captured: true });
+                cutBlob = await cutJpeg(s, canvas, cut, { captured: true, micro: microOf(frame, cut, cutScale(scale, cut), cut.w) });
                 if (!cutBlob) cut = null;
             }
             canvas.width = canvas.height = 0;
@@ -1663,7 +1669,8 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
                 try {
                     const bitmap = await createImageBitmap(blob);
                     cut = zoneCut(bitmap.width, bitmap.height);
-                    if (cut) cutBlob = await cutJpeg(s, bitmap, cut, { captured: true });
+                    const frame = { w: bitmap.width, h: bitmap.height };
+                    if (cut) cutBlob = await cutJpeg(s, bitmap, cut, { captured: true, micro: microOf(frame, cut, cutScale(scale, cut), cut.w) });
                     if (!cutBlob) cut = null;
                     bitmap.close();
                 } catch (e) {
@@ -1731,7 +1738,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         take.disabled = true;
         report(t('Foto wird aufgenommen …'));
         const preset = currentPreset();
-        const { file, cut, cutFile } = await takeStill(s, true) ?? {};
+        const { file, cut, cutFile } = await takeStill(s, true, preset) ?? {};
         if (!file) {
             if (session === s) {
                 report(t('Das Foto kam nicht von der Kamera.'));
@@ -1938,11 +1945,13 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
             const { canvas, g } = cpuCanvas(picture.width, picture.height);
             g.putImageData(picture, 0, 0);
             let blob = await canvasJpeg(canvas, 0.92);
-            if (blob) blob = await stamped(s, blob, { layers: count, to: { w: canvas.width, h: canvas.height } });
+            const frame = { w: canvas.width, h: canvas.height };
+            const stackScale = scaleFor(p.preset);
+            if (blob) blob = await stamped(s, blob, { layers: count, to: frame, micro: microOf(frame, null, stackScale, frame.w) });
             /* The core area's cut beside it (zoneCut) — the series below
                keeps the whole stack, as it keeps the whole frames. */
             cut = blob ? zoneCut(canvas.width, canvas.height) : null;
-            const cutBlob = cut ? await cutJpeg(s, canvas, cut, { layers: count }) : null;
+            const cutBlob = cut ? await cutJpeg(s, canvas, cut, { layers: count, micro: microOf(frame, cut, cutScale(stackScale, cut), cut.w) }) : null;
             if (!cutBlob) cut = null;
             canvas.width = canvas.height = 0;
             if (p.series?.length) seriesSave(p.series, blob);

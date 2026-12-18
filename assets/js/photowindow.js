@@ -71,15 +71,15 @@ import * as inpaint from './inpaint.js';
 import { strongFill, strongSeed } from './inpaintstrong.js';
 import { expandJob, expandJobArea, expandFill, expandCountAreas, expandSteps, expandMask, expandImage, expandPieces, Halted as ExpandHalted,
     EXPAND_LEVELS, EXPAND_LEVEL_DEFAULT, EXPAND_STRENGTH } from './expand.js';
-import { readCamera, stampJpeg, stampWebp } from './exifstamp.js';
-import { originalBlob, originalPeek, originalKeepsHere } from './originalcache.js';
+import { readCamera, stampJpeg, stampWebp, readMicro } from './exifstamp.js';
+import { originalBlob, originalHead, originalKeepsHere } from './originalcache.js';
 import { developImage } from './plateparts.js';
 import * as exif from './exif.js';
 import { drawMark, loadLogo, exportSize, scaleCanvas, flatCanvas, sharpenCanvas } from './exportmark.js';
 import { openExport, webpCan, exportName, exportDownload } from './exportwindow.js';
 import { findDetails, nameDay, namePlace } from './finddetails.js';
 import { subjectGroups, sortableGallery } from './gallerysort.js';
-import { presetFit, presetScale } from './presetfit.js';
+import { presetFit, presetFitKnown, presetScale } from './presetfit.js';
 import { hoverPick } from './hoverpick.js';
 import { personName } from './names.js';
 import { wordsOrSigns } from './wordsorsigns.js';
@@ -4507,39 +4507,17 @@ export function mountPhotoWindow(host) {
 
     async function infoFetch(subject, cloud) {
         // A recording the desk has kept (originalcache.js) is read from there — its head, without the network.
-        const kept = await originalPeek(subject, cloud ? 'cloud' : 'photo');
-        if (kept) {
-            const buffer = await kept.slice(0, 512 * 1024).arrayBuffer();
-            const meta = exif.read(buffer);
-            return { meta, shot: exif.shot(buffer), size: exif.orientedSize(exif.dimensions(buffer), meta.orientation), bytes: kept.size };
-        }
-        const stop = new AbortController();
-        const answer = await fetch(cloud
+        const { buffer, bytes } = await originalHead(subject, cloud
             ? `${host.start.baseUrl}pages/cloud_thumb.php?id=${subject.id}&original=1`
-            : `${host.start.baseUrl}pages/photo.php?id=${subject.id}`, { credentials: 'same-origin', signal: stop.signal });
-        if (!answer.ok) throw new Error(String(answer.status));
-        const length = Number(answer.headers.get('Content-Length')) || null;
-        const head = new Uint8Array(512 * 1024);
-        let got = 0;
-        const reader = answer.body.getReader();
-        try {
-            while (got < head.length) {
-                const { done, value } = await reader.read();
-                if (done) break;
-                const take = Math.min(value.length, head.length - got);
-                head.set(value.subarray(0, take), got);
-                got += take;
-            }
-        } finally {
-            stop.abort();
-        }
-        const buffer = head.buffer.slice(0, got);
+            : `${host.start.baseUrl}pages/photo.php?id=${subject.id}`, cloud ? 'cloud' : 'photo');
         const meta = exif.read(buffer);
         return {
             meta,
             shot: exif.shot(buffer),
             size: exif.orientedSize(exif.dimensions(buffer), meta.orientation),
-            bytes: length,
+            bytes,
+            // What a micrograph says of its cut and its camera picture (presetFitKnown).
+            micro: readMicro(buffer),
         };
     }
 
@@ -11734,15 +11712,36 @@ export function mountPhotoWindow(host) {
                 const imageHeight = (cloudInWindow !== null && cloudInWindow.height > 0)
                     ? cloudInWindow.height
                     : photoImageEl.naturalHeight;
-                const fit = presetFit(preset, imageWidth, imageHeight);
-                if (fit.kind === 'mixed' && !await confirm({
-                    title: t('Bildgröße weicht ab'),
-                    text:  t('Das Eichbild von „%s" ist %d × %d px groß, dieses Foto %d × %d px. Es ist kleiner und anders beschnitten. YASAIMAPP rechnet so, als wäre es auf %d %% verkleinert. Das stimmt nur, wenn es mit derselben Kamera aufgenommen ist.',
-                        preset.name, preset.width, preset.height ?? 0, imageWidth, imageHeight, Math.round(fit.factor * 100)),
-                    button: t('Trotzdem anwenden'),
-                    danger: true,
-                })) {
-                    return;
+                /* WHAT THE PICTURE SAYS FIRST (18.12.2026, exifstamp.js,
+                   MICROGRAPH GEOMETRY): a micrograph names its camera
+                   picture and its cut, a shrunk picture its original size
+                   — then nothing has to be guessed. Read from the file's
+                   head, the same read as the info tab's, kept per picture. */
+                const subject = measureSubject();
+                const said = subject
+                    ? await infoRead(subject, cloudInWindow !== null).then((i) => i.micro, () => null)
+                    : null;
+                // Moved on to another picture while the head was read: this one stays as it was.
+                if (measureSubject() !== subject) return;
+                let fit = presetFitKnown(preset, said) ?? presetFit(preset, imageWidth, imageHeight);
+                /* WITHOUT IT, ASKED — not guessed. Until 18.12.2026 this
+                   was a warning that took the picture for a shrunk one, and
+                   a core-area cut, which keeps the camera's pixels, measured
+                   half again too large. */
+                if (fit.kind === 'mixed') {
+                    const how = await choose({
+                        title: t('Wie ist dieses Foto entstanden?'),
+                        text: t('Das Eichbild von „%s" ist %d × %d Pixel groß, dieses Foto %d × %d Pixel. Im Foto steht nicht, ob es ein Ausschnitt ist oder verkleinert wurde.',
+                            preset.name, preset.width, preset.height ?? 0, imageWidth, imageHeight),
+                        options: [
+                            { value: 'crop', label: t('Ausschnitt aus dem Kamerabild'),
+                              hint: t('Nur abgeschnitten, nicht kleiner gerechnet. Ein Pixel ist so groß wie im Eichbild.') },
+                            { value: 'shrunk', label: t('Verkleinert'),
+                              hint: t('Das ganze Bild wurde kleiner gerechnet. YASAIMAPP rechnet mit %d %% der Größe.', Math.round(fit.factor * 100)) },
+                        ],
+                    });
+                    if (how === null || how === undefined) return;
+                    if (how === 'crop') fit = { kind: 'crop', width: imageWidth };
                 }
                 /* MATERIALISED as a synthetic line of 1000 px: the picture's
                    scale keeps ONE stored shape whether it was calibrated here

@@ -10812,6 +10812,36 @@ return [
         => 'finish the curved length',
     'Zuschnitt übernehmen'
         => 'apply the crop',
+    'Ausschnitt %d × %d Pixel aus dem Kamerabild %d × %d Pixel.'
+        => 'Cut of %d × %d pixels from the camera picture of %d × %d pixels.',
+    'Maßstab: 1 Pixel = %s µm (%s).'
+        => 'Scale: 1 pixel = %s µm (%s).',
+    'Maßstab: 1 Pixel = %s µm.'
+        => 'Scale: 1 pixel = %s µm.',
+    'Wie ist dieses Foto entstanden?'
+        => 'How was this photo made?',
+    'Das Eichbild von „%s" ist %d × %d Pixel groß, dieses Foto %d × %d Pixel. Im Foto steht nicht, ob es ein Ausschnitt ist oder verkleinert wurde.'
+        => 'The calibration image of “%s” is %d × %d pixels, this photo %d × %d pixels. The photo does not say whether it is a cut or was made smaller.',
+    'Ausschnitt aus dem Kamerabild'
+        => 'Cut from the camera picture',
+    'Nur abgeschnitten, nicht kleiner gerechnet. Ein Pixel ist so groß wie im Eichbild.'
+        => 'Only cut, not made smaller. A pixel is as large as in the calibration image.',
+    'Verkleinert'
+        => 'Made smaller',
+    'Das ganze Bild wurde kleiner gerechnet. YASAIMAPP rechnet mit %d %% der Größe.'
+        => 'The whole picture was made smaller. YASAIMAPP calculates with %d %% of the size.',
+    'Fotos werden gelesen …'
+        => 'Reading photos …',
+    'Wie sind diese Fotos entstanden?'
+        => 'How were these photos made?',
+    '%d der Fotos sind kleiner und anders geformt als das Eichbild von „%s“. In ihnen steht nicht, ob sie Ausschnitte sind oder verkleinert wurden.'
+        => '%d of the photos are smaller and of another shape than the calibration image of “%s”. They do not say whether they are cuts or were made smaller.',
+    'Ausschnitte aus dem Kamerabild'
+        => 'Cuts from the camera picture',
+    'Das ganze Bild wurde kleiner gerechnet.'
+        => 'The whole picture was made smaller.',
+    'Sie behalten ihren alten Maßstab.'
+        => 'They keep their old scale.',
     'Fund ohne Namen'
         => 'Find without a name',
     'YASAIMAPP Fotos %s'

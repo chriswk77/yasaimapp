@@ -44,10 +44,12 @@
 
 import { t } from './i18n.js';
 import { request } from './api.js';
-import { confirm, report } from './dialogs.js';
+import { choose, report } from './dialogs.js';
 import { tickBox } from './tickbox.js';
 import { MEDIA, mediaAlphabetical } from './media.js';
-import { presetFit, presetScale } from './presetfit.js';
+import { presetFit, presetFitKnown, presetScale } from './presetfit.js';
+import { readMicro } from './exifstamp.js';
+import { originalHead } from './originalcache.js';
 import { vocab } from './vocabulary.js';
 import { readableDate } from './dates.js';
 
@@ -454,18 +456,53 @@ export function mountPicturePick(host) {
             ? (host.start.photo_scales ?? []).find((p) => String(p.id) === scale) ?? null : null;
         const size = (p) => [Number(p.obj.width) || 0, Number(p.obj.height) || 0];
         let unknown = 0;
-        let skipMixed = false;
+        let mixedAs = 'shrunk';
+        /* WHAT EACH PICTURE SAYS OF ITSELF FIRST (18.12.2026, presetfit.js,
+           presetFitKnown): a micrograph names its camera picture and its
+           cut. Read only where the size alone leaves it open — the heads of
+           those, three at a time, as the saves below. */
+        const said = new Map();
+        const fitOf = (p) => presetFitKnown(preset, said.get(p.key)) ?? presetFit(preset, ...size(p));
         if (preset) {
             unknown = list.filter((p) => !(size(p)[0] > 0)).length;
-            const mixed = list.filter((p) => size(p)[0] > 0 && presetFit(preset, ...size(p)).kind === 'mixed').length;
+            const open = list.filter((p) => size(p)[0] > 0 && presetFit(preset, ...size(p)).kind === 'mixed');
+            if (open.length) {
+                host.status(t('Fotos werden gelesen …'));
+                let next = 0;
+                const one = async () => {
+                    while (next < open.length) {
+                        const p = open[next++];
+                        const url = p.kind === 'cloud'
+                            ? `${host.start.baseUrl}pages/cloud_thumb.php?id=${p.id}&original=1`
+                            : `${host.start.baseUrl}pages/photo.php?id=${p.id}`;
+                        try {
+                            said.set(p.key, readMicro((await originalHead(p.obj, url, p.kind === 'cloud' ? 'cloud' : 'photo')).buffer));
+                        } catch {
+                            // Unread is unknown — the question below covers it.
+                        }
+                    }
+                };
+                await Promise.all(Array.from({ length: Math.min(PICK_PARALLEL, open.length) }, one));
+                host.status('');
+            }
+            /* WITHOUT IT, ASKED, as the viewer asks it for one — until
+               18.12.2026 a warning that took them all for shrunk ones. */
+            const mixed = list.filter((p) => size(p)[0] > 0 && fitOf(p).kind === 'mixed').length;
             if (mixed) {
-                skipMixed = !await confirm({
-                    title: t('Bildgröße weicht ab'),
-                    text: t('%d der Fotos sind kleiner und anders beschnitten als das Eichbild von „%s“. YASAIMAPP rechnet sie so, als wären sie verkleinert. Das stimmt nur, wenn sie mit derselben Kamera aufgenommen sind.', mixed, preset.name),
-                    button: t('Trotzdem anwenden'),
-                    cancel: t('Diese auslassen'),
+                mixedAs = await choose({
+                    title: t('Wie sind diese Fotos entstanden?'),
+                    text: t('%d der Fotos sind kleiner und anders geformt als das Eichbild von „%s“. In ihnen steht nicht, ob sie Ausschnitte sind oder verkleinert wurden.', mixed, preset.name),
+                    options: [
+                        { value: 'crop', label: t('Ausschnitte aus dem Kamerabild'),
+                          hint: t('Nur abgeschnitten, nicht kleiner gerechnet. Ein Pixel ist so groß wie im Eichbild.') },
+                        { value: 'shrunk', label: t('Verkleinert'),
+                          hint: t('Das ganze Bild wurde kleiner gerechnet.') },
+                        { value: 'skip', label: t('Diese auslassen'),
+                          hint: t('Sie behalten ihren alten Maßstab.') },
+                    ],
                 });
-                if (skipMixed) unknown += mixed;
+                if (mixedAs === null || mixedAs === undefined) return;
+                if (mixedAs === 'skip') unknown += mixed;
             }
         }
         const result = await batch(list, (p) => {
@@ -474,9 +511,10 @@ export function mountPicturePick(host) {
             if (medium !== KEEP) fields.media = medium === CLEAR ? null : [medium];
             if (scale === CLEAR) fields.scale = null;
             if (preset) {
-                const [w, h] = size(p);
-                const fit = w > 0 ? presetFit(preset, w, h) : null;
-                if (fit && !(fit.kind === 'mixed' && skipMixed)) fields.scale = presetScale(preset, fit, p.obj.scale?.corner ?? 'br');
+                const [w] = size(p);
+                let fit = w > 0 ? fitOf(p) : null;
+                if (fit?.kind === 'mixed') fit = mixedAs === 'skip' ? null : mixedAs === 'crop' ? { kind: 'crop', width: w } : fit;
+                if (fit) fields.scale = presetScale(preset, fit, p.obj.scale?.corner ?? 'br');
             }
             return Object.keys(fields).length ? fields : null;
         }, (p, a, fields) => {

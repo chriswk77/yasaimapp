@@ -37,7 +37,7 @@
 import { api } from './api.js';
 import { t } from './i18n.js';
 import * as exif from './exif.js';
-import { stampJpeg, cameraOf, shotOf } from './exifstamp.js';
+import { stampJpeg, cameraOf, shotOf, readMicro, microCarried } from './exifstamp.js';
 import * as store from './photostore.js';
 import { cpuCanvas, canvasJpeg, cameOutBlack } from './cpucanvas.js';
 import { toast } from './toast.js';
@@ -218,6 +218,12 @@ export async function prepare(file) {
             from: oriented ? { w: oriented.width, h: oriented.height } : { w: bitmap.width, h: bitmap.height },
             to:   { w: width, h: height },
             when: new Date(),
+            /* A micrograph's camera picture, cut and scale go along, the
+               scale made larger by the factor (exifstamp.js, MICROGRAPH
+               GEOMETRY) — the copy that waits on the server is exactly the
+               one that must not forget them. */
+            micro: microCarried(readMicro(buffer.slice(0, 512 * 1024)),
+                oriented ? { w: oriented.width } : { w: bitmap.width }, { w: width }),
         });
 
         return {
