@@ -9272,27 +9272,75 @@ export function mountPhotoWindow(host) {
         }
         return best;
     }
-    /* A held point that is not the pointer's grows old even when the hand
-       rests — no move comes to say so, so a timer redraws until it is gone. */
+    /* The trail fades and a held point grows old even when the hand rests —
+       no move comes to say so, so a timer redraws until the trail is gone. */
     function lengthHoldWatch() {
         clearTimeout(lengthHoldTimer);
-        const held = lengthHeld();
-        if (held === null || held === measureHover) return;
-        const oldest = Math.min(...lengthTrail.map((s) => s.at));
-        lengthHoldTimer = setTimeout(() => { guideDraw(); lengthHoldWatch(); },
-            Math.max(50, LENGTH_HOLD_MS - (performance.now() - oldest) + 10));
+        lengthHeld();   // drops what is older than the window
+        if (!lengthHolding() || lengthTrail.length === 0) return;
+        lengthHoldTimer = setTimeout(() => { guideDraw(); lengthHoldWatch(); }, 120);
+    }
+
+    /* THE TRAIL OF THE LAST SECONDS, faint (18.12.2026: „Was sich
+       natürlich etwas komisch anfühlt, ist, dass ich … mit der Maus
+       irgendwo anders hinklicke und dann den längsten Punkt übernehme …
+       ganz dezent den Mauspfad zeichnen der letzten 5 Sekunden"). The
+       window the held point is chosen from, made visible: where the pointer
+       went, fading with its age until it falls out — and a dashed thread
+       from the pointer to the held ring, so a click „into the void" shows
+       what it takes. Ten steps of fading, one polyline each, instead of a
+       line per sample: a hand makes hundreds of moves in five seconds. */
+    function svgLengthTrail(held) {
+        if (!lengthHolding() || lengthTrail.length < 2) return '';
+        const now = performance.now();
+        const steps = 10;
+        const runs = Array.from({ length: steps }, () => []);
+        let prev = null;
+        for (const sample of lengthTrail) {
+            const k = Math.min(steps - 1, Math.floor((now - sample.at) / LENGTH_HOLD_MS * steps));
+            if (prev !== null) {
+                const run = runs[k];
+                if (run.length === 0 || run[run.length - 1] !== prev.p) run.push(null, prev.p);
+                run.push(sample.p);
+            }
+            prev = sample;
+        }
+        const colour = measureStyle.line_color;
+        let out = '';
+        runs.forEach((run, k) => {
+            if (run.length < 2) return;
+            const alpha = (0.45 * (1 - k / steps)).toFixed(2);
+            // null starts a new piece of the same step — „M" again in the path.
+            let d = '';
+            let move = true;
+            for (const p of run) {
+                if (p === null) { move = true; continue; }
+                d += `${move ? 'M' : 'L'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+                move = false;
+            }
+            out += `<path d="${d}" fill="none" stroke="${colour}" stroke-opacity="${alpha}"
+                stroke-width="${1.5 * overlayHair}" stroke-linecap="round" stroke-linejoin="round"/>`;
+        });
+        if (held !== null && measureHover !== null && held !== measureHover) {
+            out += `<line x1="${measureHover[0]}" y1="${measureHover[1]}" x2="${held[0]}" y2="${held[1]}"
+                stroke="${colour}" stroke-opacity="0.5" stroke-width="${overlayHair}"
+                stroke-dasharray="${3 * overlayHair} ${3 * overlayHair}"/>`;
+        }
+        return out;
     }
 
     function guideSvg() {
         if (fourClicking()) {
             const held = lengthHeld();
-            const out = fourClickGuide(measurePoints, held ?? measureHover);
+            const out = svgLengthTrail(held) + fourClickGuide(measurePoints, held ?? measureHover);
             return held !== null && held !== measureHover ? out + svgHeldMark(held) : out;
         }
         const from = guideFrom();
         if (from === null || measureHover === null) return '';
-        const end = lengthHeld() ?? measureHover;
-        return svgSeamed('line', `x1="${from[0]}" y1="${from[1]}" x2="${end[0]}" y2="${end[1]}"`)
+        const held = lengthHeld();
+        const end = held ?? measureHover;
+        return svgLengthTrail(held)
+            + svgSeamed('line', `x1="${from[0]}" y1="${from[1]}" x2="${end[0]}" y2="${end[1]}"`)
             + (end !== measureHover ? svgHeldMark(end) : '');
     }
     /** The held end: a small ring, so the eye sees that the line stays there and not at the pointer. */
