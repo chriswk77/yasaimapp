@@ -483,6 +483,15 @@ export function mountPhotoWindow(host) {
     }
     function edgePanWhere(e) {
         if (!photoWindow.open || photoZoom.stufe() <= 1.01) return null;
+        /* NOT WHILE A LENGTH'S END IS SOUGHT (18.12.2026: „wenn ich beim
+           zweiten Punkt bin, dass wir genau dieses Verschieben am Bildrand
+           einfach deaktivieren"). Zoomed far in to trace a spore's outline,
+           the hand reaches the frame's edge, the picture wanders under the
+           resting pointer — and the pointer's spot in the picture runs on
+           with it, past the outline: the farthest point held (lengthHeld)
+           was then a place the hand never pointed at. The first tap and the
+           breadth keep the wandering; only this one step does without it. */
+        if (lengthHolding()) return null;
         /* Resting over a control: the buttons and fields in the frame, the
            scale bar one drags, the tool rail whose words unfold over the
            picture's left edge, an open menu. */
