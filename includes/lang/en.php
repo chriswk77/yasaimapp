@@ -10800,6 +10800,10 @@ return [
         => 'finish the curved length',
     'Zuschnitt übernehmen'
         => 'apply the crop',
+    'Shift + Klick'
+        => 'Shift + click',
+    'Ende genau am Zeiger statt am weitesten Punkt'
+        => 'end exactly at the pointer, not at the farthest point',
     'Auswahl beenden. %s wählt alle Fotos aus.'
         => 'End the choice. %s chooses all photos.',
     'Strg+A'

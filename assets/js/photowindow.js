@@ -6987,6 +6987,8 @@ export function mountPhotoWindow(host) {
             out.push({ title: t('Messen'), rows: [['1', t('Strecke')], ['2', t('Gebogene Länge')], ['3', t('Länge × Breite')],
                 ['4', t('Länge × Breite, gebogen')], ['5', t('Sondermessungen')], ['Q', t('Text')], ['W', t('Pfeil')],
                 ['R', t('Poren zählen')], ['6', t('Lamellen zählen')], ['T', t('Bildausschnitt')], ['A', t('Auswählen')]].filter(offered) });
+            // The held farthest point of a length (lengthHeld) — named while one is being set.
+            if (lengthHolding()) out[out.length - 1].rows.push([t('Shift + Klick'), t('Ende genau am Zeiger statt am weitesten Punkt')]);
             // Enter belongs to the polyline (photoKeys) — named where that tool is offered.
             if (offered(['2'])) out[out.length - 1].rows.push([t('Enter'), t('gebogene Länge abschließen')]);
             return out;
@@ -9238,11 +9240,64 @@ export function mountPhotoWindow(host) {
         return null;
     }
     const guiding = () => fourClicking() || guideFrom() !== null;
+
+    /* THE FARTHEST POINT HOLDS (18.12.2026, measuring Entoloma's
+       six-sided spores: „Könnten wir da sowas wie eine Einrastung des
+       längsten Punktes machen, wenn ich an der Kontur entlang fahre der
+       Spore? … zeitgebundene Einrastung … den längsten Punkt innerhalb der
+       letzten 5 Sekunden"). After the first tap of a length — „Strecke"
+       and the axis of „Länge × Breite" — the end does not follow the
+       pointer but holds the point FARTHEST from the first tap among where
+       the pointer was in the last LENGTH_HOLD_MS. Run the pointer along the
+       far side of the outline, and the corner that makes the length stays
+       put; the click takes it, wherever the pointer then stands. What lay
+       too far out, a slip past the outline, falls out of the window by
+       itself. SHIFT AT THE CLICK takes the pointer exactly, for a length
+       that is meant shorter. A finger has no hover and nothing is held. */
+    const LENGTH_HOLD_MS = 5000;
+    let lengthTrail = [];   // [{ p, at }] — where the pointer was, newest last
+    let lengthHoldTimer = 0;
+    const lengthHolding = () => (measureMode === 'line' || (measureMode === 'rect' && frameRect === null))
+        && measurePoints.length === 1 && calibrating === null;
+    /** The farthest point from the first tap in the window — or null. */
+    function lengthHeld() {
+        if (!lengthHolding()) return null;
+        const now = performance.now();
+        lengthTrail = lengthTrail.filter((s) => now - s.at <= LENGTH_HOLD_MS);
+        const [a] = measurePoints;
+        let best = null, far = -1;
+        for (const { p } of lengthTrail) {
+            const d = Math.hypot(p[0] - a[0], p[1] - a[1]);
+            if (d > far) { far = d; best = p; }
+        }
+        return best;
+    }
+    /* A held point that is not the pointer's grows old even when the hand
+       rests — no move comes to say so, so a timer redraws until it is gone. */
+    function lengthHoldWatch() {
+        clearTimeout(lengthHoldTimer);
+        const held = lengthHeld();
+        if (held === null || held === measureHover) return;
+        const oldest = Math.min(...lengthTrail.map((s) => s.at));
+        lengthHoldTimer = setTimeout(() => { guideDraw(); lengthHoldWatch(); },
+            Math.max(50, LENGTH_HOLD_MS - (performance.now() - oldest) + 10));
+    }
+
     function guideSvg() {
-        if (fourClicking()) return fourClickGuide(measurePoints, measureHover);
+        if (fourClicking()) {
+            const held = lengthHeld();
+            const out = fourClickGuide(measurePoints, held ?? measureHover);
+            return held !== null && held !== measureHover ? out + svgHeldMark(held) : out;
+        }
         const from = guideFrom();
         if (from === null || measureHover === null) return '';
-        return svgSeamed('line', `x1="${from[0]}" y1="${from[1]}" x2="${measureHover[0]}" y2="${measureHover[1]}"`);
+        const end = lengthHeld() ?? measureHover;
+        return svgSeamed('line', `x1="${from[0]}" y1="${from[1]}" x2="${end[0]}" y2="${end[1]}"`)
+            + (end !== measureHover ? svgHeldMark(end) : '');
+    }
+    /** The held end: a small ring, so the eye sees that the line stays there and not at the pointer. */
+    function svgHeldMark(p) {
+        return svgSeamed('circle', `cx="${p[0]}" cy="${p[1]}" r="${6 * overlayHair}"`);
     }
     function guideDraw() {
         const layer = photoOverlay.querySelector('.photo-four-guide');
@@ -9258,6 +9313,12 @@ export function mountPhotoWindow(host) {
         const at = clientNatural(e.clientX, e.clientY);
         if (!at) return;
         measureHover = at.p;
+        if (lengthHolding() && at.inside) {
+            lengthTrail.push({ p: at.p, at: performance.now() });
+            lengthHoldWatch();
+        } else if (lengthTrail.length) {
+            lengthTrail = [];
+        }
         if (hoverQueued) return;
         hoverQueued = true;
         requestAnimationFrame(() => { hoverQueued = false; guideDraw(); });
@@ -15649,7 +15710,13 @@ export function mountPhotoWindow(host) {
         // and through the view, so a turned or cut picture hits its pixel.
         const at = clientNatural(e.clientX, e.clientY);
         if (!at || !at.inside) return;
-        const p = at.p;
+        let p = at.p;
+        // The length's end: the farthest point held, unless Shift asks for the pointer (lengthHeld).
+        if (lengthHolding() && !e.shiftKey && e.pointerType !== 'touch') {
+            p = lengthHeld() ?? p;
+        }
+        lengthTrail = [];
+        clearTimeout(lengthHoldTimer);
 
         /* NO MODE ARMED: a tap near a measure's stroke SELECTS it — handles
            and the × appear (the maintainer's second word, 28.08.2026: „erstmal
