@@ -903,6 +903,17 @@ function account_create(string $email, string $password, array $person, ?array $
                                    WHEN 'Pilze' THEN '[\"fungi\"]' END
                                 WHERE user_id = ? AND name IN ('Flechten', 'Pflanzen', 'Pilze')")->execute([$userId]);
             }
+            /* AND THEY ARE THE FIXED SPECIES LISTS OF THEIR GROUPS (0216,
+               includes/list_packages.php): the three every account starts
+               with (decided 04.12.2026: „wie heute"); the nine animal
+               groups are switched on in Einstellungen → Arten by whoever
+               maps them. Named the same way as the groups above. */
+            if (column_exists($pdo, 'map_lists', 'package')) {
+                $pdo->prepare("UPDATE map_lists SET package = CASE name
+                                   WHEN 'Flechten' THEN 'lichens' WHEN 'Pflanzen' THEN 'plants'
+                                   WHEN 'Pilze' THEN 'fungi' END
+                                WHERE user_id = ? AND name IN ('Flechten', 'Pflanzen', 'Pilze')")->execute([$userId]);
+            }
             $pdo->commit();
             return $userId;
         }

@@ -540,8 +540,6 @@ return [
         => 'Select all visible points',
     'Alle verwerfen'
         => 'Discard all',
-    'Als Artenliste ist diese Liste gegen Löschen geschützt.'
-        => 'As a species list, this list is protected against deletion.',
     'Als Ausschnitt nutzen — bis zu zwei Maße hineinzeichnen:'
         => 'Use it as a cutout — draw up to two measures inside:',
     'Als Mitleiter ausgetreten.'
@@ -618,8 +616,6 @@ return [
         => 'Species',
     'Arten aus allen Punkten neu ableiten'
         => 'Re-derive species from all points',
-    'Artenliste — der Titel bekommt Vorschläge aus der Namensdatenbank'
-        => 'Species list — the title gets suggestions from the name database',
     'Artnamen stehen am Punkt als Text — im Titel und in den Feldern, die als Artenfeld gekennzeichnet sind. Diese Tabelle stellt sie zusätzlich einzeln ab, mit Gattung und Verweis. Erst dadurch werden Fragen wie „alle Boletus" oder „wie viele Arten kenne ich" beantwortbar. Sie ist vollständig abgeleitet und lässt sich jederzeit neu bauen.'
         => 'Species names stand on the point as text — in the title and in the fields marked as species fields. This table additionally stores them one by one, with genus and reference. Only that makes questions like "all Boletus" or "how many species do I know" answerable. It is fully derived and can be rebuilt at any time.',
     'Auf der Karte'
@@ -9655,13 +9651,7 @@ return [
         => 'Fold the sidebar away',
     'Seitenleiste ausklappen'
         => 'Unfold the sidebar',
-    // What a list holds (map.js listGroupsDraw, settings_content.php, help.php; migration 0195, 12.11.2026).
-    'Was enthält diese Liste?'
-        => 'What does this list hold?',
-    'Bei „Art" bekommst du nur Namen aus diesen Gruppen vorgeschlagen. Ihre Namen kommen auch aufs Handy, damit die Vorschläge im Wald ohne Empfang gehen.'
-        => 'Under “Species” you are only offered names from these groups. Their names also come onto your phone, so the suggestions work in the woods without reception.',
-    'Woher die Namen kommen'
-        => 'Where the names come from',
+    // The list window's parts (index.php; 12.11.2026). The groups question of 0195 went with the fixed species lists (0216).
     'Teile der Liste'
         => 'Parts of the list',
     'Aussehen'
@@ -9684,8 +9674,6 @@ return [
         => 'Sharing saved. %d points are back with those who no longer work on it.',
     'Das Teilen ließ sich nicht speichern: %s'
         => 'Sharing could not be saved: %s',
-    'Welche Namen du bei „Art" vorgeschlagen bekommst, legst du bei jeder Liste fest: im Fenster „Liste bearbeiten" unter „Was enthält diese Liste?". Die Namen dieser Gruppen kommen dann von selbst aufs Gerät.'
-        => 'Which names you are offered under “Species” you set for each list: in the window “Edit list” under “What does this list hold?”. The names of these groups then come onto the device by themselves.',
     'Breite der Seitenleiste ziehen'
         => 'Drag the sidebar\'s width',
     'Bildleiste einklappen'
@@ -11177,8 +11165,6 @@ return [
         => '%s refuses (%s).',
     'Der Speicher ist voll: %s nimmt nichts mehr an.'
         => 'The storage is full: %s takes nothing more.',
-    'Diese Artenliste trägt noch Funde. Erst die Funde verschieben oder den Haken „Artenliste" herausnehmen, dann lässt sie sich löschen.'
-        => 'This species list still holds finds. Move the finds first or take out the tick "Artenliste", then it can be deleted.',
     'Autolisten brauchen Migration 0052 — die ist hier noch nicht eingespielt.'
         => 'Auto lists need migration 0052 — it has not been applied here yet.',
     'Ungültige Koordinaten.'
@@ -11637,4 +11623,50 @@ return [
         => 'One find stays in its species list.',
     '%d Funde bleiben in ihrer Artenliste.'
         => '%d finds stay in their species list.',
+
+    // The list rebuild, step 3: species lists are fixed packages (list_packages.php, settings_content.php, map.js; 18.12.2026)
+    'Diese Artengruppe gibt es nicht.'
+        => 'This species group does not exist.',
+    'Die Artenlisten brauchen die Migration 0216 — sie ist noch nicht eingespielt.'
+        => 'The species lists need migration 0216 — it has not been applied yet.',
+    'Eingeschaltet: %s.'
+        => 'Switched on: %s.',
+    'Ausgeschaltet: %s.'
+        => 'Switched off: %s.',
+    '%s trägt noch Funde und bleibt eingeschaltet.'
+        => '%s still holds finds and stays switched on.',
+    '%s tragen noch Funde und bleiben eingeschaltet.'
+        => '%s still hold finds and stay switched on.',
+    'Diese Artenliste trägt noch Funde. Verschiebe erst die Funde in eine andere Liste, dann lässt sie sich löschen.'
+        => 'This species list still holds finds. Move the finds into another list first, then it can be deleted.',
+    'Eine Artenliste heißt wie ihre Gruppe. Sie lässt sich nicht umbenennen.'
+        => 'A species list is called like its group. It cannot be renamed.',
+    'Artenlisten'
+        => 'Species lists',
+    'Für jede Artengruppe gibt es eine eigene Artenliste, zum Beispiel „Pilze" oder „Vögel". Darin sammelst du deine Funde dieser Gruppe. Tippst du in der Liste „Vögel" einen Namen, bekommst du nur Vogelnamen vorgeschlagen.'
+        => 'Every species group has a species list of its own, for example "Pilze" or "Vögel". In it you collect your finds of that group. If you type a name in the list "Vögel", you are only offered bird names.',
+    'Setze einen Haken bei jeder Gruppe, die du kartierst, und speichere. Die Artenliste steht dann auf der Karte in der Seitenleiste. Ihre Namen kommen von selbst aufs Gerät.'
+        => 'Tick every group you map, and save. The species list then stands in the sidebar of the map. Its names come onto the device by themselves.',
+    'Eine Artenliste mit Funden lässt sich nicht ausschalten. Verschiebe erst ihre Funde in eine andere Liste.'
+        => 'A species list with finds cannot be switched off. Move its finds into another list first.',
+    '1 Fund. Bleibt eingeschaltet.'
+        => '1 find. Stays switched on.',
+    '%s Funde. Bleibt eingeschaltet.'
+        => '%s finds. Stays switched on.',
+    'Zu den Artenlisten'
+        => 'To the species lists',
+    'Zur normalen Liste machen'
+        => 'Make it a plain list',
+    'Diese Liste ist eine Artenliste. Bei „Art" bekommst du Namen aus der Gruppe „%s" vorgeschlagen.'
+        => 'This list is a species list. Under "Art" you are offered names from the group "%s".',
+    'Diese Liste ist eine Artenliste. Bei „Art" bekommst du Namen vorgeschlagen.'
+        => 'This list is a species list. Under "Art" you are offered names.',
+    'Diese Liste ist eine normale Liste. Artenlisten, zum Beispiel für Pilze oder Vögel, schaltest du in den Einstellungen unter „Arten" ein.'
+        => 'This list is a plain list. Species lists, for fungi or birds for example, you switch on in the settings under "Arten".',
+    '„%s" zur normalen Liste machen?'
+        => 'Make "%s" a plain list?',
+    'Die Punkte bleiben in der Liste. Bei „Art" bekommst du dort keine Namen mehr vorgeschlagen, und die Fundfelder werden nicht mehr gezeigt. Das lässt sich nicht zurücknehmen: Eine normale Liste wird nicht wieder zur Artenliste.'
+        => 'The points stay in the list. Under "Art" you are no longer offered names there, and the find fields are no longer shown. This cannot be taken back: a plain list does not become a species list again.',
+    'Eine Artenliste mit Funden lässt sich nicht löschen.'
+        => 'A species list with finds cannot be deleted.',
 ];

@@ -156,6 +156,14 @@ function organize_process(PDO $pdo, int $userId): array
 
             case 'list_name':
                 $list = organize_own_list($pdo, $userId, (int) ($_POST['list'] ?? 0));
+                /* A FIXED SPECIES LIST IS CALLED LIKE ITS GROUP (0216,
+                   list_packages.php). list_update drops the name without
+                   a word, for the list window's sake; here the name is
+                   the whole request, so it is answered — „Umbenannt."
+                   over an unchanged name would be a lie. */
+                if (list_package_of($pdo, $userId, (int) $list['id']) !== null) {
+                    throw new InvalidArgumentException(t('Eine Artenliste heißt wie ihre Gruppe. Sie lässt sich nicht umbenennen.'));
+                }
                 list_update($pdo, $userId, (int) $list['id'],
                     ['name' => (string) ($_POST['name'] ?? '')]);
                 $result['message'] = t('Umbenannt.');
@@ -1548,6 +1556,8 @@ function organize_render(PDO $pdo, int $userId, array $result): void
            to stand „wie die Seitenleiste". */
         'sort_order' => (int) ($l['sort_order'] ?? 0),
         'is_species' => (bool) $l['is_species'],
+        // The fixed species list of a group (0216) — its pencil offers no renaming.
+        'package'    => $l['package'] ?? null,
         // Container lists (migration 0051) do not stand in the own tree —
         // only under their container.
         'is_container_list' => (bool) ($l['is_container_list'] ?? false),

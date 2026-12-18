@@ -147,6 +147,14 @@ const SPECIES_PACKAGE_FORMAT = 3;
  * other animals; „(Lasiocampa) quercus quercus (Linnaeus, 1758)" became
  * „(Linnaeus, 1758)". Pushed after the migration for the same reason.
  *
+ * THE COLOUR IS THE START COLOUR OF THE GROUP'S SPECIES LIST (decided
+ * 17.12.2026, with the fixed packages of includes/list_packages.php): what
+ * a list „Vögel" wears on the day it is switched on, and the user's to
+ * change from then on. Twelve colours that keep apart from one another by
+ * lightness as well as by hue — ten from the list window's row, and two
+ * darker ones where the row ran out. A colour of the map, not of a
+ * surface, so written out.
+ *
  * ONE MORE, still that evening, for every group but the amphibians: where
  * both lists carry a name the Stuttgart row now travels first, and a
  * Fauna Europaea subgenus travels without the author it would lend its
@@ -155,18 +163,18 @@ const SPECIES_PACKAGE_FORMAT = 3;
  * counter went up in the same push.
  */
 const ANIMAL_GROUPS = [
-    'insects'    => ['name' => 'Insekten',       'form' => 'insect',   'pack_factor' => 0.335, 'revision' => 3, 'classes' => ['Insecta', 'Entognatha']],
-    'arachnids'     => ['name' => 'Spinnentiere',   'form' => 'spider',   'pack_factor' => 0.334, 'revision' => 3, 'classes' => ['Arachnida']],
-    'molluscs'  => ['name' => 'Weichtiere',     'form' => 'snail', 'pack_factor' => 0.290, 'revision' => 3, 'classes' => ['Gastropoda', 'Bivalvia', 'Cephalopoda', 'Polyplacophora', 'Scaphopoda']],
+    'insects'    => ['name' => 'Insekten',       'form' => 'insect',   'color' => '#d98b3a', 'pack_factor' => 0.335, 'revision' => 3, 'classes' => ['Insecta', 'Entognatha']],
+    'arachnids'     => ['name' => 'Spinnentiere',   'form' => 'spider',   'color' => '#6b5b4a', 'pack_factor' => 0.334, 'revision' => 3, 'classes' => ['Arachnida']],
+    'molluscs'  => ['name' => 'Weichtiere',     'form' => 'snail', 'color' => '#c9b037', 'pack_factor' => 0.290, 'revision' => 3, 'classes' => ['Gastropoda', 'Bivalvia', 'Cephalopoda', 'Polyplacophora', 'Scaphopoda']],
     // The bird of prey stands for all birds (25.09.2026: „für
     // die Vögel als Standardsymbol den Greifvogel, nicht den Singvogel");
     // 'bird' stays the songbird a list may still choose (shapes.php).
-    'birds'      => ['name' => 'Vögel',          'form' => 'bird_of_prey', 'pack_factor' => 0.344, 'revision' => 2, 'classes' => ['Aves']],
-    'mammals' => ['name' => 'Säugetiere',     'form' => 'deer',   'pack_factor' => 0.378, 'revision' => 2, 'classes' => ['Mammalia']],
-    'reptiles'   => ['name' => 'Reptilien',      'form' => 'lizard',  'pack_factor' => 0.324, 'revision' => 1, 'classes' => ['Reptilia']],
-    'amphibians' => ['name' => 'Amphibien',      'form' => 'frog',    'pack_factor' => 0.337, 'classes' => ['Amphibia']],
-    'fish'      => ['name' => 'Fische',         'form' => 'fish',    'pack_factor' => 0.361, 'revision' => 1, 'classes' => ['Actinopterygii', 'Chondrichthyes', 'Osteichthyes', 'Petromyzonti', 'Myxini', 'Sarcopterygii']],
-    'other_animals'  => ['name' => 'Übrige Tiere',   'form' => 'worm',     'pack_factor' => 0.357, 'revision' => 3, 'classes' => []],
+    'birds'      => ['name' => 'Vögel',          'form' => 'bird_of_prey', 'color' => '#3a86c8', 'pack_factor' => 0.344, 'revision' => 2, 'classes' => ['Aves']],
+    'mammals' => ['name' => 'Säugetiere',     'form' => 'deer',   'color' => '#c0392b', 'pack_factor' => 0.378, 'revision' => 2, 'classes' => ['Mammalia']],
+    'reptiles'   => ['name' => 'Reptilien',      'form' => 'lizard',  'color' => '#5e6b1e', 'pack_factor' => 0.324, 'revision' => 1, 'classes' => ['Reptilia']],
+    'amphibians' => ['name' => 'Amphibien',      'form' => 'frog',    'color' => '#b5527f', 'pack_factor' => 0.337, 'classes' => ['Amphibia']],
+    'fish'      => ['name' => 'Fische',         'form' => 'fish',    'color' => '#1f5f8b', 'pack_factor' => 0.361, 'revision' => 1, 'classes' => ['Actinopterygii', 'Chondrichthyes', 'Osteichthyes', 'Petromyzonti', 'Myxini', 'Sarcopterygii']],
+    'other_animals'  => ['name' => 'Übrige Tiere',   'form' => 'worm',     'color' => '#8a97a4', 'pack_factor' => 0.357, 'revision' => 3, 'classes' => []],
 ];
 
 /**
@@ -204,15 +212,32 @@ function species_groups_current(array $groups): array
  * would have sat in JavaScript, where no test reaches it.
  */
 const NON_ANIMAL_GROUPS = [
-    'fungi'    => ['name' => 'Pilze',    'form' => 'mushroom'],
-    'lichens' => ['name' => 'Flechten', 'form' => 'lichen'],
-    'plants' => ['name' => 'Pflanzen', 'form' => 'plant'],
+    // The colours every account's three start lists have worn since 23.09.2026 (auth.php).
+    'fungi'    => ['name' => 'Pilze',    'form' => 'mushroom', 'color' => '#8e6bb5'],
+    'lichens' => ['name' => 'Flechten', 'form' => 'lichen',   'color' => '#3d9970'],
+    'plants' => ['name' => 'Pflanzen', 'form' => 'plant',    'color' => '#6aa84f'],
 ];
 
 /** The shape of a subject — the drawing from shapes.php. */
 function species_group_shape(string $group_name): string
 {
     return NON_ANIMAL_GROUPS[$group_name]['form'] ?? ANIMAL_GROUPS[$group_name]['form'] ?? 'circle';
+}
+
+/** The start colour of a subject's species list (list_packages.php). */
+function species_group_color(string $group_name): string
+{
+    return NON_ANIMAL_GROUPS[$group_name]['color'] ?? ANIMAL_GROUPS[$group_name]['color'] ?? '#8a97a4';
+}
+
+/**
+ * The subject's name as it is STORED — German, the key of t(). A species
+ * list carries it in its row (list_packages.php); species_group_label()
+ * below is the same word as the reader's language says it.
+ */
+function species_group_name(string $group_name): string
+{
+    return NON_ANIMAL_GROUPS[$group_name]['name'] ?? ANIMAL_GROUPS[$group_name]['name'] ?? $group_name;
 }
 
 /**

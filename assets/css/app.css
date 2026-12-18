@@ -5451,6 +5451,10 @@ h3 .help-number, h4 .help-number, h5 .help-number, h6 .help-number { font-weight
     margin-top: .05rem;
     font-variant-numeric: tabular-nums;
 }
+/* Why a ticked box cannot be taken out (0216): the species list holds
+   finds. In the text's colour and size — it is the row's state, and the
+   answer to „why is this grey", not a footnote like the source below. */
+.group-choice .checkbox .group-held { color: var(--text); }
 
 .field-danger {
     display: flex;

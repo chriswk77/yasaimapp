@@ -19,6 +19,13 @@ switch ($method) {
         json_response(['lists' => lists_load($pdo, $userId), 'folders' => folders_load($pdo, $userId)]);
 
     case 'POST':
+        /* A LIST MADE ON A DEVICE IS A PLAIN LIST (0216,
+           includes/list_packages.php): species lists are the fixed ones,
+           switched on in Einstellungen → Arten. A window from before that
+           code, or an entry waiting in a phone's queue, may still say
+           „Artenliste" — it gets its list, without the flag, rather than
+           an error for a tick that no longer exists. */
+        unset($input['is_species'], $input['species_groups'], $input['package']);
         try {
             $id = list_create($pdo, $userId, $input);
         } catch (InvalidArgumentException $e) {

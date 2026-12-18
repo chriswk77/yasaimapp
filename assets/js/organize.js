@@ -3724,7 +3724,10 @@ function startOrganize({ lists, folders = [], points, shared = [], foreign_point
                     { value: 'delete', label: t('Löschen'), danger: true },
                 ]
                 : [
-                    { value: 'name', label: t('Umbenennen') },
+                    /* A fixed species list is called like its group
+                       (0216, includes/list_packages.php) — no renaming
+                       offered that the server would refuse. */
+                    ...(list.package ? [] : [{ value: 'name', label: t('Umbenennen') }]),
                     /* „Verschieben" means into a Mappe or out of it since
                        0168 — offered while there is somewhere to go. */
                     ...(folders.length > 0 || list.folder_id != null

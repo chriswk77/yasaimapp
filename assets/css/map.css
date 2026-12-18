@@ -4031,11 +4031,28 @@ body.detail-collapsed .app.detail-open .map-badges {
     box-shadow: 0 0 0 1.5px var(--ground);
 }
 
-/* WHAT A LIST HOLDS — the groups as ticks in the window „Liste bearbeiten"
-   (map.js, listGroupsDraw; 12.11.2026): two columns where the
-   window is wide enough, each tick with the group's shape before its name. */
-.list-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0 .9rem; }
-.list-groups-shape { display: inline-flex; color: var(--text-quiet); }
+/* WHAT KIND OF LIST THIS IS — one sentence and, beneath it, the one way
+   it leads to (map.js, listKindShow; migration 0216). Here stood the
+   groups' ticks of 12.11.2026 („Was enthält diese Liste?"); a species
+   list is fixed to its group now and switched on in the settings. */
+.list-kind { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; }
+.list-kind .hint-text { margin: 0; }
+/* A fixed species list is called like its group: the name is read, not
+   typed, so it wears no frame (CLAUDE.md, „a frame means here you can
+   write") — the point window's reading look, said for this one field. */
+.list-window .field.is-read input[readonly] {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    padding-left: 0;
+    padding-right: 0;
+    color: var(--text);
+    -webkit-text-fill-color: var(--text);
+    cursor: default;
+}
+/* … and no clear cross: a cross beside a name one cannot type is a
+   control that only looks like one. */
+.list-window .field.is-read .field-clear { display: none; }
 
 /* THE LIST WINDOW IN THREE PARTS (index.php, 12.11.2026):
    how it looks, what it holds, who shares it. HEAD, TABS AND FOOT STAY

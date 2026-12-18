@@ -564,6 +564,16 @@ function settings_process(PDO $pdo, int $userId): array
                 break;
 
             // Einstellungen → Arten → Arbeitsnamen (working_names_content.php).
+            /* WHICH SPECIES LISTS ARE ON (0216, includes/list_packages.php):
+               one per group, the ticks of the tab „Arten". A package that
+               holds finds stays — the answer names it instead of failing
+               the others. */
+            case 'species_lists':
+                require_once __DIR__ . '/list_packages.php';
+                $state['message'] = list_packages_message(
+                    list_packages_set($pdo, $userId, array_map('strval', (array) ($_POST['packages'] ?? []))));
+                break;
+
             case 'working_name_save':
             case 'working_name_delete':
             case 'working_name_publish':
@@ -2183,17 +2193,26 @@ if ($mkReady):
     <p class="hint-text"><?= h(t('Ein Beispiel: Du tippst „bol". Dann siehst du Arten wie Boletus edulis und Boletus reticulatus. Tippst du „bol edu" — mit einem Leerzeichen dazwischen —, bleibt fast nur noch Boletus edulis übrig.')) ?></p>
     <p class="hint-text"><?= h(t('Mit diesem Haken stehen oben die Arten, die du schon gefunden hast oder die andere gefunden und mit dir geteilt haben. Zuerst kommen die Arten von heute und von deiner laufenden Tour. Dann Arten, die zur gleichen Jahreszeit gefunden wurden, egal in welchem Jahr. Dann Arten aus der Umgebung, bis 20 Kilometer um den Fundort. Was oft gefunden wurde, steht vor Seltenem. Darunter folgen alle anderen passenden Arten.')) ?></p>
     <hr class="section-rule">
-    <?php /* THE GROUPS ARE CHOSEN AT THE LISTS since 12.11.2026
-         (migration 0195): „Was enthält diese Liste?" in the window „Liste
-         bearbeiten" says what its „Art" suggests, and the device keeps the
-         packages its lists need. What stays here is where the names come
-         from — the sources and what each holds, to read, no longer to tick. */ ?>
+    <?php /* THE SPECIES LISTS ARE SWITCHED ON HERE (0216, decided 04. and
+         17.12.2026 — includes/list_packages.php says what a package is).
+         The ticks stood here until 12.11.2026 as one choice per device;
+         migration 0195 moved the choice to each list („Was enthält diese
+         Liste?"), and from then on this was a page to read. Now a group
+         IS a list, one per account, so the tick is back and means more
+         than it did: ticked, the list „Vögel" stands in the sidebar, its
+         title suggests birds, and the device keeps the birds' names.
+
+         SORTED BY WEIGHT (CLAUDE.md): what a species list is and what the
+         tick does, in body size; the one rule that can surprise — a list
+         with finds stays — with it, not as small print under the button;
+         then the state with its action; the sources are each row's
+         footnote. */ ?>
     <div class="column-header">
-        <h3><?= h(t('Woher die Namen kommen')) ?></h3>
+        <h3><?= h(t('Artenlisten')) ?></h3>
     </div>
-    <p class="hint-text">
-        <?= h(t('Welche Namen du bei „Art" vorgeschlagen bekommst, legst du bei jeder Liste fest: im Fenster „Liste bearbeiten" unter „Was enthält diese Liste?". Die Namen dieser Gruppen kommen dann von selbst aufs Gerät.')) ?>
-    </p>
+    <p class="hint-text"><?= h(t('Für jede Artengruppe gibt es eine eigene Artenliste, zum Beispiel „Pilze" oder „Vögel". Darin sammelst du deine Funde dieser Gruppe. Tippst du in der Liste „Vögel" einen Namen, bekommst du nur Vogelnamen vorgeschlagen.')) ?></p>
+    <p class="hint-text"><?= h(t('Setze einen Haken bei jeder Gruppe, die du kartierst, und speichere. Die Artenliste steht dann auf der Karte in der Seitenleiste. Ihre Namen kommen von selbst aufs Gerät.')) ?></p>
+    <p class="hint-text"><?= h(t('Eine Artenliste mit Funden lässt sich nicht ausschalten. Verschiebe erst ihre Funde in eine andere Liste.')) ?></p>
 
     <?php
     /* THE SWITCHES COME OUT OF THE PACKAGE REGISTRY, not out of this file.
@@ -2247,11 +2266,39 @@ if ($mkReady):
        lists overlap, and a sum would count a species twice
        (species_subject_counts). */
     $counts = species_subject_counts($pdo);
+
+    /* WHICH ARE ON, AND WHICH MUST STAY ON. A package that holds finds is
+       ticked and locked — the lock is said in its row, in words, because
+       a grey box alone explains nothing. A locked box is not sent by the
+       browser, so a hidden field says „on" in its place; otherwise every
+       save would ask to switch it off and be told no. */
+    require_once __DIR__ . '/list_packages.php';
+    $packagesReady = list_packages_ready($pdo);
+    $packagesOn    = list_packages_of($pdo, $userId);
+    if (!$packagesReady) {
+        // A state, not a deed — it stays in the flow until somebody acts.
+        notice('hint', t('Die Artenlisten brauchen die Migration 0216 — sie ist noch nicht eingespielt.'));
+    }
     ?>
+    <form method="post" action="<?= h(url('pages/administration.php')) ?>#species-groups">
+    <?= csrf_field() ?>
+    <input type="hidden" name="section" value="settings">
+    <input type="hidden" name="action" value="species_lists">
     <div class="group-choice">
-        <?php foreach ($subjects as $key => [$name, $source, $form]): ?>
-        <div class="checkbox group-source">
+        <?php foreach ($subjects as $key => [$name, $source, $form]):
+            $on     = isset($packagesOn[$key]);
+            $held   = $on ? $packagesOn[$key]['total'] : 0;
+            $locked = $held > 0; ?>
+        <label class="checkbox">
+            <input type="checkbox" name="packages[]" value="<?= h($key) ?>"
+                   <?= $on ? 'checked' : '' ?> <?= $locked || !$packagesReady ? 'disabled' : '' ?>>
+            <?php if ($locked): ?><input type="hidden" name="packages[]" value="<?= h($key) ?>"><?php endif; ?>
             <span class="group-name"><?= shape_point($form, 'currentColor') ?><?= h($name) ?></span>
+            <?php if ($locked): ?>
+            <span class="hint-text group-held"><?= h($held === 1
+                ? t('1 Fund. Bleibt eingeschaltet.')
+                : t('%s Funde. Bleibt eingeschaltet.', number_format($held, 0, ',', '.'))) ?></span>
+            <?php endif; ?>
             <span class="hint-text small"><?= h($source) ?></span>
             <?php
             // Two empty lists say it once, not once each.
@@ -2264,9 +2311,13 @@ if ($mkReady):
                 <?= count($lines) > 1 ? h($c['source']) . ': ' : '' ?><?= h(species_counts_line($c)) ?>
             </span>
             <?php endforeach; endif; ?>
-        </div>
+        </label>
         <?php endforeach; ?>
     </div>
+    <div class="button-row right">
+        <button class="button subtle" type="submit" data-quiet-until-changed <?= $packagesReady ? '' : 'disabled' ?>><?= icon('save') ?><?= h(t('Speichern')) ?></button>
+    </div>
+    </form>
 
     <?php
     // Species no list knows yet — a block of their own below the groups.
@@ -2635,8 +2686,8 @@ wireAppearance({
 });
 
 /* THE FAMILIAR-FIRST SWITCH, through species.js, so the name of the key
-   stands in ONE place. The group ticks that stood here went to the lists
-   on 12.11.2026 (migration 0195). Without ?v= for the same reason as the
+   stands in ONE place. The group ticks beside it are a form of their own
+   since 0216 (list_packages.php) — the server's, no script. Without ?v= for the same reason as the
    imports at the top: species.js itself imports './settings.js' bare, and
    a versioned twin of it would bring a second settings instance in. */
 const familiarBox = document.getElementById('familiar-first');

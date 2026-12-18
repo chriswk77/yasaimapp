@@ -159,8 +159,11 @@ const rememberedRaw = settings.get('visibleLists', null);
    finds are gone", and that is the worse mistake. Only the start without
    any remembered choice — whoever unticks everything later keeps it. */
 const freshDevice = !Array.isArray(rememberedRaw);
+/* SINCE THE FIXED SPECIES LISTS (migration 0216) the fungi list says so
+   itself (package); the name is only for a server before the migration. */
 const fungiLists = start.lists
-    .filter(l => String(l.name ?? '').trim().toLowerCase() === 'pilze')
+    .filter(l => l.package === 'fungi'
+        || (!start.listPackages && String(l.name ?? '').trim().toLowerCase() === 'pilze'))
     .map(l => l.id);
 const rememberedFilter = !freshDevice
     ? rememberedRaw.filter(id => id === 0 || existingLists.has(id))
@@ -179,9 +182,20 @@ const rememberedFilter = !freshDevice
     const known = settings.get('knownLists', null);
     if (Array.isArray(known) && Array.isArray(rememberedRaw)) {
         const seen = new Set(known);
+        const met = [];
         for (const id of existingLists) {
-            if (!seen.has(id) && !rememberedFilter.includes(id)) rememberedFilter.push(id);
+            if (!seen.has(id) && !rememberedFilter.includes(id)) { rememberedFilter.push(id); met.push(id); }
         }
+        /* AND THE TICK IS WRITTEN DOWN (18.12.2026). Until then it stood
+           only in this page's memory, while the id went into knownLists
+           below — so at the NEXT start the list was known and unticked.
+           Found with the fixed species lists of migration 0216:
+           „Spinnentiere", switched on in the settings, stood ticked once
+           and was off after a reload. The STORED choice plus the new ids,
+           not the filtered one above: a list waiting in a phone's queue
+           stands in no start.lists, and its tick must not be dropped
+           here. */
+        if (met.length > 0) settings.set('visibleLists', [...rememberedRaw, ...met]);
     } else if (Array.isArray(rememberedRaw)) {
         /* THE FIRST VISIT WITH THIS CODE has no record yet — and may come
            after migration 0113 turned a ticked list („Meine Punkte") into a
@@ -6116,24 +6130,19 @@ function openListWindow(list, draft = null) {
 
     document.getElementById('list-heading').textContent = fresh ? t('Neue Liste') : t('Liste bearbeiten');
     document.getElementById('list-name').value = values?.name ?? '';
-    document.getElementById('list-species').checked = values?.is_species ?? false;
-    listGroupsDraw(fresh && !draft ? [] : listGroups(values));
+    listKindShow(list);
     listPartShow('look');
-    showFindFields();
 
     // A species list with finds cannot be deleted — and that belongs
     // BEFORE the click, not behind it. Previously the button stood there,
     // the prompt came, and only the server said no. A lock you only learn
     // about after agreeing is no lock but a trap.
     //
-    // An EMPTY species list (no point in the whole branch) may go, though —
-    // the lock protects the collection, not the empty shell; that is how
-    // you get rid of a cleared-out import list (server:
-    // liste_ast_hat_punkte).
-    //
-    // Decisive is the SAVED state, not the checkbox in the window: whoever
-    // has just taken it out but not saved is still a species list in the
-    // database, and the deletion would be refused.
+    // An EMPTY species list may go, though — the lock protects the
+    // collection, not the empty shell; that is how you get rid of a
+    // cleared-out import list, and for a fixed species list it is the
+    // same as switching it off in Einstellungen → Arten (server:
+    // list_delete).
     document.getElementById('list-delete').hidden = fresh || (list != null && speciesLocked(list));
 
     drawListFields(values?.fields ?? []);
@@ -6174,7 +6183,7 @@ function showListProtection(list) {
        the button. The window saves itself now, so the old second sentence
        („nach dem Speichern …") had no moment left to be true in. */
     document.getElementById('list-hint').textContent = list && speciesLocked(list)
-        ? t('Als Artenliste ist diese Liste gegen Löschen geschützt.') : '';
+        ? t('Eine Artenliste mit Funden lässt sich nicht löschen.') : '';
 }
 
 /**
@@ -6268,38 +6277,77 @@ document.getElementById('list-field-new').addEventListener('click', () => {
     listFieldRow().focus();
 });
 
-document.getElementById('list-species').addEventListener('change', () => {
+/**
+ * WHAT KIND OF LIST THE WINDOW HOLDS (migration 0216,
+ * includes/list_packages.php). Until then a tick „Artenliste" stood here
+ * and, since 0195, the question „Was enthält diese Liste?". Species lists
+ * are the fixed ones now, one per group, switched on in Einstellungen →
+ * Arten — so the window only SAYS what it holds:
+ *
+ * - a fixed species list: that it is one, and its group. Its name is the
+ *   group's and cannot be typed — so it wears no frame (CLAUDE.md: a frame
+ *   means „here you can write");
+ * - a plain or new list: that it is a plain one, and where the species
+ *   lists are, with the way there;
+ * - a species list of the old kind (an import's, another installation's
+ *   own): the one step left for it, becoming a plain list. Not before the
+ *   migration — there every species list has no package, and the button
+ *   would offer to take „Pilze" apart.
+ */
+function listKindShow(list) {
+    const pkg = list?.package ?? null;
+    const species = !!list?.is_species;
+    const name = document.getElementById('list-name');
+    name.readOnly = pkg !== null;
+    name.closest('.field').classList.toggle('is-read', pkg !== null);
+    document.getElementById('list-kind-text').textContent = pkg !== null
+        ? t('Diese Liste ist eine Artenliste. Bei „Art" bekommst du Namen aus der Gruppe „%s" vorgeschlagen.', start.groupShapes?.[pkg]?.name ?? list.name)
+        : species
+            ? t('Diese Liste ist eine Artenliste. Bei „Art" bekommst du Namen vorgeschlagen.')
+            : t('Diese Liste ist eine normale Liste. Artenlisten, zum Beispiel für Pilze oder Vögel, schaltest du in den Einstellungen unter „Arten" ein.');
+    document.getElementById('list-kind-settings').hidden = species || GUEST;
+    document.getElementById('list-kind-plain').hidden = !(species && pkg === null && start.listPackages === true);
+}
+
+/* A SPECIES LIST OF THE OLD KIND BECOMES A PLAIN LIST — asked first,
+   because there is no way back: no list becomes a species list any more
+   (list_update drops the flag). The points stay where they are. Written
+   down here before it is sent, like every change of the window. */
+document.getElementById('list-kind-plain').addEventListener('click', async () => {
+    const list = listBeingEdited;
+    if (!list || list.package || !list.is_species) return;
+    const yes = await confirm({
+        title: t('„%s" zur normalen Liste machen?', list.name),
+        text: t('Die Punkte bleiben in der Liste. Bei „Art" bekommst du dort keine Namen mehr vorgeschlagen, und die Fundfelder werden nicht mehr gezeigt. Das lässt sich nicht zurücknehmen: Eine normale Liste wird nicht wieder zur Artenliste.'),
+        button: t('Zur normalen Liste machen'),
+        danger: true,
+    });
+    if (!yes || listBeingEdited !== list) return;
+    await listSaving;
+    const before = { ...state.lists.get(list.id) };
+    state.lists.set(list.id, { ...before, is_species: false });
+    applyLists([...state.lists.values()]);
+    listBeingEdited = state.lists.get(list.id);
+    try {
+        const response = await api.patch('lists', list.id, { is_species: false });
+        if (response?.folders) applyFolders(response.folders);
+        if (response?.lists) applyLists(response.lists);
+        listBeingEdited = state.lists.get(list.id) ?? listBeingEdited;
+        listSavedNote.textContent = response?.pending ? t('Wird übertragen, sobald Verbindung da ist.') : t('Gespeichert');
+    } catch (error) {
+        state.lists.set(list.id, before);
+        applyLists([...state.lists.values()]);
+        listBeingEdited = state.lists.get(list.id);
+        status(t('Speichern fehlgeschlagen: %s', error.message), true);
+    }
+    listKindShow(listBeingEdited);
+    document.getElementById('list-delete').hidden = speciesLocked(listBeingEdited);
     showListProtection(listBeingEdited);
-    showFindFields();
+    computeListCounts();
+    drawMarker();
+    drawList();
 });
 
-/**
- * THE GROUPS A LIST HOLDS, as ticks (12.11.2026, migration
- * 0195): every group the name database knows, with its shape, in the order
- * the server lists them (start.groupShapes) — fungi, lichens, plants, the
- * animals. Shown with the species tick; a new list starts with none ticked,
- * an old one that never chose with fungi (listGroups), as its title has
- * always suggested.
- */
-function listGroupsDraw(chosen) {
-    const box = document.getElementById('list-groups-choice');
-    box.textContent = '';
-    for (const [key, group] of Object.entries(start.groupShapes ?? {})) {
-        const row = document.createElement('label');
-        row.className = 'choice-row';
-        const tick = document.createElement('input');
-        tick.type = 'checkbox';
-        tick.value = key;
-        tick.checked = chosen.includes(key);
-        const sign = document.createElement('span');
-        sign.className = 'list-groups-shape';
-        sign.innerHTML = shapePoint('currentColor', group.form);
-        const name = document.createElement('span');
-        name.textContent = group.name;
-        row.append(tick, sign, name);
-        box.append(row);
-    }
-}
 /**
  * THE LIST WINDOW'S PARTS AS TABS (12.11.2026; index.php says
  * when they are tabs and when columns): one part at a time, the window
@@ -6328,21 +6376,6 @@ for (const tab of document.querySelectorAll('.list-window-tabs [role="tab"]')) {
     new MutationObserver(follow).observe(section, { attributes: true, attributeFilter: ['hidden'] });
     follow();
 }
-function readListGroups() {
-    return [...document.querySelectorAll('#list-groups-choice input:checked')].map(b => b.value);
-}
-
-/**
- * The fixed field set of every species list, view only — it follows the
- * checkbox above live, so you see BEFORE saving what the list gets.
- * Nothing about it is configurable; that the fields are named the same for
- * everyone is their whole purpose.
- */
-function showFindFields() {
-    // With the species tick: what the list holds. The find fields are no longer listed here (12.11.2026).
-    document.getElementById('list-groups').hidden = !document.getElementById('list-species').checked;
-}
-
 /**
  * Build the color or shape picker as a row of buttons.
  *
@@ -6409,9 +6442,10 @@ let listSaving = Promise.resolve();
 function listData() {
     const data = { name: document.getElementById('list-name').value.trim() };
     if (data.name === '') return null;
-    data.is_species = document.getElementById('list-species').checked;
-    // What it holds (0195) — kept with the tick off too, so switching back finds them as they were.
-    data.species_groups = readListGroups();
+    /* NOTHING ABOUT „ARTENLISTE" travels any more (0216): which lists are
+       species lists is set in Einstellungen → Arten, and the stock's own
+       is_species stays as the server said it (listSend lays this data
+       over the list as it stands). */
     data.fields = readListFields();
     const folderId = readListFolder();
     if (folderId !== undefined) data.folder_id = folderId;

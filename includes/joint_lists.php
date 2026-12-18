@@ -699,6 +699,16 @@ function joint_list_hand_over(PDO $pdo, int $ownerId, int $listId, ?int $contain
     $branch = container_branches($pdo, [['list_id' => $listId, 'user_id' => $ownerId]])[$listId] ?? [$listId];
     $name   = joint_list_name($pdo, $listId);
     $space  = implode(',', array_fill(0, count($branch), '?'));
+    /* A FIXED SPECIES LIST THAT CHANGES HANDS IS NO PACKAGE ANY MORE
+       (0216, list_packages.php): the heir has — or can switch on — his
+       own list of that group, and the key is unique per account. It
+       arrives as a species list of the old kind. BEFORE the owner
+       changes, or the heir's own package would refuse the row. */
+    require_once __DIR__ . '/list_packages.php';
+    if (list_packages_ready($pdo)) {
+        $pdo->prepare("UPDATE map_lists SET package = NULL WHERE id IN ($space) AND user_id = ?")
+            ->execute(array_merge($branch, [$ownerId]));
+    }
     $pdo->prepare("UPDATE map_lists SET user_id = ?, updated_at = NOW() WHERE id IN ($space) AND user_id = ?")
         ->execute(array_merge([$heir], $branch, [$ownerId]));
     // The root of the branch stands at the heir's top: its old parent was a

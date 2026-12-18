@@ -159,14 +159,21 @@ printf("  drei Konten: anna%s (admin), ben%s, carla%s\n",
    nothing else — and each list is a species list of its own: a Mappe
    carries no settings. A second Mappe „Tiere" for the folded case, one
    loose list „Waldbrände" between them. Before 0168 the old heading with
-   sublists, the species flag on the root. */
+   sublists, the species flag on the root.
+   SINCE THE FIXED SPECIES LISTS (migration 0216, 17.12.2026) each kingdom
+   says which one it is ('package'): a species list is one of the twelve
+   fixed ones, switched on in Einstellungen → Arten, and the fixture must
+   carry them as an account does — a species list without its key is the
+   OLD kind, and the tab would offer „Pilze" a second time. The dress
+   stays the fixture's own; before 0216 list_create() ignores the key and
+   the lists come into being as they did. */
 $folders = folders_exist($pdo);
 $meine   = $folders ? folder_create($pdo, $anna, ['name' => 'Meine Funde']) : null;
 $root    = $folders ? null : list_create($pdo, $anna, ['name' => 'Meine Funde', 'color' => '#96ff50', 'symbol' => 'mushroom', 'is_species' => true]);
 $in      = static fn(?int $folder, ?int $parent): array => $folder !== null ? ['folder_id' => $folder] : ['parent_id' => $parent];
-$fungi   = list_create($pdo, $anna, ['name' => 'Pilze',    'color' => '#96ff50', 'symbol' => 'mushroom', 'is_species' => true, 'species_groups' => ['fungi']] + $in($meine, $root));
-$lichens = list_create($pdo, $anna, ['name' => 'Flechten', 'color' => '#c9a227', 'symbol' => 'lichen',   'is_species' => true, 'species_groups' => ['lichens']] + $in($meine, $root));
-$plants  = list_create($pdo, $anna, ['name' => 'Pflanzen', 'color' => '#6aa84f', 'symbol' => 'tree',     'is_species' => true, 'species_groups' => ['plants']] + $in($meine, $root));
+$fungi   = list_create($pdo, $anna, ['name' => 'Pilze',    'color' => '#96ff50', 'symbol' => 'mushroom', 'is_species' => true, 'species_groups' => ['fungi'], 'package' => 'fungi'] + $in($meine, $root));
+$lichens = list_create($pdo, $anna, ['name' => 'Flechten', 'color' => '#c9a227', 'symbol' => 'lichen',   'is_species' => true, 'species_groups' => ['lichens'], 'package' => 'lichens'] + $in($meine, $root));
+$plants  = list_create($pdo, $anna, ['name' => 'Pflanzen', 'color' => '#6aa84f', 'symbol' => 'tree',     'is_species' => true, 'species_groups' => ['plants'], 'package' => 'plants'] + $in($meine, $root));
 /* AND ONE FLAT LIST BESIDE THE KINGDOMS (16.09.2026, for the
    help's sidebar pictures: „eine Liste mit Unterlisten, eine Liste ohne
    Unterlisten und die Rückfallliste Ohne Liste"). Not a species list —
@@ -178,8 +185,8 @@ $fires   = list_create($pdo, $anna, ['name' => 'Waldbrände', 'color' => '#e07b1
    fixture keeps to the mantra. */
 $tiere   = $folders ? folder_create($pdo, $anna, ['name' => 'Tiere']) : null;
 $animals = $folders ? null : list_create($pdo, $anna, ['name' => 'Tiere', 'color' => '#c0392b', 'symbol' => 'insect', 'is_species' => true]);
-$insects = list_create($pdo, $anna, ['name' => 'Insekten', 'color' => '#c0392b', 'symbol' => 'insect', 'is_species' => true, 'species_groups' => ['insects']] + $in($tiere, $animals));
-$birds   = list_create($pdo, $anna, ['name' => 'Vögel',    'color' => '#3a86c8', 'symbol' => 'bird',   'is_species' => true, 'species_groups' => ['birds']] + $in($tiere, $animals));
+$insects = list_create($pdo, $anna, ['name' => 'Insekten', 'color' => '#c0392b', 'symbol' => 'insect', 'is_species' => true, 'species_groups' => ['insects'], 'package' => 'insects'] + $in($tiere, $animals));
+$birds   = list_create($pdo, $anna, ['name' => 'Vögel',    'color' => '#3a86c8', 'symbol' => 'bird',   'is_species' => true, 'species_groups' => ['birds'], 'package' => 'birds'] + $in($tiere, $animals));
 /* AND ONE LIST OUTSIDE ANY MAPPE (11.10.2026, for the help's
    „Meine Listen" picture): „Waldbrände" is worked in with Ben and so stands
    under „Gemeinsame Listen", which leaves the own tree without a plain

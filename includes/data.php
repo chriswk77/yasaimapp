@@ -38,6 +38,8 @@ require_once __DIR__ . '/species.php';
 require_once __DIR__ . '/dgfm_marks.php';
 // Mappen (0168): the name that gathers lists in the sidebar.
 require_once __DIR__ . '/folders.php';
+// The fixed species lists (0216): one per species group and account.
+require_once __DIR__ . '/list_packages.php';
 // Aufsammlungen (0174): what is collected in the field and cultured at home.
 require_once __DIR__ . '/collections.php';
 
@@ -111,6 +113,16 @@ function lists_load(PDO $pdo, int $userId): array
         $z['is_species']      = (bool) ($z['is_species'] ?? false);
         // What it holds (0195) — null before the migration or before a choice; the browser reads null as fungi.
         $z['species_groups'] = list_species_groups_clean($z['species_groups'] ?? null);
+        /* THE FIXED SPECIES LIST OF A GROUP (0216, list_packages.php) —
+           null for every other list and before the migration. Flag and
+           group are said from the key here and not trusted to the two
+           older columns: a package IS a species list of exactly its
+           group, whatever a row may still carry. */
+        $z['package'] = list_package_clean($z['package'] ?? null);
+        if ($z['package'] !== null) {
+            $z['is_species']     = true;
+            $z['species_groups'] = [$z['package']];
+        }
         // Before migration 0051 the column does not exist — then simply no
         // list is a container list, and all stand in their own tree.
         $z['is_container_list'] = (bool) ($z['is_container_list'] ?? false);
@@ -284,6 +296,21 @@ function list_create(PDO $pdo, int $userId, array $data): int
         }
     }
 
+    /* A FIXED SPECIES LIST (0216, list_packages.php): name, flag and group
+       come from the package, and an account has each only once — asked
+       for a second time, the one that stands is the answer. Only the
+       server's own doors say 'package' (a new account, Einstellungen →
+       Arten, the demo data); the API strips it. Before the migration the
+       same call makes a species list of that group the old way. */
+    $package = list_package_clean($data['package'] ?? null);
+    if ($package !== null) {
+        $standing = list_packages_of($pdo, $userId)[$package] ?? null;
+        if ($standing !== null) {
+            return $standing['id'];
+        }
+        $data = list_package_birth($package, $data);
+    }
+
     // A parent is refused (list_parent_check); the call stays so that an
     // old client's parent_id fails loudly instead of being dropped.
     list_parent_check($pdo, $userId, 0, $data['parent_id'] ?? null);
@@ -313,6 +340,24 @@ function list_create(PDO $pdo, int $userId, array $data): int
 
     $listId = (int) $pdo->lastInsertId();
 
+    /* THE KEY FIRST, and the unique index decides: two devices switching
+       the same package on in the same second both get past the look
+       above, and only one of them gets the key. The other's row is a list
+       nobody has seen yet — it goes, and the answer is the list that
+       won. */
+    if ($package !== null && list_packages_ready($pdo)) {
+        try {
+            $pdo->prepare('UPDATE map_lists SET package = ? WHERE id = ? AND user_id = ?')
+                ->execute([$package, $listId, $userId]);
+        } catch (PDOException $e) {
+            if ((string) $e->getCode() !== '23000') {
+                throw $e;
+            }
+            $pdo->prepare('DELETE FROM map_lists WHERE id = ? AND user_id = ?')->execute([$listId, $userId]);
+            return list_packages_of($pdo, $userId)[$package]['id'] ?? throw $e;
+        }
+    }
+
     if (!empty($data['is_species'])) {
         $pdo->prepare('UPDATE map_lists SET is_species = 1 WHERE id = ? AND user_id = ?')
             ->execute([$listId, $userId]);
@@ -332,6 +377,21 @@ function list_create(PDO $pdo, int $userId, array $data): int
 
 function list_update(PDO $pdo, int $userId, int $listId, array $data): bool
 {
+    /* WHAT IS FIXED DOES NOT CHANGE HERE (0216, list_packages.php). A
+       package keeps its name, its flag and its group; and no other list
+       BECOMES a species list any more — the flag can only be taken off,
+       the one way left for a species list of the old kind. DROPPED, NOT
+       REFUSED: the list window sends everything it holds with every save,
+       so a window opened before this code — or a queue entry from the
+       woods — would lose its colour change to an error about a name it
+       never touched. The same reasoning as the trimming of step 1
+       (point_lists_one_species). */
+    if (list_package_of($pdo, $userId, $listId) !== null) {
+        unset($data['name'], $data['is_species'], $data['species_groups']);
+    } elseif (!empty($data['is_species'])) {
+        unset($data['is_species']);
+    }
+
     $fields = [];
     $values  = [];
 
@@ -479,15 +539,15 @@ function list_delete(PDO $pdo, int $userId, int $listId): ?array
     if (!$list) {
         return null;
     }
-    // A species list is the collection the suggestions hang on. Whoever
-    // really wants rid of it first takes out the checkmark — then it is a
-    // list like any other. A slip thus costs no collection.
+    // A species list is the collection the suggestions hang on. A slip
+    // must not cost a collection.
     //
     // BUT: the lock protects the COLLECTION, not the empty shell. A
     // species list in which no point lies any more may go —
     // import lists become species lists, and whoever has shoved everything
     // into their own lists after the import should get rid of the empty
-    // remainder without the detour via the flag.
+    // remainder. For a fixed species list (0216) that is what switching
+    // it off means.
     /* A JOINT LIST IS HANDED OVER, NOT DELETED (joint lists, step 3,
        22.09.2026): it belongs to the group in everything but the column,
        and whoever hung it in may not take it from the others. It goes to
@@ -505,13 +565,13 @@ function list_delete(PDO $pdo, int $userId, int $listId): ?array
        eine Unterliste mit zweitausend Punkten löschen, und die fallen
        sofort zurück zu Ohne Liste"). Then the lock reached the whole
        branch below a species root; since the Mappen (0168) every list
-       carries the flag itself, so the list decides alone. Empty it first,
-       or take the flag off. After the handover above: a joint list that
-       passes to another member loses nothing. */
+       carries the flag itself, so the list decides alone. Empty it
+       first. (The sentence named the tick „Artenliste" as the other way
+       until 0216 took the tick away.) After the handover above: a joint
+       list that passes to another member loses nothing. */
     if ((int) $list['is_species'] === 1 && list_has_points($pdo, $listId)) {
         throw new InvalidArgumentException(t(
-            'Diese Artenliste trägt noch Funde. '
-            . 'Erst die Funde verschieben oder den Haken „Artenliste" herausnehmen, dann lässt sie sich löschen.'
+            'Diese Artenliste trägt noch Funde. Verschiebe erst die Funde in eine andere Liste, dann lässt sie sich löschen.'
         ));
     }
     joint_list_deleted_note($pdo, $userId, $listId);
@@ -553,7 +613,11 @@ function list_delete(PDO $pdo, int $userId, int $listId): ?array
         $stmt->execute([$listId]);
         $affected = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
 
-        $pdo->prepare('UPDATE map_lists SET deleted_at = NOW() WHERE id = ? AND user_id = ?')
+        /* A DELETED PACKAGE GIVES ITS KEY BACK (0216): the key is unique
+           per account, and the row in the trash must not hold the place
+           of the list that is switched on again tomorrow. */
+        $pdo->prepare('UPDATE map_lists SET deleted_at = NOW()' . (list_packages_ready($pdo) ? ', package = NULL' : '')
+                      . ' WHERE id = ? AND user_id = ?')
             ->execute([$listId, $userId]);
         $pdo->prepare('DELETE FROM map_point_lists WHERE list_id = ?')->execute([$listId]);
 

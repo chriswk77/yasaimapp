@@ -240,6 +240,11 @@ $startData = [
     // before a name that came out of the stored package or out of the
     // user's own finds, where no server answer brought it along.
     'groupShapes' => species_group_shapes(),
+    /* Whether the fixed species lists exist yet (migration 0216,
+       includes/list_packages.php). Before it every species list looks
+       like one of the old kind to the browser — and the list window must
+       not offer to turn „Pilze" into a plain list for that. */
+    'listPackages' => list_packages_ready($pdo),
     // … and the lists' origins with their dates, for the star behind a
     // current name: whose spelling is this, and how old.
     'speciesOrigins' => species_origins(),
@@ -1253,21 +1258,24 @@ function clear_button(string $id, string $label): string
             </div><?php /* /list-window-col: the look */ ?>
 
             <div class="list-window-col" data-part="content">
-            <label class="checkbox">
-                <input type="checkbox" id="list-species">
-                <span><?= h(t('Artenliste — der Titel bekommt Vorschläge aus der Namensdatenbank')) ?></span>
-            </label>
-
-            <?php /* WHAT THE LIST HOLDS (12.11.2026, migration 0195):
-                 the groups its „Art" suggests from, and the name packages
-                 every device that writes into it keeps offline. A question
-                 with its answers beneath, all in sight; map.js fills the
-                 boxes from start.groupShapes and shows them with the species
-                 tick above. */ ?>
-            <fieldset class="field question" id="list-groups" hidden>
-                <legend><?= h(t('Was enthält diese Liste?')) ?></legend>
-                <div class="list-groups" id="list-groups-choice"></div>
-            </fieldset>
+            <?php /* WHAT KIND OF LIST THIS IS (0216, includes/list_packages.php).
+                 Here stood the tick „Artenliste" and, since 0195, the
+                 question „Was enthält diese Liste?". Both went with the
+                 fixed species lists (decided 04. and 17.12.2026): a species
+                 list is switched on in Einstellungen → Arten, one per
+                 group, and an own list is never one — so there is nothing
+                 left to tick, only to say. map.js writes the one sentence
+                 that applies (listKindShow): what this list is, and for a
+                 plain one where the species lists are, with the way there.
+                 A species list of the old kind — an import's, or another
+                 installation's own — gets the one step that is left for
+                 it: becoming a plain list. */ ?>
+            <div class="list-kind">
+                <p class="hint-text" id="list-kind-text"></p>
+                <a class="text-button" id="list-kind-settings" hidden
+                   href="<?= h(url('pages/administration.php')) ?>#species-groups"><?= h(t('Zu den Artenlisten')) ?></a>
+                <button type="button" class="text-button" id="list-kind-plain" hidden><?= h(t('Zur normalen Liste machen')) ?></button>
+            </div>
 
             <?php /* NO LIST OF THE FIND FIELDS HERE any more (12.11.2026:
                  „diesen Hinweistext ebenso entfernen"); they show in the
