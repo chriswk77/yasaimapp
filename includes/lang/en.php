@@ -10812,6 +10812,16 @@ return [
         => 'finish the curved length',
     'Zuschnitt übernehmen'
         => 'apply the crop',
+    'Auswahl beenden. %s wählt alle Fotos aus.'
+        => 'End the choice. %s chooses all photos.',
+    'Strg+A'
+        => 'Ctrl+A',
+    'Strg + A'
+        => 'Ctrl + A',
+    'Fotos auswählen'
+        => 'Choosing photos',
+    'alle Fotos auswählen'
+        => 'choose all photos',
     'Ausschnitt %d × %d Pixel aus dem Kamerabild %d × %d Pixel.'
         => 'Cut of %d × %d pixels from the camera picture of %d × %d pixels.',
     'Maßstab: 1 Pixel = %s µm (%s).'

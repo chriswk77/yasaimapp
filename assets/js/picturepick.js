@@ -46,6 +46,7 @@ import { t } from './i18n.js';
 import { request } from './api.js';
 import { choose, report } from './dialogs.js';
 import { tickBox } from './tickbox.js';
+import { shortcutsProvide, typingIn } from './shortcuts.js';
 import { MEDIA, mediaAlphabetical } from './media.js';
 import { presetFit, presetFitKnown, presetScale } from './presetfit.js';
 import { readMicro } from './exifstamp.js';
@@ -118,7 +119,8 @@ export function mountPicturePick(host) {
         const heads = first ? [...sibling, first] : [row];
         for (const head of heads.filter(Boolean)) {
             const box = tickBox(picking ? 'on' : 'off', t('Mehrere Fotos auswählen'),
-                picking ? t('Auswahl beenden') : t('Mehrere Fotos auswählen, um sie zu verschieben oder gemeinsam zu benennen'),
+                picking ? t('Auswahl beenden. %s wählt alle Fotos aus.', /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘A' : t('Strg+A'))
+                    : t('Mehrere Fotos auswählen, um sie zu verschieben oder gemeinsam zu benennen'),
                 () => (picking ? end() : begin()));
             box.classList.add('picture-pick-switch');
             box.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -206,6 +208,36 @@ export function mountPicturePick(host) {
         lastKey = key;
         draw();
     }
+
+    /* ALL AT ONCE WITH ⌘A / STRG+A (18.12.2026: „Bei 38 Fotos, die ich
+       jetzt ändern muss … dass ich alle Fotos markieren kann. Also
+       vielleicht über einen Shortcut, den man üblicherweise kennt, also
+       Command A oder Steuerung A"). The one pair of keys against the rule
+       of single presses (shortcuts.js): it is asked for BECAUSE everybody
+       knows it, and it means here what it means everywhere. Only while the
+       choice is on — otherwise the page keeps its own ⌘A, the text — and
+       not in a field, nor behind a window that lies over the gallery.
+       ALL ONE SEES: where a menu of groups shows one name's pictures at a
+       time, those are the ones, as Shift ticks only what is in sight
+       (toggle). Pressed again with everything ticked, it ticks nothing. */
+    function pickAll() {
+        const keys = tiles().filter((el) => el.offsetParent !== null).map((el) => el.dataset.picture);
+        const all = keys.length > 0 && keys.every((k) => picked.has(k));
+        for (const k of keys) all ? picked.delete(k) : picked.add(k);
+        lastKey = null;
+        draw();
+    }
+    document.addEventListener('keydown', (e) => {
+        if (!picking || busy || e.key.toLowerCase() !== 'a' || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+        if (typingIn(e.target) || win.open || gallery.offsetParent === null) return;
+        const over = [...document.querySelectorAll('dialog[open]')].filter((d) => !d.contains(gallery));
+        if (over.some((d) => d.matches(':modal'))) return;
+        e.preventDefault();
+        pickAll();
+    });
+    const mac = /Mac|iPhone|iPad/.test(navigator.userAgent);
+    shortcutsProvide(() => (picking && gallery.offsetParent !== null
+        ? [{ title: t('Fotos auswählen'), rows: [[mac ? '⌘ A' : t('Strg + A'), t('alle Fotos auswählen')]] }] : []));
 
     /* THE GALLERY DRAWS ITSELF ANEW after every change (a name, an upload,
        the cloud's answer): the boxes come back on the new tiles, and another
