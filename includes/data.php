@@ -2782,16 +2782,19 @@ function point_create(PDO $pdo, int $userId, array $data): int
         // commit and silently like everything derived here: the BfN must
         // never hold up the creating.
         //
-        // EXCEPT ON IMPORT, and that is no fine-tuning: "Meine Pilze"
-        // creates its root as a SPECIES LIST (import_create with
-        // rootIsSpecies, as the only source) and brings hundreds of finds
-        // along. Per find, three requests would go to a foreign, public
-        // service — minutes of waiting and a stampede nobody asked for.
+        // EXCEPT ON IMPORT, and that is no fine-tuning: an import brings
+        // hundreds of finds along. Per find, three requests would go to a
+        // foreign, public service — minutes of waiting and a stampede
+        // nobody asked for.
         //
-        // THE REMAINING SOURCES — Takeout, KML, GPX, GeoJSON, CSV — do NOT
-        // mark their root as a species list; their points are no finds at
-        // all and would never reach the first request anyway. For them the
-        // switch is thus only cheap head start, not the rescue.
+        // SINCE 17.12.2026 AN IMPORT'S LIST IS A PLAIN LIST (imports.php),
+        // so an imported point is no find yet and would not reach the
+        // first request anyway — „Meine Pilze" used to create its list as
+        // a species list, and for it this switch was the rescue. It stays
+        // as the cheap head start, and for whoever hands an import a
+        // species list. The finds become finds when the window after the
+        // import lays them into a species list — through point_update(),
+        // which asks the BfN only for a MOVED point.
         //
         // Catching up happens via the admin area
         // (protected_areas_content.php), just as with elevation and

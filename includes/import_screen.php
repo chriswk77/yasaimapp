@@ -70,9 +70,12 @@
  * holder became the finder: in the DGfM delivery too (mykis_row: sammler).
  * Whoever took over Volker's finds would have sent them under their own
  * name. import_fields() takes them out of the note again — the lines our
- * export writes (export_note) and a CSV column becomes on the way in —
- * and a file that brings find fields makes its import list a species list,
- * where those fields exist (import_screen_species).
+ * export writes (export_note) and a CSV column becomes on the way in.
+ * They are stored whatever list the point lies in and SHOWN in a species
+ * list; a file that brings them is taken as a file of finds, and the
+ * window after the import asks which species list they belong into
+ * (decided 17.12.2026 — until then such a file made its import list a
+ * species list by itself; imports.php says why that ended).
  */
 
 declare(strict_types=1);
@@ -669,8 +672,9 @@ function import_fields(array $p): array
 }
 
 /**
- * Count a created point's find fields — a file that brings any makes its
- * import list a species list (import_screen_species).
+ * Count the created points that bring find fields — a file with any is a
+ * file of finds, and the window „Sind das Funde?" comes up by itself
+ * after it (import_content.php, the apply case).
  */
 function import_screen_created(array &$screen, array $p): void
 {
@@ -682,22 +686,6 @@ function import_screen_created(array &$screen, array $p): void
             return;
         }
     }
-}
-
-/**
- * THE IMPORT LIST BECOMES A SPECIES LIST when the file brought find fields
- * — there, and only there, those fields exist and are shown, and the
- * points count as finds (numbers, the DGfM delivery). The mark sits on the
- * import's root, which governs its whole branch; Meine Pilze sets it from
- * the start.
- */
-function import_screen_species(PDO $pdo, int $userId, array $screen, ?int $rootListId): void
-{
-    if ($rootListId === null || $screen['fields'] === 0) {
-        return;
-    }
-    $pdo->prepare('UPDATE map_lists SET is_species = 1 WHERE id = ? AND user_id = ?')
-        ->execute([$rootListId, $userId]);
 }
 
 /** What the preview shows of the screening. */

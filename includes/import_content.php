@@ -309,7 +309,8 @@ const IMPORT_MAX_BYTES = 50 * 1024 * 1024;
  */
 function import_process(PDO $pdo, int $userId): array
 {
-    $state = ['message' => null, 'error' => []];
+    // 'ask': the import the window „Sind das Funde?" is to come up for again (import_species).
+    $state = ['message' => null, 'error' => [], 'ask' => null, 'ask_list' => null];
 
     if ($_SERVER['REQUEST_METHOD'] !== 'POST' || ($_POST['section'] ?? '') !== 'import') {
         // The silent failure first, as with the photo upload: if the call
@@ -561,6 +562,30 @@ function import_process(PDO $pdo, int $userId): array
                    when we leave this way. */
                 $created = (int) ($result['created'] ?? 0);
                 $fileName = (string) ($current['name'] ?? t('Datei'));
+                /* „SIND DAS FUNDE?" COMES UP BY ITSELF AFTER A FILE OF
+                   FINDS (decided 17.12.2026; imports.php tells the whole
+                   of it). The import's list is a plain list, so nothing
+                   that came in is a find yet — and a file that plainly
+                   brought finds should not leave one to discover that in
+                   Organisieren. Plainly means: the export of „Meine
+                   Pilze", whose titles are species names, or a file
+                   whose points carry find fields (a finder, a
+                   determiner — the screening counted them).
+
+                   NOT AFTER EVERY IMPORT: a stack of five GPX files with
+                   waypoints would ask five times what nobody wonders
+                   about. There the question waits quietly beside the
+                   import in the overview.
+
+                   This is no report of what the click did — that stays
+                   the toast below, as the paragraph above demands —, it
+                   is the one decision the preview could not ask for,
+                   because there was nothing yet to lay anywhere. It
+                   travels through the session like the message. */
+                if ($created > 0 && ($result['import_id'] ?? null) !== null
+                    && ($source === 'fungi' || (int) ($result['screen']['fields'] ?? 0) > 0)) {
+                    $_SESSION['import_ask'] = (int) $result['import_id'];
+                }
                 $_SESSION['import_message'] = ($created === 1
                         ? t('„%s" eingespielt — ein Punkt in „%s".',
                             $fileName, (string) ($result['import'] ?? ''))
@@ -610,6 +635,27 @@ function import_process(PDO $pdo, int $userId): array
                 import_rename($pdo, $userId,
                     (int) ($_POST['import'] ?? 0), (string) ($_POST['name'] ?? ''));
                 $state['message'] = t('Umbenannt — auch die Liste des Imports heisst jetzt so.');
+                break;
+
+            /* THE ANSWER TO „SIND DAS FUNDE?" — the import's points go
+               into the chosen species list and stay in the import's own
+               (imports.php, import_species_lay). A run the clock stopped
+               says how many are left, and the window comes up again with
+               the same list chosen: one more click goes on. */
+            case 'import_species':
+                $importId = (int) ($_POST['import'] ?? 0);
+                $listId   = (int) ($_POST['list'] ?? 0);
+                if ($listId <= 0) {
+                    // The window stops this itself (administration.js); this is for what gets past it.
+                    $state['ask'] = $importId;
+                    throw new InvalidArgumentException(t('Wähle zuerst eine Artenliste.'));
+                }
+                $done = import_species_lay($pdo, $userId, $importId, $listId);
+                $state['message'] = import_species_message($done);
+                if ($done['left'] > 0) {
+                    $state['ask']      = $importId;
+                    $state['ask_list'] = $listId;
+                }
                 break;
 
             case 'import_remove':
@@ -662,6 +708,20 @@ function import_render(PDO $pdo, int $userId, array $state): void
     if (!imports_ready($pdo)) {
         notice('hint', t('Der Import braucht die Migration 0045 — sie ist noch nicht eingespielt.'));
     }
+
+    /* „SIND DAS FUNDE?" — one window per import whose points lie in no
+       species list yet. It opens by itself for the import the apply case
+       named (once, like the message above) or the one a stopped run is to
+       go on with; for every other the overview's row holds the button.
+       Drawn HERE and not in the overview: the overview steps aside while
+       a queue runs, and the question about the file just applied must
+       come up over the next file's preview all the same. */
+    $ask = $state['ask'] ?? null;
+    if (isset($_SESSION['import_ask'])) {
+        $ask ??= (int) $_SESSION['import_ask'];
+        unset($_SESSION['import_ask']);
+    }
+    $unfiled = import_species_windows($pdo, $userId, $target, $ask, $state['ask_list'] ?? null);
 
 
     // If a file is waiting (freshly uploaded or from the last visit), every
@@ -736,8 +796,93 @@ function import_render(PDO $pdo, int $userId, array $state): void
        — that is still the same run. Empty queue means done, and then the
        list comes back, with the fresh import at its top. */
     if (import_queue($userId) === []) {
-        import_overview($pdo, $userId, $target);
+        import_overview($pdo, $userId, $target, $unfiled);
     }
+}
+
+/**
+ * THE WINDOWS „SIND DAS FUNDE?" (decided 17.12.2026: after an import a
+ * window asks, the fixed species lists are the answers, „Später" leaves
+ * it open). One per import that still has points in no species list.
+ *
+ * THE ANSWERS ARE THE SPECIES LISTS THE ACCOUNT HAS SWITCHED ON, in the
+ * order of the groups, as radios — few options stand in sight (CLAUDE.md),
+ * and the question is as large as they are. None is chosen beforehand: a
+ * GPX of somebody's lichen plots is as likely as one of fungi. EXCEPT
+ * after „Meine Pilze", whose name says what it brings — there „Pilze" is
+ * chosen, and one click is enough.
+ *
+ * „SPÄTER" IS NO ANSWER THAT IS STORED. It closes the window; the points
+ * stay plain points in the import's list, and the row in the overview
+ * keeps the button for as long as a point of the import lies in no
+ * species list. An import of waypoints therefore keeps it for good — a
+ * quiet standing offer, cheaper than a column „these are no finds" that
+ * somebody would have to tick.
+ *
+ * Nothing before migration 0216 and nothing for an account that has
+ * switched every species list off: there is no answer to offer.
+ *
+ * @param ?int $ask    the import whose window opens at load
+ * @param ?int $chosen the list a stopped run goes on with
+ * @return array<int, int> import id => points waiting, for the overview's buttons
+ */
+function import_species_windows(PDO $pdo, int $userId, string $target, ?int $ask, ?int $chosen): array
+{
+    if (!list_packages_ready($pdo)) {
+        return [];
+    }
+    $waiting  = import_species_waiting($pdo, $userId);
+    $packages = list_packages_of($pdo, $userId);
+    if ($waiting === [] || $packages === []) {
+        return [];
+    }
+    $imports = array_column(imports_list($pdo, $userId), null, 'id');
+    $drawn   = [];
+    // The tab comes alone as a fragment (administration_tab.php) — nothing else has loaded the shapes.
+    require_once __DIR__ . '/shapes.php';
+    foreach ($waiting as $importId => $count) {
+        $import = $imports[$importId] ?? null;
+        if ($import === null) {
+            continue;   // points of an import whose row is gone carry a marker nobody reads
+        }
+        $drawn[$importId] = $count;
+        $preset = $importId === $ask && $chosen !== null
+            ? $chosen
+            : ($import['source'] === 'fungi' ? ($packages['fungi']['id'] ?? null) : null);
+        ?>
+<dialog class="dialog import-species-window pinned-footer" id="import-species-<?= $importId ?>"<?= $importId === $ask ? ' data-open-at-load' : '' ?>>
+    <form method="post" action="<?= h($target) ?>" data-import-species>
+        <?= csrf_field() ?>
+        <input type="hidden" name="section" value="import">
+        <input type="hidden" name="action" value="import_species">
+        <input type="hidden" name="import" value="<?= $importId ?>">
+        <h2 class="dialog-title"><?= h($count === 1 ? t('Ist das ein Fund?') : t('Sind das Funde?')) ?></h2>
+        <?php /* .dialog-text keeps line breaks (pre-line) — so each paragraph stands on ONE line of this file. */ ?>
+        <p class="dialog-text"><?= h($count === 1 ? t('Ein Punkt aus „%s" liegt noch in keiner Artenliste.', (string) $import['name']) : t('%d Punkte aus „%s" liegen noch in keiner Artenliste.', $count, (string) $import['name'])) ?></p>
+        <p class="dialog-text"><?= h($count === 1 ? t('Erst in einer Artenliste zählt er als Fund. Dann siehst du dort auch Felder wie Finder und Bestimmer.') : t('Erst in einer Artenliste zählen sie als Funde. Dann siehst du dort auch Felder wie Finder und Bestimmer.')) ?></p>
+        <fieldset class="field question">
+            <legend><?= h($count === 1 ? t('In welche Artenliste soll er?') : t('In welche Artenliste sollen sie?')) ?></legend>
+            <p class="question-missing" hidden><?= h(t('Hier fehlt noch deine Antwort.')) ?></p>
+            <?php foreach (species_group_shapes() as $key => $group):
+                if (!isset($packages[$key])) {
+                    continue;
+                } ?>
+            <label class="choice-row">
+                <input type="radio" name="list" value="<?= $packages[$key]['id'] ?>"<?= $packages[$key]['id'] === $preset ? ' checked' : '' ?>>
+                <span class="group-name"><?= shape_point($group['form'], 'currentColor') ?><?= h(species_group_name($key)) ?></span>
+            </label>
+            <?php endforeach; ?>
+        </fieldset>
+        <p class="dialog-text"><?= h($count === 1 ? t('Der Punkt bleibt auch in der Liste des Imports. Bei „Später" ändert sich nichts. Du findest die Frage dann unter „Bisherige Importe" wieder.') : t('Die Punkte bleiben auch in der Liste des Imports. Bei „Später" ändert sich nichts. Du findest die Frage dann unter „Bisherige Importe" wieder.')) ?></p>
+        <div class="dialog-footer">
+            <button type="button" class="button subtle" data-close-window><?= h(t('Später')) ?></button>
+            <button type="submit" class="button"><?= h(t('In die Artenliste legen')) ?></button>
+        </div>
+    </form>
+</dialog>
+        <?php
+    }
+    return $drawn;
 }
 
 /** The single file picker, with the per-source instructions below it. */
@@ -890,7 +1035,7 @@ function import_upload_form(string $target): void
 }
 
 /** The imports so far, with the way back. */
-function import_overview(PDO $pdo, int $userId, string $target): void
+function import_overview(PDO $pdo, int $userId, string $target, array $unfiled = []): void
 {
     $imports = imports_list($pdo, $userId);
     if ($imports === []) {
@@ -903,7 +1048,7 @@ function import_overview(PDO $pdo, int $userId, string $target): void
     <h4><?= h(t('Bisherige Importe')) ?></h4>
 </div>
 <div class="table-frame">
-    <table class="list">
+    <table class="list import-overview">
         <tbody>
         <?php foreach ($imports as $i): ?>
             <tr>
@@ -925,6 +1070,14 @@ function import_overview(PDO $pdo, int $userId, string $target): void
                         <?= h(date('d.m.Y H:i', strtotime((string) $i['created_at']))) ?></span>
                 </td>
                 <td class="button-cell">
+                    <?php /* The question „Sind das Funde?", still open for
+                         this import (import_species_windows drew its
+                         window). Quiet like its neighbours: a standing
+                         offer, not something that is due. */ ?>
+                    <?php if (isset($unfiled[(int) $i['id']])): ?>
+                    <button type="button" class="button subtle small"
+                            data-open-window="import-species-<?= (int) $i['id'] ?>"><?= icon('list') ?><?= h(t('In eine Artenliste legen')) ?></button>
+                    <?php endif; ?>
                     <?php /* type=button: the button only opens the name prompt
                          (administration.js); what gets submitted is the one
                          hidden form below the table. */ ?>
@@ -1124,10 +1277,9 @@ function import_takeout_preview(array $report, string $target, int $waiting = 1)
  * ONLY FOR MEINE PILZE, and the maintainer named the reason on the day it was
  * built (25.08.2026): „bei den anderen Sachen können ja auch andere
  * Punkte gemeint sein". This source is the only one whose titles ARE
- * species names — its import list is created with rootIsSpecies, and it
- * is the only one that looks a title up in a name list at all. A place
- * mark from Google Earth called „Parkplatz" has no name list to miss, so
- * there would be nothing to decide.
+ * species names, and it is the only one that looks a title up in a name
+ * list at all. A place mark from Google Earth called „Parkplatz" has no
+ * name list to miss, so there would be nothing to decide.
  *
  * CHECKED IS THE DEFAULT (his call, same day), and that decides the
  * mechanics: HTML sends no unchecked box, so the checked ones come back

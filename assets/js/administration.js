@@ -490,7 +490,36 @@ function wireTab(root = document) {
        question holds the click before the handler above greys the
        buttons out. */
     mountImportRows(root);
-    
+
+    /* „SIND DAS FUNDE?" DOES NOT LEAVE WITHOUT AN ANSWER (the window after
+       an import, import_species_windows in import_content.php). The radios
+       carry no `required` on purpose: the browser's own bubble points at
+       the first radio and is gone at the next click, and a question left
+       open turns red INSIDE its window (CLAUDE.md) — with the sentence
+       every question here uses. „Später" is the way out without one.
+
+       AND THE BUTTON SAYS THAT IT HEARD THE CLICK, as „Einspielen" does
+       above: laying a few hundred finds into a species list takes
+       seconds, and a second click would only send the same order again.
+       Nothing switches it back — the answer is a whole new page. */
+    for (const form of root.querySelectorAll('form[data-import-species]')) {
+        const question = form.querySelector('.field.question');
+        const missing = (on) => {
+            question.classList.toggle('is-missing', on);
+            question.querySelector('.question-missing').hidden = !on;
+        };
+        form.addEventListener('change', () => missing(false));
+        form.addEventListener('submit', (e) => {
+            if (!form.querySelector('input[name="list"]:checked')) {
+                e.preventDefault();
+                missing(true);
+                return;
+            }
+            for (const button of form.querySelectorAll('button')) button.disabled = true;
+            form.querySelector('button[type="submit"]').textContent = t('legt hinein …');
+        });
+    }
+
     for (const button of root.querySelectorAll('[data-import-rename]')) {
         button.addEventListener('click', async () => {
             const newName = await prompt({

@@ -469,7 +469,6 @@ function csv_import(PDO $pdo, int $userId, array $data, bool $real,
     }
 
     if ($real) {
-        import_screen_species($pdo, $userId, $screen, $import['list_id'] ?? null);
         import_finish($pdo, $import['id'], $report['created'], $report['assigned']);
     }
 

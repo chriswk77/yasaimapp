@@ -7,6 +7,25 @@
  * the four operations: finding a name, creating, listing, taking back.
  * What reads and applies the source formats lives with the sources
  * (takeout.php, meinepilze.php).
+ *
+ * AN IMPORT'S LIST IS A PLAIN LIST, ALWAYS (decided 17.12.2026, step 4 of
+ * the list rebuild: „die Importliste ist immer eine normale Liste"). It is
+ * the bracket around one run — what came in together and can be taken
+ * back together — and says nothing about what the points ARE. Until then
+ * „Meine Pilze" made its list a species list from the start, and every
+ * other source did so as soon as the file brought find fields
+ * (import_screen_species); with the fixed species lists of migration 0216
+ * that would have been a species list beside „Pilze", the very thing the
+ * rebuild ends.
+ *
+ * WHETHER THE POINTS ARE FINDS is asked AFTER the import, in a window:
+ * „Sind das Funde? In welche Artenliste?" (import_content.php). One answer
+ * lays them into that species list — and they stay in the import's list
+ * too, so the bracket holds. Only there the name is linked to the name
+ * lists (title_references_sync runs with every change of a point's
+ * lists) and the find fields are shown; what the file brought for them
+ * waits in `extra` until then, whatever list the point lies in. „Später"
+ * leaves the question standing beside the import in the overview.
  */
 
 declare(strict_types=1);
@@ -45,7 +64,7 @@ function import_name(PDO $pdo, int $userId): string
  *
  * @return array{id: int, name: string, list_id: ?int, folder_id: ?int}
  */
-function import_create(PDO $pdo, int $userId, string $source, bool $rootIsSpecies = false,
+function import_create(PDO $pdo, int $userId, string $source,
                         ?string $desiredName = null, bool $several = false): array
 {
     $desiredName = mb_substr(trim((string) $desiredName), 0, 100);
@@ -65,7 +84,6 @@ function import_create(PDO $pdo, int $userId, string $source, bool $rootIsSpecie
            English, and list_symbol() silently turns an unknown value into
            'circle' — every import root lost its flag without a word. */
         'symbol'    => 'flag',
-        'is_species' => $rootIsSpecies,
     ]);
 
     $pdo->prepare(
@@ -169,6 +187,121 @@ function imports_list(PDO $pdo, int $userId): array
 }
 
 /**
+ * HOW MANY POINTS OF EACH IMPORT LIE IN NO SPECIES LIST — the ones the
+ * question „Sind das Funde?" is still open for. Only what the import
+ * CREATED (import_id): a point that was here before and merely got the
+ * import's list beside its own already is what it is. The trash does not
+ * count, and neither does a point somebody has laid into a species list
+ * by hand since.
+ *
+ * @return array<int, int> import id => points
+ */
+function import_species_waiting(PDO $pdo, int $userId): array
+{
+    if (!imports_ready($pdo) || !column_exists($pdo, 'map_lists', 'is_species')) {
+        return [];
+    }
+    $stmt = $pdo->prepare(
+        'SELECT p.import_id, COUNT(*) AS waiting
+           FROM map_points p
+          WHERE p.user_id = ? AND p.import_id IS NOT NULL AND p.deleted_at IS NULL
+            AND NOT EXISTS (SELECT 1 FROM map_point_lists pl
+                              JOIN map_lists l ON l.id = pl.list_id
+                             WHERE pl.point_id = p.id AND l.user_id = p.user_id
+                               AND l.is_species = 1 AND l.deleted_at IS NULL)
+          GROUP BY p.import_id'
+    );
+    $stmt->execute([$userId]);
+    $out = [];
+    foreach ($stmt->fetchAll() as $row) {
+        $out[(int) $row['import_id']] = (int) $row['waiting'];
+    }
+    return $out;
+}
+
+/**
+ * THE ANSWER TO „SIND DAS FUNDE?": lay an import's points into one of the
+ * account's fixed species lists. They stay in the import's list too.
+ *
+ * THROUGH organize_lists_apply(), the way Organisieren lays a selection
+ * into a list — one point_update() per point, so each gets its stand bump
+ * for the other devices, its name linked to the name lists and its row in
+ * the species table. A bare INSERT into map_point_lists would leave all
+ * three out, and the finds would look laid in and be linked to nothing.
+ *
+ * ONLY THE WAITING ONES (import_species_waiting). A point that lies in a
+ * species list already has been decided by hand, and a species list added
+ * here would take it out of that one (point_lists_one_species: the list a
+ * request adds wins).
+ *
+ * IN PORTIONS, AGAINST THE CLOCK. A point costs a handful of queries, an
+ * import may bring thousands, and a request that is cut off must not
+ * leave the answer half given without saying so. So the run stops after
+ * $seconds and reports how many are left; the window comes up again and
+ * one more click goes on — nothing is done twice, because a point laid in
+ * is no longer waiting.
+ *
+ * @return array{laid: int, left: int, list: string}
+ */
+function import_species_lay(PDO $pdo, int $userId, int $importId, int $listId, float $seconds = 15.0): array
+{
+    import_row($pdo, $userId, $importId);   // one's own import — or an exception
+
+    $target = null;
+    foreach (list_packages_of($pdo, $userId) as $key => $package) {
+        if ($package['id'] === $listId) {
+            $target = species_group_name($key);
+        }
+    }
+    if ($target === null) {
+        throw new InvalidArgumentException(t('Diese Artenliste gibt es nicht (mehr).'));
+    }
+
+    $stmt = $pdo->prepare(
+        'SELECT p.id
+           FROM map_points p
+          WHERE p.user_id = ? AND p.import_id = ? AND p.deleted_at IS NULL
+            AND NOT EXISTS (SELECT 1 FROM map_point_lists pl
+                              JOIN map_lists l ON l.id = pl.list_id
+                             WHERE pl.point_id = p.id AND l.user_id = p.user_id
+                               AND l.is_species = 1 AND l.deleted_at IS NULL)
+          ORDER BY p.id'
+    );
+    $stmt->execute([$userId, $importId]);
+    $waiting = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+
+    require_once __DIR__ . '/organize_content.php';   // organize_lists_apply
+    $until = microtime(true) + $seconds;
+    $laid  = 0;
+    $done  = 0;
+    foreach (array_chunk($waiting, 20) as $portion) {
+        $laid += count(organize_lists_apply($pdo, $userId, $portion, [$listId], []));
+        $done += count($portion);
+        if (microtime(true) >= $until) {
+            break;
+        }
+    }
+    return ['laid' => $laid, 'left' => count($waiting) - $done, 'list' => $target];
+}
+
+/** What laying an import's points into a species list did — the toast. */
+function import_species_message(array $done): string
+{
+    if ($done['laid'] === 0 && $done['left'] === 0) {
+        return t('Diese Punkte liegen schon in einer Artenliste.');
+    }
+    $text = $done['laid'] === 1
+        ? t('Ein Punkt liegt jetzt in „%s".', $done['list'])
+        : t('%d Punkte liegen jetzt in „%s".', $done['laid'], $done['list']);
+    if ($done['left'] > 0) {
+        $text .= ' ' . ($done['left'] === 1
+            ? t('Einer wartet noch. Klicke noch einmal auf „In die Artenliste legen".')
+            : t('%d warten noch. Klicke noch einmal auf „In die Artenliste legen".', $done['left']));
+    }
+    return $text;
+}
+
+/**
  * Take an import back out of the system.
  *
  * THE POINTS GO INTO THE TRASH, not into nothingness: a point may have been
@@ -210,6 +343,18 @@ function import_remove(PDO $pdo, int $userId, int $importId): int
         $stmt = $pdo->prepare('SELECT id FROM map_lists WHERE user_id = ? AND folder_id = ? AND deleted_at IS NULL');
         $stmt->execute([$userId, (int) $row['folder_id']]);
         $lists = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+        /* A FIXED SPECIES LIST LAID INTO THE MAPPE BY HAND STEPS OUT, IT
+           DOES NOT GO ALONG (0216). It was never the import's: it is the
+           account's „Pilze", and the lines below would lift its lock and
+           delete it with every find of the account in it. It leaves the
+           Mappe and stands loose. */
+        foreach ($lists as $k => $listId) {
+            if (list_package_of($pdo, $userId, $listId) !== null) {
+                list_update($pdo, $userId, $listId, ['folder_id' => null]);
+                unset($lists[$k]);
+            }
+        }
+        $lists = array_values($lists);
         if ($lists !== []) {
             $space = implode(',', array_fill(0, count($lists), '?'));
             // The species lock would be a locked door in front of one's own
@@ -229,6 +374,8 @@ function import_remove(PDO $pdo, int $userId, int $importId): int
         $stmt->execute([$userId, $root]);
         $children = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
 
+        // (Only an import from before 17.12.2026 has a species list as
+        // its root; since then the root is a plain list.)
         // list_delete() refuses for species lists that still carry
         // finds — and exactly that can be the case here despite the trash:
         // ASSIGNED duplicates (points that existed before the import) carry

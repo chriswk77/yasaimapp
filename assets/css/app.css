@@ -4569,6 +4569,16 @@ h3 .help-number, h4 .help-number, h5 .help-number, h6 .help-number { font-weight
        it, because it concludes the block. */
     table.list:not(.no-stack) td.cell-without-label::before { content: none; }
     table.list:not(.no-stack) td.cell-without-label:last-child { margin-top: .4rem; }
+    /* THE IMPORTS' BUTTONS WRAP (18.12.2026). A third one joined the row,
+       „In eine Artenliste legen", and with nowrap — right in a table,
+       where the cell sizes its column — it pushed „Zurücknehmen" out of
+       the phone's width, to be reached only by scrolling sideways. As a
+       flex row they break where they must and stay at the right end; the
+       gap is the one the forms' own margin gave. Only this table: every
+       other row's buttons fit, and their spacing is not this change's to
+       touch. */
+    table.import-overview td.button-cell { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .4rem; white-space: normal; }
+    table.import-overview td.button-cell form { margin-left: 0; }
 
     /* THE THUMB NEEDS ROOM. The small buttons of the row are 32 px high;
        inside a stacked table the checkbox grows to the size the rest of
@@ -5434,12 +5444,19 @@ h3 .help-number, h4 .help-number, h5 .help-number, h6 .help-number { font-weight
     padding: .7rem .6rem;
 }
 /* Name and shape as one unit — the small gap keeps the symbol apart from
-   the word without the row falling apart. */
-.group-choice .group-name {
+   the word without the row falling apart. The window „Sind das Funde?"
+   after an import (import_content.php) names the species lists the same
+   way. */
+.group-choice .group-name,
+.import-species-window .group-name {
     display: inline-flex;
     align-items: center;
     gap: .45rem;
 }
+/* In that window the question is one of the form's flex children, and the
+   form's gap already sets it apart — a field's own margin below would
+   count twice (margins do not collapse in a flex column). */
+.import-species-window .field.question { margin-bottom: 0; }
 .group-choice .checkbox .hint-text {
     grid-column: 2;
     margin: .15rem 0 0;

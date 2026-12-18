@@ -163,17 +163,19 @@ try {
     check(!in_array($other, $branches, true),
         'the ordinary list stays outside');
 
-    // A REAL IMPORT, as "Meine Pilze" creates it: root as a species list,
-    // points with import_id. The find lies in the middle of the nature
-    // reserve and still gets no note — otherwise an import with hundreds
-    // of finds would cost hundreds of requests.
+    // AN IMPORTED FIND IN A SPECIES LIST: points with import_id. The find
+    // lies in the middle of the nature reserve and still gets no note —
+    // otherwise an import with hundreds of finds would cost hundreds of
+    // requests. (An import's own list is a plain list since 17.12.2026;
+    // the species list beside it is where the window after the import
+    // lays the finds, and whoever hands point_create() both at once must
+    // meet the same switch.)
     require_once __DIR__ . '/../includes/imports.php';
-    $import = import_create($pdo, $userId, 'fungi', rootIsSpecies: true,
-        desiredName: 'PRUEF Einfuhr');
+    $import = import_create($pdo, $userId, 'fungi', desiredName: 'PRUEF Einfuhr');
     $before = protected_areas_pending($pdo);
     $imported = point_create($pdo, $userId, [
         'lat' => ALTKOENIG[0], 'lon' => ALTKOENIG[1], 'title' => 'PRUEF Importfund',
-        'lists' => [$import['list_id']], 'import_id' => $import['id']]);
+        'lists' => [$import['list_id'], $leaf], 'import_id' => $import['id']]);
     check($column($imported) === null,
         'the imported find stays without a note — the import does not ask the BfN');
     check(protected_areas_pending($pdo) === $before + 1,

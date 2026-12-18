@@ -22,6 +22,13 @@
  *   And as with the Takeout: the dry run writes nothing, importing twice
  *   doubles nothing.
  *
+ *   THE IMPORT LIST IS A PLAIN LIST, AND THE FINDS BECOME FINDS AFTERWARDS
+ *   (step 4 of the list rebuild, decided 17.12.2026): what waits for the
+ *   question „Sind das Funde?", what laying into a fixed species list
+ *   does to a find — both lists, the name linked — and what it leaves
+ *   alone: a find somebody has filed by hand, and the clock that stops a
+ *   long run.
+ *
  * Everything created is removed again at the end.
  */
 
@@ -121,8 +128,8 @@ try {
         "SELECT id, is_species FROM map_lists WHERE user_id = $userId
           AND name = " . $pdo->quote($run['import'])
     )->fetch();
-    check($list !== false && (int) $list['is_species'] === 1,
-        'the import list is there and carries species — the title counts as a find');
+    check($list !== false && (int) $list['is_species'] === 0,
+        'the import list is there and is a plain list — an import decides nothing about what its points are');
 
     $find = $pdo->query(
         "SELECT id, found_at, accuracy_m, extra, extra_species
@@ -132,16 +139,73 @@ try {
         'find time and accuracy sit on the point');
     check(!array_key_exists('', json_decode((string) $find['extra'] ?: '{}', true)),
         'the empty field name stays out of the extra block');
-    $references = json_decode((string) $find['extra_species'], true);
-    check(str_starts_with((string) ($references['']['Hymenopellis radicata'] ?? ''), 'fungi:'),
-        'the title carries its name reference under the empty field name');
-
+    $titleReference = static function (int $pointId) use ($pdo): string {
+        $references = json_decode((string) $pdo->query(
+            "SELECT extra_species FROM map_points WHERE id = $pointId")->fetchColumn(), true);
+        return (string) ($references['']['Hymenopellis radicata'] ?? '');
+    };
     $species = $pdo->prepare("SELECT source, identifier, genus FROM map_point_species WHERE point_id = ? AND field = ''");
     $species->execute([(int) $find['id']]);
-    $row = $species->fetch();
-    check($row !== false && $row['source'] === 'fungi' && $row['identifier'] !== ''
-          && $row['genus'] === 'Hymenopellis',
-        'the species table knows source, identifier and genus of the find');
+    check($titleReference((int) $find['id']) === '' && $species->fetch() === false,
+        'in the plain import list the title is no species yet — no reference, no row in the species table');
+
+    /* „SIND DAS FUNDE?" — the window after the import, here its two
+       functions. Needs the fixed species lists of migration 0216: they
+       are the answers. */
+    require_once __DIR__ . '/../includes/imports.php';
+    $firstImport = (int) $run['import_id'];
+    if (!list_packages_ready($pdo)) {
+        echo "  skip  „Sind das Funde?\" — the fixed species lists need migration 0216\n";
+    } else {
+        echo "Sind das Funde?\n";
+        check(import_species_waiting($pdo, $userId) === [$firstImport => 2],
+            'both finds of the import wait for the question');
+        $pilze    = list_package_on($pdo, $userId, 'fungi');
+        $flechten = list_package_on($pdo, $userId, 'lichens');
+
+        // Filed by hand in the meantime: the invented name goes to „Flechten".
+        $second = (int) $pdo->query(
+            "SELECT id FROM map_points WHERE user_id = $userId AND title = 'PRUEF Fantasius nonexistens'")->fetchColumn();
+        point_update($pdo, $userId, $second, ['lists' => [(int) $list['id'], $flechten]]);
+        check(import_species_waiting($pdo, $userId) === [$firstImport => 1],
+            'a find laid into a species list by hand no longer waits');
+
+        try {
+            import_species_lay($pdo, $userId, $firstImport, (int) $list['id']);
+            check(false, 'a plain list is no answer to the question');
+        } catch (InvalidArgumentException) {
+            check(true, 'a plain list is no answer to the question');
+        }
+
+        $done = import_species_lay($pdo, $userId, $firstImport, $pilze);
+        check($done === ['laid' => 1, 'left' => 0, 'list' => 'Pilze'],
+            'laying in takes the one find that waited, and says where it went');
+        $in = static fn(int $pointId): array => array_map('intval', $pdo->query(
+            "SELECT list_id FROM map_point_lists WHERE point_id = $pointId ORDER BY list_id")->fetchAll(PDO::FETCH_COLUMN));
+        $both = [(int) $list['id'], $pilze];
+        sort($both);
+        check($in((int) $find['id']) === $both,
+            'the find lies in „Pilze" AND still in the import list');
+        $hand = [(int) $list['id'], $flechten];
+        sort($hand);
+        check($in($second) === $hand,
+            'the find filed by hand stays in „Flechten" — the answer does not move it');
+
+        check(str_starts_with($titleReference((int) $find['id']), 'fungi:'),
+            'now the title carries its name reference');
+        $species->execute([(int) $find['id']]);
+        $row = $species->fetch();
+        check($row !== false && $row['source'] === 'fungi' && $row['identifier'] !== ''
+              && $row['genus'] === 'Hymenopellis',
+            'and the species table knows source, identifier and genus of the find');
+
+        check(import_species_waiting($pdo, $userId) === [],
+            'nothing waits any more');
+        check(import_species_lay($pdo, $userId, $firstImport, $pilze)['laid'] === 0,
+            'asked again, the answer does nothing a second time');
+        check(import_species_message(['laid' => 0, 'left' => 0, 'list' => 'Pilze']) !== '',
+            'and says so');
+    }
 
     echo "Finder and Bestimmer sit in the find fields:\n";
     $extra = json_decode((string) $find['extra'] ?: '{}', true);
@@ -178,11 +242,75 @@ try {
               AND name = 'PRUEF Umbenannt' AND deleted_at IS NULL")->fetchColumn() === 1,
         'renaming drags row and list along together');
 
+    /* THE CLOCK STOPS A LONG RUN, and the next one goes on where it
+       stopped: twenty-five more points under the second import, and no
+       time at all — one portion of twenty is laid in, five are left. */
+    if (list_packages_ready($pdo)) {
+        echo "A long run in portions:\n";
+        $secondList = (int) $pdo->query(
+            "SELECT list_id FROM map_imports WHERE id = $secondId")->fetchColumn();
+        for ($n = 0; $n < 25; $n++) {
+            point_create($pdo, $userId, ['lat' => 50.3 + $n / 1000, 'lon' => 8.4, 'title' => 'PRUEF Reihe ' . $n,
+                'found_at' => null, 'import_id' => $secondId, 'lists' => [$secondList]]);
+        }
+        $done = import_species_lay($pdo, $userId, $secondId, $pilze, 0.0);
+        check($done['laid'] === 20 && $done['left'] === 5,
+            'out of time after the first portion: twenty laid in, five left — ' . json_encode($done));
+        check(import_species_waiting($pdo, $userId) === [$secondId => 5],
+            'the five still wait');
+        /* AND THE WINDOW COMES UP AGAIN WITH THE SAME LIST — what the
+           import tab draws for a run the clock stopped (the apply case
+           hands it the import and the list). The other species list
+           stands there unchosen. */
+        require_once __DIR__ . '/../includes/import_content.php';
+        ob_start();
+        $drawn  = import_species_windows($pdo, $userId, '#import', $secondId, $pilze);
+        $window = (string) ob_get_clean();
+        check($drawn === [$secondId => 5]
+              && str_contains($window, 'id="import-species-' . $secondId . '" data-open-at-load')
+              && str_contains($window, 'name="list" value="' . $pilze . '" checked')
+              && str_contains($window, 'name="list" value="' . $flechten . '">'),
+            'the window for the five opens by itself, „Pilze" chosen, „Flechten" beside it');
+        $done = import_species_lay($pdo, $userId, $secondId, $pilze);
+        check($done['laid'] === 5 && $done['left'] === 0,
+            'the next run takes exactly those five');
+    }
+
     echo "Undoing:\n";
-    // The import list CARRIES is_species — exactly that once made the undo
-    // fail: list_delete() protects species lists, and the protection
-    // stood in the way of its own clean-up. The test pins the case down.
+    /* AN IMPORT FROM BEFORE 17.12.2026 CARRIES is_species ON ITS LIST —
+       exactly that once made the undo fail: list_delete() protects
+       species lists, and the protection stood in the way of its own
+       clean-up. New imports are plain lists; the flag is set by hand
+       here, so the test keeps pinning the old case down. The two finds of
+       the FIRST import still live and hang in this list as assigned. */
     require_once __DIR__ . '/../includes/imports.php';
+    $pdo->exec("UPDATE map_lists SET is_species = 1 WHERE user_id = $userId AND name = 'PRUEF Umbenannt'");
+    $before = (int) $pdo->query(
+        "SELECT COUNT(*) FROM map_points WHERE user_id = $userId AND import_id = $secondId AND deleted_at IS NULL")->fetchColumn();
+    check(import_remove($pdo, $userId, $secondId) === $before
+          && (int) $pdo->query("SELECT COUNT(*) FROM map_lists WHERE user_id = $userId
+              AND name = 'PRUEF Umbenannt' AND deleted_at IS NULL")->fetchColumn() === 0,
+        'an old import with a species list is taken back — despite the species flag and the finds assigned to it');
+    if (list_packages_ready($pdo)) {
+        check(list_package_of($pdo, $userId, $pilze) === 'fungi',
+            'and „Pilze" stands as before: taking an import back never touches a fixed species list');
+    }
+
+    /* A FIXED SPECIES LIST LAID INTO AN IMPORT'S MAPPE BY HAND steps out
+       when the import is taken back — it was never the import's. */
+    if (list_packages_ready($pdo) && folders_exist($pdo) && column_exists($pdo, 'map_imports', 'folder_id')) {
+        $several = import_create($pdo, $userId, 'kml', desiredName: 'PRUEF Mappe', several: true);
+        $leaf = import_list($pdo, $userId, $several, 'PRUEF Blatt', '#8a6b3a');
+        list_update($pdo, $userId, $flechten, ['folder_id' => $several['folder_id']]);
+        import_remove($pdo, $userId, $several['id']);
+        $kept = $pdo->query("SELECT folder_id, deleted_at FROM map_lists WHERE id = $flechten")->fetch();
+        check($kept['deleted_at'] === null && $kept['folder_id'] === null
+              && list_package_of($pdo, $userId, $flechten) === 'lichens',
+            '„Flechten" in the import\'s Mappe steps out and stays, with its find');
+        check((int) $pdo->query("SELECT COUNT(*) FROM map_lists WHERE id = $leaf AND deleted_at IS NULL")->fetchColumn() === 0,
+            'the import\'s own list goes with it');
+    }
+
     $firstId = (int) $pdo->query(
         "SELECT id FROM map_imports WHERE user_id = $userId ORDER BY id LIMIT 1"
     )->fetchColumn();
@@ -201,7 +329,7 @@ try {
     check($inTrash === 2, 'undoing puts both finds into the trash');
     check((int) $pdo->query(
         "SELECT COUNT(*) FROM map_lists WHERE user_id = $userId AND deleted_at IS NULL AND id = " . (int) $list['id']
-    )->fetchColumn() === 0, 'the import list is gone — despite the species flag');
+    )->fetchColumn() === 0, 'the import list is gone');
     check(!is_file(import_archive_path($firstId)),
         'an archive file from before still goes when the import is taken back');
 } finally {

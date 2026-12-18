@@ -199,9 +199,15 @@ try {
         && ($by['PRUEF Bestimmt']['extra']['Bestimmungssicherheit'] ?? '') === 'mikroskopisch sicher',
         'determiner and certainty sit in their fields');
     check(trim((string) $by['PRUEF Eigener']['note']) === '', 'and no field line is left in the note');
+    /* Until 17.12.2026 a file with find fields made its import list a
+       species list. Now the list stays plain, the fields are stored all
+       the same (the checks above), and the count of such points is what
+       brings the window „Sind das Funde?" up after the import. */
     $species = (int) $pdo->query("SELECT is_species FROM map_lists WHERE user_id = $userId AND name = 'PRUEF Sieb'")
         ->fetchColumn();
-    check($species === 1, 'the import list became a species list, where these fields exist');
+    check($species === 0, 'the import list stays a plain list — the fields wait in the points');
+    check((int) ($run['screen']['fields'] ?? 0) === 3,
+        'and the screening says that the file brought finds — ' . ($run['screen']['fields'] ?? '?'));
 
     echo "The numbers of a whole CSV import:\n";
     point_create($pdo, $userId, ['lat' => 50.5, 'lon' => 8.5, 'title' => 'PRUEF Ohne Nummer']);

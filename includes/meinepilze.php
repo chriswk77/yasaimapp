@@ -159,16 +159,22 @@ function pilze_datetime(string $date, string $time): ?string
  * Apply a parsed export or dry-run it — the same two-step mechanic as
  * with Takeout, and for the same reasons (see takeout_import).
  *
- * EVERYTHING INTO THE IMPORT LIST "Import <Datum>" (migration 0045), with
- * is_species: then the title counts as a find species, and the species
- * table and the genus search take hold. Unlike with Takeout there are no
- * sublists — the app knows none; the import list itself is the leaf.
+ * EVERYTHING INTO THE IMPORT LIST "Import <Datum>" (migration 0045).
+ * Unlike with Takeout there are no sublists — the app knows none; the
+ * import list itself is the leaf. IT IS A PLAIN LIST since 17.12.2026
+ * (imports.php says why); until then it was created as a species list, so
+ * the title counted as a find species at once. Now the finds become finds
+ * when the window after the import lays them into „Pilze" — and only then
+ * the species table and the genus search take hold.
  *
- * THE NAME REFERENCE is created on insert: first the DGFM reference
- * ('fungi'), otherwise GBIF — via the same species_reference() route that
- * typing takes too. What is in no name list gets created anyway (the
- * name is right there, after all) and is named in the report as "ohne
- * Namensverweis".
+ * THE NAME REFERENCE is looked up here all the same: first the DGFM
+ * reference ('fungi'), otherwise GBIF — via the same species_reference()
+ * route that typing takes too. The preview needs it, to say which names
+ * stand in no name list ("ohne Namensverweis") while one can still untick
+ * them; what is in none gets created anyway (the name is right there,
+ * after all). THE REFERENCE ITSELF IS NOT KEPT in a plain list
+ * (title_references_sync clears a title's reference outside a species
+ * list) and is resolved anew when the find is laid into one.
  *
  * WHAT THE HUMAN UNTICKED IS ALREADY GONE when this runs: the
  * selection is applied to $data before the call (import_fungi_selection
@@ -191,7 +197,7 @@ function pilze_import(PDO $pdo, int $userId, array $data, bool $apply,
     $screen = import_screen_start($pdo, $userId, $post);
     import_screen_prepare($screen, $data['points']);
 
-    $import  = $apply ? import_create($pdo, $userId, 'fungi', rootIsSpecies: true, desiredName: $name) : null;
+    $import  = $apply ? import_create($pdo, $userId, 'fungi', desiredName: $name) : null;
     $listId = $import['list_id'] ?? null;
 
     // For the empty Finder: whoever imports has found — the same prefill
@@ -255,8 +261,9 @@ function pilze_import(PDO $pdo, int $userId, array $data, bool $apply,
             // name — exactly there point_species_set() reads it back out.
             // The empty name does not make it into the stored extra
             // block, point_extra_write() throws it out. Finder and
-            // Bestimmer go into the find fields of the same name — the
-            // import list is a species list, there they exist.
+            // Bestimmer go into the find fields of the same name — they
+            // are stored whatever the list, and shown once the find lies
+            // in a species list.
             $extra = [
                 'Finder'    => trim((string) $p['finder']) !== '' ? $p['finder'] : $importer,
                 'Bestimmer' => $p['bestimmer'],

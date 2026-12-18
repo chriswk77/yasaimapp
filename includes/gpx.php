@@ -181,7 +181,6 @@ function gpx_import(PDO $pdo, int $userId, array $data, bool $apply,
     }
 
     if ($apply) {
-        import_screen_species($pdo, $userId, $screen, $import['list_id'] ?? null);
         import_finish($pdo, $import['id'], $report['created'], $report['assigned']);
     }
 

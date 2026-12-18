@@ -298,7 +298,6 @@ function takeout_import(PDO $pdo, int $userId, array $data, bool $forReal,
     }
 
     if ($forReal) {
-        import_screen_species($pdo, $userId, $screen, $import['list_id'] ?? null);
         import_finish($pdo, $import['id'], $report['created'], $report['assigned']);
     }
 
@@ -323,11 +322,13 @@ function takeout_list_add(PDO $pdo, int $userId, int $pointId, int $listId): voi
     /* AN IMPORT NEVER TAKES A FIND OUT OF ITS SPECIES LIST (17.12.2026).
        A find lies in at most one species list, and the list a request adds
        wins (point_lists_one_species) — right for somebody who lays a find
-       elsewhere, wrong here: the import list of a file with finds is a
+       elsewhere, wrong here: the import list of a file with finds was a
        species list too, so every find the file merely MENTIONS again would
-       leave „Pilze" for it and stand in no list at all once the import is
-       taken back. The find stays where it is; the preview has counted it
-       as already there. */
+       have left „Pilze" for it and stood in no list at all once the import
+       was taken back. The find stays where it is; the preview has counted
+       it as already there. SINCE STEP 4 OF THE REBUILD an import's list is
+       a plain list and the case cannot arise for a new import; the guard
+       stays for whoever calls this with a species list. */
     if (column_exists($pdo, 'map_lists', 'is_species')) {
         $space = implode(',', array_fill(0, count($current) + 1, '?'));
         $stmt  = $pdo->prepare(

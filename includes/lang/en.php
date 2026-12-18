@@ -11662,15 +11662,59 @@ return [
     'Zur normalen Liste machen'
         => 'Make it a plain list',
     'Diese Liste ist eine Artenliste. Bei „Art" bekommst du Namen aus der Gruppe „%s" vorgeschlagen.'
-        => 'This list is a species list. Under "Art" you are offered names from the group "%s".',
+        => 'This list is a species list. Under "Species" you are offered names from the group "%s".',
     'Diese Liste ist eine Artenliste. Bei „Art" bekommst du Namen vorgeschlagen.'
-        => 'This list is a species list. Under "Art" you are offered names.',
+        => 'This list is a species list. Under "Species" you are offered names.',
     'Diese Liste ist eine normale Liste. Artenlisten, zum Beispiel für Pilze oder Vögel, schaltest du in den Einstellungen unter „Arten" ein.'
-        => 'This list is a plain list. Species lists, for fungi or birds for example, you switch on in the settings under "Arten".',
+        => 'This list is a plain list. Species lists, for fungi or birds for example, you switch on in the settings under "Species".',
     '„%s" zur normalen Liste machen?'
         => 'Make "%s" a plain list?',
     'Die Punkte bleiben in der Liste. Bei „Art" bekommst du dort keine Namen mehr vorgeschlagen, und die Fundfelder werden nicht mehr gezeigt. Das lässt sich nicht zurücknehmen: Eine normale Liste wird nicht wieder zur Artenliste.'
-        => 'The points stay in the list. Under "Art" you are no longer offered names there, and the find fields are no longer shown. This cannot be taken back: a plain list does not become a species list again.',
+        => 'The points stay in the list. Under "Species" you are no longer offered names there, and the find fields are no longer shown. This cannot be taken back: a plain list does not become a species list again.',
     'Eine Artenliste mit Funden lässt sich nicht löschen.'
         => 'A species list with finds cannot be deleted.',
+
+    /* The list rebuild, step 4 (decided 17.12.2026): an import's list is
+       always a plain list, and a window after the import asks whether
+       the points are finds — the import tab and its window. */
+    'Sind das Funde?'
+        => 'Are these finds?',
+    'Ist das ein Fund?'
+        => 'Is this a find?',
+    'In welche Artenliste soll er?'
+        => 'Which species list should it go into?',
+    'Erst in einer Artenliste zählt er als Fund. Dann siehst du dort auch Felder wie Finder und Bestimmer.'
+        => 'Only in a species list does it count as a find. Then you also see fields such as Finder and Determiner there.',
+    'Der Punkt bleibt auch in der Liste des Imports. Bei „Später" ändert sich nichts. Du findest die Frage dann unter „Bisherige Importe" wieder.'
+        => 'The point also stays in the import\'s list. "Later" changes nothing. You will then find the question again under "Imports so far".',
+    'Ein Punkt aus „%s" liegt noch in keiner Artenliste.'
+        => 'One point from "%s" lies in no species list yet.',
+    '%d Punkte aus „%s" liegen noch in keiner Artenliste.'
+        => '%d points from "%s" lie in no species list yet.',
+    'Erst in einer Artenliste zählen sie als Funde. Dann siehst du dort auch Felder wie Finder und Bestimmer.'
+        => 'Only in a species list do they count as finds. Then you also see fields such as Finder and Determiner there.',
+    'In welche Artenliste sollen sie?'
+        => 'Which species list should they go into?',
+    'Die Punkte bleiben auch in der Liste des Imports. Bei „Später" ändert sich nichts. Du findest die Frage dann unter „Bisherige Importe" wieder.'
+        => 'The points also stay in the import\'s list. "Later" changes nothing. You will then find the question again under "Imports so far".',
+    'In die Artenliste legen'
+        => 'Lay into the species list',
+    'In eine Artenliste legen'
+        => 'Lay into a species list',
+    'legt hinein …'
+        => 'laying in …',
+    'Wähle zuerst eine Artenliste.'
+        => 'Choose a species list first.',
+    'Diese Artenliste gibt es nicht (mehr).'
+        => 'This species list does not exist (any more).',
+    'Diese Punkte liegen schon in einer Artenliste.'
+        => 'These points already lie in a species list.',
+    'Ein Punkt liegt jetzt in „%s".'
+        => 'One point now lies in "%s".',
+    '%d Punkte liegen jetzt in „%s".'
+        => '%d points now lie in "%s".',
+    'Einer wartet noch. Klicke noch einmal auf „In die Artenliste legen".'
+        => 'One is still waiting. Click "Lay into the species list" once more.',
+    '%d warten noch. Klicke noch einmal auf „In die Artenliste legen".'
+        => '%d are still waiting. Click "Lay into the species list" once more.',
 ];
