@@ -54,6 +54,16 @@
  * (recipients.js). The same stance as for a species list of the old kind
  * (list_packages.php): it works on, cannot come into being any more, and
  * has one way out.
+ *
+ * AN AUTO LIST CAN GATHER (migration 0217, includes/gather.php): shared
+ * as a „gemeinsame Autoliste" it takes the finds of the friends who were
+ * invited and agreed, through its filter. It rides this engine — one
+ * container, friend rows — and differs in three places that are marked
+ * here: an invited friend is not reached until he agreed
+ * (list_share_rows_of), its people are locked (list_share_save takes
+ * nobody new, no group, no filter per person), and the rights on a find
+ * are its holder's to give (point_foreign_rights). The tick `own_points`
+ * is refused on every auto list — nobody sets a point into a filter.
  */
 
 declare(strict_types=1);
@@ -453,6 +463,8 @@ function list_share_rows_of(PDO $pdo, int $userId, int $containerId): array
             AND ((cm.type = 'friend' AND cm.target_id = ?)
               OR (cm.type = 'group' AND EXISTS (SELECT 1 FROM map_group_members gm
                                                  WHERE gm.group_id = cm.target_id AND gm.user_id = ?)))"
+        // Invited into a gathering list and not agreed yet: not reached (gather.php).
+        . gather_agreed_sql($pdo)
     );
     $stmt->execute([$containerId, $userId, $userId]);
     return array_map(static fn(array $z): array => [
@@ -577,6 +589,11 @@ function list_share_participants(PDO $pdo, int $containerId): array
  */
 function list_share_chat_member(PDO $pdo, int $userId, int $containerId): bool
 {
+    // A gathering list is filled by everybody in it — its chat is theirs
+    // (owner and whoever agreed; the invited are no members yet).
+    if (gather_is($pdo, $containerId)) {
+        return container_visible($pdo, $userId, $containerId);
+    }
     if (array_key_exists($userId, list_share_participants($pdo, $containerId))) {
         return true;
     }
@@ -664,6 +681,9 @@ function list_share_overview(PDO $pdo, int $ownerId, int $listId): array
         // Whether „eigene Punkte in die Liste setzen" is on offer — not
         // for a species list. The window draws by it and knows no rule.
         'joint_allowed' => list_joint_allowed($pdo, $listId),
+        // An auto list: whether it gathers, could, and who is in it —
+        // null for every other list (gather_overview).
+        'gather' => gather_overview($pdo, $ownerId, $listId),
     ];
 }
 
@@ -737,7 +757,8 @@ function list_share_save(PDO $pdo, int $ownerId, int $listId, array $recipients)
        Refused loudly and not dropped: a tick one believes to have set and
        that never arrives is the error list_share_rights_clean() names.
        Whoever carries the tick from before may be sent along again. */
-    if (!list_joint_allowed($pdo, $listId)) {
+    $refusal = list_joint_refusal($pdo, $listId);
+    if ($refusal !== null) {
         $working = [];
         if ($containerId !== null) {
             $stmt = $pdo->prepare('SELECT type, target_id, rights FROM map_container_members WHERE container_id = ?');
@@ -750,7 +771,36 @@ function list_share_save(PDO $pdo, int $ownerId, int $listId, array $recipients)
         }
         foreach ($wanted as $key => $w) {
             if (in_array('own_points', $w['rights'], true) && !isset($working[$key])) {
-                throw new InvalidArgumentException(t('In eine Artenliste setzt nur du selbst Punkte. Gemeinsam arbeiten könnt ihr in einer normalen Liste.'));
+                throw new InvalidArgumentException($refusal);
+            }
+        }
+    }
+
+    /* A GATHERING LIST'S PEOPLE ARE LOCKED (migration 0217, decided
+       17.12.2026: „andere Personen = neue Liste"). Whoever agreed, agreed
+       to the circle he was shown; so this door only narrows it — rights
+       changed, somebody taken out — and takes nobody in, friend or group.
+       No filter per person either: the list's filter is what everybody
+       agreed to, and a second one on top would show one of them less than
+       he gives. Asked before anything is written, and refused loudly. */
+    $gathers = $containerId !== null && gather_is($pdo, $containerId);
+    $goneFromGather = [];
+    if ($gathers) {
+        $people = [];
+        foreach (gather_people($pdo, $containerId) as $p) {
+            $people['friend:' . $p['id']] = $p['agreed'];
+        }
+        foreach ($wanted as $key => $w) {
+            if (!array_key_exists($key, $people)) {
+                throw new InvalidArgumentException(t('In dieser gemeinsamen Autoliste stehen die Personen fest. Für andere Personen legst du eine neue Autoliste an.'));
+            }
+            if ($w['filter'] !== null) {
+                throw new InvalidArgumentException(t('In einer gemeinsamen Autoliste gilt der Filter der Liste für alle. Einen eigenen Filter pro Person gibt es dort nicht.'));
+            }
+        }
+        foreach ($people as $key => $agreed) {
+            if (!isset($wanted[$key])) {
+                $goneFromGather[(int) substr($key, 7)] = $agreed;
             }
         }
     }
@@ -821,6 +871,14 @@ function list_share_save(PDO $pdo, int $ownerId, int $listId, array $recipients)
     if ($wanted === []) {
         list_share_end($pdo, $containerId);
         $containerId = null;
+    }
+
+    /* OUT OF A GATHERING LIST: whoever was taken out is told, and his
+       finds leave the list — they never lay anywhere but in his own
+       species list, so nothing „comes home" (gather_sweep). */
+    if ($goneFromGather !== []) {
+        gather_removed_note($pdo, $ownerId, $listId, $goneFromGather);
+        gather_sweep($pdo);
     }
 
     return ['container' => $containerId, 'added' => $added, 'removed' => $removed, 'home' => $home];
@@ -1045,10 +1103,23 @@ function list_shares_given(PDO $pdo, int $ownerId): array
             'list'       => $listId,
             'root'       => list_branch_root($pdo, $listId)['root'],
             'name'       => list_share_path($pdo, $listId),
-            'recipients' => array_map(static fn(array $r): array => $r + [
-                'what' => ($r['filter_text'] !== null ? t('Filter: %s', $r['filter_text']) : t('sieht alle Punkte'))
-                    . ' · ' . list_share_rights_readable($r['rights'], $fields, $data['joint_allowed']),
-            ], $data['recipients']),
+            /* A GATHERING LIST SAYS WHERE EACH ONE STANDS — asked, or
+               taking part — and then what he may do to MY finds; what he
+               allows on his is his to say and stands in his own window. */
+            'gathers'    => !empty($data['gather']['active']),
+            'recipients' => array_map(static function (array $r) use ($fields, $data): array {
+                $rights = list_share_rights_readable($r['rights'], $fields, $data['joint_allowed']);
+                if (!empty($data['gather']['active'])) {
+                    $agreed = false;
+                    foreach ($data['gather']['people'] as $p) {
+                        $agreed = $agreed || ($p['id'] === $r['id'] && $p['agreed']);
+                    }
+                    return $r + ['what' => ($agreed ? t('macht mit') : t('eingeladen, hat noch nicht zugestimmt'))
+                        . ' · ' . t('%s (an deinen Funden)', $rights)];
+                }
+                return $r + ['what' => ($r['filter_text'] !== null ? t('Filter: %s', $r['filter_text']) : t('sieht alle Punkte'))
+                    . ' · ' . $rights];
+            }, $data['recipients']),
         ];
     }
     usort($out, static fn(array $a, array $b): int => strcasecmp($a['name'], $b['name']));
@@ -1078,15 +1149,21 @@ function list_shares_received(PDO $pdo, int $userId): array
         }
         $fields = array_column(list_fields_of_root($pdo, $listId), 'name');
         $filters = $viewer['filters'];
+        $rights  = list_share_rights_readable($viewer['rights'], $fields, list_joint_allowed($pdo, $listId));
+        $gathers = gather_is($pdo, (int) $c['id']);
         $out[] = [
             'container' => (int) $c['id'],
             'list'      => $listId,
             'name'      => list_share_path($pdo, $listId),
             'owner'     => (string) $c['owner_name'],
-            'what'      => ($filters === null ? t('du siehst alle Punkte')
+            'what'      => $gathers
+                // What the list takes of mine, then what I may do to its owner's finds.
+                ? t('du machst mit') . ' · ' . t('%s (an den Funden von %s)', $rights, (string) $c['owner_name'])
+                : ($filters === null ? t('du siehst alle Punkte')
                     : t('du siehst: %s', implode(' ' . t('oder') . ' ', array_map('list_share_filter_readable', $filters))))
-                . ' · ' . list_share_rights_readable($viewer['rights'], $fields, list_joint_allowed($pdo, $listId)),
+                    . ' · ' . $rights,
             'joint'     => $viewer['own_points'],
+            'gathers'   => $gathers,
         ];
     }
     usort($out, static fn(array $a, array $b): int => [$a['owner'], $a['name']] <=> [$b['owner'], $b['name']]);

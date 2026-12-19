@@ -19,6 +19,7 @@ require_once __DIR__ . '/taxonomy.php';
 require_once __DIR__ . '/original.php';
 // One share per list (migration 0160) lives beside the boxes, on their engine.
 require_once __DIR__ . '/list_shares.php';
+require_once __DIR__ . '/gather.php';
 
 function container_ready(PDO $pdo): bool
 {
@@ -133,8 +134,14 @@ function container_member_ids(PDO $pdo, int $containerId): array
 
     $ids = [(int) $owner];
 
+    /* A FRIEND INVITED INTO A GATHERING LIST IS NO MEMBER UNTIL HE AGREED
+       (migration 0217, includes/gather.php). Asked HERE for the reason the
+       departures below are subtracted here: visibility, the buckets, the
+       chat and the cleaner all ask this one function, so „invited" keeps
+       him out of every one of them without a further line. */
     $stmt = $pdo->prepare(
-        "SELECT target_id FROM map_container_members WHERE container_id = ? AND type = 'friend'"
+        "SELECT cm.target_id FROM map_container_members cm
+          WHERE cm.container_id = ? AND cm.type = 'friend'" . gather_agreed_sql($pdo)
     );
     $stmt->execute([$containerId]);
     foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $id) {
@@ -224,6 +231,14 @@ function container_leave(PDO $pdo, int $userId, int $containerId): void
     }
     if ((int) $owner === $userId) {
         throw new InvalidArgumentException(t('Aus der eigenen Freigabe tritt man nicht aus — man löscht sie.'));
+    }
+    /* OUT OF A GATHERING LIST the same door leads (migration 0217), but
+       what happens behind it is that list's own: no departure row —
+       nobody is taken into it a second time anyway —, the owner is told,
+       and one's finds leave the list (gather_leave). */
+    if (gather_is($pdo, $containerId)) {
+        gather_leave($pdo, $userId, $containerId);
+        return;
     }
     if (!container_visible($pdo, $userId, $containerId)) {
         throw new InvalidArgumentException(t('Du bist in dieser Freigabe nicht dabei.'));
@@ -513,6 +528,11 @@ function container_cleanup(PDO $pdo): void
             ->execute(array_merge([(int) $cId], $remaining));
     }
 
+    /* AND THE GATHERING LISTS (migration 0217): whoever is out of one —
+       by any of the roads that end here — takes his finds out of it, and
+       a gathering nobody is left in ends. */
+    gather_sweep($pdo);
+
     // Acknowledgement snapshots (migration 0049) without one's own share in
     // the container are corpses — the notice only asks where there are
     // shares, so the row loses its purpose with the last share. Also covers
@@ -781,14 +801,41 @@ function share_joint_ready(PDO $pdo): bool
  *
  * ONE QUESTION FOR BOTH DOORS: the tick `own_points` of „Listen teilen"
  * (list_share_save) and the old box's switch (share_joint_set) ask here.
- * Whoever maps a wood together waits for the joint autolist, the step
- * after this one.
+ * Whoever maps a wood together takes a gathering list, an auto list his
+ * friends' finds follow too (includes/gather.php).
  */
 function list_joint_allowed(PDO $pdo, int $listId): bool
 {
-    $stmt = $pdo->prepare('SELECT is_species FROM map_lists WHERE id = ?');
+    return list_joint_refusal($pdo, $listId) === null;
+}
+
+/**
+ * Why nobody may begin to set his own points into this list — in the
+ * owner's words —, or null when he may.
+ *
+ * AN AUTO LIST IS THE SECOND KIND THAT REFUSES (migration 0217). Its
+ * content is its filter's and nobody's hand's: point_lists_set() has
+ * always sieved it out, for its owner and for a member alike, so the tick
+ * was a promise the server never kept — the list moved under „Gemeinsame
+ * Listen", got its chat, and took nobody's point. What several people
+ * fill together through a filter is the gathering list
+ * (includes/gather.php), with its own invitation and consent.
+ */
+function list_joint_refusal(PDO $pdo, int $listId): ?string
+{
+    $stmt = $pdo->prepare('SELECT is_species' . (autolists_ready($pdo) ? ', filter' : '') . ' FROM map_lists WHERE id = ?');
     $stmt->execute([$listId]);
-    return (int) $stmt->fetchColumn() !== 1;
+    $row = $stmt->fetch();
+    if ($row === false) {
+        return null;
+    }
+    if ((int) $row['is_species'] === 1) {
+        return t('In eine Artenliste setzt nur du selbst Punkte. Gemeinsam arbeiten könnt ihr in einer normalen Liste.');
+    }
+    if (($row['filter'] ?? null) !== null) {
+        return t('Eine Autoliste füllt sich über ihren Filter. Eigene Punkte setzt dort niemand hinein.');
+    }
+    return null;
 }
 
 /**
@@ -829,8 +876,8 @@ function share_joint_set(PDO $pdo, int $userId, int $shareId, bool $on): void
        save of the rights, and one that stands on from before the rule
        must not make those saves fail. It keeps working until its owner
        switches it off. */
-    if ($on && (int) $row['joint'] !== 1 && !list_joint_allowed($pdo, (int) $row['list_id'])) {
-        throw new InvalidArgumentException(t('In eine Artenliste setzt nur du selbst Punkte. Gemeinsam arbeiten könnt ihr in einer normalen Liste.'));
+    if ($on && (int) $row['joint'] !== 1 && ($refusal = list_joint_refusal($pdo, (int) $row['list_id'])) !== null) {
+        throw new InvalidArgumentException($refusal);
     }
     /* SWITCHED OFF, THE LIST IS THE SHARER'S AGAIN (step 3, 22.09.2026):
        the others' points go back to them — a list they may only read is
@@ -1006,16 +1053,22 @@ function point_foreign_rights(PDO $pdo, int $userId, int $pointId): ?array
 
     $withRights = share_rights_ready($pdo);
     $withJoint  = share_joint_ready($pdo);
+    $withGather = gather_ready($pdo);
     /* THE OWNER'S SHARES — AND EVERY JOINT SHARE (22.09.2026). A share
        speaks for its sharer's points: whoever hung a list in decides what
        the members may do to what lies in it. A JOINT list is filled by the
        members themselves, so a point in it was set by somebody who did not
        hang the list in — and the share that reaches it is not the
        holder's. Joint shares are therefore read whoever hung them in; a
-       share that is not joint still counts only for its sharer's points. */
+       share that is not joint still counts only for its sharer's points.
+       A GATHERING LIST (migration 0217) holds other people's finds in the
+       same way — the filter put them there instead of a hand —, so it is
+       read whoever owns it, too. */
     $stmt = $pdo->prepare(
-        'SELECT container_id, list_id, user_id' . ($withRights ? ', rights' : '') . ($withJoint ? ', joint' : '') . '
+        'SELECT container_id, list_id, user_id' . ($withRights ? ', rights' : '') . ($withJoint ? ', joint' : '')
+        . ($withGather ? ', gathers' : '') . '
            FROM map_container_lists WHERE user_id = ?' . ($withJoint ? ' OR joint = 1' : '')
+        . ($withGather ? ' OR gathers = 1' : '')
     );
     $stmt->execute([$owner]);
     $shares = $stmt->fetchAll();
@@ -1032,8 +1085,9 @@ function point_foreign_rights(PDO $pdo, int $userId, int $pointId): ?array
     $isMember = [];     // containerId -> bool, asked once per container
     $filter   = [];     // containerId -> ?array, likewise
     foreach ($shares as $f) {
-        $isJoint = $withJoint && (int) ($f['joint'] ?? 0) === 1;
-        if (!$isJoint && (int) $f['user_id'] !== $owner) {
+        $isJoint  = $withJoint && (int) ($f['joint'] ?? 0) === 1;
+        $isGather = $withGather && (int) ($f['gathers'] ?? 0) === 1;
+        if (!$isJoint && !$isGather && (int) $f['user_id'] !== $owner) {
             continue;
         }
         $branch = $branches[(int) $f['list_id']] ?? [];
@@ -1044,6 +1098,24 @@ function point_foreign_rights(PDO $pdo, int $userId, int $pointId): ?array
         $cId = (int) $f['container_id'];
         $isMember[$cId] ??= container_visible($pdo, $userId, $cId);
         if (!$isMember[$cId]) {
+            continue;
+        }
+        /* IN A GATHERING LIST THE FIND'S HOLDER DECIDES, not the list's
+           owner (decided 17.12.2026: „jede Seite setzt die Rechte an ihren
+           eigenen Funden"). The owner's finds are answered by the
+           recipient rows below, as in every list share; a find of anybody
+           else in the list is answered by what THAT one allows — to the
+           owner and to the others alike. A holder who does not take part
+           (any more) has no find in the list to be reached; a row still
+           standing is the cleaner's to remove (gather_sweep), not a way
+           in. */
+        if ($isGather && (int) $f['user_id'] !== $owner) {
+            $given = gather_rights_on($pdo, $cId, $owner);
+            if ($given === null) {
+                continue;
+            }
+            $rights  = array_merge($rights ?? [], $given);
+            $visible = array_merge($visible, $hits);
             continue;
         }
         /* A LIST SHARE (migration 0160) SPEAKS PER RECIPIENT: the rights
@@ -1399,6 +1471,15 @@ function container_shares(PDO $pdo, int $containerId, ?int $viewerId = null): ar
             $f['rights']     = $viewer['rights'] ?? [];
             $f['joint']      = !empty($viewer['own_points']) && count(list_share_participants($pdo, $containerId)) > 1;
             $f['list_share'] = true;
+            /* A GATHERING LIST (migration 0217) says so, and who is in it
+               and what each allows on his finds — `joint` stays false,
+               because that word tells the device „you may set points into
+               this", and here nobody may (gather_view). */
+            $gather = gather_view($pdo, $viewerId, $containerId);
+            if ($gather !== null) {
+                $f['gathers'] = true;
+                $f['gather']  = $gather;
+            }
         }
 
         $f['lists'] = [];
@@ -1443,9 +1524,43 @@ function container_shares(PDO $pdo, int $containerId, ?int $viewerId = null): ar
  */
 function list_branch_root(PDO $pdo, int $listId): array
 {
-    $stmt = $pdo->prepare('SELECT is_species FROM map_lists WHERE id = ?');
+    $withFilter = autolists_ready($pdo);
+    $stmt = $pdo->prepare('SELECT is_species' . ($withFilter ? ', filter' : '') . ' FROM map_lists WHERE id = ?');
     $stmt->execute([$listId]);
-    return ['root' => $listId, 'is_species' => (bool) $stmt->fetchColumn()];
+    $row = $stmt->fetch() ?: [];
+    $isSpecies = (bool) ($row['is_species'] ?? false);
+    /* AN AUTO LIST FED FROM SPECIES LISTS ALONE HOLDS FINDS (measured for
+       the gathering lists, 19.12.2026). The list itself is a plain one —
+       own lists are never species lists —, so whoever received it saw
+       every find in it as a bare point: no find number, none of the find
+       fields, because a foreign point is told only the lists of the share
+       and this one said „no finds here". For its owner the question never
+       came up: his point lies in the species list too. The answer is
+       given where every receiving side reads it. */
+    if (!$isSpecies && ($row['filter'] ?? null) !== null) {
+        $isSpecies = autolist_holds_finds($pdo, $row['filter']);
+    }
+    return ['root' => $listId, 'is_species' => $isSpecies];
+}
+
+/**
+ * Whether an auto list's filter draws from species lists and nothing else
+ * — then everything it holds is a find. No source at all means every
+ * point, and „ohne Liste" means none that is a find.
+ */
+function autolist_holds_finds(PDO $pdo, mixed $rawFilter): bool
+{
+    $sources = autolist_filter_read($rawFilter)['sources'];
+    $ids = array_values(array_filter($sources, 'is_int'));
+    if ($ids === [] || count($ids) !== count($sources)) {
+        return false;
+    }
+    $space = implode(',', array_fill(0, count($ids), '?'));
+    $stmt  = $pdo->prepare("SELECT COUNT(*) AS total, COALESCE(SUM(is_species = 1), 0) AS species
+                              FROM map_lists WHERE deleted_at IS NULL AND id IN ($space)");
+    $stmt->execute($ids);
+    $row = $stmt->fetch();
+    return (int) $row['total'] > 0 && (int) $row['total'] === (int) $row['species'];
 }
 
 /** A list's fields — for a species list with the find fields in front, as

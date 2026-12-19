@@ -14,6 +14,25 @@
  *                                         the „Listenadministrator" window
  *                                         was seen
  *
+ * A GATHERING LIST (migration 0217, includes/gather.php) — an auto list
+ * that also takes the finds of the friends who agreed:
+ *
+ *   POST {action: 'invite', list, friends: [ids], rights: [...]}
+ *                                         its owner invites — all at once,
+ *                                         the people are locked after it
+ *   GET  list_recipients.php?invitations=1
+ *                                         what waits for me, with all I
+ *                                         am shown before I say yes
+ *   POST {action: 'agree', container, rights: [...]}
+ *                                         I take part; rights = what the
+ *                                         others may do to MY finds
+ *   POST {action: 'decline', container}   I do not
+ *   POST {action: 'own_rights', container, rights: [...]}
+ *                                         I change what the others may do
+ *                                         to my finds
+ *   Stepping out later is the door every share has:
+ *   DELETE containers.php?id=…
+ *
  * NOT „share" IN THE ADDRESS: content blockers carry rules against social
  * share buttons that reach far (the Freigaben tab was invisible on
  * the maintainer's desktop for that word, 20.08.2026 — pages/administration.php),
@@ -36,6 +55,9 @@ if (!list_shares_ready($pdo)) {
 }
 
 try {
+    if ($method === 'GET' && isset($_GET['invitations'])) {
+        json_response(['invitations' => gather_invitations($pdo, $userId)]);
+    }
     if ($method === 'GET') {
         $listId = (int) ($_GET['list'] ?? 0);
         json_response(list_share_overview($pdo, $userId, $listId));
@@ -55,6 +77,28 @@ try {
     if ($action === 'admin_seen') {
         list_share_admin_notice_seen($pdo, $userId, (int) ($input['container'] ?? 0));
         json_response(['ok' => true]);
+    }
+    if ($action === 'invite') {
+        $listId = (int) ($input['list'] ?? 0);
+        gather_invite($pdo, $userId, $listId,
+            is_array($input['friends'] ?? null) ? $input['friends'] : [],
+            is_array($input['rights'] ?? null) ? $input['rights'] : []);
+        json_response(list_share_overview($pdo, $userId, $listId));
+    }
+    if ($action === 'agree') {
+        $containerId = (int) ($input['container'] ?? 0);
+        $count = gather_agree($pdo, $userId, $containerId,
+            is_array($input['rights'] ?? null) ? $input['rights'] : []);
+        json_response(['container' => $containerId, 'count' => $count]);
+    }
+    if ($action === 'decline') {
+        gather_leave($pdo, $userId, (int) ($input['container'] ?? 0));
+        json_response(['ok' => true]);
+    }
+    if ($action === 'own_rights') {
+        $containerId = (int) ($input['container'] ?? 0);
+        json_response(['container' => $containerId, 'own_rights' => gather_own_rights_set($pdo, $userId, $containerId,
+            is_array($input['rights'] ?? null) ? $input['rights'] : [])]);
     }
     if ($action !== 'save') {
         json_error(t('Unbekannte Aktion.'));

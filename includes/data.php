@@ -576,6 +576,17 @@ function list_delete(PDO $pdo, int $userId, int $listId): ?array
     }
     joint_list_deleted_note($pdo, $userId, $listId);
 
+    /* A GATHERING LIST ENDS FOR EVERYBODY (migration 0217): the friends
+       who take part are told, their finds lose this filing and nothing
+       else, and the share goes — before the rows below fall, while it can
+       still be read who was in it. No handover: nobody but its maker
+       holds the filter, and a list of other people's finds without the
+       one who invited them is nothing anybody agreed to. */
+    if (column_exists($pdo, 'map_container_members', 'agreed_at')) {
+        require_once __DIR__ . '/gather.php';
+        gather_end($pdo, $userId, $listId);
+    }
+
     $pdo->beginTransaction();
     try {
         /* THE OTHERS' POINTS IN A JOINT BRANCH COME HOME FIRST (joint
@@ -1126,6 +1137,21 @@ function autolists_context(PDO $pdo, int $userId): ?array
             $autoIds[$id]    = true;
         }
     }
+    /* AND THE GATHERING LISTS THIS USER TAKES PART IN (migration 0217,
+       includes/gather.php): somebody else's auto list that also collects
+       HIS finds, because he agreed to it. It joins the pass like one of
+       his own — with its sources turned into his species lists of the
+       same groups —, so every road a point is changed on keeps it current
+       and there is no second loop to forget. Asked behind the column, so
+       an installation before the migration loads nothing; it costs one
+       query for the usual answer „none". */
+    if (column_exists($pdo, 'map_container_members', 'agreed_at')) {
+        require_once __DIR__ . '/gather.php';
+        foreach (gather_filters_for($pdo, $userId) as $id => $filter) {
+            $autolists[$id] = $filter;
+            $autoIds[$id]   = true;
+        }
+    }
     if ($autolists === []) {
         return null;
     }
@@ -1267,13 +1293,24 @@ function autolists_refresh(PDO $pdo, int $userId, int $pointId): void
  * that hit many points at once: a list deleted (source gone), an auto
  * list freshly created.
  *
+ * @param ?array $only a context to count for instead of the user's own
+ *        (the shape of autolists_context()) — then nothing is written
+ * @param array $hits   filled in that case: per list the positions
+ *        [lat, lon] of the living points it would hold
  * @return array<int, int> per auto list, how many LIVING points it keeps —
  *         for the message after creating; trash rows do not count, you
  *         would not see them anywhere anyway.
  */
-function autolists_compute(PDO $pdo, int $userId): array
+function autolists_compute(PDO $pdo, int $userId, ?array $only = null, array &$hits = []): array
 {
-    $context = autolists_context($pdo, $userId);
+    /* WITH A CONTEXT HANDED IN, THE PASS ONLY COUNTS (migration 0217): the
+       question „what would this list take of my finds" before somebody
+       agrees to a gathering list (gather_preview). Nothing is written,
+       and $hits gets the living matches' positions per list — for the
+       picture he is shown. One pass for both, so the count he reads is by
+       construction what the list holds a moment after his yes. */
+    $dry     = $only !== null;
+    $context = $only ?? autolists_context($pdo, $userId);
     if ($context === null) {
         return [];
     }
@@ -1370,8 +1407,11 @@ function autolists_compute(PDO $pdo, int $userId): array
                 ]);
             if ($should && $p['deleted_at'] === null) {
                 $counts[$listId]++;
+                if ($dry) {
+                    $hits[$listId][] = [(float) $p['lat'], (float) $p['lon']];
+                }
             }
-            if ($should === in_array($listId, $rows, true)) {
+            if ($dry || $should === in_array($listId, $rows, true)) {
                 continue;
             }
             ($should ? $insert : $remove)->execute([$pointId, $listId]);
@@ -1574,7 +1614,21 @@ function points_load(PDO $pdo, int $userId, array $options = []): array
     // Load the list assignment in one sweep instead of per point.
     $ids   = array_column($points, 'id');
     $space = implode(',', array_fill(0, count($ids), '?'));
-    $stmt  = $pdo->prepare("SELECT point_id, list_id FROM map_point_lists WHERE point_id IN ($space)");
+    /* AN AUTO LIST COMES LAST AMONG A POINT'S LISTS (19.12.2026, with the
+       gathering lists of migration 0217). The order is not bookkeeping:
+       the FIRST list gives the marker its colour and shape (pointColor in
+       map.js). Among one's own lists that held by luck — an auto list is
+       made after the lists it draws from, so its id is the higher one.
+       Somebody else's auto list that gathers one's find can be older than
+       one's own species list, and then one's own find would change its
+       colour on the day one agrees to take part. The list a find was laid
+       into decides how it looks; a filter that caught it never does. */
+    $stmt  = $pdo->prepare(autolists_ready($pdo)
+        ? "SELECT pl.point_id, pl.list_id FROM map_point_lists pl
+             LEFT JOIN map_lists l ON l.id = pl.list_id
+            WHERE pl.point_id IN ($space)
+            ORDER BY (l.filter IS NOT NULL), pl.list_id"
+        : "SELECT point_id, list_id FROM map_point_lists WHERE point_id IN ($space)");
     $stmt->execute($ids);
 
     $mapping = [];

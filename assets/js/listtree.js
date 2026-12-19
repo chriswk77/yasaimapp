@@ -676,12 +676,17 @@ export function mountListTree(host) {
        deleting a list inside sends the others' points home. Both are said
        before the button, because both are a surprise otherwise. */
     /** Every list of my own joint branches — roots and sublists (22.09.2026). */
+    /* MY OWN GATHERING LISTS COUNT AMONG THEM (migration 0217): an auto
+       list that also takes my friends' finds stands under „Gemeinsame
+       Listen" like a joint one — its tick there is the one that shows the
+       others' finds, and a second row under „Meine Listen" would switch
+       only half of what the list holds. */
     function ownJointIds(children = listChildren()) {
         const me = start.user?.id;
         const out = new Set();
         for (const c of host.sharedStart) {
             for (const f of c.shares ?? []) {
-                if (f.joint !== true || f.user_id !== me) continue;
+                if ((f.joint !== true && f.gathers !== true) || f.user_id !== me) continue;
                 for (const id of listBranch(f.list_id, children)) out.add(id);
             }
         }
@@ -708,6 +713,10 @@ export function mountListTree(host) {
         const me = start.user?.id;
         for (const c of host.sharedStart) {
             for (const f of c.shares ?? []) {
+                // A gathering list says so: it is never handed on, it ends (map.js, deleteListWithConfirmation).
+                if (f.gathers === true && f.user_id === me && f.list_id === listId) {
+                    return { root: true, alone: false, gathers: true };
+                }
                 if (f.joint !== true || f.user_id !== me) continue;
                 const alone = Array.isArray(c.members) && c.members.every(m => m.id === me);
                 if (f.list_id === listId) return { root: true, alone };

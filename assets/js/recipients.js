@@ -19,6 +19,16 @@
  * sent straight away (commit). The gear's window has its own „Übernehmen",
  * which is that confirmation for the rights; it applies at once as well.
  *
+ * AN AUTO LIST GETS ONE MORE BLOCK: „GEMEINSAM SAMMELN" (migration 0217,
+ * decided 17.12.2026; the rules stand in includes/gather.php). Above the
+ * friends' ticks, which only SHOW the list, stands the offer to invite
+ * friends whose matching finds the list then takes too. Once invited, the
+ * part shows those people alone — asked, or taking part — with the same
+ * box and gear; the box now only takes somebody OUT, because the people
+ * are locked with the invitation, and the gear sets what he may do to MY
+ * finds (what he allows on his is his to say). The window to choose whom
+ * to invite lives in gather.js with the other two windows of this thing.
+ *
  * ITS OWN MODULE, not more of map.js (the plan of 24.09.2026: whatever a
  * task works in moves out of map.js).
  */
@@ -29,6 +39,7 @@ import { t } from './i18n.js';
 import { icon } from './icons.js';
 import { tickBox } from './tickbox.js';
 import * as shareFilter from './recipientfilter.js';
+import { chooseInvited } from './gather.js';
 
 /** The fixed rights, in the order the gear's table lists them; fields go after note. */
 const RIGHTS = ['title', 'note', 'move', 'attach_photos', 'delete_photos', 'measure', 'edit_photos', 'delete', 'own_points'];
@@ -128,10 +139,23 @@ function draw() {
     if (!data) return;
 
     const recipients = recipientsOf(shown);
+    /* A GATHERING LIST shows its people and nothing else: nobody can be
+       added, so a row for every other friend would be a box that only
+       refuses. Asked or taking part stands in each row's second line. */
+    if (data.gather?.active) {
+        holder.append(subhead(t('Gemeinsam sammeln')));
+        holder.append(explain(t('Diese Autoliste nimmt auch die Funde der Freunde auf, die zugestimmt haben. Die Personen stehen fest.')));
+        for (const p of data.gather.people) {
+            holder.append(row({ type: 'friend', id: p.id, name: p.name, gather: p }, recipients));
+        }
+        return;
+    }
     if (data.friends.length === 0 && data.groups.length === 0) {
         holder.append(hint(t('Freunde findest du in der Verwaltung unter Kontakte.')));
         return;
     }
+    // An auto list: the offer to gather, above the ticks that only show it.
+    if (data.gather) drawGatherOffer(data);
     if (data.friends.length > 0) {
         holder.append(subhead(t('Freunde')));
         for (const f of data.friends) holder.append(row({ type: 'friend', id: f.id, name: f.name }, recipients));
@@ -153,6 +177,63 @@ function subhead(text) {
     return h;
 }
 
+/** The explanation of a block — in body size, not in the small print of a hint (CLAUDE.md, „a page is sorted by weight"). */
+function explain(text) {
+    const p = document.createElement('p');
+    p.className = 'recipient-explain';
+    p.textContent = text;
+    return p;
+}
+
+/**
+ * „Gemeinsam sammeln" on an auto list that does not gather yet: what it
+ * would do, and the one button — or why this list cannot (the server's
+ * words: it is fed from more than species lists, or it is shared for
+ * looking already).
+ */
+function drawGatherOffer(data) {
+    const g = data.gather;
+    holder.append(subhead(t('Gemeinsam sammeln')));
+    if (!g.possible) {
+        holder.append(explain(g.reason ?? ''));
+        return;
+    }
+    holder.append(explain(t('Die Autoliste kann auch Funde deiner Freunde aufnehmen: alles, was zum Filter passt. So kartiert ihr ein Gebiet zusammen. Jeder Freund stimmt vorher einmal zu. Ein Haken weiter unten zeigt die Liste nur.')));
+    const button = document.createElement('button');
+    button.type = 'button';
+    // Quiet: a standing offer, not the action that is due.
+    button.className = 'button subtle recipient-invite';
+    button.textContent = t('Freunde einladen …');
+    button.addEventListener('click', () => invite(data));
+    holder.append(button);
+}
+
+async function invite(data) {
+    const listId = shown;
+    const friends = await chooseInvited({
+        name: root?.name ?? '',
+        friends: data.friends,
+        groups: data.gather.groups,
+        filterText: data.gather.filter_text,
+    });
+    if (friends === null) return;
+    try {
+        const answer = await request('list_recipients.php', {
+            method: 'POST',
+            // Nobody may change anything at first — more through the gear, as with every new tick.
+            body: JSON.stringify({ action: 'invite', list: listId, friends, rights: [] }),
+        });
+        overviews.set(listId, answer);
+        pending.delete(listId);
+        if (shown === listId) draw();
+        say(friends.length === 1
+            ? t('Eingeladen. Sobald dein Freund zustimmt, nimmt die Liste auch seine Funde auf.')
+            : t('Eingeladen. Sobald jemand zustimmt, nimmt die Liste auch seine Funde auf.'));
+    } catch (error) {
+        say(t('Das Einladen ging nicht: %s', error.message), true);
+    }
+}
+
 function row(who, recipients) {
     const key = keyOf(who);
     const on = recipients.get(key) ?? null;
@@ -160,7 +241,8 @@ function row(who, recipients) {
     line.className = 'recipient-row' + (on ? ' is-active' : '');
 
     const box = tickBox(on ? 'on' : 'off', who.name,
-        on ? t('Nicht mehr teilen') : t('Mit %s teilen', who.name), () => toggle(who, recipients));
+        who.gather ? t('%s herausnehmen', who.name)
+            : on ? t('Nicht mehr teilen') : t('Mit %s teilen', who.name), () => toggle(who, recipients));
     const text = document.createElement('span');
     text.className = 'recipient-who';
     const name = document.createElement('span');
@@ -171,7 +253,7 @@ function row(who, recipients) {
     if (on) {
         const what = document.createElement('span');
         what.className = 'recipient-what';
-        what.textContent = summary(on);
+        what.textContent = who.gather ? gatherSummary(who.gather, on) : summary(on);
         text.append(what);
     }
     // The name toggles too — a box alone is a small target for a thumb.
@@ -182,7 +264,7 @@ function row(who, recipients) {
         const gear = document.createElement('button');
         gear.type = 'button';
         gear.className = 'symbol-button small recipient-gear';
-        gear.title = t('Was %s sieht und darf', who.name);
+        gear.title = who.gather ? t('Was %s an deinen Funden darf', who.name) : t('Was %s sieht und darf', who.name);
         gear.setAttribute('aria-label', gear.title);
         gear.append(icon('gear'));
         gear.addEventListener('click', () => openRights(who));
@@ -196,7 +278,27 @@ async function toggle(who, recipients) {
     const map = new Map(recipients);
     const had = map.get(key);
     const listName = shown === root?.id ? root.name : (overviews.get(root?.id)?.sublists ?? []).find(x => x.list === shown)?.name ?? root?.name ?? '';
-    if (had) {
+    if (had && who.gather) {
+        /* OUT OF A GATHERING LIST: his finds leave the list and stay his.
+           And it is a one-way step — the people are locked, so the
+           question says that he cannot be asked back into THIS list. */
+        const last = map.size === 1;
+        const yes = await confirm(who.gather.agreed ? {
+            title: t('%s herausnehmen?', who.name),
+            text: t('Die Funde von %s stehen dann nicht mehr in der Liste. Sie bleiben bei %s.', who.name, who.name)
+                + ' ' + (last ? t('Danach sammelt die Liste wieder nur deine Funde.')
+                    : t('Wieder einladen kannst du %s in diese Liste nicht: Die Personen stehen fest.', who.name)),
+            button: t('Herausnehmen'),
+            danger: true,
+        } : {
+            title: t('Einladung an %s zurücknehmen?', who.name),
+            text: last ? t('Danach sammelt die Liste wieder nur deine Funde.')
+                : t('Wieder einladen kannst du %s in diese Liste nicht: Die Personen stehen fest.', who.name),
+            button: t('Zurücknehmen'),
+        });
+        if (!yes) return;
+        map.delete(key);
+    } else if (had) {
         /* SOMEBODY WHO WORKS IN THE LIST is asked about more plainly: his
            points go back to him, into a list of his own — nothing is lost,
            but the list gets emptier for everybody else. */
@@ -248,15 +350,18 @@ async function commit(listId, map) {
     if (root?.id > 0 && shown === listId) await load(listId);
 }
 
-/** What applies, in one line — exactly, no levels. */
-function summary(r) {
+/** A gathering list's row: asked or taking part, then what he may do to MY finds. */
+function gatherSummary(person, r) {
     const rights = r.rights ?? [];
-    const text = r.filter ? shareFilter.readable(r.filter) : null;
-    const sees = text ? t('Filter: %s', text) : t('sieht alle Punkte');
-    if (allowsAll(rights)) {
-        return rights.includes('own_points')
-            ? `${sees} · ${t('setzt eigene Punkte, darf alles')}` : `${sees} · ${t('darf alles')}`;
-    }
+    const words = rightWords(rights);
+    const may = allowsAll(rights) ? t('darf an deinen Funden alles')
+        : words.length > 0 ? t('darf an deinen Funden: %s', words.join(', '))
+            : t('darf an deinen Funden nichts ändern');
+    return `${person.agreed ? t('macht mit') : t('eingeladen, hat noch nicht zugestimmt')} · ${may}`;
+}
+
+/** The rights as short words, in the order they were ticked. */
+function rightWords(rights) {
     const words = [];
     const say = {
         title: t('Titel'), note: t('Notiz'), move: t('verschieben'),
@@ -269,6 +374,19 @@ function summary(r) {
         else if (k === 'field:*') words.push(t('alle Felder'));
         else if (k.startsWith('field:')) words.push(t('Feld „%s"', k.slice(6)));
     }
+    return words;
+}
+
+/** What applies, in one line — exactly, no levels. */
+function summary(r) {
+    const rights = r.rights ?? [];
+    const text = r.filter ? shareFilter.readable(r.filter) : null;
+    const sees = text ? t('Filter: %s', text) : t('sieht alle Punkte');
+    if (allowsAll(rights)) {
+        return rights.includes('own_points')
+            ? `${sees} · ${t('setzt eigene Punkte, darf alles')}` : `${sees} · ${t('darf alles')}`;
+    }
+    const words = rightWords(rights);
     const parts = [sees];
     if (rights.includes('own_points')) parts.push(t('setzt eigene Punkte'));
     parts.push(words.length > 0 ? t('darf: %s', words.join(', ')) : t('darf nichts ändern'));
@@ -354,7 +472,15 @@ function openRights(who) {
         working: (current.rights ?? []).includes('own_points') };
     const listName = shown === root.id ? root.name
         : (overviews.get(root.id)?.sublists ?? []).find(s => s.list === shown)?.name ?? root.name;
-    document.getElementById('recipient-rights-heading').textContent = t('„%s" für %s', listName, who.name);
+    /* IN A GATHERING LIST THE GEAR SETS RIGHTS ONLY: the list's filter is
+       what everybody agreed to, a second one per person would show one of
+       them less than he gives (the server refuses it). And the heading
+       says whose finds the ticks are about — the owner's, not the list's. */
+    const gathers = who.gather != null;
+    document.getElementById('recipient-rights-heading').textContent = gathers
+        ? t('Deine Funde in „%s" für %s', listName, who.name) : t('„%s" für %s', listName, who.name);
+    document.getElementById('recipient-filter-open').hidden = gathers;
+    document.getElementById('recipient-filter-line').hidden = gathers;
     editing.listName = listName;
     drawRights();
     drawFilterLine();

@@ -29,8 +29,14 @@ function given_process(PDO $pdo, int $userId): array
     }
     csrf_check();
     try {
-        container_leave($pdo, $userId, (int) ($_POST['container'] ?? 0));
-        $state['message'] = t('Du siehst die Liste nicht mehr. Punkte, die du hineingesetzt hattest, liegen jetzt in einer eigenen Liste.');
+        $containerId = (int) ($_POST['container'] ?? 0);
+        // Asked BEFORE the door: afterwards the share may be gone, and with it the answer.
+        $gathers = gather_is($pdo, $containerId);
+        container_leave($pdo, $userId, $containerId);
+        $state['message'] = $gathers
+            // Out of a gathering list nothing comes home — nothing ever left (includes/gather.php).
+            ? t('Du machst nicht mehr mit. Deine Funde stehen nicht mehr in der Liste. In deinen eigenen Listen bleiben sie.')
+            : t('Du siehst die Liste nicht mehr. Punkte, die du hineingesetzt hattest, liegen jetzt in einer eigenen Liste.');
     } catch (InvalidArgumentException $e) {
         $state['error'][] = error_for_user($e);
     }
@@ -55,6 +61,23 @@ function given_render(PDO $pdo, int $userId, array $state): void
     ?>
     <p><?= h(t('Hier siehst du, welche Listen du teilst und welche andere mit dir teilen. Wer eine Liste sieht und was er darf, stellst du an der Liste selbst ein: auf der Karte im Fenster „Liste bearbeiten", unter „Teilen". Der Stift führt dorthin.')) ?></p>
 
+    <?php
+    /* AN INVITATION INTO A GATHERING LIST WAITS (migration 0217) — a state
+       with something to do, so it stands above the lists and carries the
+       page's one loud button. The window itself opens on the map, where
+       the area can be shown; here is only the way to it. */
+    $waiting = gather_invitations_waiting($pdo, $userId);
+    if ($waiting > 0): ?>
+        <div class="given-invitation">
+            <p><?= h($waiting === 1
+                ? t('Ein Freund lädt dich ein, in einer Autoliste gemeinsam zu sammeln. Auf der Karte siehst du, welche deiner Funde die Liste aufnehmen würde.')
+                : t('%d Einladungen warten: Freunde möchten mit dir in einer Autoliste gemeinsam sammeln. Auf der Karte siehst du, welche deiner Funde die Liste aufnehmen würde.', $waiting)) ?></p>
+            <div class="button-row">
+                <a class="button" href="<?= h(url('index.php')) ?>"><?= h($waiting === 1 ? t('Einladung ansehen') : t('Einladungen ansehen')) ?></a>
+            </div>
+        </div>
+    <?php endif; ?>
+
     <h2><?= h(t('Von dir geteilt')) ?></h2>
     <?php if ($given === []): ?>
         <p class="hint-text"><?= h(t('Du teilst noch keine Liste.')) ?></p>
@@ -72,7 +95,7 @@ function given_render(PDO $pdo, int $userId, array $state): void
         <div class="given-groups" data-given="lists">
             <?php foreach ($given as $g): ?>
                 <div class="person-section given-head">
-                    <span><?= h($g['name']) ?></span>
+                    <span><?= h($g['name']) ?><?= !empty($g['gathers']) ? ' · ' . h(t('gemeinsame Autoliste')) : '' ?></span>
                     <a class="symbol-button small" href="<?= h($edit($g['root'])) ?>" title="<?= h(t('In der Liste ändern')) ?>" aria-label="<?= h(t('„%s" in der Liste ändern', $g['name'])) ?>"><?= icon('pencil') ?></a>
                 </div>
                 <ul class="person-list">
@@ -132,7 +155,7 @@ function given_render(PDO $pdo, int $userId, array $state): void
                 <?php endif; ?>
                 <li class="person-row">
                     <span class="person-name">
-                        <?= h($r['name']) ?><?= $r['joint'] ? ' · ' . h(t('gemeinsam')) : '' ?>
+                        <?= h($r['name']) ?><?= $r['joint'] ? ' · ' . h(t('gemeinsam')) : '' ?><?= !empty($r['gathers']) ? ' · ' . h(t('gemeinsame Autoliste')) : '' ?>
                         <span class="item-data"><?= h($r['what']) ?></span>
                     </span>
                     <span class="person-buttons">
@@ -140,9 +163,13 @@ function given_render(PDO $pdo, int $userId, array $state): void
                             <?= csrf_field() ?>
                             <input type="hidden" name="section" value="given">
                             <input type="hidden" name="container" value="<?= (int) $r['container'] ?>">
-                            <button type="submit" class="symbol-button small delete" title="<?= h(t('Nicht mehr sehen')) ?>"
-                                    aria-label="<?= h(t('„%s" nicht mehr sehen', $r['name'])) ?>"
-                                    data-confirm="<?= h(t('„%s" verschwindet bei dir. Bei %s läuft die Liste weiter. Punkte, die du hineingesetzt hast, bekommst du in eine eigene Liste zurück.', $r['name'], $r['owner'])) ?>"><?= icon('sign-out') ?></button>
+                            <?php // The door — out of a gathering list it says what it does there: the finds leave the list, and there is no way back in.
+                            $door = !empty($r['gathers']) ? t('Nicht mehr mitmachen') : t('Nicht mehr sehen'); ?>
+                            <button type="submit" class="symbol-button small delete" title="<?= h($door) ?>"
+                                    aria-label="<?= h(!empty($r['gathers']) ? t('In „%s" nicht mehr mitmachen', $r['name']) : t('„%s" nicht mehr sehen', $r['name'])) ?>"
+                                    data-confirm="<?= h(!empty($r['gathers'])
+                                        ? t('„%s" verschwindet bei dir, und deine Funde stehen nicht mehr darin. In deinen eigenen Listen bleiben sie. Wieder mitmachen kannst du in dieser Liste nicht: Die Personen stehen fest.', $r['name'])
+                                        : t('„%s" verschwindet bei dir. Bei %s läuft die Liste weiter. Punkte, die du hineingesetzt hast, bekommst du in eine eigene Liste zurück.', $r['name'], $r['owner'])) ?>"><?= icon('sign-out') ?></button>
                         </form>
                     </span>
                 </li>

@@ -83,7 +83,18 @@ export function mountFindRights(host) {
         }
         const rights = new Set();
         for (const id of point.lists) {
-            for (const r of host.sharedLists.get(id)?.sharing?.rights ?? []) rights.add(r);
+            const sharing = host.sharedLists.get(id)?.sharing;
+            /* IN A GATHERING LIST THE FIND'S HOLDER DECIDES (migration
+               0217, includes/gather.php: „jede Seite setzt die Rechte an
+               ihren eigenen Funden"). The share's `rights` are what its
+               OWNER allows on HIS finds, as in every share; a find of
+               anybody else in the list is answered by what that one
+               ticked — the server sends it per holder. Nothing there
+               means nothing allowed, never the owner's ticks instead. */
+            const given = sharing?.gather && point.owner_id != null && point.owner_id !== sharing.user_id
+                ? sharing.gather.rights_by_holder?.[point.owner_id] ?? []
+                : sharing?.rights ?? [];
+            for (const r of given) rights.add(r);
         }
         return rights;
     }

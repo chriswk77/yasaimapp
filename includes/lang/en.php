@@ -11706,4 +11706,223 @@ return [
         => 'Only you set points into a species list. You can work together in a plain list.',
     'In eine Artenliste setzt sonst nur du selbst Punkte. Nimmst du den Haken heraus, gehen die Punkte von %s zurück, in eine eigene Liste. Danach lässt er sich hier nicht wieder setzen.'
         => 'Otherwise only you set points into a species list. If you take the tick out, the points of %s go back, into a list of their own. After that it cannot be set here again.',
+
+    /* The list rebuild, step 6 (decided 17.12.2026): the „gemeinsame
+       Autoliste" — an auto list that also takes the finds of the friends
+       who agreed (includes/gather.php, assets/js/gather.js, the block
+       „Gemeinsam sammeln" in recipients.js, migration 0217). */
+    'Gemeinsame Autoliste. Sie nimmt auch deine Funde auf, die zum Filter passen.'
+        => 'Joint auto list. It also takes your finds that match the filter.',
+    'Nicht mehr mitmachen'
+        => 'Stop taking part',
+    'In „%s" nicht mehr mitmachen?'
+        => 'Stop taking part in "%s"?',
+    'Die Liste verschwindet bei dir, und deine Funde stehen nicht mehr darin. In deinen eigenen Listen bleiben sie. Wieder mitmachen kannst du in dieser Liste nicht: Die Personen stehen fest.'
+        => 'The list disappears for you, and your finds are no longer in it. They stay in your own lists. You cannot take part in this list again: the people are fixed.',
+    'Sie ist eine gemeinsame Autoliste. Sie endet dann für alle, auch ihr Chat. Die Funde bleiben erhalten: deine in deinen Listen, die der anderen bei ihnen.'
+        => 'It is a joint auto list. It then ends for everybody, its chat too. The finds are kept: yours in your lists, the others\' with them.',
+    'An den Funden von %s darfst du nichts ändern.'
+        => 'You may change nothing on the finds of %s.',
+    'An den Funden von %s darfst du: %s.'
+        => 'On the finds of %s you may: %s.',
+    'Gemeinsam sammeln'
+        => 'Gather together',
+    'Diese Autoliste nimmt auch die Funde der Freunde auf, die zugestimmt haben. Die Personen stehen fest.'
+        => 'This auto list also takes the finds of the friends who agreed. The people are fixed.',
+    'Die Autoliste kann auch Funde deiner Freunde aufnehmen: alles, was zum Filter passt. So kartiert ihr ein Gebiet zusammen. Jeder Freund stimmt vorher einmal zu. Ein Haken weiter unten zeigt die Liste nur.'
+        => 'The auto list can also take finds of your friends: everything that matches the filter. That is how you map an area together. Each friend agrees once beforehand. A tick further down only shows the list.',
+    'Freunde einladen …'
+        => 'Invite friends …',
+    'Eingeladen. Sobald dein Freund zustimmt, nimmt die Liste auch seine Funde auf.'
+        => 'Invited. As soon as your friend agrees, the list takes his finds too.',
+    'Eingeladen. Sobald jemand zustimmt, nimmt die Liste auch seine Funde auf.'
+        => 'Invited. As soon as somebody agrees, the list takes his finds too.',
+    'Das Einladen ging nicht: %s'
+        => 'Inviting did not work: %s',
+    '%s herausnehmen'
+        => 'Take %s out',
+    'Was %s an deinen Funden darf'
+        => 'What %s may do to your finds',
+    'Die Funde von %s stehen dann nicht mehr in der Liste. Sie bleiben bei %s.'
+        => 'The finds of %s are then no longer in the list. They stay with %s.',
+    'Danach sammelt die Liste wieder nur deine Funde.'
+        => 'After that the list gathers only your finds again.',
+    'Wieder einladen kannst du %s in diese Liste nicht: Die Personen stehen fest.'
+        => 'You cannot invite %s into this list again: the people are fixed.',
+    'Einladung an %s zurücknehmen?'
+        => 'Withdraw the invitation to %s?',
+    'darf an deinen Funden alles'
+        => 'may do everything to your finds',
+    'darf an deinen Funden: %s'
+        => 'may on your finds: %s',
+    'darf an deinen Funden nichts ändern'
+        => 'may change nothing on your finds',
+    'macht mit'
+        => 'takes part',
+    'eingeladen, hat noch nicht zugestimmt'
+        => 'invited, has not agreed yet',
+    'Deine Funde in „%s" für %s'
+        => 'Your finds in "%s" for %s',
+    'Eine Autoliste füllt sich über ihren Filter. Eigene Punkte setzt dort niemand hinein.'
+        => 'An auto list fills itself through its filter. Nobody sets points of their own into it.',
+    'Du machst nicht mehr mit. Deine Funde stehen nicht mehr in der Liste. In deinen eigenen Listen bleiben sie.'
+        => 'You no longer take part. Your finds are no longer in the list. They stay in your own lists.',
+    'Ein Freund lädt dich ein, in einer Autoliste gemeinsam zu sammeln. Auf der Karte siehst du, welche deiner Funde die Liste aufnehmen würde.'
+        => 'A friend invites you to gather together in an auto list. On the map you see which of your finds the list would take.',
+    '%d Einladungen warten: Freunde möchten mit dir in einer Autoliste gemeinsam sammeln. Auf der Karte siehst du, welche deiner Funde die Liste aufnehmen würde.'
+        => '%d invitations are waiting: friends would like to gather together with you in an auto list. On the map you see which of your finds the list would take.',
+    'Einladung ansehen'
+        => 'View invitation',
+    'Einladungen ansehen'
+        => 'View invitations',
+    'gemeinsame Autoliste'
+        => 'joint auto list',
+    'In „%s" nicht mehr mitmachen'
+        => 'Stop taking part in "%s"',
+    '„%s" verschwindet bei dir, und deine Funde stehen nicht mehr darin. In deinen eigenen Listen bleiben sie. Wieder mitmachen kannst du in dieser Liste nicht: Die Personen stehen fest.'
+        => '"%s" disappears for you, and your finds are no longer in it. They stay in your own lists. You cannot take part in this list again: the people are fixed.',
+    'In dieser gemeinsamen Autoliste stehen die Personen fest. Für andere Personen legst du eine neue Autoliste an.'
+        => 'In this joint auto list the people are fixed. For other people you create a new auto list.',
+    'In einer gemeinsamen Autoliste gilt der Filter der Liste für alle. Einen eigenen Filter pro Person gibt es dort nicht.'
+        => 'In a joint auto list the list\'s filter holds for everybody. There is no filter of its own per person there.',
+    '%s (an deinen Funden)'
+        => '%s (on your finds)',
+    'du machst mit'
+        => 'you take part',
+    '%s (an den Funden von %s)'
+        => '%s (on the finds of %s)',
+    'Jeder Freund sieht vorher, welche seiner Funde die Liste aufnimmt, und stimmt einmal zu. Erst dann seht ihr diese Funde gegenseitig.'
+        => 'Each friend sees beforehand which of his finds the list takes, and agrees once. Only then do you see these finds of each other.',
+    'Wen lädst du ein?'
+        => 'Whom do you invite?',
+    'Wähle mindestens einen Freund aus.'
+        => 'Choose at least one friend.',
+    'Danach stehen die Personen fest. Für andere Personen oder ein anderes Gebiet legst du eine neue Autoliste an.'
+        => 'After that the people are fixed. For other people or another area you create a new auto list.',
+    'Einladen'
+        => 'Invite',
+    'Was die Liste von dir aufnimmt'
+        => 'What the list takes of yours',
+    'Was dürfen die anderen an deinen Funden?'
+        => 'What may the others do to your finds?',
+    'Du kannst jederzeit aussteigen. Dann stehen deine Funde nicht mehr in der Liste. In deinen eigenen Listen bleiben sie immer.'
+        => 'You can step out at any time. Then your finds are no longer in the list. They always stay in your own lists.',
+    'Zustimmen'
+        => 'Agree',
+    'Ändern …'
+        => 'Change …',
+    'Gemeinsam sammeln kann nur eine Autoliste.'
+        => 'Only an auto list can gather together.',
+    'Gemeinsam sammeln geht nur, wenn die Autoliste aus Artenlisten gefüllt wird, zum Beispiel aus „Pilze". Diese Autoliste nimmt auch andere Punkte. Lege in „Organisieren" eine neue Autoliste an und wähle dort vorher nur die Artenlisten aus.'
+        => 'Gathering together only works when the auto list is filled from species lists, for example from "Pilze". This auto list also takes other points. Create a new auto list in "Organisieren" and choose only the species lists there beforehand.',
+    'Diese Autoliste ist schon geteilt. Nimm erst alle Haken heraus. Dann kannst du Freunde zum gemeinsamen Sammeln einladen.'
+        => 'This auto list is already shared. Take all ticks out first. Then you can invite friends to gather together.',
+    'ohne weitere Bedingung'
+        => 'without any further condition',
+    'Gemeinsame Autolisten brauchen die Migration 0217 — sie ist noch nicht eingespielt.'
+        => 'Joint auto lists need migration 0217 — it has not been applied yet.',
+    'Einladen kannst du nur Freunde.'
+        => 'You can only invite friends.',
+    'lädt dich ein, in der Autoliste „%s" gemeinsam zu sammeln. Die Einladung steht auf der Karte.'
+        => 'invites you to gather together in the auto list "%s". The invitation is on the map.',
+    'Diese Einladung gibt es nicht mehr.'
+        => 'This invitation no longer exists.',
+    'macht jetzt mit. Im Moment passt noch kein eigener Fund zum Filter.'
+        => 'takes part now. At the moment no find of their own matches the filter yet.',
+    'macht jetzt mit. Ein eigener Fund steht jetzt in der Liste.'
+        => 'takes part now. One find of their own is now in the list.',
+    'macht jetzt mit. %d eigene Funde stehen jetzt in der Liste.'
+        => 'takes part now. %d finds of their own are now in the list.',
+    'Du machst in dieser Liste nicht mit.'
+        => 'You do not take part in this list.',
+    'Du bist in dieser Liste nicht dabei.'
+        => 'You are not in this list.',
+    'macht in der gemeinsamen Autoliste „%s" nicht mehr mit. Die eigenen Funde stehen nicht mehr darin.'
+        => 'no longer takes part in the joint auto list "%s". Their own finds are no longer in it.',
+    'macht nicht mehr mit. Die eigenen Funde stehen nicht mehr in der Liste.'
+        => 'no longer takes part. Their own finds are no longer in the list.',
+    'möchte in der gemeinsamen Autoliste „%s" nicht mitmachen.'
+        => 'does not want to take part in the joint auto list "%s".',
+    'hat dich aus der gemeinsamen Autoliste „%s" herausgenommen. Deine Funde stehen nicht mehr darin.'
+        => 'has taken you out of the joint auto list "%s". Your finds are no longer in it.',
+    'hat die Einladung zur gemeinsamen Autoliste „%s" zurückgenommen.'
+        => 'has withdrawn the invitation to the joint auto list "%s".',
+    'hat die gemeinsame Autoliste „%s" gelöscht. An deinen Funden ändert sich nichts.'
+        => 'has deleted the joint auto list "%s". Nothing changes about your finds.',
+    'Gemeinsam sammeln in „%s"'
+        => 'Gather together in "%s"',
+    'Die Autoliste nimmt dann auch Funde deiner Freunde auf: alles, was zum Filter passt.'
+        => 'The auto list then also takes finds of your friends: everything that matches the filter.',
+    'Es kommt aus der Artenliste %s jedes Freundes.'
+        => 'It comes from each friend\'s species list %s.',
+    'Es kommt aus den Artenlisten %s jedes Freundes.'
+        => 'It comes from each friend\'s species lists %s.',
+    'Filter: %s.'
+        => 'Filter: %s.',
+    '%s einladen'
+        => 'Invite %s',
+    'Wer ein Foto an deinen Fund hängt, wird Mitbesitzer. Deine Fotos dieses Fundes kommen dann auch in seine Cloud und bleiben dort, auch wenn eure Freundschaft endet.'
+        => 'Whoever attaches a photo to your find becomes a co-owner. Your photos of this find then also go into his cloud and stay there, even when your friendship ends.',
+    'Ohne diesen Haken misst jeder nur für sich. An deinen Fotos ändert sich dann nichts.'
+        => 'Without this tick everybody measures only for themselves. Nothing changes about your photos then.',
+    'Die anderen legen eigene Bearbeitungen neben deine. Deine Bearbeitungen bleiben, wie sie sind. Gültig machen kannst nur du.'
+        => 'The others create edits of their own beside yours. Your edits stay as they are. Only you can make one valid.',
+    'Die anderen dürfen …'
+        => 'The others may …',
+    'deine Funde in dieser Liste sehen, mit allen Fotos'
+        => 'see your finds in this list, with all photos',
+    'Immer an.'
+        => 'Always on.',
+    '%s möchte mit dir gemeinsam sammeln, in der Autoliste „%s". Die Liste nimmt dann auch deine Funde auf, die zum Filter passen. Alle, die mitmachen, sehen diese Funde.'
+        => '%s would like to gather together with you, in the auto list "%s". The list then also takes your finds that match the filter. Everybody who takes part sees these finds.',
+    'Aus deiner Artenliste %s.'
+        => 'From your species list %s.',
+    'Aus deinen Artenlisten %s.'
+        => 'From your species lists %s.',
+    'Heute passt noch kein Fund von dir.'
+        => 'Today no find of yours matches yet.',
+    'Heute passt 1 Fund von dir.'
+        => 'Today 1 find of yours matches.',
+    'Heute passen %d Funde von dir.'
+        => 'Today %d finds of yours match.',
+    'Neue Funde, die passen, kommen von selbst dazu.'
+        => 'New finds that match are added by themselves.',
+    'Deine Artenliste %s ist ausgeschaltet. Von dort kommt nichts, bis du sie einschaltest.'
+        => 'Your species list %s is switched off. Nothing comes from there until you switch it on.',
+    'Deine Artenlisten %s sind ausgeschaltet. Von dort kommt nichts, bis du sie einschaltest.'
+        => 'Your species lists %s are switched off. Nothing comes from there until you switch them on.',
+    'Nur du bist eingeladen.'
+        => 'Only you are invited.',
+    'Auch eingeladen: %s.'
+        => 'Also invited: %s.',
+    'Die Personen stehen fest. Später kommt niemand dazu.'
+        => 'The people are fixed. Nobody joins later.',
+    'Blau: das Gebiet der Liste. Rot: deine Funde, die heute passen.'
+        => 'Blue: the list\'s area. Red: your finds that match today.',
+    'Blau: das Gebiet der Liste.'
+        => 'Blue: the list\'s area.',
+    'Rot: deine Funde, die heute passen.'
+        => 'Red: your finds that match today.',
+    '%s lädt dich ein'
+        => '%s invites you',
+    'Abgelehnt. %s erfährt es im Chat.'
+        => 'Declined. %s learns of it in the chat.',
+    'Du machst jetzt mit'
+        => 'You take part now',
+    'Im Moment passt noch kein Fund von dir zum Filter.'
+        => 'At the moment no find of yours matches the filter yet.',
+    '1 Fund von dir steht jetzt in der Liste „%s".'
+        => '1 find of yours is now in the list "%s".',
+    '%d Funde von dir stehen jetzt in der Liste „%s".'
+        => '%d finds of yours are now in the list "%s".',
+    'Du findest die Liste in der Seitenleiste unter „Geteilt", bei „Gemeinsame Listen".'
+        => 'You find the list in the sidebar under "Geteilt", at "Gemeinsame Listen".',
+    'Deine Funde in „%s"'
+        => 'Your finds in "%s"',
+    'alle Felder ausfüllen'
+        => 'fill in all fields',
+    'An deinen Funden dürfen die anderen nichts ändern.'
+        => 'The others may change nothing on your finds.',
+    'An deinen Funden dürfen die anderen: %s.'
+        => 'On your finds the others may: %s.',
 ];

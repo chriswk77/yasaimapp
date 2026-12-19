@@ -73,6 +73,7 @@ import { mountPointWindow, pointWindowElements } from './pointwindow.js';
 import { mountPhotoGallery } from './photogallery.js';
 import { mountPointFiles } from './pointfiles.js';
 import * as listShare from './recipients.js';
+import * as gather from './gather.js';
 import { readableDate } from './dates.js';
 import { findDetails, placeWritten } from './finddetails.js';
 import { growthReasons } from './growth.js';
@@ -3236,6 +3237,27 @@ drawFriendAccepted();
         if (answer === 'help') window.open(`${start.baseUrl}pages/help.php#listenadministrator`, '_blank');
         if (answer === 'list') editList(n.list);
     }
+
+    /* AND THE INVITATIONS INTO A GATHERING LIST (migration 0217, gather.js)
+       — after the notices above and in the same queue, so two windows
+       never open over each other. A yes ticks the list on this device (it
+       is new here, and what one just agreed to should be in sight) and
+       loads the page anew: the list and the others' finds come with the
+       document. „Später" leaves the invitation for the next visit. */
+    let invitations = [];
+    if ((start.gather_waiting ?? 0) > 0) {
+        // Fetched only when some wait (index.php says why). Offline: asked again at the next start.
+        try { invitations = (await request('list_recipients.php?invitations=1'))?.invitations ?? []; } catch { invitations = []; }
+    }
+    const agreed = await gather.showInvitations(invitations, {
+        status: (text, error = false) => status(text, error),
+        onAgreed: (listId) => {
+            const shared = new Set(settings.get('visibleShared', []) || []);
+            shared.add(listId);
+            settings.set('visibleShared', [...shared]);
+        },
+    });
+    if (agreed) location.reload();
 })();
 
 /* THE VISIBLE VIEWPORT now comes from assets/js/viewport.js — it lives
@@ -5070,7 +5092,7 @@ function hintGivers() {
 function sharedShown() {
     const me = start.user?.id;
     return sharedStart.filter(c => c.list_id == null || c.owner_id !== me
-        || (c.shares ?? []).some(f => f.joint === true));
+        || (c.shares ?? []).some(f => f.joint === true || f.gathers === true));
 }
 
 function drawShared(container) {
@@ -5120,7 +5142,12 @@ function drawShared(container) {
        below until the administration converts them. */
     const me = start.user?.id;
     const listShares = sharedStart.filter(c => c.list_id != null);
-    const jointShares = listShares.filter(c => (c.shares ?? []).some(f => f.joint === true));
+    /* A GATHERING LIST STANDS HERE TOO (migration 0217) — for its owner
+       and for whoever takes part: its finds are not all one person's, and
+       it has the group's chat. What it does NOT share with a joint list is
+       the filing: nobody sets a point into it, so everything that offers
+       lists to file into keeps asking for `joint` alone. */
+    const jointShares = listShares.filter(c => (c.shares ?? []).some(f => f.joint === true || f.gathers === true));
     const fromOthers = listShares.filter(c => c.owner_id !== me && !jointShares.includes(c));
 
     const byOwner = new Map();
@@ -5612,7 +5639,8 @@ function sharedRow({ key, name, color, shape, active = false, depth = 0, chosen 
        else: my own lists hung into a container are edited where every
        own list is edited. */
     const foreignList = !info && !hasChildren ? sharedLists.get(key) : null;
-    if (foreignList && foreignList.user_id === start.user?.id && share?.sharing?.joint === true) {
+    if (foreignList && foreignList.user_id === start.user?.id
+        && (share?.sharing?.joint === true || share?.sharing?.gathers === true)) {
         /* MY OWN JOINT LIST STANDS ONLY HERE (22.09.2026) — so here is
            its pencil, the real one into the list window, the same tool
            the own rows above carry. */
@@ -5688,18 +5716,57 @@ function openSharedLook(list, share = null) {
             : c.owner_id === start.user?.id
                 ? t('%s — meine Freigabe „%s"', list.name, containerName(c))
                 : t('%s — Freigabe „%s" von %s', list.name, containerName(c), shortNameOf(c.owner));
-    document.getElementById('shared-look-rights').textContent = isListShare
-        ? listShareRightsReadable(c, sharing?.rights)
-        : sharing?.joint === true
-            ? t('Gemeinsame Liste: alle bearbeiten alles, und jeder setzt Punkte hinein.')
-            : rightsReadable(sharing?.rights);
+    /* A GATHERING LIST I TAKE PART IN (migration 0217): the line says
+       whose finds the owner's ticks are about — on the others' finds each
+       of them decides —, and a second part says what the others may do to
+       MINE, with the way to change it. */
+    const gathers = isListShare && sharing?.gathers === true && c.owner_id !== start.user?.id;
+    document.getElementById('shared-look-rights').textContent = gathers
+        ? t('Gemeinsame Autoliste. Sie nimmt auch deine Funde auf, die zum Filter passen.') + ' '
+            + listShareRightsReadable(c, sharing?.rights, true)
+        : isListShare
+            ? listShareRightsReadable(c, sharing?.rights)
+            : sharing?.joint === true
+                ? t('Gemeinsame Liste: alle bearbeiten alles, und jeder setzt Punkte hinein.')
+                : rightsReadable(sharing?.rights);
+
+    const own = document.getElementById('look-window-own');
+    own.hidden = !gathers;
+    if (gathers) {
+        const ownText = document.getElementById('look-window-own-text');
+        const sayOwn = () => { ownText.textContent = gather.ownRightsReadable(sharing.gather?.own_rights); };
+        sayOwn();
+        document.getElementById('look-window-own-edit').onclick = async () => {
+            try {
+                const saved = await gather.editOwnRights({
+                    container: c.id, name: list.name,
+                    rights: sharing.gather?.own_rights ?? [],
+                    fields: sharing.gather?.fields ?? [],
+                });
+                if (saved === null) return;
+                sharing.gather.own_rights = saved;
+                sayOwn();
+                status(t('Gespeichert.'));
+            } catch (error) {
+                status(t('Das ging nicht: %s', error?.message || t('unbekannter Fehler')), true);
+            }
+        };
+    }
 
     /* THE DOOR (08.10.2026): I step out, the list goes on at its
        owner's. Whatever I set into it goes home with me. */
     const leave = document.getElementById('look-window-leave');
     leave.hidden = !isListShare || c.owner_id === start.user?.id;
+    leave.textContent = '';
+    leave.append(icon('sign-out'), gathers ? t('Nicht mehr mitmachen') : t('Nicht mehr sehen'));
     leave.onclick = async () => {
-        const yes = await confirm({
+        const yes = await confirm(gathers ? {
+            // Out of a gathering list nothing goes home — nothing ever left; and there is no way back in.
+            title: t('In „%s" nicht mehr mitmachen?', list.name),
+            text: t('Die Liste verschwindet bei dir, und deine Funde stehen nicht mehr darin. In deinen eigenen Listen bleiben sie. Wieder mitmachen kannst du in dieser Liste nicht: Die Personen stehen fest.'),
+            button: t('Nicht mehr mitmachen'),
+            danger: true,
+        } : {
             title: t('„%s" nicht mehr sehen?', list.name),
             text: t('Die Liste verschwindet bei dir. Bei %s läuft sie weiter. Punkte, die du hineingesetzt hast, bekommst du in eine eigene Liste zurück. Wieder sehen kannst du sie nur, wenn %s sie dir noch einmal teilt.', c.owner, c.owner),
             button: t('Nicht mehr sehen'),
@@ -6716,16 +6783,22 @@ function speciesLocked(list) {
 
 async function deleteListWithConfirmation(list) {
     const joint = ownJointPlace(list.id);
-    const handsOver = joint?.root === true && !joint.alone;
+    /* A GATHERING LIST IS NEVER HANDED ON (migration 0217): it ends for
+       everybody, and that is said before the button — also when the list
+       holds none of MY points, because it may hold the others'. */
+    const gathers = joint?.gathers === true;
+    const handsOver = !gathers && joint?.root === true && !joint.alone;
     // Empty and without sublists: nothing a prompt could clarify — the
     // cleared-out (import) list goes with one click. NOT A JOINT ROOT:
     // that one changes hands, and a handover unasked is a surprise.
-    const silent = !handsOver && !listBranchHasPoints(list.id)
+    const silent = !handsOver && !gathers && !listBranchHasPoints(list.id)
         && (listChildren().get(list.id) ?? []).length === 0;
 
     const yes = silent || await confirm({
         title: handsOver ? t('Liste „%s" abgeben?', list.name) : t('Liste „%s" löschen?', list.name),
-        text: handsOver
+        text: gathers
+            ? t('Sie ist eine gemeinsame Autoliste. Sie endet dann für alle, auch ihr Chat. Die Funde bleiben erhalten: deine in deinen Listen, die der anderen bei ihnen.')
+            : handsOver
             ? t('Sie ist gemeinsam und gehört der Gruppe: sie geht mit allen Punkten an ein anderes Mitglied der Freigabe über, und du findest sie danach unter „Geteilt".')
             : (joint !== null && !joint.root
                 ? t('Sie gehört zu einer gemeinsamen Liste. Die Punkte der anderen liegen danach bei ihnen in einer eigenen Liste „… (ehemals gemeinsam)" — und der Chat der Freigabe meldet es.')

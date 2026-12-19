@@ -3843,8 +3843,10 @@ export function mountPointWindow(host) {
     }
 
     /** What a list share lets me do — every tick by name, in the words of the
-     *  owner's table, from my side. */
-    function listShareRightsReadable(c, rights) {
+     *  owner's table, from my side. In a gathering list (migration 0217) the
+     *  ticks are about the OWNER's finds alone — on everybody else's, each of
+     *  them decides —, so the sentence names whose finds it speaks of. */
+    function listShareRightsReadable(c, rights, gathers = false) {
         const list = new Set(rights ?? []);
         const words = [];
         if (list.has('own_points')) words.push(t('eigene Punkte hineinsetzen'));
@@ -3858,6 +3860,11 @@ export function mountPointWindow(host) {
         if (list.has('measure')) words.push(t('Fotos vermessen'));
         if (list.has('edit_photos')) words.push(t('Fotos bearbeiten'));
         if (list.has('delete')) words.push(t('Punkte in den Papierkorb legen'));
+        if (gathers) {
+            return words.length === 0
+                ? t('An den Funden von %s darfst du nichts ändern.', shortNameOf(c.owner))
+                : t('An den Funden von %s darfst du: %s.', shortNameOf(c.owner), words.join(', '));
+        }
         return words.length === 0
             ? t('%s zeigt dir die Liste nur zum Ansehen.', shortNameOf(c.owner))
             : t('%s erlaubt dir: %s.', shortNameOf(c.owner), words.join(', '));

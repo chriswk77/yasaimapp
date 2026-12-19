@@ -3964,6 +3964,37 @@ body.detail-collapsed .app.detail-open .map-badges {
 .recipient-gear { flex: none; }
 .recipient-hint { margin: .2rem 0; }
 
+/* ---------------------------------------------------------------------------
+   The „gemeinsame Autoliste" (gather.js, migration 0217)
+
+   IN „TEILEN" the block „Gemeinsam sammeln" speaks in body size: it is
+   the explanation of a decision, not a footnote under a control
+   (CLAUDE.md, „a page is sorted by weight"), and its button is the quiet
+   standing offer. THE TWO WINDOWS are as wide as the gear's — the same
+   table of rights stands in one of them, in its two columns at the desk.
+   --------------------------------------------------------------------------- */
+.recipient-explain { margin: .3rem 0 .5rem; line-height: 1.45; }
+.recipient-invite { align-self: flex-start; margin-bottom: .2rem; }
+.gather-window { width: min(34rem, calc(100vw - 2rem)); }
+.gather-window p { line-height: 1.5; }
+/* The form is a column with its own gap; a paragraph's margins would add to it, twice. */
+.gather-window form > p { margin: 0; }
+/* The heading takes the focus on opening (gather.js) — it is no control and shows no ring. */
+#gather-heading:focus { outline: none; }
+@media (min-width: 861px) {
+    #gather-window { width: min(60rem, calc(100vw - 4rem)); }
+}
+/* The answers under their question, stepped in like every answer (app.css, .field.question). */
+.gather-friends { display: flex; flex-direction: column; margin-left: 1.6rem; }
+.gather-window .field.question > .recipient-rights-table { margin-left: 1.6rem; width: calc(100% - 1.6rem); }
+/* THE PICTURE keeps its shape whatever the window's width: the canvas
+   carries a fixed bitmap (staticmap.js), the box only scales it. */
+.gather-figure { margin: .8rem 0 .2rem; }
+.gather-map { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--ground-2); }
+.gather-figure figcaption { margin-top: .3rem; color: var(--text-quiet); font-size: .85rem; }
+/* How many of MY finds — the one number in the window that is about me. */
+.gather-count { font-weight: 700; }
+
 /* The gear's window: one row per right, the box at the row's right end. */
 .recipient-rights-window { width: min(34rem, calc(100vw - 2rem)); }
 /* THE FOOT STAYS, THE REST SCROLLS — by the rule every chosen window

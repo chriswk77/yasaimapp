@@ -343,6 +343,12 @@ if (!$guest && container_ready($pdo)) {
     // Lists I have just inherited as Listenadministrator — one window each
     // at the start (09.10.2026).
     $startData['list_admin_notices'] = list_share_admin_notices($pdo, (int) $me['id']);
+    /* Invitations into a gathering list (migration 0217) — only HOW MANY
+       wait, one cheap query. What each one shows (the filter, the area,
+       the reader's own matching finds counted) the map fetches when this
+       is not zero: counting is a pass over all his points, and nobody who
+       is not invited anywhere should wait for it at every start. */
+    $startData['gather_waiting'] = gather_invitations_waiting($pdo, (int) $me['id']);
 }
 
 /* THE FINDS FRIENDS SHOW ME, AND THE ONES I SHOW (migration 0149,
@@ -1115,6 +1121,67 @@ function clear_button(string $id, string $label): string
         </form>
     </dialog>
 
+    <?php /* THE „GEMEINSAME AUTOLISTE" (migration 0217, assets/js/gather.js;
+         the rules stand in includes/gather.php). Two windows.
+
+         THE FIRST: the owner of an auto list picks the friends he invites.
+         One question, its answers beneath it; „Einladen" concludes, and
+         the people are locked with it — which the window says BEFORE the
+         button, because afterwards it cannot be mended. */ ?>
+    <dialog class="form-window gather-window pinned-footer" id="gather-invite-window">
+        <form method="dialog">
+            <h2 id="gather-invite-heading"></h2>
+            <p id="gather-invite-text"></p>
+            <p><?= h(t('Jeder Freund sieht vorher, welche seiner Funde die Liste aufnimmt, und stimmt einmal zu. Erst dann seht ihr diese Funde gegenseitig.')) ?></p>
+            <fieldset class="field question" id="gather-invite-question">
+                <legend><?= h(t('Wen lädst du ein?')) ?></legend>
+                <p class="question-missing" id="gather-invite-missing" hidden><?= h(t('Wähle mindestens einen Freund aus.')) ?></p>
+                <div class="gather-friends" id="gather-invite-friends"></div>
+            </fieldset>
+            <p><?= h(t('Danach stehen die Personen fest. Für andere Personen oder ein anderes Gebiet legst du eine neue Autoliste an.')) ?></p>
+            <div class="dialog-footer">
+                <button type="button" class="button subtle" id="gather-invite-cancel"><?= h(t('Abbrechen')) ?></button>
+                <button type="submit" class="button"><?= h(t('Einladen')) ?></button>
+            </div>
+        </form>
+    </dialog>
+
+    <?php /* THE SECOND: what an invited friend sees before he says yes —
+         sorted by weight (CLAUDE.md): what is asked of him first, in body
+         size; then what the list takes, with the picture of the area and
+         his own finds in it and their number; then the one question he
+         answers, as large as its answers; the way out as the last
+         sentence before the buttons. The same window, without its upper
+         part, is where somebody who takes part changes those ticks later
+         — one table of the rights, not two. */ ?>
+    <dialog class="form-window gather-window pinned-footer" id="gather-window">
+        <form method="dialog">
+            <h2 id="gather-heading"></h2>
+            <div id="gather-invitation">
+                <p id="gather-text"></p>
+                <figure class="gather-figure" id="gather-figure" hidden>
+                    <canvas class="gather-map" id="gather-map" width="1200" height="440"></canvas>
+                    <figcaption id="gather-map-key"></figcaption>
+                </figure>
+                <div class="list-label"><?= h(t('Was die Liste von dir aufnimmt')) ?></div>
+                <p id="gather-takes"></p>
+                <p class="gather-count" id="gather-count"></p>
+                <p id="gather-off" hidden></p>
+                <p id="gather-people"></p>
+            </div>
+            <fieldset class="field question">
+                <legend><?= h(t('Was dürfen die anderen an deinen Funden?')) ?></legend>
+                <table class="list recipient-rights-table" id="gather-rights"></table>
+            </fieldset>
+            <p id="gather-door"><?= h(t('Du kannst jederzeit aussteigen. Dann stehen deine Funde nicht mehr in der Liste. In deinen eigenen Listen bleiben sie immer.')) ?></p>
+            <div class="dialog-footer">
+                <button type="button" class="button subtle" id="gather-later"><?= h(t('Später')) ?></button>
+                <button type="button" class="button subtle" id="gather-decline"><?= h(t('Ablehnen')) ?></button>
+                <button type="submit" class="button" id="gather-agree"><?= h(t('Zustimmen')) ?></button>
+            </div>
+        </form>
+    </dialog>
+
     <?php /* THE FILTER OF ONE RECIPIENT — the sidebar's points filter, the
          same eight groups and the same building blocks
          (08.10.2026: „den gleichen Filter wie unser Filter bei Punkten").
@@ -1177,7 +1244,10 @@ function clear_button(string $id, string $label): string
         </form>
     </dialog>
 
-    <dialog class="form-window" id="shared-look-window">
+    <?php /* PINNED FOOT since 19.12.2026: with the part for a gathering list
+         (what the others may do to my finds) the window grew taller than a
+         small screen, and its foot lay below the edge. */ ?>
+    <dialog class="form-window pinned-footer" id="shared-look-window">
         <form method="dialog">
             <h2 id="shared-look-heading"><?= h(t('Geteilte Liste')) ?></h2>
 
@@ -1193,6 +1263,16 @@ function clear_button(string $id, string $label): string
             <div class="field">
                 <label><?= h(t('Form der Markierung')) ?></label>
                 <div class="shape-selection" id="shared-look-shapes" role="radiogroup" aria-label="<?= h(t('Form')) ?>"></div>
+            </div>
+
+            <?php /* In a gathering list I take part in (migration 0217): what
+                 the others may do to MY finds, and the way to change it
+                 (gather.js). Hidden for every other list. */ ?>
+            <div class="field" id="look-window-own" hidden>
+                <p id="look-window-own-text"></p>
+                <div class="button-row">
+                    <button type="button" class="button subtle" id="look-window-own-edit"><?= h(t('Ändern …')) ?></button>
+                </div>
             </div>
 
             <?php /* The door out of a list share — the list goes on without me. */ ?>

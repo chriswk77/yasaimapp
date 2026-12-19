@@ -52,7 +52,12 @@ function project(lat, lon) {
  *
  * @param {HTMLCanvasElement} canvas   with its width and height set
  * @param {Array<[number, number]>} points  [lat, lon] each
- * @param {{pad?: number, maxZoom?: number, radius?: number, font?: number}} options
+ * @param {{pad?: number, maxZoom?: number, radius?: number, font?: number,
+ *          outlines?: Array<Array<[number, number]>>}} options
+ *        outlines: areas to draw under the finds, each a ring of [lat, lon]
+ *        — the section then holds them whole (19.12.2026, for the window
+ *        that shows somebody which area a gathering list takes; a picture
+ *        of the finds alone would not show where the area ends)
  * @returns {Promise<void>}  resolved once the picture stands
  */
 export function drawStaticMap(canvas, points, options = {}) {
@@ -60,13 +65,17 @@ export function drawStaticMap(canvas, points, options = {}) {
     const maxZoom = options.maxZoom ?? 16;
     const radius = options.radius ?? 8;
     const fontSize = options.font ?? 20;
-    if (!canvas.getContext || points.length === 0) return Promise.resolve();
+    const outlines = (options.outlines ?? []).filter(ring => ring.length >= 3)
+        .map(ring => ring.map(c => project(c[0], c[1])));
+    if (!canvas.getContext || (points.length === 0 && outlines.length === 0)) return Promise.resolve();
 
     const ctx = canvas.getContext('2d');
     const W = canvas.width, H = canvas.height;
 
     const flat = points.map(p => project(p[0], p[1]));
-    const xs = flat.map(q => q[0]), ys = flat.map(q => q[1]);
+    // The section is fitted to everything in the picture, the outlines' corners included.
+    const fitted = flat.concat(...outlines);
+    const xs = fitted.map(q => q[0]), ys = fitted.map(q => q[1]);
     const minX = Math.min(...xs), maxX = Math.max(...xs);
     const minY = Math.min(...ys), maxY = Math.max(...ys);
 
@@ -105,6 +114,22 @@ export function drawStaticMap(canvas, points, options = {}) {
        would land on top of the circles and swallow them. */
     return Promise.all(jobs).then((tiles) => {
         for (const t of tiles) if (t) ctx.drawImage(t[0], t[1], t[2], TILE, TILE);
+
+        /* THE OUTLINES UNDER THE FINDS: a veil that says „inside", and a
+           line dark enough to read on the map's greens and greys alike. */
+        for (const ring of outlines) {
+            ctx.beginPath();
+            ring.forEach((q, i) => {
+                const x = q[0] * scale - originX, y = q[1] * scale - originY;
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            });
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(30, 70, 200, .14)';
+            ctx.fill();
+            ctx.lineWidth = Math.max(2, radius * 0.5);
+            ctx.strokeStyle = '#1e46c8';
+            ctx.stroke();
+        }
 
         ctx.lineWidth = Math.max(2, radius * 0.375);
         ctx.strokeStyle = '#b00';

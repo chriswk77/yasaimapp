@@ -6202,6 +6202,9 @@ img.is-waiting {
 
    What applies, under the name. */
 .given-order { margin-bottom: .8rem; }
+/* An invitation into a gathering list waits: the state, and its one action beneath it. */
+.given-invitation { margin: 1rem 0 1.6rem; }
+.given-invitation p { margin: 0 0 .6rem; }
 /* The head carries a LIST's or a person's name, not a label: the capitals
    of .person-section would rewrite what the user typed. */
 .given-head { text-transform: none; letter-spacing: 0; font-size: 1rem; font-weight: 600; }
