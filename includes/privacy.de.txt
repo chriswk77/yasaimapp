@@ -1,4 +1,4 @@
-Stand: 20. November 2026
+Stand: 19. Dezember 2026
 
 YASAIMAPP ist eine Karte für Pilzfunde. Es gibt sie als Webseite unter
 wkpilz.de/map und als Android-App. Die App zeigt dieselbe Webseite an und
@@ -24,6 +24,8 @@ gespeichert:
 - dein Passwort, nur als Hash, also so verschlüsselt, dass niemand es
   zurücklesen kann
 - später deine Einstellungen, etwa Sprache und Darstellung
+- wann du bei der Registrierung den Regeln zugestimmt hast
+  (wkpilz.de/map/pages/terms.php)
 
 Deine E-Mail-Adresse bestätigst du über einen Link, bei der Anmeldung und
 bei jeder Änderung. Rechtsgrundlage ist die Nutzung von YASAIMAPP
@@ -74,6 +76,8 @@ Cloud (Abschnitt 4). Ohne Cloud gibt es nur verkleinerte Fotos.
 - **Wegstrecken** aus der App: GPS-Punkte mit Zeit
 - **Gemeinsames:** Freunde, Arbeitsgruppen, Chats, Freigaben und
   Exkursionen samt den Namen ihrer Gäste
+- **Blockierungen:** wen du blockiert hast und seit wann. Das bleibt, bis
+  du die Blockierung aufhebst oder eines der beiden Konten gelöscht wird.
 - **Deine Einwilligung** zur Fundmeldung an die DGfM, falls du sie
   gegeben hast (siehe Abschnitt 6)
 
@@ -97,12 +101,49 @@ selbst eines davon tust:
 - Du teilst den einzelnen Fund direkt mit einem Freund.
 - Du legst ihn in eine gemeinsame Liste oder nimmst ihn in einer
   Exkursion auf.
+- Du machst bei einer gemeinsamen Autoliste mit (siehe unten). Dann sehen
+  die anderen, die dort mitmachen, jeden deiner Funde, der zum Filter der
+  Liste passt, auch alle künftigen, ohne dass du noch einmal gefragt
+  wirst.
 
-Was ein Empfänger sieht, legst du für jeden einzeln fest, bis hinunter zu
-einzelnen Feldern. Diese Auswahl wird auf dem Server angewandt. Was
-jemand nicht sehen darf, erreicht sein Gerät gar nicht. Freunde und
+Für jeden Empfänger legst du einzeln fest, welche Funde er sieht und was
+er an ihnen ändern darf, bis hinunter zu einzelnen Feldern. Einen Fund,
+den er sieht, sieht er ganz: Ort, Art, Notiz, alle Felder und Fotos.
+Diese Auswahl wird auf dem Server angewandt. Was jemand nicht sehen darf,
+erreicht sein Gerät gar nicht. Freunde und
 Gruppenmitglieder sehen deinen Vornamen und so viel vom Nachnamen, wie
 zur Unterscheidung nötig ist.
+
+**Gemeinsame Autolisten.** Eine Autoliste ist ein gespeicherter Filter,
+etwa „Pilze in diesem Gebiet". Ihr Besitzer kann einzelne Freunde
+einladen, darin gemeinsam zu sammeln. Dann holt derselbe Filter bei
+jedem, der mitmacht, die passenden Funde aus seinen eigenen Listen.
+- Bevor du zustimmst, siehst du den Filter in Worten, das Gebiet auf
+  einer Karte, wie viele deiner Funde heute passen und dass neue passende
+  Funde von selbst dazukommen. Bis dahin siehst du nichts von der Liste,
+  und sie zeigt nichts von dir. Du kannst auch ablehnen.
+- Filter und Personenkreis stehen mit der Einladung fest. Später kommt
+  niemand dazu. Wer sonst eingeladen ist, siehst du vor deiner Zusage.
+  Mit ihnen musst du nicht befreundet sein, um ihre Funde zu sehen und
+  sie deine.
+- Anders als beim Teilen einer Liste legst du hier nicht für jeden fest,
+  welche Funde er sieht: Die anderen sehen jeden passenden Fund ganz, mit
+  Ort, Art, Notiz, allen Feldern und Fotos. Was sie daran ändern dürfen,
+  bestimmst du selbst, bis hinunter zu einzelnen Feldern, und kannst es
+  jederzeit ändern.
+- Deine Funde bleiben in deinen eigenen Listen. Steigst du aus, stehen
+  sie nicht mehr in der gemeinsamen Liste. Das Mitmachen endet auch, wenn
+  der Besitzer dich herausnimmt, wenn deine Freundschaft mit ihm endet
+  oder wenn er die Liste löscht.
+- Blockiert einer von zwei Teilnehmern den anderen, bleiben beide in der
+  Liste, sehen dort aber die Funde des anderen nicht mehr, auch nicht
+  deren Fotos. Ein Gerät ohne Netz verliert sie beim nächsten Abgleich.
+  Der Besitzer sieht weiter die Funde von beiden. Wird die Blockierung
+  aufgehoben, sehen die beiden einander dort wieder.
+
+Wer eingeladen ist, wer wann zugestimmt hat und wer was ändern darf,
+liegt auf unserem Server. Einladung, Zusage und Ausstieg stehen als Zeile
+im Chat.
 
 **Administratoren** verwalten die Konten. Dabei sehen sie:
 - deinen Namen und deine E-Mail-Adresse
@@ -123,6 +164,14 @@ dort gespeichert ist. Passwörter und Geräteschlüssel liegen dort nur als
 Hash, die Cloud-Zugänge verschlüsselt. Er greift darauf nur zu, wenn
 Betrieb, Fehlersuche oder Datensicherung es verlangen, und nie, um fremde
 Funde anzusehen.
+
+**Meldungen.** Wenn du jemanden meldest, wird auf dem Server nichts
+gespeichert. Die Meldung geht als E-Mail an die Administratoren, mit
+Name, E-Mail-Adresse und Kontonummer von dir und von der gemeldeten
+Person und mit deinem Text. Von Funden reist nichts mit. Die E-Mail liegt
+im Postfach der Administratoren, bis der Fall erledigt ist.
+Rechtsgrundlage ist der Schutz der Nutzer vor Missbrauch (Art. 6 Abs. 1
+lit. f DSGVO).
 
 **Gut zu wissen:**
 - **Fotografenname:** Wer einen Fund sieht, sieht auch seine Bilder mit
@@ -177,6 +226,7 @@ anderen Ebenen laden nur, wenn du sie einschaltest.
   Mecklenburg-Vorpommern, Niedersachsen, Nordrhein-Westfalen,
   Rheinland-Pfalz, Sachsen, Sachsen-Anhalt, Schleswig-Holstein, Thüringen
 - außerdem Wien, swisstopo (Schweiz), Südtirol und Venetien
+- Landeshauptstadt Wiesbaden: Stadtplan Wiesbaden
 - Bundesamt für Naturschutz: Schutzgebiete
 - Europäische Umweltagentur: Natura-2000-Gebiete
 - Deutsches Zentrum für Luft- und Raumfahrt: Baumarten
@@ -293,6 +343,11 @@ sammeln.
 **Kompass.** Die Karte liest den Lagesensor deines Handys, um deine
 Blickrichtung anzuzeigen. Diese Werte bleiben auf dem Gerät.
 
+**Bewegungssensor.** Stehst du während einer Aufzeichnung länger still,
+fragt die App das GPS nur noch einmal pro Minute ab, um Akku zu sparen.
+Der Bewegungssensor deines Handys meldet, wenn du weitergehst, damit die
+Strecke sofort wieder genau wird. Auch er bleibt auf dem Gerät.
+
 ## 10. Löschen und Aufbewahrung
 
 Deine Daten bleiben gespeichert, bis du sie löschst oder dein Konto
@@ -312,7 +367,9 @@ Was du selbst löschen kannst:
 - **Offline-Material:** einzeln unter Verwaltung → Offline.
 - **Cloud-Verbindung und gekoppelte Geräte:** jederzeit selbst trennen.
 
-**Konto:** Dein Konto löschen wir auf Anfrage an info@wkpilz.de.
+**Konto löschen:** Schreib von der E-Mail-Adresse deines Kontos an
+info@wkpilz.de, dass dein Konto gelöscht werden soll. Wir löschen es
+innerhalb von 30 Tagen und bestätigen es dir per E-Mail.
 
 Was dabei gelöscht wird:
 - alle zum Konto gespeicherten Daten auf dem Server
