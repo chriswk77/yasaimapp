@@ -2804,7 +2804,12 @@ function selectPointNow(pointId) {
     // Incidentally resets a previously moved but unsaved marker to its
     // saved position.
     drawMarker();
-    drawList();
+    /* THE ROW IS MARKED, THE LIST NOT BUILT ANEW (19.12.2026, on the way
+       from „Weiter" to the point window on the phone): opening a point
+       changes which row is the chosen one and nothing else about the
+       sidebar. drawList() stood here and filtered and sorted every point
+       for it — right after createPoint had done exactly that. */
+    markPointRows();
 }
 
 function clearSelection() {
@@ -2816,7 +2821,8 @@ function clearSelection() {
     markUnsaved(false);
     detailVisible(false);
     drawMarker();
-    drawList();
+    // As on opening: the mark goes, the list stands (selectPointNow).
+    markPointRows();
 }
 
 /** Close the window the user's way: asking first when something is unsaved. */
@@ -3320,8 +3326,9 @@ function deskCockpit() {
 /** Where the Fundbrowser opens a find — on its texts for a find just set.
     `from=map` lets the find's arrow lead back HERE rather than to the tiles
     (finds.js, route). */
-function findsAddress(id, tab = null) {
-    return `${start.baseUrl}pages/finds.php#fund=${id}${tab ? `&tab=${tab}` : ''}&from=map`;
+function findsAddress(id, tab = null, late = false) {
+    // late: the server is still looking up the point's height and place — the find asks once more (createPoint).
+    return `${start.baseUrl}pages/finds.php#fund=${id}${tab ? `&tab=${tab}` : ''}&from=map${late ? '&late=1' : ''}`;
 }
 
 /* TO THE FIND IN THE FUNDBROWSER — the pencil, the double click, the name
@@ -3330,8 +3337,8 @@ function findsAddress(id, tab = null) {
    instead of the page leaving (24.11.2026: „nur ein Wechsel der Ansicht,
    nicht ein Wechsel der Seite"); anywhere else it is the address as
    before. */
-function openFind(id, tab = null) {
-    if (!shellOpen('finds', new URL(findsAddress(id, tab), location.href).hash)) location.href = findsAddress(id, tab);
+function openFind(id, tab = null, late = false) {
+    if (!shellOpen('finds', new URL(findsAddress(id, tab, late), location.href).hash)) location.href = findsAddress(id, tab, late);
 }
 
 /* TO THE ADMINISTRATION, at one of its tabs ('#areas'). Inside the desk's
@@ -9457,8 +9464,15 @@ async function createPoint(lat, lon, extra = {}, message = t('Punkt angelegt.'))
            first. Only with the server's number: the Fundbrowser knows no
            provisional one, and a point still waiting in the queue stays on
            the map with its name tag. */
+        /* HEIGHT, MUNICIPALITY AND PROTECTED AREA A FEW SECONDS FROM NOW
+           (19.12.2026): where the server answers before it has asked for
+           them, it says so, and they are fetched afterwards (factsFollow in
+           pointwindow.js) — into this page's record, and at the desk the
+           find's own window does the same for what it shows. */
+        if (response.deriving) pointWindow.factsFollow(response.id);
+
         if (deskCockpit() && !response.pending && response.id > 0) {
-            openFind(response.id, 'text');
+            openFind(response.id, 'text', response.deriving === true);
             return true;
         }
 

@@ -789,6 +789,8 @@ let views = new Map();           // this find's pictures as they were last looke
 let refreshing = false;          // the find's pictures are being fetched anew
 let leaving = false;             // the find is being closed (close)
 let listStale = false;           // the list wants fetching anew once the open find is left (listReload)
+let arriving = 0;                // a „go" is fetching its find — „shown" waits with the list (onShell)
+let lateFind = null;             // the find whose facts the server is still looking up (route, loadDetail)
 let listHiddenAt = null;         // when the tab went out of sight (listReload)
 const LIST_AWAY_MS = 3000;       // a glance at another tab shorter than this keeps the list (listReload)
 
@@ -1886,6 +1888,8 @@ function route() {
            it, and a find opened from here afterwards — a new entry — goes
            back to this one as before. */
         if (extra.has('tab')) showTab(extra.get('tab'));
+        // A point set on the map a moment ago, its height and place still being looked up (loadDetail).
+        if (extra.has('late')) lateFind = id;
         if (extra.size > 0) {
             const state = extra.get('from') === 'map' ? { ...history.state, fromMap: true } : history.state;
             history.replaceState(state, '', '#fund=' + id);
@@ -3089,12 +3093,23 @@ document.addEventListener('finds-open', (e) => {
    while one works on the map. Two words reach it there (shellframe.js):
    - „go" with #fund=<id> — the map's pencil, or a point just set: the
      find opens as if its address had been called. A find this page has
-     never heard of (set on the map a minute ago) is fetched first; the
-     list is only fetched with no find open, so an open one is closed for
-     it — asked first, as on every way out of a find.
+     never heard of (set on the map a minute ago) is fetched first — IT
+     ALONE (findArrive), and an open one is closed for it, asked first as
+     on every way out of a find.
    - „shown" — the page is in sight again: the tiles as the server has
      them now (listReload keeps an open find and catches up when it is
-     left). */
+     left).
+
+   A FIND ON ITS WAY IN FETCHES NO LIST (19.12.2026: „wenn ich einen Punkt
+   setze … dauert es ewig, bis das zweite Fenster geladen ist"). Both words
+   come in one breath when the map sends a find, and each fetched the whole
+   list: „go" to learn of the new find, „shown" a second time beside it —
+   1.6 MB each at three thousand finds, every tile drawn anew, and the
+   second answer thrown away because the find stood open by then (so
+   leaving it fetched a third). Now the new find comes as its one tile
+   (some 400 bytes), and „shown" only notes that the tiles are due while a
+   find is open or on its way: they are not in sight, and whoever leaves
+   the find gets them fresh (showBrowse). */
 onShell('go', async (address) => {
     const hash = address.includes('#') ? address.slice(address.indexOf('#')) : '';
     const hit = /^#fund=(\d+)((?:&\w+=\w+)*)$/.exec(hash);
@@ -3106,23 +3121,36 @@ onShell('go', async (address) => {
         if (wanted) showTab(wanted);
         return;
     }
-    if (opened !== null && !(await mayLeave())) return;
-    if (!byId.has(id)) {
-        if (opened !== null) {
-            cockpit?.close();
-            history.replaceState(null, '', location.pathname + location.search);
-            route();
-        }
-        await listReload();
+    arriving++;
+    try {
+        if (opened !== null && !(await mayLeave())) return;
         if (!byId.has(id)) {
-            toast(t('Diesen Fund gibt es hier nicht mehr.'), 'error');
-            return;
+            if (opened !== null) {
+                cockpit?.close();
+                history.replaceState(null, '', location.pathname + location.search);
+                route();
+            }
+            await findArrive(id);
+            if (!byId.has(id)) {
+                toast(t('Diesen Fund gibt es hier nicht mehr.'), 'error');
+                return;
+            }
         }
+        // The page's own way in: an entry in the history, and route() by the popstate it fires.
+        location.hash = hash;
+    } finally {
+        arriving--;
     }
-    // The page's own way in: an entry in the history, and route() by the popstate it fires.
-    location.hash = hash;
 });
-onShell('shown', () => { listReload(); });
+onShell('shown', () => {
+    // The address names the find from the moment „go" has sent it, before route() opens it.
+    const due = /^#fund=(\d+)/.exec(location.hash);
+    if (arriving > 0 || (due && byId.has(Number(due[1])))) {
+        listStale = true;
+        return;
+    }
+    listReload();
+});
 
 window.addEventListener('popstate', async () => {
     if (opened !== null && cockpit?.dirty() && !(await cockpit.flush()) && !(await cockpit.leaveOk())) {
@@ -3200,6 +3228,13 @@ function loadDetail(f) {
                 cockpit.overview(finds);
             }
             cockpit.open(d);
+            /* A POINT JUST SET: the server answered before it had asked for
+               height, municipality and protected area (data.php,
+               point_create) — the window fetches them in a few seconds. */
+            if (lateFind === f.id) {
+                lateFind = null;
+                cockpit.factsFollow(f.id);
+            }
             /* THE MAP OF A FIND OPENED ON „FUNDPUNKT" (27.11.2026: after a
                reload the map stayed empty — „Erst als ich zu Sequenzen
                gewechselt bin und wieder zurück, wurde mir die Map dann
@@ -3553,6 +3588,35 @@ function findRedraw(f) {
     if (tiles.has(f.id)) { tiles.get(f.id).innerHTML = tileHtml(f); coverThumb(tiles.get(f.id), f); }
     if (rows.has(f.id)) { rows.get(f.id).innerHTML = rowHtml(f); coverThumb(rows.get(f.id), f); }
     show();
+}
+
+/**
+ * ONE FIND THE PAGE HAS NOT HEARD OF, taken among the records — the point
+ * just set on the map (the „go" above says why not the list). It goes to
+ * the front, where the newest stands; its tile is drawn when the find is
+ * left (findRedraw sees a record without a tile), and the next whole list
+ * puts it wherever it belongs. A server that knows no single tile answers
+ * with the list — then that is taken, as before.
+ */
+async function findArrive(id) {
+    let data = null;
+    try {
+        const response = await fetch(`${API}?tile=${id}`, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+        if (response.ok) data = await response.json();
+    } catch {
+        return;   // no connection: the caller says the find is not there
+    }
+    if (Array.isArray(data?.finds)) {
+        takeFinds(data.finds);
+        listRedraw();
+        return;
+    }
+    const f = data?.find;
+    if (!f || byId.has(f.id)) return;
+    finds.unshift(f);
+    byId.set(f.id, f);
+    f.hay = hayOf(f);
+    collectGrown();
 }
 
 /** The list fetched anew and drawn — at once in the tiles, after the find when one stands open. */

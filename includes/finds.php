@@ -145,8 +145,15 @@ function finds_outside_lists(PDO $pdo, int $userId, array $ids): array
  *        `outside` and carrying `lists` — the Fundbrowser's „Listen"
  *        (04.12.2026). The species' finds (species_finds.php) leave it off:
  *        a burn site is no find of any species.
+ * @param int|null $only ONE find's tile instead of all of them (19.12.2026) —
+ *        a point just set on the map opens in the Fundbrowser, which has
+ *        never heard of it; until then it fetched the whole list for that,
+ *        1.6 MB at three thousand finds, and drew every tile anew before the
+ *        new find could open. One's own is asked for alone; only a find
+ *        that is not one's own walks the others' roads, which know no
+ *        single point.
  */
-function finds_overview(PDO $pdo, int $userId, bool $withLists = false): array
+function finds_overview(PDO $pdo, int $userId, bool $withLists = false, ?int $only = null): array
 {
     $finds = [];   // point id => the tile's data, pictures still empty
     $photoLists = [];   // point id => the voucher photos the road delivered
@@ -162,9 +169,9 @@ function finds_overview(PDO $pdo, int $userId, bool $withLists = false): array
         . (column_exists($pdo, 'map_points', 'is_collection')
             ? ', is_collection, collection_id, collection_number, cultured_at, culture_ended_at, identified_at' : '') . '
            FROM map_points
-          WHERE user_id = ? AND deleted_at IS NULL'
+          WHERE user_id = ? AND deleted_at IS NULL' . ($only !== null ? ' AND id = ?' : '')
     );
-    $stmt->execute([$userId]);
+    $stmt->execute($only !== null ? [$userId, $only] : [$userId]);
     $own = $stmt->fetchAll();
     foreach ($own as $p) {
         $finds[(int) $p['id']] = finds_tile($p, true, null, $userId);
@@ -175,9 +182,9 @@ function finds_overview(PDO $pdo, int $userId, bool $withLists = false): array
 
     // THE OTHERS' — through the map's own roads (see the head). The first
     // road to name a point wins; a find reachable twice is one tile.
-    foreach (finds_foreign($pdo, $userId) as $p) {
+    foreach ($only !== null && $finds !== [] ? [] : finds_foreign($pdo, $userId) as $p) {
         $id = (int) $p['id'];
-        if (isset($finds[$id])) {
+        if (isset($finds[$id]) || ($only !== null && $id !== $only)) {
             continue;
         }
         $finds[$id] = finds_tile($p, (int) ($p['owner_id'] ?? 0) === $userId,

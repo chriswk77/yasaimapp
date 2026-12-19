@@ -55,6 +55,7 @@ const PER_PAGE = 50;
 const PRECEDENCE = ['faeu', 'gbif', 'fungi', 'lichens', 'plants', 'animals'];
 
 let list = null;      // [{name, author, german, rl, target, search}] across all packages
+let stock = 0;        // counts every package that came or went — a list built across one is not kept (loadSpeciesList)
 let loading = null;      // loading in progress, so it does not start twice
 let directory = null;
 
@@ -349,6 +350,7 @@ export async function getPackage(identifier) {
     }
 
     list = null;                       // rebuild on the next search
+    stock++;
     return bytes;
 }
 
@@ -357,6 +359,7 @@ export async function removePackage(identifier) {
     const store = await caches.open(STORE);
     await store.delete(packageUrl(identifier));
     list = null;
+    stock++;
 }
 
 // ----------------------------------------------------------------- Search
@@ -424,9 +427,34 @@ export async function loadSpeciesList() {
         try {
             if (!('caches' in window)) return null;
 
-            await syncPackages();
-            const have = await storedPackages();
-            if (have.size === 0) return null;
+            /* WHAT LIES ON THE DEVICE FIRST — THE SERVER IS NOT WAITED FOR
+               (19.12.2026: „die Artenvorschlagsliste soll nicht aufhalten
+               … auch wenn nur die lokale Liste geladen wird … sobald ich
+               ein bisschen Netz habe, verlangsamt halt diese Netzverbindung
+               die ganze Anwendung"). Until then this line awaited
+               syncPackages(): the package directory asked of the server
+               (twelve seconds on a line that hangs, api.js) and every
+               missing package fetched, megabytes of it — all before the
+               packages already lying here were even opened. In the woods
+               with one bar of reception the first names had no local list
+               and waited for the server's answer to each keystroke.
+
+               The packages are compared when the page starts and whenever
+               the lists change (map.js, speciesNeedsSync). Here that runs
+               ON THE SIDE: what it fetches or takes away empties the list
+               (getPackage, removePackage), and the next search builds it
+               anew. Only a device with NOTHING stored waits — there the
+               fetching is the only way to a list at all. */
+            let have = await storedPackages();
+            if (have.size === 0) {
+                await syncPackages();
+                have = await storedPackages();
+                if (have.size === 0) return null;
+            } else if (navigator.onLine !== false) {
+                syncPackages();
+            }
+            // From here on a package that comes or goes is a newer stock than this list's.
+            const built = stock;
 
             const store = await caches.open(STORE);
             const combined = [];
@@ -566,9 +594,10 @@ export async function loadSpeciesList() {
                 if (a.target) a.to = byName.get(a.target) ?? null;
             }
 
-            list = combined;
-            list.packages = [...have.keys()];
-            return list;
+            combined.packages = [...have.keys()];
+            // A package came or went while this was built: good for this search, built anew for the next.
+            if (built === stock) list = combined;
+            return combined;
         } catch (e) {
             // Do not swallow tacitly. During construction exactly that cost
             // half an hour: the list never arrived, and nothing said why.
@@ -632,6 +661,7 @@ export async function refreshSpeciesList() {
 
             await store.put(packageUrl(p.identifier), answer);
             list = null;
+            stock++;
             refreshed.push(p.identifier);
         }
     } catch (e) {
@@ -655,6 +685,46 @@ function fragments(input) {
 function matches(search, fragment) {
     if (search.startsWith(fragment)) return true;
     return search.includes(' ' + fragment);
+}
+
+/**
+ * DOES THE DEVICE HOLD EVERY NAME THE SERVER COULD FIND for these groups?
+ * (19.12.2026: „die Namensliste braucht nicht nochmal den Server fragen,
+ * wenn wir die Liste doch eh schon lokal haben. Das ist wahrscheinlich noch
+ * aus Zeiten, als wir gbif noch nicht lokal hatten.") It was: the point
+ * window asked the server after every pause in typing because GBIF's
+ * 397,000 names lay only there. Since they are a package of their own
+ * (gbif, kept by itself wherever a list holds fungi), the server answers
+ * out of the same tables the device carries — and on a thin line every
+ * such question takes room from the point being sent and the pictures.
+ *
+ * So, per field: is every package of its groups part of the list that
+ * stands? Which packages there are says the server's directory where this
+ * visit has reached it, and what this file knows where it has not
+ * (PACKAGE_GROUP — a group it does not name is its own one package). ONE
+ * PACKAGE MISSING — switched off on this device, not fetched yet — AND THE
+ * ANSWER IS NO: then the server is asked as before, because it knows the
+ * rest. A stored edition may be older than the server's tables; that is
+ * the price of every offline list and is mended at the next start
+ * (refreshSpeciesList).
+ *
+ * @param {string[]|null} groups the field's groups; null means all of them
+ */
+export function coversLocally(groups) {
+    if (!list) return false;
+    const have = new Set(list.packages ?? []);
+    const wanted = groups ? [...new Set(groups)] : null;
+    if (directory) {
+        const due = directory.filter((p) => wanted === null || wanted.includes(groupOf(p.identifier)));
+        if (!due.every((p) => have.has(p.identifier))) return false;
+        // A group without a single package here is one the device knows nothing of.
+        return wanted === null ? due.length > 0 : wanted.every((g) => due.some((p) => groupOf(p.identifier) === g));
+    }
+    if (wanted === null) return false;
+    return wanted.every((g) => {
+        const known = Object.keys(PACKAGE_GROUP).filter((id) => PACKAGE_GROUP[id] === g);
+        return (known.length > 0 ? known : [g]).every((id) => have.has(id));
+    });
 }
 
 /**

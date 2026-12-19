@@ -231,6 +231,55 @@ function json_error(string $message, int $status = 400): never
     json_response(['error' => $message], $status);
 }
 
+/**
+ * WORK THAT FOLLOWS THE ANSWER (19.12.2026: „da darf nicht auf den Server
+ * gewartet werden, sondern solche Sachen … nachträglich eingefügt werden").
+ * What a request owes the person is its answer; what it looks up at
+ * somebody else's server on the way — a height, a municipality, a protected
+ * area — may arrive seconds later. fastcgi_finish_request() hands the
+ * answer over and lets the request go on working (PHP-FPM; measured live at
+ * the hoster on 04.10.2026 for the pictures' names, cloud_names_soon).
+ *
+ * THE SESSION IS LET GO FIRST, or the person's next click would wait for
+ * its lock as long as the work takes — and the answer would have been early
+ * for nothing.
+ *
+ * WHERE THE SERVER CANNOT LET AN ANSWER GO EARLY — the command line, the
+ * built-in server, a host without PHP-FPM — the work runs RIGHT HERE,
+ * before the answer, as it always did. The return value says which it was,
+ * so the caller can tell its reader that something is still to come.
+ *
+ * @return bool true: put off until after the answer; false: done by now
+ */
+function after_answer(callable $work): bool
+{
+    static $waiting = null;
+    if (!function_exists('fastcgi_finish_request')) {
+        $work();
+        return false;
+    }
+    if ($waiting === null) {
+        $waiting = [];
+        register_shutdown_function(static function () use (&$waiting): void {
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                session_write_close();
+            }
+            ignore_user_abort(true);
+            fastcgi_finish_request();
+            // By number, not foreach: a piece of work may put off another.
+            for ($i = 0; $i < count($waiting); $i++) {
+                try {
+                    $waiting[$i]();
+                } catch (Throwable $e) {
+                    error_log('after_answer: ' . $e->getMessage());
+                }
+            }
+        });
+    }
+    $waiting[] = $work;
+    return true;
+}
+
 // ---------------------------------------------------------------------------
 // What a failure may tell the user
 // ---------------------------------------------------------------------------

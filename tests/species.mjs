@@ -265,5 +265,30 @@ r = hits('accipiter badius');
 check('a doubled valid name in one package comes once, with the German name',
     r.length === 1 && r[0].german === 'Schikra', shown(r));
 
+console.log('\nWhether the server still has to be asked');
+
+// 19.12.2026: the point window asks the server only where a package of the
+// field's groups is missing here (coversLocally). The directory was never
+// fetched in this test, so the file's own table of packages decides.
+check('fungi are covered where the DGfM list AND GBIF lie here',
+    species.coversLocally(['fungi']) === true);
+check('a group whose package is not here is not covered',
+    species.coversLocally(['plants']) === false && species.coversLocally(['fungi', 'plants']) === false);
+check('an animal group is its own one package',
+    species.coversLocally(['birds']) === true && species.coversLocally(['birds', 'insects', 'lichens']) === true);
+check('„all groups" is never covered without the server\'s directory',
+    species.coversLocally(null) === false);
+
+// A second device: the same packages, GBIF switched off and gone.
+const gbifKept = packages.gbif;
+delete packages.gbif;
+const lean = await import('../assets/js/species.js?without-gbif');
+await lean.loadSpeciesList();
+check('without GBIF the fungi are not covered — the server knows the rest',
+    lean.coversLocally(['fungi']) === false && lean.coversLocally(['lichens']) === true);
+check('and a device with no list at all covers nothing',
+    (await import('../assets/js/species.js?nothing-loaded')).coversLocally(['fungi']) === false);
+packages.gbif = gbifKept;
+
 console.log(failed === 0 ? '\nAll good.' : `\n${failed} check(s) failed.`);
 process.exit(failed === 0 ? 0 : 1);

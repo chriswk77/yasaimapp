@@ -7,6 +7,8 @@
  *                            the points outside the species lists ride along with
  *                            `outside: true` and their `lists` (the page's „Listen")
  *   GET finds.php?id=<point> one find with all the cockpit asks of it
+ *   GET finds.php?tile=<point> one find as the list carries it (`find`, or null) —
+ *                            for a find the page has not heard of yet
  *   GET finds.php?cover=<point> the address of its first picture's preview
  *                            (the desk map's name tag), or null
  *
@@ -31,6 +33,12 @@ $id = request_id();
 if ($id > 0) {
     $find = find_cockpit($pdo, (int) $me['id'], $id);
     $find === null ? json_error(t('Punkt nicht gefunden.'), 404) : json_response($find);
+}
+
+$tile = (int) ($_GET['tile'] ?? 0);
+if ($tile > 0) {
+    $one = finds_publish_marks($pdo, $me, finds_overview($pdo, (int) $me['id'], true, $tile));
+    json_response(['find' => $one[0] ?? null]);
 }
 
 /* THE BILDARCHIV'S COUNT rides along (02.11.2026): the page offers the

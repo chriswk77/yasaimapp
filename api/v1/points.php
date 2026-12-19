@@ -106,11 +106,16 @@ try {
                 // key for the day, and a find made before the start is
                 // an ordinary own find — no stamp, no clearing.
             }
-            $id = point_create($pdo, $userId, $input);
+            // The foreign services may follow the answer (point_create says why).
+            $id = point_create($pdo, $userId, $input, true);
             // Set into a joint list? Then the share reads it (step 2, 22.09.2026).
             require_once __DIR__ . '/../../includes/joint_lists.php';
             joint_created_note($pdo, $userId, $id);
-            json_response(point_load($pdo, $userId, $id), 201);
+            /* `deriving`: height, municipality and protected area are still
+               being asked — the page fetches the point once more in a few
+               seconds and takes them in (pointwindow.js, factsFollow). */
+            $created = point_load($pdo, $userId, $id);
+            json_response(point_deriving($id) ? [...$created, 'deriving' => true] : $created, 201);
 
         case 'PATCH':
         case 'PUT':

@@ -32,7 +32,7 @@ import { findNumberFallback, findNumberReserved, readFindNumber, normalizeFindNu
 import { api, request } from './api.js';
 import { settings } from './settings.js';
 import { confirm, choose, ask } from './dialogs.js';
-import { loadSpeciesList, searchSpeciesLocally, listGroups, familiarFirst, groupOf } from './species.js';
+import { loadSpeciesList, searchSpeciesLocally, coversLocally, listGroups, familiarFirst, groupOf } from './species.js';
 import * as photos from './photos.js';
 import * as galleryOriginals from './galleryoriginals.js';
 import { icon, iconHtml } from './icons.js';
@@ -1185,7 +1185,8 @@ export function mountPointWindow(host) {
                 const asSynonym = (h) => (h.via ?? '').toLowerCase() === row.name.toLowerCase();
                 const local = searchSpeciesLocally(row.name, 0, speciesGroupsNow);
                 info = local?.hits?.find(same) ?? local?.hits?.find(asSynonym) ?? null;
-                if (!info) {
+                // A name no package here knows is one the server does not know either, where all of them lie here.
+                if (!info && !(local && coversLocally(speciesGroupsNow))) {
                     try {
                         const answer = await api.get('species', { q: row.name, ...speciesGroupParam() });
                         info = answer.hits?.find(same) ?? answer.hits?.find(asSynonym) ?? null;
@@ -1232,6 +1233,8 @@ export function mountPointWindow(host) {
             drawSpecies(local.hits, local.total, true);
             return;
         }
+        // Everything lies here and nothing is left: the server has no further page either.
+        if (local && coversLocally(speciesGroupsNow)) return;
 
         speciesLoading = true;
         api.get('species', { q: search, offset, ...speciesGroupParam() })
@@ -1376,6 +1379,22 @@ export function mountPointWindow(host) {
             if (text.length < 3) { closeSpecies(); return; }
 
             const local = searchSpeciesLocally(text, 0, speciesGroupsNow);
+            /* THE SERVER IS ASKED ONLY FOR WHAT THE DEVICE DOES NOT HOLD
+               (19.12.2026: „die Namensliste braucht nicht nochmal den Server
+               fragen, wenn wir die Liste doch eh schon lokal haben").
+               Where every package of this field's groups lies here —
+               GBIF's world list among them —, the server would answer out
+               of the same tables, a second or several later, and take the
+               thin line from the point just set. So the local answer is
+               the answer, an empty one too: drawSpecies still sets the
+               familiar and the working names on top, or closes the list.
+               One package missing, and everything below runs as it did
+               (coversLocally in species.js says how that is known). */
+            if (local && coversLocally(speciesGroupsNow)) {
+                speciesSearch = text;
+                drawSpecies(local.hits, local.total);
+                return;
+            }
             if (local && local.hits.length > 0) {
                 speciesSearch = text;
                 drawSpecies(local.hits, local.total);
@@ -1433,7 +1452,24 @@ export function mountPointWindow(host) {
         // field itself. And only what already lies on the device is fetched
         // anyway — since the package administration nothing comes by itself
         // anymore.
-        loadSpeciesList();
+        /* THE LIST THAT ARRIVES ANSWERS THE NAME THAT STANDS (19.12.2026).
+           Building it takes a moment on a phone, and whoever typed „bol"
+           meanwhile had asked a list that was not there: nothing came from
+           the device, and on a weak line nothing from the server either —
+           until the next letter. Now the finished list is asked once for
+           what stands in the field, unless suggestions for exactly that
+           stand there already. */
+        const waited = searchSpeciesLocally('') === null;
+        loadSpeciesList().then((list) => {
+            if (!list || !waited || !speciesTarget) return;
+            const text = speciesSearchText();
+            if (text.length < 3 || (!speciesList.hidden && speciesSearch === text)) return;
+            const local = searchSpeciesLocally(text, 0, speciesGroupsNow);
+            if (local && local.hits.length > 0) {
+                speciesSearch = text;
+                drawSpecies(local.hits, local.total);
+            }
+        });
     }
 
     // The title gets suggestions when the list is marked as a species list.
@@ -2516,7 +2552,48 @@ export function mountPointWindow(host) {
         }));
     }
 
-    function fillDetailUneditable(point) {
+    /**
+     * WHAT THE SERVER LOOKS UP AFTER ITS ANSWER (19.12.2026) — height,
+     * municipality and protected area of a point just set come from three
+     * foreign services, and the server no longer makes the creating wait
+     * for them (includes/data.php, point_create): its answer says
+     * `deriving`, and the facts are fetched here a few seconds later.
+     *
+     * ONLY THE FACTS ARE TAKEN, into the record that stands, and only the
+     * facts' lines are drawn anew — by now a name is being typed into the
+     * window, and neither the fields nor what is still unsaved may be
+     * touched. A second look only where the first found nothing yet; what
+     * is still missing after that comes with the next save's answer or the
+     * next sync.
+     */
+    const LATE_FACTS = ['elevation_m', 'elevation_source', 'elevation_accuracy_m',
+        'municipality', 'region', 'country', 'place_name', 'protected_area'];
+    function factsFollow(id, waits = [4000, 12000]) {
+        const [wait, ...later] = waits;
+        setTimeout(async () => {
+            if (!state.points.has(id)) return;
+            let fresh;
+            try {
+                fresh = await api.get('points', { id });
+            } catch {
+                return;   // no line: the next save or sync brings them
+            }
+            const point = state.points.get(id);
+            if (!point) return;
+            let arrived = false;
+            for (const key of LATE_FACTS) {
+                if (fresh[key] == null || fresh[key] === point[key]) continue;
+                point[key] = fresh[key];
+                arrived = true;
+            }
+            delete point.deriving;
+            // The facts' lines alone — the pictures below them have not changed and are not asked for again.
+            if (arrived && state.selectedId === id) fillDetailUneditable(point, true);
+            else if (!arrived && later.length > 0) factsFollow(id, later);
+        }, wait);
+    }
+
+    function fillDetailUneditable(point, factsOnly = false) {
         /* TWO FORMS OF THE SAME FACTS (30.09.2026: „In der
            Titelzeile soll eigentlich eine verkürzte Version stehen. Man könnte
            ja einen Info-Knopf machen … Und dann kommen da genau die ganzen
@@ -2763,6 +2840,7 @@ export function mountPointWindow(host) {
            and the table are gone from the window (pointwindow.css). */
         fields.accuracy.innerHTML = parts.filter((html) => /fact-(number|accuracy|elevation)/.test(html)).join(' · ');
         drawFactsTable(more);
+        if (factsOnly) return;
 
         /* NO „ANGELEGT …" ANY MORE (18.10.2026: „Ist egal, wann das
            angelegt wurde. Die Fundzeit ist das Wichtige"). The day the record
@@ -4412,6 +4490,7 @@ export function mountPointWindow(host) {
         detailVisible,
         drawExtraFields,
         drawOutlineRow,
+        factsFollow,
         fillDetail,
         foreignInWindow,
         getSpeciesList,

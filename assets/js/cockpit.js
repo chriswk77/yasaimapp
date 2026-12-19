@@ -400,6 +400,9 @@ export function mountCockpit(start, host) {
             } catch { /* the next load brings it */ }
         },
 
+        /** A point just set: its height, municipality and protected area arrive after the answer (pointwindow.js). */
+        factsFollow: (id) => windowApi.factsFollow(id),
+
         /** Draw the Belege of the open find again — after the viewer changed a name or removed a picture. */
         redrawGallery() {
             const point = state.points.get(openId) ?? state.sharedPoints.get(openId);

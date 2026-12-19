@@ -2517,9 +2517,12 @@ function point_elevations(array $data, float $lat, float $lon): array
 /**
  * Create a point. Expects at least lat and lon.
  *
+ * @param bool $answerFirst the foreign services — height, municipality,
+ *        protected area — may follow the answer (point_services_follow);
+ *        only the API asks for it, whose reader takes them in afterwards
  * @throws InvalidArgumentException if the coordinates are no good
  */
-function point_create(PDO $pdo, int $userId, array $data): int
+function point_create(PDO $pdo, int $userId, array $data, bool $answerFirst = false): int
 {
     // A species from an Aufsammlung takes its place, day and finder (collections.php).
     $data = collection_before_create($pdo, $userId, $data);
@@ -2739,7 +2742,31 @@ function point_create(PDO $pdo, int $userId, array $data): int
            redirects there; municipalities_content.php the same way),
            exactly like protected_area_record()'s catch-up already works —
            three tools with one shared design, not three different ones. */
-        if (($data['import_id'] ?? null) === null) {
+        /* THE FOREIGN SERVICES MAY FOLLOW THE ANSWER (19.12.2026: „wenn
+           ich einen Punkt setze … dauert es ewig, bis das zweite Fenster
+           geladen ist … da darf nicht auf den Server gewartet werden").
+           Measured that day on a throwaway point: 2.3 s for one creating,
+           of which the height took 0.4, the municipality 0.2 and the
+           protected area 2.1 — three foreign servers, asked one after the
+           other while the browser waited for its point's number. At the
+           desk the find opens only with that number; on the phone the
+           name typed meanwhile queued behind it.
+
+           Where the caller allows it (the API) and the server can let an
+           answer go early (after_answer), all three are asked AFTER the
+           answer: point_services_follow() below. Everything that reads
+           only our own tables — the Ortslage, the title's reference, the
+           species table, the auto lists — stays here, so the answer
+           carries it. Whoever calls without the word (imports, tests, the
+           fixture) gets the old order, line for line. */
+        $follow = $answerFirst && ($data['import_id'] ?? null) === null
+            && function_exists('fastcgi_finish_request');
+        if ($follow) {
+            after_answer(static fn() => point_services_follow($pdo, $userId, $pointId));
+            point_deriving($pointId, true);
+        }
+
+        if (!$follow && ($data['import_id'] ?? null) === null) {
             // Take the terrain elevation along right away: +/-0.3 m
             // instead of the +/-10 m a satellite receiver manages
             // vertically. After the commit, so a slow or failed service
@@ -2765,6 +2792,8 @@ function point_create(PDO $pdo, int $userId, array $data): int
             if (column_exists($pdo, 'map_points', 'municipality')) {
                 municipality_record($pdo, $userId, $pointId, true);
             }
+        }
+        if (($data['import_id'] ?? null) === null) {
             // The Ortslage beside it — a query of our own, no service to
             // wait for (place_names.php; quiet before 0206 or a file).
             place_name_record($pdo, $pointId);
@@ -2802,7 +2831,7 @@ function point_create(PDO $pdo, int $userId, array $data): int
         // Word for word the same as $withImport further up: both mean
         // "comes from an import", and two spellings of the same question
         // drift apart at the first rebuild.
-        if (($data['import_id'] ?? null) === null) {
+        if (!$follow && ($data['import_id'] ?? null) === null) {
             require_once __DIR__ . '/protected_areas.php';
             protected_area_record($pdo, $userId, $pointId, true);
         }
@@ -2817,6 +2846,62 @@ function point_create(PDO $pdo, int $userId, array $data): int
     } catch (Throwable $e) {
         $pdo->rollBack();
         throw $e;
+    }
+}
+
+/**
+ * Which points of THIS request still wait for the foreign services —
+ * point_create() notes it, the API says it in its answer (`deriving`), and
+ * the page asks for the point once more a few seconds later (pointwindow.js,
+ * factsFollow).
+ */
+function point_deriving(int $pointId, bool $note = false): bool
+{
+    static $late = [];
+    if ($note) {
+        $late[$pointId] = true;
+    }
+    return isset($late[$pointId]);
+}
+
+/**
+ * HEIGHT, MUNICIPALITY AND PROTECTED AREA OF A POINT JUST CREATED — after
+ * its answer (point_create says why, after_answer how).
+ *
+ * ONE AT A TIME, AND NOMINATIM'S SECOND KEPT. While the creating waited for
+ * these itself, the phone's queue paced them without knowing: it sends one
+ * point and awaits its answer, and an answer took a good second. Now the
+ * answers come at once, and twenty points handed in after a dead zone would
+ * ask Nominatim twenty times within two seconds — it allows one a second.
+ * So a lock lets one point through at a time and is held for at least that
+ * second. Whoever does not get it within a few seconds leaves the point as
+ * it is: the five-minute bundle fills height, municipality and protected
+ * area of every point that lacks them (cronjobs/every_5_minutes.php), which
+ * is also the net under everything that fails here.
+ */
+function point_services_follow(PDO $pdo, int $userId, int $pointId): void
+{
+    $lock = $pdo->prepare('SELECT GET_LOCK(?, 8)');
+    $lock->execute(['map_point_services']);
+    if ((int) $lock->fetchColumn() !== 1) {
+        return;
+    }
+    $started = microtime(true);
+    try {
+        elevation_record($pdo, $userId, $pointId, true);
+        if (column_exists($pdo, 'map_points', 'municipality')) {
+            municipality_record($pdo, $userId, $pointId, true);
+        }
+        require_once __DIR__ . '/protected_areas.php';
+        protected_area_record($pdo, $userId, $pointId, true);
+        // Once more: a filter may ask for exactly what has just arrived.
+        autolists_refresh($pdo, $userId, $pointId);
+    } finally {
+        $rest = 1.1 - (microtime(true) - $started);
+        if ($rest > 0) {
+            usleep((int) round($rest * 1000000));
+        }
+        $pdo->prepare('SELECT RELEASE_LOCK(?)')->execute(['map_point_services']);
     }
 }
 
