@@ -22,6 +22,8 @@
  *     in together (own points), and one shared with a group through a
  *     filter — or, before migration 0160, the old boxes with a FOREIGN
  *     hung-in list
+ *   - a gemeinsame Autoliste (since 19.12.2026): one friend has agreed
+ *     and his finds are gathered, one is still invited
  *   - a friendship and a group
  *   - a point in the trash, one without a title, one without a list
  *   - an area with an outline
@@ -440,6 +442,48 @@ $corners = json_encode([[51.34, 9.92], [51.39, 9.92], [51.39, 10.00], [51.34, 10
 $pdo->prepare('INSERT INTO map_areas (user_id, name, corners, created_at, updated_at)
                VALUES (?, ?, ?, NOW(), NOW())')->execute([$anna, 'Hausrevier', $corners]);
 echo "  Gebiet „Hausrevier\" mit Umrandung\n";
+
+/* A GEMEINSAME AUTOLISTE (19.12.2026, migration 0217, includes/gather.php):
+   Anna's auto list „Pilze im Hausrevier" — her species list „Pilze" inside
+   the area above — gathers with Ben and Carla. BEN HAS AGREED, CARLA HAS
+   NOT, and both halves are the point: Ben is the participant whose finds
+   the filter fetches from HIS „Pilze", and Carla's invitation still waits
+   — whoever opens the map as carla meets the consent window, the one
+   surface no other account of the set reaches.
+
+   Each of the two gets the fixed species list for it, with a find inside
+   the area. Ben has one outside as well, which the list must not take,
+   and his „Hallimasch" lies inside but in a plain list: the filter reads
+   species lists only. A gathering fixture in which everything matches
+   would show none of the three edges.
+
+   AFTER THE AREA, because the filter takes its outline — AS CORNERS, not
+   as an id: an auto list's filter stores the ring itself
+   (autolist_filter_read()). An id there is read as no area at all, and
+   the list then takes every find; the first draft of this block did
+   exactly that and reported three of Ben's finds where two lie inside.
+   And only on a schema that has the Mappen ($root === null) and the
+   fixed species lists — before them „Pilze" is no fixed list and
+   gather_invite() refuses it. */
+require_once __DIR__ . '/../includes/gather.php';
+require_once __DIR__ . '/../includes/list_packages.php';
+if ($root === null && gather_ready($pdo) && list_packages_ready($pdo) && autolists_ready($pdo)
+    && friends_ready($pdo) && list_shares_ready($pdo)) {
+    $bensFungi   = list_package_on($pdo, $ben, 'fungi');
+    $carlasFungi = list_package_on($pdo, $carla, 'fungi');
+    demo_point($pdo, $ben, ['title' => 'Russula vesca', 'lat' => 51.3650, 'lon' => 9.9700,
+        'lists' => [$bensFungi], 'found_at' => '2026-08-20 10:15:00']);
+    demo_point($pdo, $ben, ['title' => 'Lactarius deterrimus', 'lat' => 51.3705, 'lon' => 9.9580,
+        'lists' => [$bensFungi], 'found_at' => '2026-09-02 17:30:00']);
+    demo_point($pdo, $ben, ['title' => 'Amanita rubescens', 'lat' => 51.4000, 'lon' => 10.0500,
+        'lists' => [$bensFungi], 'found_at' => '2026-09-03 09:00:00']);
+    demo_point($pdo, $carla, ['title' => 'Mycena pura', 'lat' => 51.3580, 'lon' => 9.9850,
+        'lists' => [$carlasFungi], 'found_at' => '2026-09-10 14:20:00']);
+    [$wood] = autolist_create($pdo, $anna, 'Pilze im Hausrevier', ['sources' => [$fungi], 'areas' => [json_decode($corners, true)]]);
+    $circle = gather_invite($pdo, $anna, $wood, [$ben, $carla], ['title', 'note']);
+    $taken  = gather_agree($pdo, $ben, $circle, ['title', 'note']);
+    printf("  Gemeinsame Autoliste „Pilze im Hausrevier\": Ben macht mit (%d seiner Funde), Carla ist eingeladen\n", $taken);
+}
 
 echo "\nFertig. Anmelden als anna" . DEMO_DOMAIN . " mit " . DEMO_PASSWORD . "\n";
 echo "Die Schutzgebietsgrenzen gehören zum Gerät und werden im Reiter „Offline\" geholt.\n";

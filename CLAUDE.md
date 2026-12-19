@@ -135,6 +135,10 @@ all, SOMEONE ELSE'S LIST SHARED WITH ANNA — since 09.10.2026 in all three
 kinds of „Listen teilen": Ben's list for her with ticks, her „Waldbrände"
 worked in together with Ben, her „Pilze" (in the Mappe „Meine Funde")
 for her group through a filter (before migration 0160 the fixture falls back to the old boxes).
+Since 19.12.2026 a fourth kind stands beside them: her auto list „Pilze im
+Hausrevier" as a GEMEINSAME AUTOLISTE — Ben has agreed and two of his
+finds are gathered (a third lies outside the area), Carla is still
+invited, so the map opened as carla shows the consent window.
 The shared list is why the file exists: a throwaway user without a shared
 list never reaches the one line that draws a hung-in list's shape
 server-side, and on 20.08.2026
@@ -202,8 +206,8 @@ belongs to exactly one component (a button row that wraps). Whoever means
 
 **LISTS ARE FLAT; A MAPPE ONLY GATHERS THEM** (11.10.2026,
 migration 0168, `includes/folders.php`). Every list carries ALL its
-settings itself — colour, shape, species list, fields, who sees it and
-what they may do. A Mappe is a name that gathers lists in the sidebar,
+settings itself — colour, shape, fields, who sees it and what they may do
+(whether it is a species list is no setting any more — next paragraph). A Mappe is a name that gathers lists in the sidebar,
 Organisieren and the point window's list choice, and nothing else: no
 settings, no points, no share, no Mappe inside a Mappe („Die Mappe hat
 überhaupt keine Funktion, außer optisch zusammengefasst"). It is a table
@@ -217,6 +221,44 @@ and passed their settings down); the button „Mappen umstellen"
 each list below a COPY of what it had inherited. Whoever finds a feature
 that wants a setting „for the whole Mappe" builds it per list — the
 sharing window has no „für alle Listen der Mappe" on purpose.
+
+**A SPECIES LIST IS ONE OF TWELVE FIXED ONES, AND A FIND LIES IN AT MOST
+ONE** (decided 04. and 17.12.2026, migration 0216,
+`includes/list_packages.php`). The species lists are the twelve species
+groups — Pilze, Flechten, Pflanzen and the animal groups —, one list per
+group and account (`map_lists.package`), switched on and off in
+Einstellungen → Arten; a new account has the first three. A list the user
+creates himself is NEVER a species list: the tick „Artenliste" and the
+question „Was enthält diese Liste?" are gone from the list window, which
+only says what a list is. And a point lies in AT MOST ONE own species
+list („eine Art in 2 Listen zu führen, ist problematisch, vor allem in 2
+Artenlisten" — such a find was counted, numbered and delivered twice);
+plain lists overlap as ever, and a species list plus plain lists is fine.
+What follows for all code:
+
+- **The server trims, it does not refuse** (`point_lists_one_species()`
+  in `point_lists_set()`): a stale tab or the offline queue may still
+  send two, and a refused save in the woods loses a find. The species
+  list added last wins.
+- **Every list choice shows own species lists as an either-or** (round
+  boxes, `listtree.js`) and plain lists as ticks. With several species
+  lists in view the last used one is preselected — setting a point
+  stays one glance and „Weiter" („Es soll ja alles möglichst schnell
+  gehen im Wald").
+- **A species list that still holds finds cannot be switched off** — the
+  protection `list_delete()` has given a species list since 23.09.2026.
+  An empty one goes and comes freely, as a NEW list each time.
+- **An import's list is always plain.** The window „Sind das Funde?"
+  after the import lays its points into a fixed species list, and they
+  stay in the import list too.
+- **In Organisieren** laying into a species list MOVES (the old species
+  list drops), laying into a plain list ADDS, and the dialog says which.
+- **„Gemeinsam bearbeiten" (`own_points`) exists on plain lists only**
+  (`list_joint_refusal()`); a species list stays shareable with rights
+  and a filter.
+- **A species list without `package` is the old kind** (imports from
+  before, other installations): it keeps working, cannot be created any
+  more, and carries the one-way button „Zur normalen Liste machen".
 
 **Trees indent via `--depth`**, a number on the element, not a class per
 level. The indent sits on the row so everything else stays in one flush
@@ -273,7 +315,8 @@ Points and pictures stay their maker's; removing somebody, his leaving and
 the end of a friendship change what he SEES, never what he owns — whoever
 set points into a list takes them home with him, and a find shared by
 co-ownership SPLITS into two when the friendship ends (point_owners_split).
-„Gemeinsam bearbeiten" is the tick `own_points`; when a joint list's owner
+„Gemeinsam bearbeiten" is the tick `own_points` — on plain lists only
+since 18.12.2026, never on a species list or an auto list; when a joint list's owner
 goes, whoever has worked in it longest becomes its Listenadministrator.
 Every new edge case is tested against this sentence first. Pictures are
 pictures: a picture right reaches voucher photos and cloud recordings
@@ -288,12 +331,49 @@ areas with an outline, burn sites for the pyrophilous first settlers,
 spots anyone may rate, move or refine — few points, every change a chat
 line, the list handed on rather than deleted. They are NOT the way to
 map together. Whoever maps a meadow with others keeps their finds in
-their own main list and opens a share with an area filter on the
-meadow: everyone sees exactly the other's finds from there, and every
-list stays cleanly its finder's („da kann man immer noch sauber
-trennen"). The help says so in its chapter Freigaben (pages/help.php,
-#freigaben); whoever designs a feature around
-joint lists designs it for the working list, not for 1,800 finds.
+their own species list, and every list stays cleanly its finder's („da
+kann man immer noch sauber trennen"): the meadow is a GEMEINSAME
+AUTOLISTE (since 19.12.2026, next paragraph) — or, in one direction
+only, a share with an area filter on the meadow. Whoever designs a
+feature around joint lists designs it for the working list, not for
+1,800 finds.
+
+**A GEMEINSAME AUTOLISTE GATHERS; NOBODY FILES INTO IT** (decided
+04.–17.12.2026, built 19.12.2026, migration 0217, `includes/gather.php`
+— in code a *gathering list*). The way to map a forest together („Was
+aber gehen würde, wäre das gemeinsame Weiterarbeiten von gefilterten
+Listen"): an auto list — a saved filter, „Pilze inside this outline" —
+that its owner opens to single friends. From then on the SAME filter
+runs over every participant's finds and takes what lies in HIS fixed
+species list of the same group and matches. Nobody lays a point in by
+hand, every find stays in its finder's own list, and the list is a view
+across accounts. Its rules, each one „shared is sight and work" applied:
+
+- **Filter and people are locked with the invitation.** Single friends
+  only, no working group (it grows). People can be taken out, never
+  added, and whoever steps out does not come back into THIS list.
+  Another area or other people is a new list — „Es geht ja nichts
+  verloren": the finds lie with their finders.
+- **The friend agrees once, and before that sees nothing and shows
+  nothing** (`agreed_at`). The consent window puts the filter into
+  words, draws the area, counts his finds that match today and says
+  that tomorrow's follow by themselves.
+- **Each side sets the rights on its own finds** — the owner per person
+  as in every share, a participant ONE set for all the others
+  (`own_rights`, `gather_rights_on()` in `point_foreign_rights()`).
+- **It is not a joint list.** `joint` stays 0: no filing by hand, no
+  list trash, and NO HEIR — the filter points at its owner's species
+  lists and area, so a deleted list ends for everybody
+  (`gather_end()`). Plain sharing and gathering exclude each other at
+  one list.
+- **The gathering runs through `autolists_context()`**, which hands
+  `autolists_compute()` and `autolists_refresh()` the lists one has
+  agreed to, their sources translated to one's own species lists. A
+  second computing path would be a second place for the rules to drift;
+  whoever adds a road that keeps auto lists current gets the gathering
+  with it.
+- **The code survives the schema before 0217**: every door asks
+  `gather_ready()`. `tests/gather.php` holds the whole road.
 
 ONE DELIBERATE TWIN: `includes/measures.php` repeats the measurement
 arithmetic the photo window and the plates share

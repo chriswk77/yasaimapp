@@ -34,8 +34,9 @@
  *   in words, the outline on a map, how many of his finds it takes today,
  *   and that tomorrow's follow (gather_invitations).
  *
- *   FILTER AND PEOPLE ARE LOCKED WITH THE INVITATION — „für ein anderes
- *   Gebiet oder andere Personen: neue Liste". The filter of an auto list
+ *   FILTER AND PEOPLE ARE LOCKED WITH THE INVITATION — another area or
+ *   other people is a new list („Es geht ja nichts verloren": the finds
+ *   lie with their finders). The filter of an auto list
  *   never could be changed; the people are locked here: single friends
  *   only, no working group (it grows), nobody added later. Whoever agreed
  *   has agreed to THIS area and THESE people. Taking somebody out and
