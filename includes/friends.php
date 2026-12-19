@@ -291,8 +291,10 @@ function friendship_remove(PDO $pdo, int $me, int $friendshipId): string
  * 19.12.2026) — the gemeinsame Autoliste and the list worked in together:
  * both stay in it, its owner goes on seeing the finds of both, and the
  * two no longer see each other's (container_hidden_sql() in
- * container.php, and the first gate of point_foreign_rights()). That is
- * no reaching in: nobody loses his place, and the list loses no find.
+ * container.php, and the first gate of point_foreign_rights()) — nor
+ * each other's lines in the list's conversation (chat_hidden_sql() in
+ * chat.php). That is no reaching in: nobody loses his place, and the
+ * list loses no find and no line.
  * tests/block.php walks every way a friend is given sight and holds that
  * a block closes each of them.
  */

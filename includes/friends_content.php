@@ -193,10 +193,17 @@ function friends_render(PDO $pdo, int $userId, array $state): void
                                      friendship ends with everything it took along before,
                                      and the two cannot ask each other again until the block
                                      is lifted below. WHAT IS LOST, ALL OF IT (CLAUDE.md,
-                                     dangerous buttons): the chat, the groups, the other's
-                                     Freigaben, the pair's direct shares (friendship_remove). */ ?>
+                                     dangerous buttons): the chat, the groups, the lists the
+                                     other shared, the pair's direct shares (friendship_remove).
+                                     AND SINCE 19.12.2026 the one thing that does not end but
+                                     is hidden: in a list of a third person both stay, and
+                                     neither sees the other's finds (container_hidden_sql) —
+                                     the last sentence of the first paragraph, approved that
+                                     day („der Satz passt"). The old word „Freigaben" went
+                                     with it: the thing is called „Listen teilen" since
+                                     09.10.2026, and one thing has one word. */ ?>
                             <form method="post" action="<?= h($target) ?>"
-                                  data-confirm="<?= h(t('%s und du seid danach keine Freunde mehr. Euer Chat wird gelöscht. Ihr kommt aus den Arbeitsgruppen und Freigaben des anderen heraus. Was ihr euch direkt geteilt habt, seht ihr nicht mehr.', $row['display_name'])
+                                  data-confirm="<?= h(t('%s und du seid danach keine Freunde mehr. Euer Chat wird gelöscht. Ihr kommt aus den Arbeitsgruppen und geteilten Listen des anderen heraus. Was ihr euch direkt geteilt habt, seht ihr nicht mehr. In Listen von anderen, in denen ihr beide seid, seht ihr die Funde des anderen nicht mehr.', $row['display_name'])
                                       . "\n\n" . t('Ihr könnt euch danach nicht mehr anfragen und findet euch in der Suche nicht mehr. Eure Funde bleiben, wo sie sind. Unter „Blockierte Personen" kannst du das wieder aufheben.')) ?>"
                                   data-confirm-title="<?= h(t('%s blockieren?', $row['display_name'])) ?>"
                                   data-confirm-button="<?= h(t('Blockieren')) ?>"

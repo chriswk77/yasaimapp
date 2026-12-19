@@ -392,9 +392,13 @@ piece of SQL does it for every list (`container_hidden_sql()`), the
 first gate of `point_foreign_rights()` closes a find's address and its
 pictures, and the bucket fingerprint counts without the hidden finds, so
 a device lets go of them. Whoever adds a road by which a foreign find
-reaches a viewer puts it through one of the two. `tests/block.php` walks
-every way a friend is given sight; a new way of giving goes in there.
-NOT DECIDED YET: the chat of such a list, two co-owners of a third
+reaches a viewer puts it through one of the two. THE LIST'S CONVERSATION
+FOLLOWS („Ja, Chat ausblenden"): neither reads the other's lines there,
+nor the map's lines about the other's finds, whoever wrote them
+(`chat_hidden_sql()` in the reader AND the unread counter — no dot for a
+line one cannot see; a new kind of line about a find names it in its
+meta). `tests/block.php` walks every way a friend is given sight; a new
+way of giving goes in there. NOT DECIDED YET: two co-owners of a third
 person's find, the excursions.
 
 ONE DELIBERATE TWIN: `includes/measures.php` repeats the measurement

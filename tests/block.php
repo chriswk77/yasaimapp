@@ -39,6 +39,12 @@
  * gemeinsame Autoliste, the other such room, stands in tests/gather.php
  * („A block between two who take part").
  *
+ * AND THE LIST'S CONVERSATION (chat_hidden_sql() in chat.php): neither
+ * reads what the other wrote there, nor the map's lines about the other's
+ * finds — also when a THIRD person changed one, for that line carries the
+ * hidden find's title. No dot lights for a line one cannot see. The owner
+ * reads everything, and the block lifted, the lines stand there again.
+ *
  * WHAT IS NOT HERE: the finds two owned together split
  * (tests/point_owners_split.php); the conversation goes with the
  * friendship (tests/friend_chat.php).
@@ -216,9 +222,56 @@ try {
         check(in_array($cSet, $inTrash($dora), true) && !in_array($cSet, $inTrash($ben), true),
             'her find taken out of the list stands in the list\'s trash for the owner, not for him');
     }
+
+    echo "And in that list's conversation:\n";
+    // Written while the block stands. When a line was said does not
+    // matter — the sieve asks who looks, each time he looks.
+    $said  = chat_write($pdo, $carla, $room, 'PRUEF Carla spricht');
+    $bSaid = chat_write($pdo, $ben,   $room, 'PRUEF Ben spricht');
+    $dSaid = chat_write($pdo, $dora,  $room, 'PRUEF Dora spricht');
+    // The map's own lines: Carla changes her find, Dora changes Carla's
+    // (in a list worked in together anybody may) and Ben's.
+    $marks = [];
+    foreach ([[$carla, $cSet2 = point_create($pdo, $carla, ['lat' => 50.13, 'lon' => 8.13, 'title' => 'PRUEF Carlas zweite', 'lists' => [$doras]]), 'cOwn'],
+              [$dora, $cSet2, 'dOnC'], [$dora, $bSet, 'dOnB']] as [$actor, $pointId, $mark]) {
+        $before = (int) $pdo->query("SELECT COALESCE(MAX(id), 0) FROM map_container_messages WHERE container_id = $room")->fetchColumn();
+        chat_note($pdo, $actor, $room, 'PRUEF hat etwas geändert (' . $mark . ')', ['point' => $pointId, 'created' => false, 'changes' => []]);
+        $marks[$mark] = (int) $pdo->query("SELECT MAX(id) FROM map_container_messages WHERE container_id = $room AND id > $before")->fetchColumn();
+    }
+    $read = static fn(int $who): array => array_column(chat_messages($pdo, $who, $room)['messages'], 'id');
+    check(chat_member($pdo, $ben, $room) && chat_member($pdo, $carla, $room), 'both still belong to the conversation');
+    check(!in_array((int) $said['id'], $read($ben), true) && !in_array((int) $bSaid['id'], $read($carla), true),
+        'neither reads what the other said');
+    check(!in_array($marks['cOwn'], $read($ben), true), 'nor the map\'s line about what she did');
+    check(!in_array($marks['dOnC'], $read($ben), true) && in_array($marks['dOnC'], $read($carla), true),
+        'a third person\'s line about HER find is hidden from him — it names a find he does not see — and shown to her');
+    check(!in_array($marks['dOnB'], $read($carla), true) && in_array($marks['dOnB'], $read($ben), true),
+        'and the same the other way round');
+    check(in_array((int) $dSaid['id'], $read($ben), true) && in_array((int) $dSaid['id'], $read($carla), true)
+        && in_array((int) $bSaid['id'], $read($ben), true),
+        'what the owner says and what one said oneself stay');
+    check(count(array_intersect($read($dora), [(int) $said['id'], (int) $bSaid['id'], $marks['cOwn'], $marks['dOnC'], $marks['dOnB']])) === 5,
+        'the owner reads everything');
+    $highest = (int) $pdo->query("SELECT MAX(id) FROM map_container_messages WHERE container_id = $room")->fetchColumn();
+    check(chat_messages($pdo, $ben, $room)['latest'] === $highest,
+        'the highest number counts the hidden lines too, so the window reports them read');
+    // Ben has read nothing yet: what lights his dot is the owner's two
+    // lines he can see (her word and her change of HIS find) — not the
+    // three lines hidden from him.
+    $pdo->prepare('DELETE FROM map_container_state WHERE user_id = ? AND container_id = ?')->execute([$ben, $room]);
+    $dot = chat_unread($pdo, $ben)[$room] ?? ['unread' => 0];
+    $visibleToBen = count(array_filter($read($ben), static fn(int $id): bool =>
+        (int) $pdo->query("SELECT user_id FROM map_container_messages WHERE id = $id")->fetchColumn() !== $ben));
+    check($dot['unread'] === $visibleToBen && $visibleToBen >= 2, 'no dot lights for a line one cannot see');
+    $pdo->prepare("UPDATE map_container_messages SET meta = ? WHERE id = ?")->execute(['{\"point\":' . $cSet2 . ',\"cut', $marks['dOnC']]);
+    check(in_array($marks['dOnC'], $read($ben), true) && in_array((int) $dSaid['id'], $read($ben), true),
+        'a meta that no longer parses does not take the conversation down — the line names no find and is shown');
+
     user_unblock($pdo, $carla, $ben);
     check(in_array($bSet, $handed($carla), true) && $sees($carla, $bSet),
         'here the lifted block does bring the sight back — both stood in the list all along');
+    check(in_array((int) $said['id'], $read($ben), true) && in_array($marks['cOwn'], $read($ben), true),
+        'and the conversation stands there whole again');
 } finally {
     $idList = implode(',', $accounts);
     if (friend_chat_ready($pdo)) {

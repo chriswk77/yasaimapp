@@ -8,6 +8,11 @@
  * joined. A shared memory that starts at the moment of joining is
  * worthless to the newcomer, and it is the newcomer who needs it most.
  *
+ * ONE EXCEPTION, AND IT IS A BLOCK (decided 19.12.2026, chat_hidden_sql()):
+ * two who blocked each other and still stand in the same list of a third
+ * person do not read each other there — neither the other's lines nor the
+ * map's lines about the other's finds. Everybody else reads everything.
+ *
  * EVERY CALL CHECKS MEMBERSHIP AGAIN. Not because the interface would let
  * anybody through, but because it is not the boundary — the boundary is
  * here, and it has to hold even if somebody addresses the endpoint by
@@ -101,6 +106,67 @@ function chat_ready(PDO $pdo): bool
  *   a device that has fallen behind would never learn where it stands.
  */
 /**
+ * What a viewer is not shown in a list's conversation, as a piece of SQL
+ * for the readers below: empty, or two conditions on the message row.
+ *
+ * A BLOCK REACHES THE CONVERSATION OF A THIRD PERSON'S LIST TOO (decided
+ * 19.12.2026 — asked whether the lines of the blocked one should be hidden
+ * there, the maintainer answered: „Ja, Chat ausblenden"). The finds of the
+ * two are hidden from each other in such a list (container_hidden_sql() in
+ * container.php holds the rule and its reasons); a conversation that went
+ * on showing the other's words, and the titles of his finds in the map's
+ * lines, would leave the block half done. So for the one who looks:
+ *
+ *   - NO LINE WRITTEN BY SOMEBODY A BLOCK STANDS BETWEEN — spoken or the
+ *     map's own („hat „X" geändert").
+ *   - NO LINE ABOUT A FIND OF HIS, whoever wrote it. In a list worked in
+ *     together anybody may change anybody's point, and the line of a third
+ *     person then carries the title of a find that is hidden. Such a line
+ *     says what it is about in its meta (0121): 'point' for a change
+ *     (joint_line), 'hint' for a find shown on directly
+ *     (point_hint_tell_holder).
+ *
+ * NOBODY IS TOLD, on either side: the two write on as before, the others
+ * read both, and each of the two simply does not see the other. A marker
+ * „hidden line" would say exactly what the block is meant to spare.
+ *
+ * THE META IS READ AS JSON, behind JSON_VALID. It is written by
+ * json_encode and nothing else, but the column is TEXT: a line cut by the
+ * column's length would no longer parse, and JSON_EXTRACT on such a text
+ * is an error in MySQL — it would take the whole conversation down for
+ * this viewer. A meta that does not parse names no find and is shown.
+ *
+ * WHAT IT DOES NOT CATCH: the line about a picture edit
+ * (picture_edits.php). Its meta names the picture, not the find, and it is
+ * only written between two who are not friends; it would need a join per
+ * kind of picture. And a spoken line that MENTIONS the other — words are
+ * words.
+ *
+ * ONLY WHERE SOMEBODY IS BLOCKED AT ALL. chat_unread() runs on every load
+ * of the map; for everybody without a block — nearly everybody — the
+ * piece is empty and the queries are what they were.
+ */
+function chat_hidden_sql(PDO $pdo, int $viewerId, string $alias = 'n'): string
+{
+    $hidden = user_block_partners($pdo, $viewerId);
+    if ($hidden === []) {
+        return '';
+    }
+    $in  = implode(',', $hidden);
+    $sql = " AND $alias.user_id NOT IN ($in)";
+    if (chat_meta_ready($pdo)) {
+        $sql .= " AND NOT EXISTS (
+                    SELECT 1 FROM map_points hp
+                     WHERE hp.user_id IN ($in)
+                       AND hp.id = CASE WHEN JSON_VALID($alias.meta) THEN
+                               CAST(JSON_UNQUOTE(COALESCE(JSON_EXTRACT($alias.meta, '$.point'),
+                                                          JSON_EXTRACT($alias.meta, '$.hint'))) AS UNSIGNED)
+                           END)";
+    }
+    return $sql;
+}
+
+/**
  * Who may read and write a container's chat. A box: every member. A list
  * share (migration 0160): the owner, whoever works in the list and whoever
  * is reached through a working group — a friend who only looks talks to
@@ -128,7 +194,11 @@ function chat_messages(PDO $pdo, int $userId, int $containerId, int $since = 0):
         . ($withKind ? ', n.kind' : '') . ($withMeta ? ', n.meta' : '') . '
            FROM map_container_messages n
            JOIN map_users u ON u.id = n.user_id
-          WHERE n.container_id = ? AND n.id > ?
+          WHERE n.container_id = ? AND n.id > ?'
+          /* IN THE QUERY, BEFORE THE LIMIT: sifted afterwards, a page of
+             nothing but hidden lines would come back empty, the window
+             would keep its place and ask for the same page for ever. */
+          . chat_hidden_sql($pdo, $userId) . '
           ORDER BY n.id
           LIMIT ' . CHAT_PAGE
     );
@@ -148,6 +218,11 @@ function chat_messages(PDO $pdo, int $userId, int $containerId, int $since = 0):
         'replaces'    => (int) ((json_decode((string) ($z['meta'] ?? ''), true) ?: [])['replaces'] ?? 0),
     ], $stmt->fetchAll());
 
+    /* THE HIGHEST NUMBER COUNTS THE HIDDEN LINES TOO, on purpose. The
+       window reports it as read (chat.js), so a line hidden by a block is
+       read the moment it is written — and when the block is lifted, the
+       old lines stand in the conversation again without lighting a dot
+       for things said weeks ago. */
     $latest = $pdo->prepare('SELECT COALESCE(MAX(id), 0) FROM map_container_messages WHERE container_id = ?');
     $latest->execute([$containerId]);
 
@@ -622,7 +697,10 @@ function chat_unread(PDO $pdo, int $userId): array
                   ON g.container_id = n.container_id AND g.user_id = ?
           WHERE n.container_id IN ($space)
             AND n.user_id <> ?
-            AND n.id > COALESCE(g.read_up_to, 0)
+            AND n.id > COALESCE(g.read_up_to, 0)"
+            // A line a block hides lights no dot: one would open the
+            // conversation and find nothing new (chat_hidden_sql()).
+            . chat_hidden_sql($pdo, $userId) . "
           GROUP BY n.container_id"
     );
     $stmt->execute(array_merge([$userId], $ids, [$userId]));

@@ -1660,11 +1660,13 @@ function container_list_ids(PDO $pdo, int $containerId): array
  * fingerprint of exactly these two viewers moves the moment the block is
  * set or lifted, and their next visit fetches the bucket anew.
  *
- * WHAT IT DOES NOT REACH, and nobody has decided yet: the chat of such a
- * list (a line of the blocked one, or about his find, is still read), two
- * co-owners of a third person's find (point_owners_split() keeps to
- * holder and co-owner), and the excursions, which have readers of their
- * own.
+ * THE LIST'S CONVERSATION FOLLOWS THE SAME RULE (chat_hidden_sql() in
+ * chat.php, decided the same day): neither reads the other's lines there,
+ * nor the map's lines about the other's finds.
+ *
+ * WHAT IT DOES NOT REACH, and nobody has decided yet: two co-owners of a
+ * third person's find (point_owners_split() keeps to holder and
+ * co-owner), and the excursions, which have readers of their own.
  */
 function container_hidden_sql(PDO $pdo, ?int $viewerId, string $alias = 'p'): string
 {

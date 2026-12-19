@@ -1482,8 +1482,8 @@ return [
         => 'The share "%s" disappears from your overview, and your hung-in list is unhooked. You only get back in if %s admits you again.',
     'Die Freigabe „%s" verschwindet aus deiner Übersicht. Zurück kommst du nur, wenn %s dich wieder aufnimmt.'
         => 'The share "%s" disappears from your overview. You only get back in if %s admits you again.',
-    '%s und du seid danach keine Freunde mehr. Euer Chat wird gelöscht. Ihr kommt aus den Arbeitsgruppen und Freigaben des anderen heraus. Was ihr euch direkt geteilt habt, seht ihr nicht mehr.'
-        => '%s and you are no longer friends afterwards. Your chat is deleted. You both leave each other\'s working groups and shares. What you shared directly with each other is gone for both of you.',
+    '%s und du seid danach keine Freunde mehr. Euer Chat wird gelöscht. Ihr kommt aus den Arbeitsgruppen und geteilten Listen des anderen heraus. Was ihr euch direkt geteilt habt, seht ihr nicht mehr. In Listen von anderen, in denen ihr beide seid, seht ihr die Funde des anderen nicht mehr.'
+        => '%s and you are no longer friends afterwards. Your chat is deleted. You both leave each other\'s working groups and shared lists. What you shared directly with each other is gone for both of you. In other people\'s lists that you are both in, you no longer see each other\'s finds.',
     'Die Funde aus %d Exkursionen konnten nicht geholt werden.'
         => 'The finds from %d excursions could not be fetched.',
     'Die Funde aus „%s" konnten nicht geholt werden.'
