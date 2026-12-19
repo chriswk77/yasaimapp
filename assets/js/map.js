@@ -318,7 +318,8 @@ const state = {
 const listTree = mountListTree({
     start,
     state,
-    drawList,
+    // It redraws the sidebar when a branch is folded in a window — the tree is all a fold changes (drawListTree).
+    drawList: () => drawListTree(),
     shortNameOf,
     get sharedLists() { return sharedLists; },
     get sharedStart() { return sharedStart; },
@@ -3844,7 +3845,7 @@ function sectionTitle({ name, key, collapsed, choice = null, unread = 0 }) {
         if (state.sectionsCollapsed.has(key)) state.sectionsCollapsed.delete(key);
         else state.sectionsCollapsed.add(key);
         settings.set('sidebarSectionsCollapsed', [...state.sectionsCollapsed]);
-        drawList();
+        drawListTree();
     });
 
     return title;
@@ -3870,8 +3871,21 @@ function drawList() {
        forget what it never had to call. Cheap when nothing changed
        (rememberFilterConditions compares before writing). */
     rememberFilterConditions();
+    drawListTree();
+    drawPointList();
+}
+
+/* THE TREE ALONE — what a fold redraws (19.12.2026: „Wenn ich dort eine
+   geteilte Liste auf- oder zuklappe, dann hat das eine richtig lange
+   Verzögerung, bis überhaupt in der Sidebar was passiert"). Until then
+   every fold ended in drawList(), and that built every point row anew as
+   well: measured with 3,000 points in sight, 270 ms of script and 150 ms
+   of layout for a triangle that changes nothing about the points. A fold
+   is a matter of overview, not of selection — it calls this, and the
+   points stay as they stand. Whatever changes WHICH points are shown (a
+   tick, a filter, a new point) still calls drawList(). */
+function drawListTree() {
     listSection.innerHTML = '';
-    pointSection.innerHTML  = '';
 
     // The tree, level by level. Collapsed branches are skipped — their
     // points remain untouched by that, collapsing is a matter of overview
@@ -4037,6 +4051,89 @@ function drawList() {
     // ticked keys, so its size IS that number.
     setTabCount(sidebarTabs.listCount,
         myChoice.checked + state.visibleShared.size + state.visibleExcursions.size);
+}
+
+/* THE POINT ROWS ARE BUILT AS FAR AS ONE LOOKS (19.12.2026, the same
+   complaint: setting a point and folding a list both waited for this
+   list). Every redraw built a row for every point in sight — a button, its
+   symbol, name, facts and pencil, three listeners — although the column
+   shows some fifteen of them. Now the list is a PLAN: what stands in it,
+   in order, each entry able to build its row. The first POINT_ROWS_STEP
+   rows are built at once; the rest come as one scrolls towards them
+   (pointRowsFollow). A spacer below the built rows stands for the ones not
+   built yet, at the height the built ones have on average, so the scroll
+   bar shows the whole list and a place far down — dragged to, or
+   remembered from before the redraw (scrollkeep.js) — is a place one can
+   stand at: the rows up to it are built when one arrives.
+
+   NOT A WINDOW THAT RECYCLES ROWS. Rows differ in height (a name that
+   wraps, a fact line or none), so a true virtual list would have to
+   measure or guess every one of them; built rows simply stay. Whoever
+   scrolls through all 3,000 has them all, as before — only not on every
+   tick, fold and new point.
+
+   WHAT ASKS FOR A ROW BY ITS POINT (markPointRows, a marker clicked on
+   the map) has it built first (pointRowEnsure). */
+const POINT_ROWS_STEP = 120;
+/** How far below the lower edge rows are built ahead, in pixels. */
+const POINT_ROWS_AHEAD = 800;
+let pointRowPlan = [];      // [{ id: point id or null (a group's head), build: () => Element }]
+let pointRowsBuilt = 0;
+let pointRowHeight = 46;    // the built rows' average height — a guess until some are measured
+const pointRowRest = document.createElement('div');
+pointRowRest.className = 'point-rows-rest';
+pointRowRest.setAttribute('aria-hidden', 'true');
+
+/** Build the rows up to `until` (a count), no further than the plan reaches. */
+function pointRowsBuild(until) {
+    const end = Math.min(until, pointRowPlan.length);
+    if (end > pointRowsBuilt) {
+        const rows = document.createDocumentFragment();
+        for (let i = pointRowsBuilt; i < end; i++) rows.append(pointRowPlan[i].build());
+        pointRowsBuilt = end;
+        pointSection.insertBefore(rows, pointRowRest);
+    }
+    const rest = pointRowPlan.length - pointRowsBuilt;
+    pointRowRest.hidden = rest === 0;
+    pointRowRest.style.height = rest === 0 ? '' : Math.round(rest * pointRowHeight) + 'px';
+}
+
+/** The rows the place one stands at needs — after a scroll, and after a redraw that kept the place. */
+function pointRowsFollow() {
+    // Not in sight (a hidden sidebar has no height): nothing to follow, and every measure below would read 0.
+    if (pointSection.clientHeight === 0) return;
+    /* Where something stands in the list's own length. By the boxes on the
+       screen and not by offsetTop: that one counts from whichever ancestor
+       happens to be positioned, and the list is not. */
+    const placeOf = (el) => el.getBoundingClientRect().top - pointSection.getBoundingClientRect().top + pointSection.scrollTop;
+    // Step by step: each one moves the spacer down, and its top says how far the built rows reach.
+    while (pointRowsBuilt < pointRowPlan.length) {
+        const reach = placeOf(pointRowRest);
+        if (reach >= pointSection.scrollTop + pointSection.clientHeight + POINT_ROWS_AHEAD) break;
+        const first = pointSection.querySelector('.point-row');
+        if (first && reach > placeOf(first)) pointRowHeight = (reach - placeOf(first)) / pointRowsBuilt;
+        pointRowsBuild(pointRowsBuilt + POINT_ROWS_STEP);
+    }
+}
+pointSection.addEventListener('scroll', pointRowsFollow, { passive: true });
+
+/** The row of this point, built if the plan holds it and it was not yet — true when it stands. */
+function pointRowEnsure(id) {
+    const at = pointRowPlan.findIndex(entry => entry.id === id);
+    if (at < 0) return false;
+    if (at >= pointRowsBuilt) pointRowsBuild(at + 1 + POINT_ROWS_STEP / 2);
+    return true;
+}
+
+function drawPointList() {
+    /* THE PLACE IS KEPT BY HAND. Emptied and filled in one go the browser
+       never saw a shorter list and the place survived by itself; reading
+       the spacer's place (pointRowsFollow) is a layout in between, and it
+       would clamp the place to the first rows. */
+    const place = pointSection.scrollTop;
+    pointSection.innerHTML  = '';
+    pointRowPlan = [];
+    pointRowsBuilt = 0;
 
     // Right column: the points of the chosen lists, filtered by the search.
     //
@@ -4084,22 +4181,31 @@ function drawList() {
             // expanded to see the same name once more would only be one
             // more click.
             if (group.points.length === 1) {
-                pointSection.append(pointRow(group.points[0]));
+                const point = group.points[0];
+                pointRowPlan.push({ id: point.id, build: () => pointRow(point) });
                 continue;
             }
 
-            pointSection.append(groupRow(group));
+            pointRowPlan.push({ id: null, build: () => groupRow(group) });
             if (state.openNames.has(group.name)) {
                 for (const point of group.points) {
-                    pointSection.append(pointRow(point, true));
+                    pointRowPlan.push({ id: point.id, build: () => pointRow(point, true) });
                 }
             }
         }
-        return;
+    } else {
+        for (const point of byTime(visible)) {
+            pointRowPlan.push({ id: point.id, build: () => pointRow(point) });
+        }
     }
 
-    for (const point of byTime(visible)) {
-        pointSection.append(pointRow(point));
+    pointSection.append(pointRowRest);
+    pointRowsBuild(POINT_ROWS_STEP);
+    if (place > 0) {
+        pointSection.scrollTop = place;
+        pointRowsFollow();
+        // The layout in between may have clamped it to the rows built first.
+        pointSection.scrollTop = place;
     }
 }
 
@@ -4481,6 +4587,8 @@ function deskPeek(point) {
    a sidebar of hundreds of rows — and the row comes into sight when the
    marker was clicked on the map. */
 function markPointRows(reveal = false) {
+    // The row to bring into sight may not be built yet (drawPointList).
+    if (reveal && state.peekedId !== null) pointRowEnsure(state.peekedId);
     for (const row of document.querySelectorAll('.point-row[data-point-id]')) {
         const id = Number(row.dataset.pointId);
         const on = id === state.selectedId || id === state.peekedId;
@@ -4634,7 +4742,7 @@ function listRow({ id, name, color, shape, active, editable,
             if (state.collapsed.has(id)) state.collapsed.delete(id);
             else state.collapsed.add(id);
             settings.set('collapsedLists', [...state.collapsed]);
-            drawList();
+            drawListTree();
         };
         arrow.addEventListener('click', (e) => { e.stopPropagation(); toggle(); });
         /* Here the row was already almost entirely clickable, because the
@@ -4679,7 +4787,7 @@ function listRow({ id, name, color, shape, active, editable,
             if (state.collapsed.has(id)) state.collapsed.delete(id);
             else state.collapsed.add(id);
             settings.set('collapsedLists', [...state.collapsed]);
-            drawList();
+            drawListTree();
             return;
         }
         if (state.visible.has(id)) {
@@ -5433,7 +5541,7 @@ function sharedRow({ key, name, color, shape, active = false, depth = 0, chosen 
         if (state.collapsedShared.has(key)) state.collapsedShared.delete(key);
         else state.collapsedShared.add(key);
         settings.set('collapsedShared', [...state.collapsedShared]);
-        drawList();
+        drawListTree();
     };
 
     const arrow = document.createElement('button');
