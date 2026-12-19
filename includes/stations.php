@@ -1,60 +1,100 @@
 <?php
 /**
- * The weather stations — the DWD's measuring stations as points on the
- * map, each with what it measured and what the map guesses at its spot.
+ * The weather stations — the DWD's measuring stations, read every day and
+ * VERRECHNET INTO THE GROWTH CHANCE (includes/growth.php). No layer of
+ * their own any more.
  *
- * WHY (step three of the growth plan, 07.12.2026: „mache weiter mit
- * schritt 3"). The growth chance (includes/growth.php) reckons with a
- * weather model on a grid of some 25 km and with the radar; neither is a
- * measurement on the ground. A station is. Laid over the rain picture in
- * the rain picture's colours, a dot that stands out from the ground
- * around it says at one glance where radar and gauge disagree; a click
- * says by how much, for the rain, the frost, the ground's moisture and
- * its warmth. It is the yardstick for the fourth step — holding the
- * guess against the finds — and for anybody who wonders whether a pale
- * patch is true.
+ * WHY (19.12.2026: „Den sollst du nur benutzen, die Wetterstationen, um
+ * mit den restlichen Daten der Wuchschance abzugleichen. Sie verrechnen.
+ * Einen extra Layer Wetterstationen brauche ich nicht."). From 07.12.2026
+ * they stood on the map as dots beside the guess; that was a yardstick
+ * for reading, and the maintainer wanted the yardstick used instead. The
+ * growth chance reckons with a weather model on a grid of a quarter
+ * degree; a station is a measurement on the ground. Where one stands,
+ * its measurement now moves the model's values, and the picture shows
+ * the corrected chance.
  *
- * WHY ONLY THE DWD (the same day). The private stations the plan hoped
- * for are not to be had cleanly: Ecowitt's map of other people's stations
+ * WHAT IS CORRECTED, AND WHAT IS NOT (measured 07.12.2026 at 461–480
+ * stations against the model at their spots):
+ * - THE NIGHT'S LOWEST TEMPERATURE, day by day: station and model agree
+ *   in the mean (frost nights 4.47 and 4.47 a week) but not place by
+ *   place — at 173 of 461 stations they differ by one night or more, and
+ *   the fourth night is the maintainer's rule. Corrected per DAY, not per
+ *   week, so the rule and the way back after it (growth_summary) run on
+ *   the corrected nights alike.
+ * - THE GROUND'S WARMTH at 5 cm, day by day: r 0.84 with the model, but
+ *   0.7 °C apart on average. Corrected WITHOUT THE SHIFT OF THE WHOLE: the
+ *   day's mean difference of all stations is taken off first. The warmth's
+ *   limits were calibrated on finds against the MODEL's values
+ *   (growth_factors); moving every place by the stations' mean would move
+ *   the scale under those limits. What the stations bring is where the
+ *   model is wrong HERE.
+ * - NOT THE GROUND'S MOISTURE: the stations' value is itself a model (the
+ *   DWD's soil model under grass in one soil, in % of the field
+ *   capacity) and agreed with Open-Meteo's at r 0.17 that day. Pressed
+ *   onto m³/m³ it would pull every place towards the average rather than
+ *   towards the truth.
+ * - NOT THE RAIN: the radar's daily sums the map uses are already
+ *   adjusted to these very gauges by the DWD (rain.php), and they met
+ *   them at a median ratio of 1.04.
+ *
+ * HOW A STATION REACHES A PLACE: its difference to the model at its own
+ * spot, carried to the grid places around it with a weight that falls
+ * with the distance (STATIONS_REACH_KM, STATIONS_CUTOFF_KM). Several
+ * stations share by their weights; one station right on a place counts
+ * fully, one far off only a part, the model keeps the rest. HEIGHT IS
+ * TAKEN OUT FIRST: a station on a summit is colder than the model's
+ * place below it for the height alone, and that is no error to carry
+ * into the valley. Both sides are brought to sea level (STATIONS_LAPSE)
+ * — the model's place by the height Open-Meteo answers for it
+ * (growth_elevations), the station by its own.
+ *
+ * WHAT IT BRINGS, MEASURED (19.12.2026, the 44 days before 07.12.2026,
+ * ~460 stations in five folds: each fifth held back and predicted from
+ * the other four fifths, so no station judges its own correction):
+ * - the night's lowest temperature 0.96 °C off on average with the model
+ *   alone, 0.84 with the stations (the model 0.5 °C too warm, now 0.0);
+ * - the ground's warmth 0.65 °C off, 0.49 with the stations;
+ * - the frost nights of the week right at 309 of 463 stations before,
+ *   315 after, the rule of four nights right at 411 and 425. Around 0 °C
+ *   a tenth of a degree decides a night, so the count gains less than
+ *   the temperature.
+ * Tried and left: a reach of 15, 25 and 40 km, the textbook lapse of
+ * 0.65 °C per 100 m (worse at night, when cold air lies in the valleys),
+ * a station far off counting less than its weight says.
+ *
+ * WHY ONLY THE DWD (07.12.2026). The private stations the plan hoped for
+ * are not to be had cleanly: Ecowitt's map of other people's stations
  * sits behind its own login with an internal interface („Please login
  * first!", measured), its open interface reads only one's own devices,
  * and logging in as the maintainer from this server would be both
  * fragile and against what those people agreed to. Netatmo has an
  * official interface for public stations, but only through a developer
- * app the maintainer would have to set up — a later addition here, then.
+ * app the maintainer would have to set up.
  *
  * TWO OPEN SOURCES, one file per station each, both updated every
  * morning with the day before (CC BY 4.0):
  * - THE CLIMATE STATIONS (observations_germany/climate/daily/kl/recent,
- *   some 560 in service): the day's rain (RSK) and the night's lowest
- *   temperature two metres up (TNK) — the same two numbers the growth
- *   chance takes from the model, so the two can be held side by side. A
- *   zip of ~45 KB holding the last year and a half.
+ *   some 560 in service): the night's lowest temperature two metres up
+ *   (TNK) — the same number the model gives. A zip of ~45 KB holding the
+ *   last year and a half.
  * - THE SOIL STATIONS (derived_germany/soil/daily/recent, some 480): the
- *   DWD's soil model run with each station's own measurements — the
- *   moisture under grass in loamy silt, top ten centimetres (BFGL01_AG, in
- *   per cent of the usable field capacity, „% nFK"), and the ground's
- *   temperature five centimetres down (TS05). Nearly all of them are
- *   climate stations too; a gz text of ~15 KB.
+ *   ground's temperature five centimetres down (TS05). Nearly all of them
+ *   are climate stations too; a gz text of ~15 KB.
  * Some 1,050 files a day, ~32 MB, fetched eight at a time — 130 to 200
- * seconds in all, measured twice the same evening; the five-minute bundle
- * gives it forty a call, so the day's points stand after four to six
- * calls, within half an hour of noon.
+ * seconds in all, measured twice; the five-minute bundle gives it forty a
+ * call, so the day's file stands after four to six calls, within half an
+ * hour of noon.
  *
  * ONCE A DAY, FROM NOON (STATIONS_FROM_HOUR): the DWD writes the day
- * before at about 09:50 UTC — measured on the listing, 07.12.2026. Before
- * noon the map keeps showing the day before's file.
+ * before at about 09:50 UTC — measured on the listing, 07.12.2026. The
+ * growth picture drawn after midnight uses the stations of the day
+ * before, and is drawn once more when the day's stations are in
+ * (growth_run): a day of the week the stations have not measured yet
+ * stays the model's.
  *
- * THE SAME WINDOWS AS THE GUESS: the rain of the fortnight ending a week
- * ago (rain_window, the rain picture's), the frost nights of the seven
- * days before today and the thirty days' rain, as growth_summary counts
- * them. The guess beside each value is growth_at() at the station's spot
- * — the radar's cell and the model's blend — read when the file is
- * written, so the map asks nothing more on a click.
- *
- * Kept on the server (data/stations/): the day's points (stations.json)
+ * Kept on the server (data/stations/): the stations' days (stations.json)
  * and, while a day is being fetched, what is done (progress.json).
- * pages/stations.php hands the points out.
  */
 
 declare(strict_types=1);
@@ -76,11 +116,27 @@ const STATIONS_SECONDS = 40;
    service — the list keeps every station that ever was. */
 const STATIONS_STALE_DAYS = 4;
 
-/* THE GROUND IN WORDS, from % nFK: under 30 the plants are short of
-   water, from 90 the ground is at its capacity. The map's guess speaks
-   m³/m³ and has its own limits (growth.js, groundWord) — the words are
-   what the two can be compared in. */
-const STATIONS_GROUND = [30, 60, 90];
+/* HOW FAR A STATION REACHES: its weight is exp(-(d / REACH)²) — full on
+   the spot, half at 25 km, a tenth at 45, none from CUTOFF. The grid's
+   places lie some 18 × 28 km apart, so a station speaks for the places
+   around it and little for the next ring. 30 km measured best between
+   the night's frost (40 better) and the ground (25 better). */
+const STATIONS_REACH_KM = 30.0;
+const STATIONS_CUTOFF_KM = 75.0;
+
+/* THE HEIGHT, taken out before two temperatures are compared: °C per
+   metre. 0.4 °C per 100 m, not the textbook's 0.65 — measured: on
+   frosty nights the cold air lies in the valleys, and the steeper fall
+   made the corrected nights worse than the model alone. */
+const STATIONS_LAPSE = 0.004;
+
+/* WHAT IS CORRECTED: the day's field in the growth store (GROWTH_DAY_FIELDS)
+   and whether the stations' mean difference is taken off first (see the
+   head). */
+const STATIONS_FIELDS = [
+    'tmin' => ['field' => 0, 'whole' => true],
+    'soil' => ['field' => 5, 'whole' => false],
+];
 
 /**
  * The climate stations in service on $day: id => [name, lat, lon, height].
@@ -161,26 +217,6 @@ function stations_parse_soil(string $text): array
     return $days;
 }
 
-/**
- * The sum of one column over some days, or null when more than $missing
- * of them have no value — the radar's rule (rain_sum): too little rain
- * would be a lie, no value is not.
- */
-function stations_sum(array $days, array $dates, int $column, int $missing): ?float
-{
-    $sum = 0.0;
-    $gaps = 0;
-    foreach ($dates as $date) {
-        $v = $days[$date][$column] ?? null;
-        if ($v === null) {
-            $gaps++;
-            continue;
-        }
-        $sum += $v;
-    }
-    return $gaps > $missing ? null : round($sum, 1);
-}
-
 /** The $n days before $day, oldest first. */
 function stations_days_before(string $day, int $n): array
 {
@@ -193,75 +229,24 @@ function stations_days_before(string $day, int $n): array
 }
 
 /**
- * What one station measured, in the growth chance's windows. Each value
- * null when the station did not measure it often enough.
+ * What one station measured over the growth store's span before $day:
+ * ['tmin' => date => °C, 'soil' => date => °C], only the days it has.
  *
- * @param array    $kl     stations_parse_kl()
- * @param array    $soil   stations_parse_soil(), [] for a station without one
- * @param string[] $window the rain picture's fortnight
+ * @param array $kl   stations_parse_kl()
+ * @param array $soil stations_parse_soil(), [] for a station without one
  */
-function stations_summary(array $kl, array $soil, string $day, array $window): array
+function stations_series(array $kl, array $soil, string $day): array
 {
-    $week = stations_days_before($day, 7);
-    $known = array_filter($week, static fn(string $d): bool => ($kl[$d][1] ?? null) !== null);
-    $nights = count($known) >= 5
-        ? count(array_filter($known, static fn(string $d): bool => $kl[$d][1] < 0))
-        : null;
-
-    // The ground's moisture of the last day there is one, within the week.
-    $moisture = null;
-    foreach (array_reverse($week) as $d) {
-        if (($soil[$d][0] ?? null) !== null) {
-            $moisture = (int) round($soil[$d][0]);
-            break;
+    $out = ['tmin' => [], 'soil' => []];
+    foreach (stations_days_before($day, GROWTH_HISTORY_DAYS) as $d) {
+        if (($kl[$d][1] ?? null) !== null) {
+            $out['tmin'][$d] = $kl[$d][1];
+        }
+        if (($soil[$d][1] ?? null) !== null) {
+            $out['soil'][$d] = $soil[$d][1];
         }
     }
-    $warm = array_values(array_filter(array_map(static fn(string $d): ?float => $soil[$d][1] ?? null, $week),
-        static fn(?float $v): bool => $v !== null));
-
-    return [
-        'rain'     => stations_sum($kl, $window, 0, 2),
-        'rain30'   => stations_sum($kl, stations_days_before($day, GROWTH_DROUGHT_DAYS), 0, 3),
-        'nights'   => $nights,
-        'moisture' => $moisture,
-        'soil'     => count($warm) >= 5 ? round(array_sum($warm) / count($warm), 1) : null,
-        'last'     => array_key_last($kl),
-    ];
-}
-
-/** The ground's word index (0 dry … 3 wet) for % nFK — see STATIONS_GROUND. */
-function stations_ground_step(?int $moisture): ?int
-{
-    if ($moisture === null) {
-        return null;
-    }
-    $step = 0;
-    foreach (STATIONS_GROUND as $limit) {
-        if ($moisture >= $limit) {
-            $step++;
-        }
-    }
-    return $step;
-}
-
-/**
- * The rain picture's colour for a fortnight's sum (rain_raster's steps,
- * RAIN_COLOURS), so a dot and the ground around it speak one scale.
- * Null without a sum.
- */
-function stations_rain_colour(?float $mm): ?string
-{
-    if ($mm === null) {
-        return null;
-    }
-    $index = 0;
-    foreach (RAIN_STEPS as $limit) {
-        if ($mm < $limit) {
-            break;
-        }
-        $index++;
-    }
-    return RAIN_COLOURS[$index];
+    return $out;
 }
 
 /** Fetch several addresses at once: url => body or null. */
@@ -328,37 +313,149 @@ function stations_soil_url(int $id): string
     return STATIONS_SOIL . "derived_germany_soil_daily_recent_v2_$id.txt.gz";
 }
 
-/** The day's points as pages/stations.php hands them out, or null. */
+/** The stations' days as the job last wrote them, or null. */
 function stations_meta(): ?array
 {
     $data = json_decode((string) @file_get_contents(STATIONS_DIR . '/stations.json'), true);
     return is_array($data) ? $data : null;
 }
 
-/**
- * The map's guess at a station's spot (growth_at), in the station's
- * words — or null without a growth picture of the same day.
- */
-function stations_guess(float $lon, float $lat, string $day): ?array
+/** Kilometres between two spots — flat, which is close enough at this reach. */
+function stations_km(float $lon1, float $lat1, float $lon2, float $lat2): float
 {
-    $at = growth_at($lon, $lat);
-    if ($at === null || ($at['day'] ?? '') !== $day) {
-        return null;
+    $dx = ($lon2 - $lon1) * 111.32 * cos(deg2rad(($lat1 + $lat2) / 2));
+    $dy = ($lat2 - $lat1) * 110.57;
+    return sqrt($dx * $dx + $dy * $dy);
+}
+
+/**
+ * Each station's difference to the model at its spot, per kind and day:
+ * kind => date => station id => °C, at sea level on both sides. Where a
+ * kind is corrected without the shift of the whole, the day's mean of
+ * all stations is already taken off. A station off the model's grid, or
+ * a day the store does not hold around it, has none.
+ *
+ * @param array $history     the growth store, "column,row" => date => day
+ * @param array $elevations  "column,row" => metres (growth_elevations)
+ * @param array $stations    stations_meta()['stations']
+ */
+function stations_residuals(array $history, array $elevations, array $stations): array
+{
+    $out = [];
+    foreach (STATIONS_FIELDS as $kind => ['field' => $field, 'whole' => $whole]) {
+        // The model's field at sea level, per day: "column,row" => °C.
+        $level = [];
+        foreach ($history as $key => $days) {
+            if (!is_array($days) || !isset($elevations[$key])) {
+                continue;
+            }
+            foreach ($days as $date => $values) {
+                $level[$date][$key] = $values[$field] + STATIONS_LAPSE * $elevations[$key];
+            }
+        }
+        $out[$kind] = [];
+        foreach ($stations as $station) {
+            foreach ($station[$kind] ?? [] as $date => $measured) {
+                if (!isset($level[$date])) {
+                    continue;
+                }
+                $model = growth_blend($level[$date], (float) $station['lon'], (float) $station['lat']);
+                if ($model === null) {
+                    continue;
+                }
+                $out[$kind][$date][(int) $station['id']] = $measured + STATIONS_LAPSE * $station['height'] - $model;
+            }
+        }
+        if (!$whole) {
+            foreach ($out[$kind] as $date => $byStation) {
+                $mean = array_sum($byStation) / count($byStation);
+                foreach ($byStation as $id => $r) {
+                    $out[$kind][$date][$id] = $r - $mean;
+                }
+            }
+        }
     }
-    return [
-        'rain'     => $at['rain'] === null ? null : round((float) $at['rain'], 1),
-        'rain30'   => $at['rain30'],
-        'nights'   => $at['nights'],
-        'moisture' => $at['moisture'],
-        'soil'     => $at['soil'],
-    ];
+    return $out;
+}
+
+/**
+ * The stations' weights at each grid place: "column,row" => id => weight,
+ * only those within STATIONS_CUTOFF_KM.
+ */
+function stations_weights(array $places, array $stations): array
+{
+    $out = [];
+    foreach ($places as $key => [$lon, $lat]) {
+        foreach ($stations as $station) {
+            $km = stations_km($lon, $lat, (float) $station['lon'], (float) $station['lat']);
+            if ($km < STATIONS_CUTOFF_KM) {
+                $out[$key][(int) $station['id']] = exp(-($km / STATIONS_REACH_KM) ** 2);
+            }
+        }
+    }
+    return $out;
+}
+
+/**
+ * THE CORRECTION: the growth store with the stations' differences laid
+ * on, day by day and place by place. At a place the stations around it
+ * share by their weights, and the sum of the weights counts at most as
+ * one — so one station on the spot moves the model all the way, one far
+ * off a part. The store is returned unchanged without stations or
+ * without the places' heights (the first day after they are asked for).
+ *
+ * @return array the corrected store, same shape
+ */
+function stations_correct(array $history, array $elevations, ?array $stations): array
+{
+    if ($stations === null || $stations === [] || $elevations === []) {
+        return $history;
+    }
+    $residuals = stations_residuals($history, $elevations, $stations);
+    $weights = stations_weights(growth_places(), $stations);
+    foreach ($history as $key => $days) {
+        if (!is_array($days) || !isset($elevations[$key], $weights[$key])) {
+            continue;
+        }
+        foreach ($days as $date => $values) {
+            foreach (STATIONS_FIELDS as $kind => ['field' => $field]) {
+                $sum = $total = 0.0;
+                foreach ($residuals[$kind][$date] ?? [] as $id => $r) {
+                    $w = $weights[$key][$id] ?? 0.0;
+                    $sum += $w * $r;
+                    $total += $w;
+                }
+                if ($total > 0) {
+                    $values[$field] = round($values[$field] + $sum / max(1.0, $total), 1);
+                }
+            }
+            $history[$key][$date] = $values;
+        }
+    }
+    return $history;
+}
+
+/**
+ * The nearest station that counts at a spot, for the window's line:
+ * ['name' => …, 'km' => …] or null when none lies within reach.
+ */
+function stations_nearest(float $lon, float $lat): ?array
+{
+    $best = null;
+    foreach (stations_meta()['stations'] ?? [] as $station) {
+        $km = stations_km($lon, $lat, (float) $station['lon'], (float) $station['lat']);
+        if ($km < STATIONS_CUTOFF_KM && ($best === null || $km < $best['km'])) {
+            $best = ['name' => $station['name'], 'km' => $km];
+        }
+    }
+    return $best === null ? null : ['name' => $best['name'], 'km' => (int) round($best['km'])];
 }
 
 /**
  * The cron job's body (cronjobs/_jobs.php 'stations', in the five-minute
  * bundle): from noon, fetch the day's files eight at a time and keep what
- * each says; when every station is done, write the day's points. A call
- * with the day's points written reads one small file and goes home.
+ * each measured; when every station is done, write the day's file. A
+ * call with it written reads one small file and goes home.
  *
  * @return array{parts: string[], open: int}
  */
@@ -388,7 +485,6 @@ function stations_run(float $deadline, ?DateTimeImmutable $now = null): array
     }
 
     $soilIds = array_flip($progress['soil']);
-    $window = rain_window(new DateTimeImmutable($day));
     $todo = array_values(array_diff(array_keys($progress['stations']), array_map('intval', array_keys($progress['done']))));
     $fetched = 0;
     while ($todo !== [] && microtime(true) < $deadline) {
@@ -412,7 +508,7 @@ function stations_run(float $deadline, ?DateTimeImmutable $now = null): array
             }
             $gz = $bodies[stations_soil_url($id)] ?? null;
             $soil = $gz === null ? [] : stations_parse_soil((string) @gzdecode($gz));
-            $progress['done'][$id] = stations_summary(stations_parse_kl($text), $soil, $day, $window);
+            $progress['done'][$id] = stations_series(stations_parse_kl($text), $soil, $day);
             $fetched++;
         }
         file_put_contents(STATIONS_DIR . '/progress.json', json_encode($progress), LOCK_EX);
@@ -423,27 +519,23 @@ function stations_run(float $deadline, ?DateTimeImmutable $now = null): array
         return ['parts' => $parts, 'open' => 1];
     }
 
-    $points = [];
+    $kept = [];
     foreach ($progress['done'] as $id => $measured) {
-        // A station that measured none of it (a wind mast, an airfield's
-        // eye) would be a dot with nothing to say.
-        if (!is_array($measured) || !isset($progress['stations'][$id])
-            || ($measured['rain'] === null && $measured['nights'] === null && $measured['moisture'] === null)) {
+        // A station that measured neither (a wind mast, a rain gauge
+        // alone) has nothing to correct with.
+        if (!is_array($measured) || !isset($progress['stations'][$id]) || ($measured['tmin'] === [] && $measured['soil'] === [])) {
             continue;
         }
         [$name, $lat, $lon, $height] = $progress['stations'][$id];
-        $points[] = ['id' => (int) $id, 'name' => $name, 'lat' => $lat, 'lon' => $lon, 'height' => $height]
-            + $measured + ['color' => stations_rain_colour($measured['rain']), 'guess' => stations_guess($lon, $lat, $day)];
+        $kept[] = ['id' => (int) $id, 'name' => $name, 'lat' => $lat, 'lon' => $lon, 'height' => $height] + $measured;
     }
     file_put_contents(STATIONS_DIR . '/stations.json.part', json_encode([
         'day'      => $day,
-        'from'     => $window[0],
-        'to'       => end($window),
         'made'     => date('c'),
-        'stations' => $points,
+        'stations' => $kept,
     ], JSON_UNESCAPED_UNICODE), LOCK_EX);
     rename(STATIONS_DIR . '/stations.json.part', STATIONS_DIR . '/stations.json');
     @unlink(STATIONS_DIR . '/progress.json');
-    $parts[] = count($points) . ' Stationen vom ' . $now->format('d.m.') . ' neu';
+    $parts[] = count($kept) . ' Stationen vom ' . $now->format('d.m.') . ' neu';
     return ['parts' => $parts, 'open' => 0];
 }

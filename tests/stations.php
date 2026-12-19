@@ -1,16 +1,18 @@
 <?php
 /**
- * Tests the weather stations (includes/stations.php).
+ * Tests the weather stations (includes/stations.php) and their
+ * correction of the growth chance.
  *
  *   php tests/stations.php
  *
  * WHAT CAN GO WRONG UNSEEN: the DWD's files (a column read by position
- * instead of its name, -999 counted as rain, a station list whose names
- * hold spaces), the windows (a day off and the station and the guess
- * speak of different fortnights), the gaps (too little rain is a lie, no
- * value is not), and the colours (a dot one step off the ground around
- * it reads as a disagreement that is none). The last block fetches one
- * real station; without network it is skipped, not failed.
+ * instead of its name, -999 counted as a temperature, a station list
+ * whose names hold spaces), the series (a day off and station and model
+ * speak of different nights), and the correction itself (a summit's
+ * height carried into the valley as an error, the warmth's scale moved
+ * under its calibrated limits, a station far off overruling the model,
+ * the store left changed for tomorrow). The last block fetches one real
+ * station; without network it is skipped, not failed.
  */
 
 declare(strict_types=1);
@@ -22,7 +24,6 @@ if (PHP_SAPI !== 'cli') {
 
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_once __DIR__ . '/../includes/stations.php';
-require_once __DIR__ . '/../includes/map_layers.php';
 
 $failed = 0;
 $skipped = 0;
@@ -58,37 +59,56 @@ $days = stations_parse_kl($kl);
 check(count($days) === 36 && $days['2026-11-02'] === [2.0, 3.0], 'rain and the night\'s lowest per day');
 check($days['2026-11-20'][0] === null, '-999 is no value, not minus 999 mm');
 
-echo "The windows of the growth chance:\n";
-$window = rain_window(new DateTimeImmutable('2026-12-07'));
-$soil = ['2026-12-05' => [72.0, 2.0], '2026-12-06' => [105.0, 1.0], '2026-12-04' => [70.0, 3.0],
-         '2026-12-03' => [70.0, 3.0], '2026-12-02' => [70.0, 3.0], '2026-12-01' => [70.0, 4.0]];
-$s = stations_summary($days, $soil, '2026-12-07', $window);
-check($s['rain'] === 26.0, 'the fortnight 16.–29.11.: thirteen days of 2 mm, one gap allowed (' . json_encode($s['rain']) . ')');
-check($s['nights'] === 6, 'frost nights: the six days of December before the 7th (' . json_encode($s['nights']) . ')');
-check($s['rain30'] === 58.0, 'thirty days back from the 6th, with one gap (' . json_encode($s['rain30']) . ')');
-check($s['moisture'] === 105 && $s['soil'] === 2.7, 'the ground: the last day\'s moisture, the week\'s mean warmth (' . json_encode([$s['moisture'], $s['soil']]) . ')');
-check($s['last'] === '2026-12-06', 'measured up to the 6th');
-$gappy = $days;
-foreach (['2026-11-21', '2026-11-22'] as $d) {
-    $gappy[$d][0] = null;
-}
-check(stations_summary($gappy, [], '2026-12-07', $window)['rain'] === null, 'three gaps in the fortnight: no value rather than too little rain');
-$none = stations_summary($days, [], '2026-12-07', $window);
-check($none['moisture'] === null && $none['soil'] === null, 'a station without a soil file has no ground values');
+echo "The series over the growth store's span:\n";
+$soil = ['2026-12-05' => [72.0, 2.0], '2026-12-06' => [105.0, null], '2026-10-01' => [70.0, 9.0]];
+$series = stations_series($days, $soil, '2026-12-07');
+check(count($series['tmin']) === 36 && $series['tmin']['2026-12-06'] === -1.5 && $series['tmin']['2026-11-01'] === 3.0,
+    'every night the file holds within the span, by date');
+check($series['soil'] === ['2026-12-05' => 2.0], 'the ground: only days with a value, none before the span (' . json_encode($series['soil']) . ')');
+check(stations_series($days, [], '2026-12-07')['soil'] === [], 'a station without a soil file has no ground values');
 
-echo "Words and colours:\n";
-check(array_map('stations_ground_step', [10, 30, 59, 60, 90, 110, null]) === [0, 1, 1, 2, 3, 3, null], 'the ground\'s four words at 30, 60 and 90 % nFK');
-check(stations_rain_colour(null) === null && stations_rain_colour(2.0) === RAIN_COLOURS[0]
-    && stations_rain_colour((float) RAIN_STEPS[0]) === RAIN_COLOURS[1] && stations_rain_colour(500.0) === RAIN_COLOURS[6],
-    'a sum takes the rain picture\'s colour for its step');
-$js = (string) file_get_contents(__DIR__ . '/../assets/js/stations.js');
-check(str_contains($js, 'percent < ' . STATIONS_GROUND[0]) && str_contains($js, 'percent < ' . STATIONS_GROUND[2]),
-    'stations.js says the ground in words at the same limits');
+echo "The correction:\n";
+check(abs(stations_km(8.0, 50.0, 8.0, 51.0) - 110.57) < 0.01 && abs(stations_km(8.0, 50.0, 9.0, 50.0) - 71.55) < 0.1,
+    'kilometres: a degree north, a degree east at 50°');
+// Two grid places side by side at 50° N, 8.0° and 8.25° E, both 100 m up;
+// the model says 2 °C at night and 5 °C in the ground on every day.
+$c0 = (int) round((8.0 - GROWTH_WEST) / GROWTH_STEP);
+$r0 = (int) round((50.0 - GROWTH_SOUTH) / GROWTH_STEP);
+$a = "$c0,$r0";
+$b = ($c0 + 1) . ",$r0";
+$store = [$a => ['2026-12-06' => [2.0, 1.0, 0.5, 10.0, 0.3, 5.0]], $b => ['2026-12-06' => [2.0, 1.0, 0.5, 10.0, 0.3, 5.0]], 'sea' => false];
+$heights = [$a => 100.0, $b => 100.0];
+$station = static fn(int $id, float $lon, float $height, array $tmin, array $soilT = []): array =>
+    ['id' => $id, 'name' => "S$id", 'lat' => 50.0, 'lon' => $lon, 'height' => $height, 'tmin' => $tmin, 'soil' => $soilT];
 
-echo "The registry:\n";
-$entry = array_values(array_filter(map_layers_for_js(), static fn($l) => $l['id'] === 'stations'))[0] ?? null;
-check($entry !== null && $entry['type'] === 'stations' && $entry['url'] === 'pages/stations.php', 'the layer asks pages/stations.php');
-check($entry !== null && count($entry['legend']) === count(RAIN_COLOURS), 'its legend is the rain picture\'s');
+$on = [$station(1, 8.0, 100.0, ['2026-12-06' => -1.0])];
+$fixed = stations_correct($store, $heights, $on);
+check($fixed[$a]['2026-12-06'][0] === -1.0, 'a station on the place moves its night all the way: 2 → -1 °C');
+$far = exp(-(stations_km(8.25, 50.0, 8.0, 50.0) / STATIONS_REACH_KM) ** 2);
+check(abs($fixed[$b]['2026-12-06'][0] - round(2.0 - 3.0 * $far, 1)) < 1e-9,
+    'the place 18 km off by its weight (' . round($far, 2) . '): ' . $fixed[$b]['2026-12-06'][0] . ' °C');
+check(array_slice($fixed[$a]['2026-12-06'], 1) === [1.0, 0.5, 10.0, 0.3, 5.0], 'rain, evaporation, wind and moisture stay the model\'s');
+check($fixed['sea'] === false, 'the sea stays the sea');
+
+$summit = [$station(1, 8.0, 600.0, ['2026-12-06' => 2.0 - 500 * STATIONS_LAPSE])];
+check(stations_correct($store, $heights, $summit)[$a]['2026-12-06'][0] === 2.0,
+    'a station 500 m higher, colder by the height alone: no error, nothing moves');
+
+$both = [$station(1, 8.0, 100.0, ['2026-12-06' => -1.0]), $station(2, 8.0, 100.0, ['2026-12-06' => 1.0])];
+check(stations_correct($store, $heights, $both)[$a]['2026-12-06'][0] === 0.0, 'two stations on the spot share: -3 and -1 make -2');
+
+$ground = [$station(1, 8.0, 100.0, [], ['2026-12-06' => 7.0]), $station(2, 8.25, 100.0, [], ['2026-12-06' => 5.0])];
+$g = stations_correct($store, $heights, $ground);
+check($g[$a]['2026-12-06'][5] > 5.0 && $g[$b]['2026-12-06'][5] < 5.0 && abs($g[$a]['2026-12-06'][5] - 5.0 + ($g[$b]['2026-12-06'][5] - 5.0)) < 0.11,
+    'the ground: only the difference between the stations moves it, not their common warmth (' . $g[$a]['2026-12-06'][5] . ', ' . $g[$b]['2026-12-06'][5] . ')');
+
+$lone = [$station(1, 8.0 + STATIONS_CUTOFF_KM / 71.55 + 0.3, 100.0, ['2026-12-06' => -10.0])];
+check(stations_correct($store, $heights, $lone) === $store, 'a station beyond the reach changes nothing');
+check(stations_correct($store, [], $on) === $store && stations_correct($store, $heights, null) === $store,
+    'without the places\' heights or without stations: the model as it is');
+$copy = $store;
+stations_correct($copy, $heights, $on);
+check($copy === $store, 'the store handed in is left as it was — tomorrow starts from the model again');
 
 echo "One real station of the DWD:\n";
 $bodies = stations_fetch([stations_kl_url(1420), stations_soil_url(1420)]);

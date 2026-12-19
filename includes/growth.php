@@ -71,15 +71,24 @@
  * for a day or two), one call a place: four runs after midnight, some 16
  * per cent of the daily allowance.
  *
- * Kept on the server (data/growth/): the store (history.json), the day's
- * summary per place (grid-YYYY-MM-DD.json), the picture and its
- * description (growth.png, growth.json). pages/growth.php hands them out
+ * THE STATIONS CORRECT THE MODEL (19.12.2026): before the day's
+ * summaries are made, the DWD's measured night temperatures and ground
+ * warmth are laid on the store (stations_correct, includes/stations.php
+ * says what and how). The store itself stays the model's, so tomorrow's
+ * correction starts from it again.
+ *
+ * Kept on the server (data/growth/): the store (history.json), the
+ * places' heights as Open-Meteo answers them (elevations.json, for the
+ * stations' correction), the day's summary per place
+ * (grid-YYYY-MM-DD.json), the picture and its description (growth.png,
+ * growth.json). pages/growth.php hands them out
  * and answers the map's question „why here?".
  */
 
 declare(strict_types=1);
 
 require_once __DIR__ . '/rain.php';
+require_once __DIR__ . '/stations.php';
 
 const GROWTH_SOURCE = 'https://api.open-meteo.com/v1/forecast';
 const GROWTH_DIR = PROJECT_PATH . '/data/growth';
@@ -103,6 +112,12 @@ const GROWTH_REFRESH_DAYS = 7;
 /** Places per request, and calls per run of the five-minute bundle (below 600 a minute). */
 const GROWTH_PER_REQUEST = 100;
 const GROWTH_COST_PER_RUN = 400;
+
+/* WHAT THE DRAWING NEEDS of the call: some 20 seconds locally since the
+   stations' correction joined it (19.12.2026: 7 for the correction, 13
+   for the picture). With less left the next run draws — the hoster cuts
+   a call at 120 seconds, mid-file. */
+const GROWTH_DRAW_SECONDS = 35;
 
 /* THE MAINTAINER'S RULES (06.12.2026, see above). */
 const GROWTH_FROST_NIGHTS = 4;         // in seven days: the chance is nothing
@@ -500,6 +515,13 @@ function growth_need(array|false|null $days, string $day): ?int
     return $held >= GROWTH_HISTORY_DAYS - GROWTH_REFRESH_DAYS ? GROWTH_REFRESH_DAYS : GROWTH_FILL_DAYS;
 }
 
+/** The places' heights in metres: "column,row" => m — the model's ground there. */
+function growth_elevations(): array
+{
+    $elevations = json_decode((string) @file_get_contents(GROWTH_DIR . '/elevations.json'), true);
+    return is_array($elevations) ? $elevations : [];
+}
+
 /** The day's summaries: "column,row" => summary or null. */
 function growth_grid(string $day): array
 {
@@ -646,7 +668,7 @@ function growth_at(float $lon, float $lat): ?array
     $since = (int) round(min($summary[7], $summary[8]));
     $after = $summary[7] <= $summary[8] ? 'frost' : 'drought';
     $brakes = [
-        'water'    => 0.6 * $rainFactor + 0.4 * $factors['moisture'],
+        'water'    => growth_chance($rainFactor, $factors['moisture'], 1.0),
         'drying'   => $factors['drying'],
         'warmth'   => $factors['warmth'],
         'frost'    => $factors['frost'],
@@ -674,6 +696,8 @@ function growth_at(float $lon, float $lat): ?array
         'after'    => $since < GROWTH_RECOVERY_FULL ? $after : null,
         // Nothing holds back when every factor stands near its best.
         'brake'    => $brakes[$brake] < 0.7 ? $brake : null,
+        // The nearest station whose measurements went in, when they did.
+        'station'  => isset($meta['stations']) ? stations_nearest($lon, $lat) : null,
     ];
 }
 
@@ -692,7 +716,14 @@ function growth_run(float $deadline, ?DateTimeImmutable $today = null): array
     $day = $today->format('Y-m-d');
     $meta = growth_meta();
     $kept = rain_sum_kept();
-    if ($meta !== null && ($meta['day'] ?? '') === $day && $kept !== null && ($meta['rain_to'] ?? '') === $kept['to']) {
+    /* DRAWN AGAIN WHEN THE STATIONS COME: after midnight with the stations
+       of the day before, around noon with the day's (stations_run). The
+       stations' day is all the check needs — their file is read whole only
+       for the drawing. */
+    $stations = stations_meta();
+    $stationsDay = $stations['day'] ?? null;
+    if ($meta !== null && ($meta['day'] ?? '') === $day && $kept !== null && ($meta['rain_to'] ?? '') === $kept['to']
+        && ($meta['stations_day'] ?? null) === $stationsDay) {
         return ['parts' => [], 'open' => 0];
     }
 
@@ -720,6 +751,7 @@ function growth_run(float $deadline, ?DateTimeImmutable $today = null): array
     $spent = 0.0;
     $asked = 0;
     $parts = [];
+    $elevations = growth_elevations();
     $by = $needs();
     while ($by !== [] && microtime(true) < $deadline) {
         // The cheap refreshes first: a day with a filled store is done in minutes.
@@ -743,6 +775,9 @@ function growth_run(float $deadline, ?DateTimeImmutable $today = null): array
         }
         $oldest = $today->modify('-' . (GROWTH_HISTORY_DAYS + 3) . ' days')->format('Y-m-d');
         foreach (array_keys($batch) as $k => $key) {
+            if (isset($answer['answers'][$k]['elevation'])) {
+                $elevations[$key] = (float) $answer['answers'][$k]['elevation'];
+            }
             $days = growth_days($answer['answers'][$k], $day);
             if ($days === false) {
                 $history[$key] = false;
@@ -758,6 +793,7 @@ function growth_run(float $deadline, ?DateTimeImmutable $today = null): array
         $spent += $cost;
         $asked += count($batch);
         growth_history_save($history);
+        file_put_contents(GROWTH_DIR . '/elevations.json', json_encode($elevations), LOCK_EX);
         $by = $needs();
         // The minute's allowance is shared by everybody on this server's
         // address: leave the rest of it to the next run.
@@ -770,10 +806,14 @@ function growth_run(float $deadline, ?DateTimeImmutable $today = null): array
         $parts[] = "$asked Orte geholt" . ($open === 0 ? '' : ", $open offen");
     }
 
-    if ($open === 0 && $kept !== null && microtime(true) < $deadline) {
+    if ($open === 0 && $kept !== null && microtime(true) + GROWTH_DRAW_SECONDS < $deadline) {
+        // A file of the old kind (before 19.12.2026: summaries, no days)
+        // has nothing to lay on; the next noon writes the new one.
+        $used = isset($stations['stations'][0]['tmin']) && $elevations !== [];
+        $measured = $used ? stations_correct($history, $elevations, $stations['stations']) : $history;
         $grid = [];
         foreach (array_keys($places) as $key) {
-            $grid[$key] = is_array($history[$key] ?? null) ? growth_summary($history[$key], $day) : null;
+            $grid[$key] = is_array($measured[$key] ?? null) ? growth_summary($measured[$key], $day) : null;
         }
         @mkdir(GROWTH_DIR, 0775, true);
         file_put_contents(GROWTH_DIR . '/grid-' . $day . '.json', json_encode(['day' => $day, 'places' => $grid]), LOCK_EX);
@@ -784,6 +824,10 @@ function growth_run(float $deadline, ?DateTimeImmutable $today = null): array
             'rain_from' => $kept['from'],
             'rain_to' => $kept['to'],
             'places' => count(array_filter($grid, 'is_array')),
+            // The stations' day looked at, and whether their measurements
+            // went in — not while the places' heights are unknown.
+            'stations_day' => $stationsDay,
+            'stations' => $used ? $stationsDay : null,
             'made' => date('c'),
         ]), LOCK_EX);
         $parts[] = 'Bild vom ' . $today->format('d.m.') . ' neu';

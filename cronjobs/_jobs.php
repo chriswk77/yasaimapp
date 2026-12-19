@@ -77,11 +77,13 @@ require_once __DIR__ . '/_frame.php';
  *   files and goes home. In the five-minute bundle and not the daily one
  *   for exactly that: the grid needs several calls minutes apart, and the
  *   daily bundle runs once.
- * stations — the weather stations' points (includes/stations.php): from
- *   noon, when the DWD has written the day before, some 1,050 small files
- *   eight at a time, at most STATIONS_SECONDS of the call so the jobs
- *   behind it still get theirs — four to six calls, then the day's
- *   points. A call with them written reads one small file and goes home.
+ * stations — the weather stations' measurements (includes/stations.php),
+ *   which the growth job lays on its model: from noon, when the DWD has
+ *   written the day before, some 1,050 small files eight at a time, at
+ *   most STATIONS_SECONDS of the call so the jobs behind it still get
+ *   theirs — four to six calls, then the day's file, and the growth job
+ *   draws its picture once more in the next call. A call with the file
+ *   written reads it and goes home.
  * cloud_names — the pictures' names and folders in the clouds (0151,
  *   includes/cloud_names.php): a move and a rename is one call, the sidecar
  *   two or three more — some sixty pictures per run while the whole stock

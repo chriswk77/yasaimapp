@@ -28,9 +28,8 @@ const STEPS = ['sehr gering', 'gering', 'mittel', 'gut', 'sehr gut'];
 
 /* PLAIN WORDS FOR THE NUMBERS: m³/m³ and a water balance mean nothing to a
    beginner. The limits follow the factors in growth.php: from 0.30 the
-   moisture counts fully, below 0.12 not at all. The stations' window
-   (stations.js) says the guess in the same words. */
-export function groundWord(moisture) {
+   moisture counts fully, below 0.12 not at all. */
+function groundWord(moisture) {
     if (moisture < 0.15) return t('trocken');
     if (moisture < 0.25) return t('mäßig feucht');
     if (moisture < 0.32) return t('feucht');
@@ -94,6 +93,13 @@ function reasons(at) {
     else if (BRAKES[at.brake]) line(box, t('Am meisten bremst: %s', t(BRAKES[at.brake])), 'growth-brake');
     line(box, t('Wetter vom %s bis %s, grob geschätzt.',
         day(at.from_week), day(at.to_week)), 'growth-note');
+    /* THE STATIONS (19.12.2026): their measurements are in the numbers
+       above, not beside them — the line only says that they are, and
+       which one is nearest. */
+    if (at.station) {
+        line(box, t('Abgeglichen mit Messungen von Wetterstationen. Die nächste: %s, %s km entfernt.',
+            at.station.name, number(at.station.km)), 'growth-note');
+    }
     return box;
 }
 
