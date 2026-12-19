@@ -384,6 +384,8 @@ export function mountCockpit(start, host) {
         return {
             id: f.id, title: f.title, found_at: day, created_at: day, lat: f.lat, lon: f.lon,
             lists: [], extra: {}, deleted_at: null,
+            // An Aufsammlung's number on its tile is its box number — it counts where the boxes count in the find row.
+            is_collection: !!f.is_collection, collection_number: f.is_collection ? (f.number || null) : null,
         };
     };
 

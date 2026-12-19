@@ -2395,6 +2395,21 @@ export function mountPointWindow(host) {
         for (const n of start.findNumberTrash ?? []) {
             others.push({ number: n.number, title: t('%s (im Papierkorb)', n.title || t('Ohne Titel')) });
         }
+        /* THE BOXES COUNT TOO (19.12.2026: „bessere das bitte auch aus"),
+           where the Aufsammlungen take their number from the find row
+           (series.collections; the mint counts them, find_number_highest).
+           The line knew find numbers only, so the next free one could be a
+           number a box wears. Every box number the account ever gave comes
+           with the start data, named (find_number_boxes: the living, the
+           trash, the ones turned into a find — burnt, not freed); the
+           boxes in the store are the ones set since the page came. */
+        if (series?.collections) {
+            for (const p of state.points.values()) {
+                if (p.id === point?.id || !p.is_collection || !p.collection_number) continue;
+                others.push({ number: p.collection_number, title: p.deleted_at ? t('%s (im Papierkorb)', titled(p)) : titled(p) });
+            }
+            others.push(...(start.findNumberBoxes ?? []));
+        }
         const given = others.map((o) => o.number);
         const findDay = point?.found_at ? new Date(String(point.found_at).replace(' ', 'T')) : new Date();
         const say = (text, kind = null, take = null) => {

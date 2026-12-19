@@ -128,7 +128,7 @@ function columnChoiceRow(key, label, { checked = false, fixed = false } = {}) {
 function startOrganize({ lists, folders = [], points, shared = [], foreign_points: foreignPoints = [],
                          preset, find_fields: findFields, tour_names: tourNames = [],
                          excursions = [], find_series: findSeries = null, voucher_series: voucherSeries = null,
-                         trash_numbers: trashNumbers = [], mykis = null }) {
+                         trash_numbers: trashNumbers = [], box_numbers: boxNumbers = [], mykis = null }) {
     const el = (id) => document.getElementById(id);
     const treeEl       = el('organize-tree');
     const toursEl      = el('organize-tours');
@@ -3655,6 +3655,10 @@ function startOrganize({ lists, folders = [], points, shared = [], foreign_point
         }
         for (const n of trashNumbers) {
             taken.set(key(n.number), t('%s (im Papierkorb)', n.title));
+        }
+        // The Aufsammlungen's box numbers, where they count in the find row — named by the server (find_number_boxes).
+        for (const n of boxNumbers) {
+            taken.set(key(n.number), n.title);
         }
         // Sorted by find time, oldest first, is what the window does anyway.
         const column = sortBy ? columnByKey.get(sortBy.key) : null;

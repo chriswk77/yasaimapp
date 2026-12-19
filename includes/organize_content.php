@@ -840,6 +840,13 @@ function organize_number_taken(PDO $pdo, int $userId, array $finds): array
         $taken[find_number_key($pattern, (string) $p['find_number'])] = $p['deleted_at'] === null
             ? (string) $p['title'] : t('%s (im Papierkorb)', (string) $p['title']);
     }
+    /* THE BOXES STAY TOO (19.12.2026), where they count in the find row:
+       „die nächsten freien" for many finds handed out a number an
+       Aufsammlung carries. All of them, chosen or not — the window numbers
+       finds, a box number never moves (find_number_boxes says which). */
+    foreach (find_number_boxes($pdo, $userId) as $box) {
+        $taken[find_number_key($pattern, $box['number'])] = $box['title'];
+    }
     return $taken;
 }
 
@@ -2575,6 +2582,10 @@ function organize_render(PDO $pdo, int $userId, array $result): void
             // The voucher's own series, for the tick „Beleg aufbewahrt" (pointwindow.js says how).
             'voucher_series' => voucher_number_ready($pdo) ? find_number_series($pdo, $userId, 'voucher') : null,
             'trash_numbers' => find_number_trash($pdo, $userId),
+            // And the Aufsammlungen's box numbers, where they count in the
+            // find row (find_number_boxes) — organize_number_taken() holds
+            // the same list against the plan, so preview and deed agree.
+            'box_numbers'   => find_number_boxes($pdo, $userId),
             // What the export window starts from when it asks about the
             // MykIS sheet — the account's own choices (mykis.php).
             'mykis'         => mykis_export_choices($pdo, $userId),

@@ -865,6 +865,46 @@ function find_number_trash(PDO $pdo, int $userId): array
 }
 
 /**
+ * THE BOX NUMBERS THAT COUNT IN THE FIND ROW — where the user chose that an
+ * Aufsammlung takes the find series' next number (collection_number_source,
+ * 0214). The mint counts them (find_number_highest); the point window's
+ * line and the numbering window count from what their pages carry, and
+ * those knew find numbers only: „die nächste freie Nummer" could be one a
+ * box wears, and nothing said so (found on 19.12.2026 beside the line's
+ * other fault; the answer: „bessere das bitte auch aus").
+ *
+ * EVERY ONE THE ACCOUNT EVER GAVE, as the mint counts them: the living
+ * boxes, the ones in the trash, and the ones turned into a find — that
+ * number is burnt, not freed (collections.php, collection_to_find), and
+ * the find it became wears another. Hence the title is written here: it is
+ * what the line puts into „… trägt schon „…"", and for a burnt number the
+ * find's own title would name a find that shows a different number.
+ *
+ * Empty where the boxes keep their own row — then no page needs to know.
+ *
+ * @return array<int, array{number: string, title: string}>
+ */
+function find_number_boxes(PDO $pdo, int $userId): array
+{
+    if (!find_number_ready($pdo) || !column_exists($pdo, 'map_points', 'collection_number')
+        || collection_number_source($pdo, $userId) !== 'find') {
+        return [];
+    }
+    $stmt = $pdo->prepare("SELECT title, collection_number, is_collection, deleted_at FROM map_points
+                            WHERE user_id = ? AND collection_number IS NOT NULL AND collection_number <> ''");
+    $stmt->execute([$userId]);
+    $boxes = [];
+    foreach ($stmt->fetchAll() as $p) {
+        $number = (string) $p['collection_number'];
+        $name = !empty($p['is_collection'])
+            ? (trim((string) $p['title']) !== '' ? (string) $p['title'] : t('Aufsammlung %s', $number))
+            : t('Aufsammlung %s (jetzt ein Fund)', $number);
+        $boxes[] = ['number' => $number, 'title' => $p['deleted_at'] === null ? $name : t('%s (im Papierkorb)', $name)];
+    }
+    return $boxes;
+}
+
+/**
  * The series as the point window needs it on the device: the pattern and
  * where the counter stands — so the number field can say, offline too,
  * which number of the series one types, whether it is free and which is

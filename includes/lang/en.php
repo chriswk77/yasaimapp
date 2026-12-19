@@ -9835,6 +9835,8 @@ return [
         => 'Collection',
     'Aufsammlung %s'
         => 'Collection %s',
+    'Aufsammlung %s (jetzt ein Fund)'
+        => 'Collection %s (a find now)',
     'Substrat, das zu Hause in Kultur kommt — die Arten trägst du später an ihm ein'
         => 'Substrate that goes into culture at home — you add the species to it later',
     'Arten aus dieser Aufsammlung'

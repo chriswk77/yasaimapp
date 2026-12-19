@@ -235,6 +235,12 @@ $startData = [
         require_once __DIR__ . '/includes/find_number.php';
         return find_number_trash($pdo, (int) $me['id']);
     })(),
+    /* And the Aufsammlungen's box numbers, where they count in the find
+       row (find_number_boxes says which) — taken like any find's. */
+    'findNumberBoxes' => $guest ? [] : (static function () use ($pdo, $me): array {
+        require_once __DIR__ . '/includes/find_number.php';
+        return find_number_boxes($pdo, (int) $me['id']);
+    })(),
 
     // The subjects' shapes and names — the suggestion list draws the sign
     // before a name that came out of the stored package or out of the
