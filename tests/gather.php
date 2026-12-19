@@ -333,11 +333,43 @@ try {
     gather_leave($pdo, $ben, $cId);
     check(gather_container($pdo, $list) === null, 'the last no ends it, and its owner is free to ask anew');
 
-    echo "The end of a friendship:\n";
+    echo "A block between two who take part:\n";
     $cId = gather_invite($pdo, $anna, $list, [$ben, $carla], []);
-    gather_agree($pdo, $ben, $cId, []);
-    gather_agree($pdo, $carla, $cId, []);
+    gather_agree($pdo, $ben, $cId, ['title']);
+    gather_agree($pdo, $carla, $cId, ['title']);
     check(count(array_intersect($inList($list), [$b2, $b6, $c1])) === 3, 'both are in again, with their finds');
+    $seenBy = static fn(int $who): array => $ids(container_points($pdo, $cId, [], $who));
+    check(in_array($c1, $seenBy($ben), true) && in_array($b2, $seenBy($carla), true),
+        'the two were invited by the owner and see each other\'s finds without being friends');
+    friendship_request($pdo, $ben, $carla);
+    $bc = (int) $pdo->query("SELECT id FROM map_friends WHERE from_user_id = $ben AND to_user_id = $carla")->fetchColumn();
+    friendship_accept($pdo, $carla, $bc);
+    $fingerBen  = container_bucket_status($pdo, $cId, $ben)['finger'];
+    $fingerAnna = container_bucket_status($pdo, $cId, $anna)['finger'];
+    user_block($pdo, $carla, $bc);
+    $members = container_member_ids($pdo, $cId);
+    check(in_array($ben, $members, true) && in_array($carla, $members, true)
+        && count(array_intersect($inList($list), [$b2, $b6, $c1])) === 3,
+        'after her block both are still in the list, and their finds are too');
+    check(!in_array($c1, $seenBy($ben), true) && array_intersect($seenBy($carla), [$b2, $b6]) === [],
+        'but neither is handed the other\'s finds any more');
+    check(in_array($a1, $seenBy($ben), true) && in_array($a1, $seenBy($carla), true), 'the owner\'s finds stay in sight for both');
+    check(count(array_intersect($seenBy($anna), [$b2, $b6, $c1])) === 3, 'and the owner goes on seeing the finds of both');
+    check(point_foreign_rights($pdo, $ben, $c1) === null && point_foreign_rights($pdo, $carla, $b2) === null,
+        'a find\'s address does not open it either');
+    check(point_foreign_rights($pdo, $anna, $c1) !== null && point_foreign_rights($pdo, $ben, $a1) !== null,
+        'for and towards the owner nothing changed');
+    if ($fingerBen !== []) {
+        check(container_bucket_status($pdo, $cId, $ben)['finger'] !== $fingerBen,
+            'his fingerprint moved, so his device fetches the bucket anew and lets go of her finds');
+        check(container_bucket_status($pdo, $cId, $anna)['finger'] === $fingerAnna, 'the owner\'s did not');
+    }
+    user_unblock($pdo, $carla, $ben);
+    check(in_array($c1, $seenBy($ben), true) && in_array($b2, $seenBy($carla), true)
+        && point_foreign_rights($pdo, $ben, $c1) !== null,
+        'the block lifted, they see each other again — as two who take part, friends or not');
+
+    echo "The end of a friendship:\n";
     $fId = (int) $pdo->query("SELECT id FROM map_friends WHERE from_user_id = $anna AND to_user_id = $ben")->fetchColumn();
     friendship_remove($pdo, $ben, $fId);
     check(array_intersect($inList($list), [$b2, $b3, $b4, $b6]) === [] && in_array($c1, $inList($list), true),
@@ -365,6 +397,9 @@ try {
         if (table_exists($pdo, $table)) {
             $pdo->exec("DELETE FROM $table WHERE container_id IN (SELECT id FROM map_containers WHERE owner_user_id IN ($idList))");
         }
+    }
+    if (table_exists($pdo, 'map_user_blocks')) {
+        $pdo->exec("DELETE FROM map_user_blocks WHERE user_id IN ($idList) OR blocked_user_id IN ($idList)");
     }
     $pdo->exec("DELETE FROM map_container_state WHERE user_id IN ($idList)");
     $pdo->exec("DELETE FROM map_container_lists WHERE user_id IN ($idList)");

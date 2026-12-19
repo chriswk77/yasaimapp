@@ -1044,6 +1044,18 @@ function point_foreign_rights(PDO $pdo, int $userId, int $pointId): ?array
     }
     $owner = (int) $point['user_id'];
 
+    /* A BLOCK BETWEEN THE VIEWER AND THE FIND'S HOLDER CLOSES EVERY WAY IN
+       THAT RUNS THROUGH A LIST (19.12.2026). What the two shared with each
+       other ended with the block (friendship_remove()); what is left is a
+       list of a THIRD person in which both stand — a gemeinsame Autoliste,
+       a list worked in together. Both stay in it, and neither reaches the
+       other's finds. The reader leaves them out (container_hidden_sql());
+       without this line a find id kept from before would still open, and
+       its pictures with it — every picture gate asks here. */
+    if (user_blocked_between($pdo, $userId, $owner)) {
+        return null;
+    }
+
     $stmt = $pdo->prepare('SELECT list_id FROM map_point_lists WHERE point_id = ?');
     $stmt->execute([$pointId]);
     $pointLists = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
@@ -1613,6 +1625,57 @@ function container_list_ids(PDO $pdo, int $containerId): array
 }
 
 /**
+ * Whose finds a viewer is not handed in somebody's list, as a piece of SQL
+ * for the three queries that read a container's points for him
+ * (container_points() and the two of the buckets): empty, or
+ * „ AND p.user_id NOT IN (…)".
+ *
+ * A BLOCK BETWEEN TWO WHO STAND IN A THIRD PERSON'S LIST HIDES THEM FROM
+ * EACH OTHER AND TOUCHES NOBODY ELSE (decided 19.12.2026: „dass
+ * tatsächlich die Funde des Blockierten ausgeblendet werden. Das wäre das
+ * naheliegendste"). Two rooms hold finds of several people: the
+ * gemeinsame Autoliste, whose participants were invited by its OWNER and
+ * need not be friends of each other, and the list worked in together.
+ * If one of two blocks the other, both stay — the list is the owner's,
+ * and he goes on seeing the finds of both. Between the two it is as
+ * everywhere else a block reaches: neither sees anything of the other's.
+ *
+ * THE DISCARDED ALTERNATIVES. Throwing the blocked one out would let a
+ * member remove somebody from a list that is not his. Throwing the
+ * blocker out would cost the owner finds for a quarrel that is not his
+ * either, and the one who blocked would have lost a list he never meant
+ * to leave. A window at the moment of blocking that only points at the
+ * door (the first draft, the same day) leaves the finds in sight until
+ * somebody acts — a block that does not block.
+ *
+ * NO QUESTION WHICH KIND OF SHARE IT IS. In a plain share every point is
+ * the sharer's own, and a block between him and the viewer has ended the
+ * share already (friendship_remove()) — the piece then names nobody who
+ * could have a point there, and one rule holds for every list.
+ *
+ * IN THE FINGERPRINT TOO, and that is what makes a device forget: the
+ * hidden finds are neither changed nor gone, so a fingerprint over the
+ * whole list would stay what it was, and the bucket with them would lie
+ * on the blocked one's phone for good. Counted without them, the
+ * fingerprint of exactly these two viewers moves the moment the block is
+ * set or lifted, and their next visit fetches the bucket anew.
+ *
+ * WHAT IT DOES NOT REACH, and nobody has decided yet: the chat of such a
+ * list (a line of the blocked one, or about his find, is still read), two
+ * co-owners of a third person's find (point_owners_split() keeps to
+ * holder and co-owner), and the excursions, which have readers of their
+ * own.
+ */
+function container_hidden_sql(PDO $pdo, ?int $viewerId, string $alias = 'p'): string
+{
+    if ($viewerId === null) {
+        return '';
+    }
+    $hidden = user_block_partners($pdo, $viewerId);
+    return $hidden === [] ? '' : ' AND ' . $alias . '.user_id NOT IN (' . implode(',', $hidden) . ')';
+}
+
+/**
  * The points of a container — across all shares, each point with its
  * owner's nick and only the lists visible in the container.
  *
@@ -1640,11 +1703,14 @@ function container_points(PDO $pdo, int $containerId, array $buckets = [], ?int 
         $values      = array_merge($values, $buckets);
     }
 
+    /* A BLOCK HIDES TWO PEOPLE FROM EACH OTHER in a third person's list
+       (19.12.2026, container_hidden_sql()). In the query, not after it:
+       what this viewer is not to see must not be fetched for him at all. */
     $stmt = $pdo->prepare(
         'SELECT p.*, ' . sql_display_name() . ' AS owner_name
            FROM map_points p
            JOIN map_users u ON u.id = p.user_id
-          WHERE ' . implode(' AND ', $where) . '
+          WHERE ' . implode(' AND ', $where) . container_hidden_sql($pdo, $viewerId) . '
           ORDER BY p.updated_at DESC'
     );
     $stmt->execute($values);
@@ -1899,7 +1965,11 @@ function container_bucket_status(PDO $pdo, int $containerId, ?int $viewerId = nu
            FROM map_points p
           WHERE p.deleted_at IS NULL
             AND EXISTS (SELECT 1 FROM map_point_lists pl
-                         WHERE pl.point_id = p.id AND pl.list_id IN (' . $space . '))
+                         WHERE pl.point_id = p.id AND pl.list_id IN (' . $space . '))'
+            /* WITHOUT WHAT A BLOCK HIDES FROM THIS VIEWER — only so does
+               his fingerprint move when the block is set, and his device
+               let go of the finds (container_hidden_sql()). */
+            . container_hidden_sql($pdo, $viewerId) . '
           GROUP BY bucket_key
           ORDER BY bucket_key DESC'
     );
@@ -1966,7 +2036,8 @@ function container_bucket_points(PDO $pdo, int $containerId, array $keys, ?int $
               WHERE p.deleted_at IS NULL
                 AND EXISTS (SELECT 1 FROM map_point_lists pl
                              WHERE pl.point_id = p.id AND pl.list_id IN (' . $space . '))
-                AND ' . bucket_expression('p') . ' IN (' . $bucketSpace . ')
+                AND ' . bucket_expression('p') . ' IN (' . $bucketSpace . ')'
+                . container_hidden_sql($pdo, $viewerId) . '
               GROUP BY bucket_key'
         );
         $stmt->execute(array_merge($listIds, $requested));

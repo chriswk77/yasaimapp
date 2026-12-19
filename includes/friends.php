@@ -286,6 +286,15 @@ function friendship_remove(PDO $pdo, int $me, int $friendshipId): string
  * WHAT IT DELIBERATELY DOES NOT DO: reach into a THIRD person's working
  * group or joint list where both happen to be. That group is the third
  * person's; whoever does not want to meet somebody there leaves it.
+ *
+ * IN A THIRD PERSON'S LIST A BLOCK HIDES, WITHOUT REMOVING (decided
+ * 19.12.2026) — the gemeinsame Autoliste and the list worked in together:
+ * both stay in it, its owner goes on seeing the finds of both, and the
+ * two no longer see each other's (container_hidden_sql() in
+ * container.php, and the first gate of point_foreign_rights()). That is
+ * no reaching in: nobody loses his place, and the list loses no find.
+ * tests/block.php walks every way a friend is given sight and holds that
+ * a block closes each of them.
  */
 
 /** Does the table exist yet? Until migration 0200 the button ends a friendship as before. */
@@ -306,6 +315,31 @@ function user_blocked_between(PDO $pdo, int $a, int $b): bool
     );
     $stmt->execute([$a, $b, $b, $a]);
     return (bool) $stmt->fetchColumn();
+}
+
+/**
+ * Everybody a block stands between me and them, whichever of the two set
+ * it — the people whose finds I am not handed in a list of a THIRD person,
+ * and who are not handed mine (container_hidden_sql() in container.php
+ * holds the rule and its reasons).
+ *
+ * NOT REMEMBERED ACROSS CALLS on purpose: a block set in this request has
+ * to count in this request, and the table is a handful of rows.
+ *
+ * @return int[]
+ */
+function user_block_partners(PDO $pdo, int $userId): array
+{
+    if (!user_blocks_ready($pdo)) {
+        return [];
+    }
+    $stmt = $pdo->prepare(
+        'SELECT blocked_user_id FROM map_user_blocks WHERE user_id = ?
+          UNION
+         SELECT user_id FROM map_user_blocks WHERE blocked_user_id = ?'
+    );
+    $stmt->execute([$userId, $userId]);
+    return array_values(array_unique(array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN))));
 }
 
 /**

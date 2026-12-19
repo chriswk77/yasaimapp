@@ -375,6 +375,28 @@ across accounts. Its rules, each one „shared is sight and work" applied:
 - **The code survives the schema before 0217**: every door asks
   `gather_ready()`. `tests/gather.php` holds the whole road.
 
+**A BLOCK ENDS WHAT THE TWO GAVE EACH OTHER, AND HIDES THEM FROM EACH
+OTHER IN A THIRD PERSON'S LIST** (decided 19.12.2026: „Alles, was man
+halt so in einer Freundschaft machen kann. Das sollte bei einer Blockade
+dann mit rausgenommen werden."). Blocking IS ending the friendship
+(`user_block()` → `friendship_remove()`), and that takes along every
+list one of the two shared with the other, each one's place in the
+other's working groups, the lists they worked in together, every find
+shown directly, their chat, and splits the finds they owned together.
+Lifting the block brings none of it back — it only lets the two ask each
+other again. WHERE BOTH STAND IN A LIST OF A THIRD PERSON — a gemeinsame
+Autoliste, a list worked in together — NOTHING ENDS: both stay, the owner
+goes on seeing the finds of both, and neither is handed the other's
+(„dass tatsächlich die Funde des Blockierten ausgeblendet werden"). One
+piece of SQL does it for every list (`container_hidden_sql()`), the
+first gate of `point_foreign_rights()` closes a find's address and its
+pictures, and the bucket fingerprint counts without the hidden finds, so
+a device lets go of them. Whoever adds a road by which a foreign find
+reaches a viewer puts it through one of the two. `tests/block.php` walks
+every way a friend is given sight; a new way of giving goes in there.
+NOT DECIDED YET: the chat of such a list, two co-owners of a third
+person's find, the excursions.
+
 ONE DELIBERATE TWIN: `includes/measures.php` repeats the measurement
 arithmetic the photo window and the plates share
 (`assets/js/measurestats.js`: `measureUmPerPx`, `rectDims`, `frameValues`,

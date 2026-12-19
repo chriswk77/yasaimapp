@@ -535,7 +535,7 @@ function joint_trash_lists(PDO $pdo, int $userId): array
     $branches = container_branches($pdo, $shares);
     $out = [];
     $entries = $pdo->prepare(
-        'SELECT t.point_id, t.removed_at, p.title, p.lat, p.lon, p.deleted_at,
+        'SELECT t.point_id, t.removed_at, p.title, p.lat, p.lon, p.deleted_at, p.user_id AS holder_id,
                 ' . sql_display_name('h') . ' AS holder_name,
                 ' . sql_display_name('r') . ' AS remover_name
            FROM map_list_trash t
@@ -546,6 +546,10 @@ function joint_trash_lists(PDO $pdo, int $userId): array
           ORDER BY t.removed_at DESC'
     );
     $listName = $pdo->prepare('SELECT name FROM map_lists WHERE id = ?');
+    /* A find of somebody a block stands between us is hidden in the list
+       (container_hidden_sql()) — so it is in the list's trash as well, or
+       the trash would name what the list no longer shows. */
+    $hidden = user_block_partners($pdo, $userId);
     $seen = [];
     foreach ($shares as $f) {
         foreach ($branches[(int) $f['list_id']] ?? [] as $listId) {
@@ -554,7 +558,8 @@ function joint_trash_lists(PDO $pdo, int $userId): array
             }
             $seen[$listId] = true;
             $entries->execute([$listId]);
-            $rows = $entries->fetchAll();
+            $rows = array_values(array_filter($entries->fetchAll(),
+                static fn(array $z): bool => !in_array((int) $z['holder_id'], $hidden, true)));
             if ($rows === []) {
                 continue;
             }
