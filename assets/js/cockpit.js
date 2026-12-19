@@ -46,6 +46,7 @@ import { mountPhotoGallery } from './photogallery.js';
 import { mountPointFiles } from './pointfiles.js';
 import { request } from './api.js';
 import { personName } from './names.js';
+import { findNumberReserved } from './findnumber.js';
 import { mountFindMap } from './findmap.js';
 import * as polygon from './polygon.js';
 import { t } from './i18n.js';
@@ -377,6 +378,15 @@ export function mountCockpit(start, host) {
         set sequenceTabCount(v) { sequenceTabCount = v; },
     });
 
+    /** A find of the tiles as the store holds it until it is opened (overview() below). */
+    const standIn = (f) => {
+        const day = f.found_at ?? null;
+        return {
+            id: f.id, title: f.title, found_at: day, created_at: day, lat: f.lat, lon: f.lon,
+            lists: [], extra: {}, deleted_at: null,
+        };
+    };
+
     return {
         /** The find's other files, to open and fetch from elsewhere on the page (the overview). */
         files: pointFiles,
@@ -414,15 +424,31 @@ export function mountCockpit(start, host) {
          * what one finds on this tour, in this season and region by the
          * titles, days and places of the finds one already has.
          */
+        /* AND THEIR NUMBERS (19.12.2026). The line under the number field
+           counts „the next free number" from the finds this store holds
+           (pointwindow.js, drawNumberHint) — on the map that is every find
+           one has, here it was only the finds opened since the page came:
+           the stand-ins carried no number. So the line offered a number
+           another find wears, kept quiet about a typed one that is taken,
+           and called the number of a find just set „above the next". The
+           tile knows the number; what it shows for a find without one is
+           YASAIMAPP's own mark, and an Aufsammlung's is its box number —
+           neither is a find number.
+           CALLED AGAIN WITH EVERY LIST THAT ARRIVES (finds.js): a find set
+           on the map meanwhile joins, and a number changed elsewhere —
+           Organisieren numbers hundreds at once — is taken over. Only the
+           open find is left alone: its number is the window's to say. */
         overview(finds) {
             for (const f of finds) {
-                const day = f.found_at ?? null;
-                const point = {
-                    id: f.id, title: f.title, found_at: day, created_at: day, lat: f.lat, lon: f.lon,
-                    lists: [], extra: {}, deleted_at: null,
-                };
-                if (f.own) { if (f.id !== openId && !state.points.has(f.id)) Map.prototype.set.call(state.points, f.id, point); }
-                else if (!state.sharedPoints.has(f.id)) state.sharedPoints.set(f.id, point);
+                if (!f.own) {
+                    if (!state.sharedPoints.has(f.id)) state.sharedPoints.set(f.id, standIn(f));
+                    continue;
+                }
+                if (f.id === openId) continue;
+                const number = f.is_collection || findNumberReserved(f.number ?? '') ? null : (f.number || null);
+                const known = state.points.get(f.id);
+                if (known) known.find_number = number;
+                else Map.prototype.set.call(state.points, f.id, { ...standIn(f), find_number: number });
             }
         },
 

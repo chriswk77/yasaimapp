@@ -3526,6 +3526,8 @@ function takeFinds(list) {
         byId.set(f.id, f);
         f.hay = hayOf(f);
     }
+    // The window counts find numbers from the finds it knows (cockpit.js, overview).
+    cockpit?.overview(finds);
 }
 
 try {
@@ -3617,6 +3619,7 @@ async function findArrive(id) {
     byId.set(f.id, f);
     f.hay = hayOf(f);
     collectGrown();
+    cockpit?.overview([f]);
 }
 
 /** The list fetched anew and drawn — at once in the tiles, after the find when one stands open. */

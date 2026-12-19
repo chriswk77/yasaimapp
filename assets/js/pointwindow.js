@@ -148,6 +148,12 @@ export function mountPointWindow(host) {
         syncShared,
     } = host;
 
+    /* What the WINDOW last wrote into the number field — the find's own
+       number, as against one typed in (drawNumberHint says what for). Up
+       here, before anything can fill the window: a `let` further down
+       would not be there yet for a fill during the mounting. */
+    let numberFilled = '';
+
     /* FOTOS | TAFELN under „Hochladen" (point_window.php says why). It
        stands while the plates' row holds a plate and is still here — the
        Fundbrowser moves the row into its own tab —, and says on the field
@@ -1613,6 +1619,7 @@ export function mountPointWindow(host) {
             const minted = point.find_number ?? '';
             if (fields.number.value === shown.number && minted !== shown.number) {
                 fields.number.value = minted;
+                numberFilled = minted.trim();
                 host.lastFilled.state = JSON.stringify({ ...shown, number: minted });
             }
             fields.number.placeholder = point.id > 0 ? findNumberFallback(point.id) : '';
@@ -1651,6 +1658,7 @@ export function mountPointWindow(host) {
         // An Aufsammlung draws no find number — it has its own (0174).
         fields.numberField.hidden = foreign != null || !pointIsFind(point) || !!point.is_collection;
         fields.number.value = point.find_number ?? '';
+        numberFilled = fields.number.value.trim();
         fields.number.placeholder = point.id > 0 ? findNumberFallback(point.id) : '';
         drawNumberHint(point);
         if (foreign && foreign.co_owned) {
@@ -2351,6 +2359,22 @@ export function mountPointWindow(host) {
      *   With a restart, „next free" is counted within the day, month or year
      *   the number itself names; where that date is not the find's, both are
      *   named.
+     *
+     * A NUMBER THE FIND ALREADY CARRIES IS NOT OFFERED ANOTHER ONE
+     * (19.12.2026: „die nächste freie Nummer ist … und ob ich die nehmen
+     * will, obwohl der Fund bereits eine korrekte Fundnummer hat"). „Above
+     * the next" warns of what SAVING a typed number does to the counter; on
+     * a number that stands saved the sentence is untrue as well as unasked,
+     * and it came up wherever this device counts lower than the server did
+     * when it gave the number: the series' counter is the one of the page's
+     * load and stays there while finds are set, a restart counts an older
+     * section from one, and a number given for good and deleted since
+     * leaves a gap below the find. So that branch asks first whether the
+     * field still holds what the window itself wrote into it (numberFilled)
+     * — not whether it equals the saved number: the Fundbrowser saves by
+     * itself a breath after the typing, and the warning would be gone
+     * before it was read. A number two finds carry is still said: that is
+     * a state, and the next free one is its way out.
      */
     function drawNumberHint(point) {
         const hint = fields.numberHint;
@@ -2430,7 +2454,7 @@ export function mountPointWindow(host) {
             lines.push(within ? t('Die nächste freie Nummer %s ist %s.', within, next.text) : t('Die nächste freie Nummer ist %s.', next.text));
             kind = 'is-warning';
             take = next.text;
-        } else if (read.n > next.n) {
+        } else if (read.n > next.n && value !== numberFilled) {
             const after = nextFreeNumber(series, [...given, spelled], when).text;
             lines.push(within ? t('Die nächste freie Nummer %s ist %s.', within, next.text) : t('Die nächste freie Nummer ist %s.', next.text));
             lines.push(t('Nimmst du %s, zählt YASAIMAPP danach bei %s weiter.', spelled, after));
