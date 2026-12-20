@@ -1026,8 +1026,9 @@ export const rowInk = (look) => (look.ground === '#000000' ? '#fff' : '#000');
  * THE LAST PICTURE (the same day: „bleibt ja hinten ein leeres
  * Feld oder zwei. Das wäre eigentlich der ideale Platz für den
  * Maßstab"): where the last line is not full, that place stands empty and
- * the bar takes it, on the row's ground, instead of covering a spore —
- * as long as fits there. Over the pictures it may cross frames (below).
+ * the bar takes it instead of covering a spore — as long as fits there.
+ * Since 20.12.2026 that place wears the pictures' common ground instead
+ * of the row's (rowEndFill). Over the pictures it may cross frames (below).
  * Its ink is read off the drawn canvas (inkOnCanvas), as a picture's bar
  * is read off its picture.
  * @returns {?{x, y, len, label, font, thick, gap, boxH}} cell pixels
@@ -1105,7 +1106,8 @@ export function rowGeometry(rows, W, H, look, mm, corner, strips = null) {
        largest; what the grid leaves over in the other direction is shared
        out among the frames, so each shows a little more picture around
        its spore and the grid reaches the margin on every side. Only a last
-       line that is not full keeps its end empty. */
+       line that is not full keeps its end free of pictures — it takes
+       their common ground as one plain colour (rowEndFill). */
     const fw = (roomW - (best.cols - 1) * gap) / best.cols;
     const fh = (roomH - (best.lines - 1) * gap) / best.lines;
     return { pxPerUm: best.s, cols: best.cols, fw, fh, gap, x0: pad, y0: lines.top + pad };
@@ -1194,6 +1196,7 @@ export function rowStripsOf(cell, rows, mm, barOwn) {
  * picture and takes none.
  */
 export function drawSporeRow(ctx, rows, sort, geo, imageOf, edge = null) {
+    const drawn = new Set();   // the frames that hold their picture — rowEndFill reads its colour off them
     // Cutouts and counts stand in the order they were set — a length says nothing there.
     (rows[0]?.crop !== undefined || rows[0]?.count ? rows : sporeOrder(rows, sort)).forEach((r, i) => {
         const x = geo.x0 + (i % geo.cols) * (geo.fw + geo.gap);
@@ -1204,6 +1207,7 @@ export function drawSporeRow(ctx, rows, sort, geo, imageOf, edge = null) {
         ctx.clip();
         const img = imageOf(r);
         if (img) {
+            drawn.add(i);
             ctx.translate(x + geo.fw / 2, y + geo.fh / 2);
             // A part's line lies as its tab turns it; a structure stands upright.
             if (r.count) countDraw(ctx, img, r, geo.pxPerUm, { W: geo.fw, H: geo.fh });
@@ -1215,6 +1219,190 @@ export function drawSporeRow(ctx, rows, sort, geo, imageOf, edge = null) {
         }
         ctx.restore();
     });
+    rowEndFill(ctx, geo, rows.length, drawn);
+}
+
+/**
+ * THE EMPTY END OF A LAST LINE TAKES THE PICTURES' OWN GROUND (20.12.2026:
+ * „In der Tafel bei den Reihen kann es natürlich vorkommen, dass die letzte
+ * Reihe nicht ganz gefüllt wird. Kann man da den allgemeinen Hintergrund
+ * ermitteln der anderen Ausschnitte? Und das in dieser Farbe füllen?", and
+ * a breath later: „Dasselbe … auch für Bildausschnittsreihen"). Until then
+ * the fields after the last picture showed the row's ground — white or
+ * black, a hole beside the pictures of a grey preparation.
+ *
+ * NEVER THE MODEL HERE, and that is the request itself: „mit unserem
+ * KI-Tool würde es Sporen zeichnen bei zu großen Lücken in der letzten
+ * Reihe, und falsch gezeichnete Sporen wollen wir dann natürlich nicht.
+ * Lieber eine homogene Farbe". The line is drawn where he drew it: a FIELD
+ * THAT HOLDS A PICTURE is carried to its edge by the model, as before
+ * (edgefill.js — there it continues a picture that is there), a FIELD THAT
+ * HOLDS NONE gets one plain colour.
+ *
+ * ONE AREA, not field by field: from the first empty field to the grid's
+ * right edge, the lines between the empty fields included. The bar that
+ * takes this place (rowBarOver) is measured over all the empty fields
+ * together and would otherwise be crossed by those lines; and a plain
+ * field framed like a picture reads as a picture that failed to load.
+ *
+ * THE COLOUR is read off the canvas once the frames stand (rowEdges,
+ * commonColour) — so it is the colour as DRAWN, development and all, and
+ * the editor, the print and the strip's small previews agree without a
+ * second recipe. While the pictures are still arriving it is read off the
+ * ones that are there and settles with the last; with none there, the
+ * row's ground stays. The bar's ink over this place is read off the
+ * canvas afterwards (inkOnCanvas) and so follows the fill by itself.
+ */
+function rowEndFill(ctx, geo, n, drawn) {
+    const end = rowEnd(geo, n);
+    if (!end || drawn.size === 0) return;
+    let colour = null;
+    try {
+        colour = commonColour(rowEdges(ctx, geo, n, drawn));
+    } catch {
+        // A canvas that cannot be read keeps the row's ground there.
+    }
+    if (!colour) return;
+    ctx.fillStyle = `rgb(${colour.join(', ')})`;
+    ctx.fillRect(end.x, end.y, end.w, end.h);
+}
+
+/**
+ * The empty end of a row's last line — from the first field without a
+ * picture to the grid's right edge —, or null where the line is full.
+ * Cell pixels, as rowGeometry's.
+ */
+export function rowEnd(geo, n) {
+    const first = n % geo.cols;   // the column of the first empty field
+    if (!(n > 0) || first === 0) return null;
+    const x = geo.x0 + first * (geo.fw + geo.gap);
+    return {
+        x,
+        y: geo.y0 + (Math.ceil(n / geo.cols) - 1) * (geo.fh + geo.gap),
+        w: geo.x0 + geo.cols * geo.fw + (geo.cols - 1) * geo.gap - x,
+        h: geo.fh,
+    };
+}
+
+/**
+ * The frames' outermost pixels, as they stand on the canvas: of every
+ * frame in `drawn` its four edges, a breath inside. That ring is where a
+ * frame is least its subject — the air round a spore, the margin of a
+ * cutout — and most the ground the subject lies on.
+ *
+ * READ IN STRIPS ACROSS THE WHOLE GRID, not frame by frame: one pixel row
+ * along each line's upper and lower edge, one pixel column along each
+ * column's left and right edge — two readings per line and per column
+ * instead of four per frame, and the pieces between the frames (the row's
+ * own lines) are simply not taken. Coordinates through the context's
+ * transform, like inkOnCanvas; a turned context is not read.
+ *
+ * @returns {Uint8ClampedArray[]} runs of RGBA pixels
+ */
+function rowEdges(ctx, geo, n, drawn) {
+    const m = ctx.getTransform();
+    if (m.b !== 0 || m.c !== 0 || !(m.a > 0) || !(m.d > 0)) return [];
+    const c = ctx.canvas;
+    const lines = Math.ceil(n / geo.cols);
+    const X = (x) => x * m.a + m.e, Y = (y) => y * m.d + m.f;
+    const colX = (col) => geo.x0 + col * (geo.fw + geo.gap);
+    const lineY = (line) => geo.y0 + line * (geo.fh + geo.gap);
+    // Two device pixels inside: the very edge is smoothed into the line beside it.
+    const inX = Math.min(2, geo.fw * m.a / 4), inY = Math.min(2, geo.fh * m.d / 4);
+    const left = Math.max(0, Math.floor(X(geo.x0))), top = Math.max(0, Math.floor(Y(geo.y0)));
+    const wide = Math.min(c.width, Math.ceil(X(colX(geo.cols - 1) + geo.fw))) - left;
+    const tall = Math.min(c.height, Math.ceil(Y(lineY(lines - 1) + geo.fh))) - top;
+    if (wide < 1 || tall < 1) return [];
+    const runs = [];
+    // What of a strip lies in a frame: device pixels from..to, counted from the strip's start.
+    const within = (a, b, inset, start, length) => [
+        Math.max(0, Math.ceil(a + inset) - start), Math.min(length, Math.floor(b - inset) - start),
+    ];
+    for (let line = 0; line < lines; line++) {
+        for (const y of [Y(lineY(line)) + inY, Y(lineY(line) + geo.fh) - inY - 1]) {
+            const at = Math.floor(y);
+            if (at < 0 || at >= c.height) continue;
+            const strip = ctx.getImageData(left, at, wide, 1).data;
+            for (let col = 0; col < geo.cols; col++) {
+                if (!drawn.has(line * geo.cols + col)) continue;
+                const [from, to] = within(X(colX(col)), X(colX(col) + geo.fw), inX, left, wide);
+                if (to > from) runs.push(strip.subarray(from * 4, to * 4));
+            }
+        }
+    }
+    for (let col = 0; col < geo.cols; col++) {
+        for (const x of [X(colX(col)) + inX, X(colX(col) + geo.fw) - inX - 1]) {
+            const at = Math.floor(x);
+            if (at < 0 || at >= c.width) continue;
+            const strip = ctx.getImageData(at, top, 1, tall).data;
+            for (let line = 0; line < lines; line++) {
+                if (!drawn.has(line * geo.cols + col)) continue;
+                const [from, to] = within(Y(lineY(line)), Y(lineY(line) + geo.fh), inY, top, tall);
+                if (to > from) runs.push(strip.subarray(from * 4, to * 4));
+            }
+        }
+    }
+    return runs;
+}
+
+/**
+ * THE COLOUR MOST OF THE PIXELS SHARE — „der allgemeine Hintergrund".
+ * NOT THE AVERAGE, and not the median per channel: a ring of pixels round
+ * spores is ground with spores, dirt and other pictures' tints in it, and
+ * both would give a colour that stands in none of the frames — the mean a
+ * ground muddied by every dark spore, the median of two preparations a
+ * tint between the two. What is wanted is the most frequent colour itself.
+ *
+ * So: the pixels are sorted into coarse cubes of colour (16 steps a
+ * channel), the fullest cube names the neighbourhood, and the answer is
+ * the mean of the pixels NEAR its middle — taken twice, so a ground that
+ * lies across a cube's wall is not cut in half by it. Where pictures of
+ * different grounds stand in one row, the ground of the most pixels wins;
+ * a row without any common ground still gets its most frequent shade,
+ * which is the request („eine homogene Farbe") and no judgement on it.
+ *
+ * @param {Iterable<ArrayLike<number>>} runs RGBA pixels, as getImageData gives them
+ * @returns {?number[]} [r, g, b], or null without enough opaque pixels
+ */
+const COLOUR_NEAR = 16;
+export function commonColour(runs) {
+    const cubes = new Map();   // 12 bits of colour → [count, sum r, sum g, sum b]
+    let all = 0;
+    for (const d of runs) {
+        for (let i = 0; i + 3 < d.length; i += 4) {
+            if (d[i + 3] < 255) continue;   // nothing drawn there
+            const key = (d[i] >> 4) << 8 | (d[i + 1] >> 4) << 4 | d[i + 2] >> 4;
+            let cube = cubes.get(key);
+            if (!cube) cubes.set(key, cube = [0, 0, 0, 0]);
+            cube[0]++;
+            cube[1] += d[i];
+            cube[2] += d[i + 1];
+            cube[3] += d[i + 2];
+            all++;
+        }
+    }
+    if (all < 8) return null;
+    let top = null;
+    for (const cube of cubes.values()) {
+        if (top === null || cube[0] > top[0]) top = cube;
+    }
+    let at = [top[1] / top[0], top[2] / top[0], top[3] / top[0]];
+    for (let round = 0; round < 2; round++) {
+        let k = 0, r = 0, g = 0, b = 0;
+        for (const d of runs) {
+            for (let i = 0; i + 3 < d.length; i += 4) {
+                if (d[i + 3] < 255 || Math.abs(d[i] - at[0]) > COLOUR_NEAR
+                    || Math.abs(d[i + 1] - at[1]) > COLOUR_NEAR || Math.abs(d[i + 2] - at[2]) > COLOUR_NEAR) continue;
+                k++;
+                r += d[i];
+                g += d[i + 1];
+                b += d[i + 2];
+            }
+        }
+        if (k === 0) break;
+        at = [r / k, g / k, b / k];
+    }
+    return at.map(Math.round);
 }
 
 /*
