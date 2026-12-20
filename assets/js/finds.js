@@ -2141,8 +2141,16 @@ function keptPicture(id) {
 
 function showTab(name, focus = false) {
     const button = [tabButton(name), tabButton('text')].find((b) => b && !b.hidden);
+    const from = tab;
     tab = button.dataset.tab;
     fund.dataset.tab = tab;
+    /* LEAVING „TAFELN" IS LEAVING THE PLATE (20.12.2026: „Ich dachte, jedes
+       Mal, wenn ich die Tafel verlasse, wird das Bild gerendert"). The
+       editor is a tab here and stays open under the others — it is never
+       closed by going elsewhere, so its page in the cloud came only at the
+       fifteen seconds' rest after a save. Now the change of tab saves what
+       is open and lays the pages down at once (plates.js, lay). */
+    if (from === 'plates' && tab !== 'plates') tools?.plates.lay();
     // Remembered only where the tab asked for stands — a fallback (Dateien not there yet) must not overwrite it.
     if (tab === name) {
         wantedTab = null;

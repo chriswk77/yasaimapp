@@ -57,7 +57,7 @@ import { renderPage, jpegBytes, pdfBlob, fileBase } from './plateprint.js';
 import { noteLayers, measureLayers, noteShapes, noteSvg } from './plateannot.js';
 import { ARROW_WEIGHTS, arrowWeightOf, arrowWeightSet, arrowTextLook, arrowWordsGrip, textStep } from './measuredraw.js';
 import { subjectIcon } from './subjecticons.js';
-import { edgePatch } from './edgefill.js';
+import { edgePatch, edgeModelNow, edgeModelAsked } from './edgefill.js';
 import * as inpaint from './inpaint.js';
 import { vocab, vocabPhrase } from './vocabulary.js';
 import { hoverPick } from './hoverpick.js';
@@ -355,6 +355,7 @@ export function mountPlates(host) {
         if (id !== pointId) {
             plates = [];
             findAir = {};
+            faces.clear();
             row.textContent = '';
             row.hidden = true;
         }
@@ -448,9 +449,10 @@ export function mountPlates(host) {
      * there is one (plate_images.php, 13.10.2026: „damit man da schnell eine
      * Vorschau hat und nicht die Tafel jedes Mal neu bauen muss"), else —
      * or when it will not load, or $live — drawn here from the pictures'
-     * previews, as before.
+     * previews, as before. A kept page that is old is drawn over likewise,
+     * unless `old` says to show it meanwhile.
      */
-    function miniPage(into, p, width, byKey, details, live = false) {
+    function miniPage(into, p, width, byKey, details, live = false, old = false) {
         const mini = document.createElement('div');
         mini.className = 'plate-page plate-mini';
         mini.style.width = width + 'px';
@@ -459,6 +461,7 @@ export function mountPlates(host) {
         if (!p.layout.pages?.[0]) return mini;
         const draw = () => {
             mini.textContent = '';
+            mini.shown = 'live';   // what stands here, for the face that asks whether to draw again (faceSettle)
             /* The face draws from the pictures' large files, the row's tiles from their previews (below). */
             const ctx = { layout: p.layout, page: p.layout.pages[0], mm: width / 210, byKey, details, style: styleNow(), thumbs: width < 160, editable: false };
             /* A find's face is a page to read (face, below) and is set
@@ -473,10 +476,12 @@ export function mountPlates(host) {
             new ResizeObserver(() => layoutAll(drawn.root, drawn.ctx)).observe(mini);
         };
         const kept = (p.images ?? []).find(x => x.page === 1);
-        if (live || !kept || !keptCurrent(p, kept, byKey, details)) {
+        // `old`: a kept page that is no longer current is shown all the same — its new one is on the way (face).
+        if (live || !kept || (!old && !keptCurrent(p, kept, byKey, details))) {
             draw();
             return mini;
         }
+        mini.shown = 'kept:' + kept.hash;
         const img = document.createElement('img');
         img.className = 'plate-mini-image';
         img.alt = '';
@@ -519,7 +524,7 @@ export function mountPlates(host) {
         const lay = JSON.parse(JSON.stringify(p.layout));
         lay.pages.forEach(page => adopt(page.root));
         const plain = bare(lay);
-        return kept.hash === pageHash(plain, 0, { pics: byKey, values: details, style: styleNow() });
+        return pageCurrent(kept.hash, plain, 0, { pics: byKey, values: details, style: styleNow() });
     }
 
     /* A NAME OF PICTURE CUTOUTS RENAMED in the photo window (22.11.2026,
@@ -763,11 +768,37 @@ export function mountPlates(host) {
         if (cloudReady && editable && plate?.id) imagesTimer = setTimeout(imagesNow, IMAGE_REST_MS);
     }
 
-    /** What a page is drawn from, as a short hash: the page, the plate's settings, every picture's measures and scale, the details, the drawing's style. */
-    function pageHash(lay, i, from) {
+    /**
+     * What a page is drawn from, as a short hash: the page, the plate's
+     * settings, every picture's measures and scale, the details, the
+     * drawing's style.
+     *
+     * AND, FOR A PAGE WITH A ROW, HOW ROWS ARE DRAWN (20.12.2026: „unsere
+     * neue Funktion, bei der ich quasi nichts an der Tafel verändere, sie
+     * nur einmal aufmache und dann zur Übersicht wechsle, wird nicht immer
+     * gerendert … Ich weiß nicht, ob da der Anreiz fehlt, dass ich da
+     * irgendwie gar nichts geändert habe"). That was it: the hash named
+     * only what the page is drawn FROM, and a page drawn before the row's
+     * empty end took a colour, or on a device without the AI tool, counted
+     * as current for ever — nothing it is drawn from had changed. Two
+     * things enter the hash where the page holds a row, and only there, so
+     * a page of pictures alone is not laid down again for nothing:
+     *
+     * ROW_DRAWING, a number raised whenever a row comes out differently
+     * from the same plate (2: the empty end of the last line wears the
+     * pictures' ground). Each page with a row is then drawn anew once,
+     * the next time its maker sees it at the desk.
+     *
+     * `filled`: whether the AI tool lay on the device that drew it and so
+     * carried the tiles past their photos' edges (edgefill.js). A page
+     * drawn without is old for a device that has the tool; a page drawn
+     * with it is never old for a device that has not — pageCurrent, below.
+     */
+    const ROW_DRAWING = 2;
+    function pageHash(lay, i, from, filled = false) {
         const pictures = [...from.pics.values()].map(p => [p.key, p.w, p.h, p.scale ?? null, p.measures ?? []]);
         const text = JSON.stringify([lay.pages[i], lay.pages.length, lay.gutter, lay.gutterColor, lay.notePt ?? null,
-            pictures, from.values, from.style]);
+            pictures, from.values, from.style, ...(rowsOn(lay.pages[i].root) ? [ROW_DRAWING, filled === true] : [])]);
         // cyrb53 — enough to tell one drawing from the next, not a secret.
         let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
         for (let k = 0; k < text.length; k++) {
@@ -778,6 +809,31 @@ export function mountPlates(host) {
         h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
         h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
         return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+    }
+    /** Whether a page's tree holds a row — a cell's block that is no plot, an inset's cell included. */
+    function rowsOn(node) {
+        if (!node) return false;
+        if (node.t === 'split') return (node.kids ?? []).some(rowsOn);
+        if (node.block && node.block.kind !== 'plot') return true;
+        return (node.items ?? []).some(item => item.kind === 'inset' && rowsOn(item.cell));
+    }
+    /** The hash a page is laid down under from THIS device: with the fill where the AI tool lies here. */
+    const pageHashHere = (lay, i, from) => pageHash(lay, i, from, edgeModelNow() === true);
+    /**
+     * Whether the kept page `stored` is page i as this device would draw
+     * it now. A page drawn WITH the fill is as good as it gets, wherever
+     * it is looked at. A page drawn WITHOUT counts only where this device
+     * could do no better — it has no AI tool, or does not know yet
+     * (edgeModelNow null: the answer is a moment away, and the kept page
+     * is shown meanwhile rather than drawn over; imagesEnsureRun and
+     * imagesDraw wait for it). So a device without the tool never lays
+     * its bare page over a filled one, and two devices do not draw a
+     * plate over each other in turn.
+     */
+    function pageCurrent(stored, lay, i, from) {
+        if (!stored) return false;
+        if (stored === pageHash(lay, i, from, true)) return true;
+        return edgeModelNow() !== true && stored === pageHash(lay, i, from, false);
     }
 
     function imagesNow() {
@@ -851,7 +907,8 @@ export function mountPlates(host) {
         const from = { id: p.id, since: p.updated_at, layout: bare(lay), pics: new Map(picturesOf(pointId).map(x => [x.key, x])),
                        values: host.details(pointId), style: styleNow(),
                        stored: new Map(imagesOf(p).map(x => [x.page, x.hash])) };
-        if (from.layout.pages.every((_, i) => from.stored.get(i + 1) === pageHash(from.layout, i, from))) return false;
+        await edgeModelAsked();   // a page drawn without the AI tool is old where the tool lies (pageCurrent)
+        if (from.layout.pages.every((_, i) => pageCurrent(from.stored.get(i + 1), from.layout, i, from))) return false;
         let laid = 0;
         imaging = imagesDraw(from).then((n) => { laid = n; }).catch((e) => console.warn('Tafel nicht in die Cloud gelegt:', e))
             .finally(imagesDone);
@@ -886,9 +943,10 @@ export function mountPlates(host) {
     /** Draw the pages of `from` whose hash the server does not hold and lay them into the cloud; how many were laid. */
     async function imagesDraw(from) {
         let laid = 0;
+        await edgeModelAsked();
         for (let i = 0; i < from.layout.pages.length; i++) {
-            const hash = pageHash(from.layout, i, from);
-            if (from.stored.get(i + 1) === hash) continue;
+            if (pageCurrent(from.stored.get(i + 1), from.layout, i, from)) continue;
+            const hash = pageHashHere(from.layout, i, from);
             const drawn = await renderPage({ layout: from.layout, page: from.layout.pages[i], pics: from.pics,
                 values: from.values, style: from.style, dpi: IMAGE_DPI });
             // A picture that would not load makes a page with a hole — that one is not kept.
@@ -928,6 +986,8 @@ export function mountPlates(host) {
             }
         }
         if (!win.open || plate?.id !== from.id) drawRow();
+        // The find's face shows the page just laid — also the open plate's, whose row is not drawn again (faceSettle).
+        faceSettle(from.id);
         // The find's globe asks anew: a find book takes a plate only once a page of it lies in the cloud (findpublish.js).
         if (laid > 0) document.dispatchEvent(new CustomEvent('plates:saved', { detail: { pointId } }));
         return laid;
@@ -2203,7 +2263,8 @@ export function mountPlates(host) {
         inpaint.ensure(t('Wo ein Ausschnitt über den Rand des Fotos reicht, bleibt in der Tafel eine leere Ecke. Eine künstliche Intelligenz füllt diese Ecken. Dafür lädt dieses Gerät einmalig rund %s herunter und hebt sie auf. Am besten im WLAN.',
             inpaint.megabytes(inpaint.TOTAL_BYTES))).then((here) => {
             if (here) {
-                render();   // edgefill.js has forgotten its „no fill" (inpaint.onArrive): the page asks again
+                render();        // edgefill.js has forgotten its „no fill" (inpaint.onArrive): the page asks again
+                imagesSoon();    // and the kept pages, drawn without the tool, are old now (pageCurrent)
                 return;
             }
             settings.set('plateEdgeDeclined', true);
@@ -5488,32 +5549,106 @@ export function mountPlates(host) {
      * plate yet; the page then shows its Hauptmotiv instead. A click leads
      * into the plate, as a tile of the row does.
      */
-    let faceAt = null;   // the face last drawn: {el, width, p}
-    function face(el, width, p = plates[0]) {
+    /* THE FACES AS THEY STAND, ONE PER PLATE: {el, width, p, mini}. One
+       slot for „the face last drawn" was all there was until 20.12.2026 —
+       and the overview draws a face for EVERY plate of the find, so with
+       two plates only the second ever learned that its page had been
+       laid; the first stayed drawn from its pictures. */
+    const faces = new Map();
+    /**
+     * `live`: drawn from the pictures whatever is kept — the fallback
+     * faceSettle falls to when no current page could be laid.
+     *
+     * IN THE OVERVIEW STANDS THE KEPT PAGE, AND IT IS MADE EARLY
+     * (20.12.2026: „teilweise wird mir aber auch in der Übersicht das
+     * Original angezeigt, also … die Tafel mit ihren einzelnen Bildern
+     * aufgebaut. In der Übersicht sollte eigentlich immer nur das JPEG
+     * angezeigt werden. Deshalb ist es wichtig, dass das JPEG auch früh
+     * gerendert wird. Also jedes Mal, wenn ich die Tafel verlasse oder …
+     * wenn ich das in der Übersicht sehe"). Three things kept that from
+     * holding, and each is mended here:
+     *
+     * THE PLATE OPEN IN THE EDITOR WAS NOBODY'S. In the Fundbrowser the
+     * editor is a tab and stays open when one goes to the overview — no
+     * close, so no page laid „at once when the editor closes"; and the
+     * face left it alone as „the editor's". Its page came fifteen seconds
+     * after the last save and the face was not told. Now the face asks
+     * the editor to lay its pages at once (lay), and the tab's change
+     * does too (finds.js, showTab).
+     *
+     * AN OLD PAGE WAS DRAWN OVER AT ONCE, from the pictures, for the
+     * seconds the new one took. Where a new one can be laid from here
+     * (canLay), the kept page stays meanwhile and the new one takes its
+     * place; only when none came is the plate drawn from its pictures —
+     * so the rule of 13.12.2026 holds, that an old page never stands for
+     * good.
+     *
+     * ONLY THE LAST FACE WAS TOLD (faces, above).
+     */
+    function face(el, width, p = plates[0], live = false) {
         el.textContent = '';
         // The newest record of it — the caller may hold one from before a save (openPlate says why).
         if (p?.id) p = newestOf(p);
         if (!p?.layout.pages?.[0]) return false;
         const pictures = picturesOf(pointId);
-        miniPage(el, p, width, new Map(pictures.map(x => [x.key, x])), host.details(pointId));
+        const mini = miniPage(el, p, width, new Map(pictures.map(x => [x.key, x])), host.details(pointId), live, !live && canLay(p));
         /* A page missing or old is drawn and laid down now, and the face
-           shows it (imagesEnsure) — the face AS IT STANDS THEN: the
+           shows it — the face AS IT STANDS THEN (faceSettle): the
            Fundbrowser draws its overview more than once while it loads,
            and the element of the first call is gone by the time the page
            is laid. */
-        faceAt = { el, width, p };
-        imagesEnsure(p).then((laid) => {
-            if (!laid || !faceAt?.el.isConnected || faceAt.p.id !== p.id) return;
-            // The face's record may be one fetched before the page was laid: it learns the page first.
-            const q = faceAt.p;
-            q.images = imagesOf(q);
-            face(faceAt.el, faceAt.width, q);
-        });
+        if (p.id) faces.set(p.id, { el, width, p, mini });
+        if (!live && p.id) {
+            (win.open && plate?.id === p.id ? lay() : imagesEnsure(p)).then(() => faceSettle(p.id), () => {});
+        }
         /* Into the plate — where the host has a place for it (the Fundbrowser's
            tab), there. On the box and not the page: .plate-mini takes no
            pointer (plates.css), it is a picture of a page. */
         el.onclick = () => (host.showPlate ? host.showPlate(p) : openPlate(p));
         return true;
+    }
+    /** Whether a page of this plate can be laid down from here: one's own, at the desk, with a cloud. */
+    const canLay = (p) => cloudReady && p?.may_edit === true && !!p.id && desk.matches;
+    /**
+     * A plate's face after its pages were laid, or could not be: drawn
+     * again only where it would show something else — the page just laid
+     * in place of the old one, the newer record, or, where no current page
+     * came, the plate from its pictures. Asked by the face's own run and
+     * by every run that lays pages (imagesDraw).
+     */
+    function faceSettle(id) {
+        const at = faces.get(id);
+        if (!at) return;
+        if (!at.el.isConnected) {
+            faces.delete(id);
+            return;
+        }
+        // The face's record may be one fetched before the page was laid: it learns the page first.
+        const q = newestOf(at.p);
+        q.images = imagesOf(q);
+        const kept = q.images.find(x => x.page === 1);
+        const byKey = new Map(picturesOf(pointId).map(x => [x.key, x]));
+        const want = kept && keptCurrent(q, kept, byKey, host.details(pointId)) ? 'kept:' + kept.hash : 'live';
+        if (want === at.mini.shown && q === at.p) return;
+        face(at.el, at.width, q, want === 'live');
+    }
+
+    /**
+     * THE PLATE IS LEFT WITHOUT BEING CLOSED — the Fundbrowser's tab
+     * changes, or the overview shows the face of the plate standing in the
+     * editor. What close() does for a window: what is unsaved goes now,
+     * and the pages are laid down at once instead of at the fifteen
+     * seconds' rest („jedes Mal, wenn ich die Tafel verlasse"). A page
+     * whose hash is kept is still not drawn again (imagesDraw). Resolves
+     * when every run is through.
+     */
+    async function lay() {
+        if (!win.open || !editable || !plate) return;
+        clearTimeout(autosaveTimer);
+        if (dirty() && !await save()) return;
+        while (imaging) await imaging;
+        await imagesNow();
+        while (imaging) await imaging;
     }
 
     /**
@@ -5535,7 +5670,7 @@ export function mountPlates(host) {
     }
 
     return {
-        show, face, openPlate, refresh,
+        show, face, openPlate, refresh, lay,
         /** Close the open plate, saving it; false when the user keeps it open over a failed save. */
         close,
         /** The find's plates as the server gave them. */

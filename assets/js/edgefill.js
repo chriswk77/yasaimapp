@@ -64,21 +64,37 @@ const TUCK = 2;
    the first to ask for a patch may have been a view that does not. */
 let patches = new WeakMap();
 let model = null;                // null: not asked yet; a promise of whether the files lie here
+let here = null;                 // its answer once it came — for whoever cannot wait (edgeModelNow)
 
-inpaint.onRemove(() => { model = null; });
+inpaint.onRemove(() => {
+    model = null;
+    here = false;
+});
 /* The files have come: ask again whether they are here, and forget every
    „no fill" — a WeakMap cannot be emptied, so a new one takes its place.
    Patches already computed go with it; there are none, the model was away. */
 inpaint.onArrive(() => {
     model = null;
+    here = true;
     patches = new WeakMap();
 });
 
 /** Whether the quick model lies on this device — asked once per visit. */
 function modelHere() {
-    model ??= inpaint.stored().then((s) => s.complete, () => false);
+    model ??= inpaint.stored().then((s) => s.complete, () => false).then((answer) => (here = answer));
     return model;
 }
+
+/**
+ * WHETHER A PAGE DRAWN HERE GETS ITS EDGES FILLED — for the plate's kept
+ * pages (plates.js, pageHash), which must tell a page drawn with the model
+ * from one drawn without: the second is laid down again as soon as a
+ * device that has the model sees it. `edgeModelNow` answers at once —
+ * true, false, or null while nobody has asked yet —, `edgeModelAsked`
+ * waits for the answer.
+ */
+export const edgeModelNow = () => here;
+export const edgeModelAsked = () => modelHere();
 
 /**
  * The fill for the square of `img` round (cx, cy) that a tile reaching
