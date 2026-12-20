@@ -1194,6 +1194,14 @@ export function rowStripsOf(cell, rows, mm, barOwn) {
  * picture's edge (edgefill.js) — the editor and the print pass it, the
  * strip's small previews do not. A count's frame never reaches past the
  * picture and takes none.
+ *
+ * WHOEVER CHANGES HOW A ROW COMES OUT RAISES ROW_DRAWING (plates.js,
+ * pageHash). A plate's page is kept as a JPG in its maker's cloud and
+ * counts as current while its hash stands — and the hash names what the
+ * page is drawn FROM, not how. Without the number raised, every page
+ * drawn before the change stays as it was, on every device, until its
+ * plate is edited (found 20.12.2026, the day the row's empty end took a
+ * colour and nobody's kept page showed it).
  */
 export function drawSporeRow(ctx, rows, sort, geo, imageOf, edge = null) {
     const drawn = new Set();   // the frames that hold their picture — rowEndFill reads its colour off them
