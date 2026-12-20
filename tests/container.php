@@ -790,10 +790,46 @@ try {
         'if the shared branch is deleted, its share falls');
     check(rejected(fn() => container_delete($pdo, $ben, $cId)),
         "someone else's container cannot be deleted");
+    /* THE ROOM IS LEFT, THEN DELETED — so both tables that hang on a
+       container without a foreign key hold a row of it when it goes.
+       Before 20.12.2026 container_delete() cleared neither, and this test
+       left twelve chat lines in the database on every run without a
+       single check noticing: it asked whether the container was gone and
+       never what had stayed. */
+    $hangsOn = [];
+    foreach (['map_container_messages', 'map_container_left'] as $table) {
+        if (table_exists($pdo, $table)) {
+            $hangsOn[$table] = static fn(): int => (int) $pdo->query("SELECT COUNT(*) FROM $table WHERE container_id = $cId")->fetchColumn();
+        }
+    }
+    if (isset($hangsOn['map_container_messages'])) {
+        require_once __DIR__ . '/../includes/chat.php';
+        chat_write($pdo, $anna, $cId, 'PRUEF letztes Wort');
+        check($hangsOn['map_container_messages']() > 0, 'the container has a conversation when it is deleted');
+    }
+    if (isset($hangsOn['map_container_left'])) {
+        container_add($pdo, $anna, $cId, 'friend', $ben);
+        container_leave($pdo, $ben, $cId);
+        check($hangsOn['map_container_left']() === 1, 'and somebody who walked out of it');
+    }
     container_delete($pdo, $anna, $cId);
     check(container_mine($pdo, $anna) === [], 'the own container is deleted');
+    foreach ($hangsOn as $table => $count) {
+        check($count() === 0, "and nothing of it stays behind in $table");
+    }
 } finally {
     $ids = implode(',', $accounts);
+    /* FOR THE RUN THAT BROKE OFF. A run that reaches its end leaves
+       nothing in these two — container_delete() answers for that, and the
+       checks above hold it to it. One that dies halfway never gets there,
+       and the containers fall below by bare SQL, which clears nothing
+       that hangs on them. */
+    foreach (['map_container_messages', 'map_container_left'] as $table) {
+        if (table_exists($pdo, $table)) {
+            $pdo->exec("DELETE FROM $table WHERE user_id IN ($ids)
+                         OR container_id IN (SELECT id FROM map_containers WHERE owner_user_id IN ($ids))");
+        }
+    }
     if (table_exists($pdo, 'map_container_state')) {
         $pdo->exec("DELETE FROM map_container_state WHERE user_id IN ($ids)
                      OR container_id IN (SELECT id FROM map_containers WHERE owner_user_id IN ($ids))");

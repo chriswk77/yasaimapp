@@ -114,6 +114,28 @@ function container_delete(PDO $pdo, int $userId, int $containerId): void
     if (additions_ready($pdo)) {
         $pdo->prepare('DELETE FROM map_container_state WHERE container_id = ?')->execute([$containerId]);
     }
+    /* AND THE CHAT, BY HAND. „The chat dies with the container" stood in
+       the comment above since step 3, and migration 0060 says „Mit dem
+       Container geht alles" — but none of the container tables carries a
+       foreign key, and nothing here cleared this one. The lines stayed:
+       read by nobody, because the room is gone, and kept for ever under a
+       number that belongs to no container any more. Found 20.12.2026
+       through tests/container.php, which left twelve of them behind on
+       every run and now asks for an empty room after the delete.
+       list_share_end() clears both tables; this is the older road to
+       the same end, and it ends the same way now.
+       A FOREIGN KEY WITH CASCADE WAS THE OTHER WAY and is not taken: the
+       code goes live before any migration, so the lines would have to be
+       cleared here all the same until it ran — and a constraint cannot be
+       added while the orphans it forbids still lie in the table.
+       The departures go with it for the same reason: „walked out on …"
+       says nothing once there is no container to have walked out of. */
+    if (table_exists($pdo, 'map_container_messages')) {
+        $pdo->prepare('DELETE FROM map_container_messages WHERE container_id = ?')->execute([$containerId]);
+    }
+    if (container_left_ready($pdo)) {
+        $pdo->prepare('DELETE FROM map_container_left WHERE container_id = ?')->execute([$containerId]);
+    }
 }
 
 /**
