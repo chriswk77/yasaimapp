@@ -58,6 +58,7 @@ import { noteLayers, measureLayers, noteShapes, noteSvg } from './plateannot.js'
 import { ARROW_WEIGHTS, arrowWeightOf, arrowWeightSet, arrowTextLook, arrowWordsGrip, textStep } from './measuredraw.js';
 import { subjectIcon } from './subjecticons.js';
 import { edgePatch } from './edgefill.js';
+import * as inpaint from './inpaint.js';
 import { vocab, vocabPhrase } from './vocabulary.js';
 import { hoverPick } from './hoverpick.js';
 import { personName } from './names.js';
@@ -2167,6 +2168,49 @@ export function mountPlates(host) {
         }
     }
 
+    /**
+     * THE AI TOOL IS ASKED FOR WHERE A PLATE NEEDS IT (20.12.2026: „Es kann
+     * sein, dass vergessen wird, das KI-Tool zu laden. Es also erst
+     * funktioniert mit dem Füllen, wenn ich einmal im
+     * Bildbearbeitungsbereich das KI-Tool manuell geladen habe. Das müssen
+     * wir irgendwie so einbauen, dass wenn man eine Tafel baut, das KI-Tool
+     * auf jeden Fall geladen wird. Es kann ja ein kleiner Hinweis kommen
+     * beim ersten Mal."). Until then the corners of a tile past its
+     * photo's edge stayed white on a device where „Entfernen" had never
+     * been used, and nothing said why.
+     *
+     * THE HINT IS THE TOOL'S OWN WINDOW (inpaint.ensure), with the plate's
+     * words in front: it names the 95 MB and fetches on „Laden" — the
+     * condition the tool was built under (10.11.2026: „muss der Nutzer
+     * natürlich informiert werden … wie groß das ungefähr ist, und dem
+     * zustimmen") holds for this door as for the others. Fetching without
+     * a word was the alternative and was not taken for that reason.
+     *
+     * WHEN A FILL IS WANTED, not when the editor opens: the question then
+     * stands beside its reason, the white corner on the page, and a plate
+     * of whole pictures asks nothing.
+     *
+     * ONCE PER DEVICE („beim ersten Mal"). A no is kept (plateEdgeDeclined)
+     * and the window does not return with every plate; the toast after it
+     * says where the tool is fetched later. Only in the editor — the phone's
+     * reading view, a friend's plate and the print stay silent (edgefill.js
+     * is told so by passing no callback).
+     */
+    let edgeAsking = false;
+    function edgeAsk() {
+        if (edgeAsking || !editable || !win.open || settings.get('plateEdgeDeclined', false)) return;
+        edgeAsking = true;
+        inpaint.ensure(t('Wo ein Ausschnitt über den Rand des Fotos reicht, bleibt in der Tafel eine leere Ecke. Eine künstliche Intelligenz füllt diese Ecken. Dafür lädt dieses Gerät einmalig rund %s herunter und hebt sie auf. Am besten im WLAN.',
+            inpaint.megabytes(inpaint.TOTAL_BYTES))).then((here) => {
+            if (here) {
+                render();   // edgefill.js has forgotten its „no fill" (inpaint.onArrive): the page asks again
+                return;
+            }
+            settings.set('plateEdgeDeclined', true);
+            toast(t('Die Ecken bleiben leer. Das KI-Werkzeug kannst du später unter Verwaltung → Offline → Offline-Daten laden.'), 'warning');
+        }).catch(() => {}).finally(() => { edgeAsking = false; });
+    }
+
     /** A cell placed again once its picture is there — once per frame,
      *  however many pictures arrive within it. */
     const relayoutPending = new Set();
@@ -2450,7 +2494,7 @@ export function mountPlates(host) {
             if (refill) return;
             refill = true;
             relayoutSoon(el, ctx);
-        });
+        }, ctx.editable ? edgeAsk : null);
         drawSporeRow(g, rows, cell.block.sort, geo, (r) => {
             const src = ctx.thumbs ? r.obj.thumb : r.obj.src;
             const e = loadFor(r.obj, src, asked.has(src) ? undefined : () => relayoutSoon(el, ctx));

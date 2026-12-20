@@ -10366,6 +10366,11 @@ return [
         => 'The AI computes here on your device. It sends your pictures nowhere.',
     'Unter Verwaltung → Offline → Offline-Daten kannst du die Dateien jederzeit wieder löschen.'
         => 'Under Administration → Offline → Offline data you can delete the files again at any time.',
+    /* The same window, asked by the plate's editor (plates.js, edgeAsk, 20.12.2026). */
+    'Wo ein Ausschnitt über den Rand des Fotos reicht, bleibt in der Tafel eine leere Ecke. Eine künstliche Intelligenz füllt diese Ecken. Dafür lädt dieses Gerät einmalig rund %s herunter und hebt sie auf. Am besten im WLAN.'
+        => 'Where a cutout reaches past the edge of the photo, the plate keeps an empty corner. An artificial intelligence fills these corners. For it, this device downloads about %s once and keeps them. Best over Wi-Fi.',
+    'Die Ecken bleiben leer. Das KI-Werkzeug kannst du später unter Verwaltung → Offline → Offline-Daten laden.'
+        => 'The corners stay empty. You can load the AI tool later under Administration → Offline → Offline data.',
     'Keine Verbindung. Versuche es mit Netz noch einmal — was schon geladen ist, bleibt.'
         => 'No connection. Try again with a network — what is already loaded stays.',
     'Das Laden hat nicht geklappt.'

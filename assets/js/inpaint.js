@@ -32,6 +32,7 @@
  *
  *   await inpaint.stored()   -> { bytes, complete }
  *   await inpaint.ensure()   -> true when ready to run (asked, fetched)
+ *   inpaint.onArrive(fn)     -> fn runs when the files have just been fetched
  *   await inpaint.fill(image, hole) -> the filled 512×512 ImageData
  *   await inpaint.remove()
  */
@@ -242,6 +243,23 @@ export async function download(report = () => {}, signal, files = FILES) {
        nothing; the browser then keeps it as long as it can. */
     try { await navigator.storage?.persist?.(); } catch { /* no harm */ }
     report(total, total);
+    if (files === FILES) {
+        for (const fn of arriving) {
+            try { fn(); } catch { /* its own fault */ }
+        }
+    }
+}
+
+/**
+ * Who wants to know that the tool's files have just arrived on this
+ * device — whoever asked stored() once per visit and was told „not here"
+ * (edgefill.js) would otherwise believe it until the next load, whichever
+ * door the files came through (the plate's question, „Entfernen", Offline-
+ * Daten). The counterpart of onRemove.
+ */
+const arriving = new Set();
+export function onArrive(fn) {
+    arriving.add(fn);
 }
 
 /** Forget it all on this device — the strong model with it. The tool can be fetched again later. */
@@ -283,9 +301,9 @@ export async function removeStrong() {
  * Yields true once everything lies here, false when the user said no or
  * stopped it.
  */
-export async function ensure() {
+export async function ensure(words = null) {
     if ((await stored()).complete) return true;
-    return consent();
+    return consent(false, words);
 }
 
 /**
@@ -299,7 +317,12 @@ export async function ensureStrong() {
     return consent(true);
 }
 
-function consent(strong = false) {
+/* `words`: the window's first paragraph where another place than
+   „Entfernen" asks for the tool — the plate, whose rows it fills past a
+   photo's edge (plates.js, edgeAsk). It says what the tool is FOR there
+   and how much is fetched; the two paragraphs after it are the same for
+   every door. */
+function consent(strong = false, words = null) {
     const files = strong ? STRONG_FILES : FILES;
     const total = strong ? STRONG_BYTES : TOTAL_BYTES;
     return new Promise((resolve) => {
@@ -323,7 +346,7 @@ function consent(strong = false) {
         text.textContent = (strong
             ? t('Das starke Modell füllt große Flächen besser: Es erfindet passende Strukturen, wo das schnelle Modell nur eine weiche Fläche liefert. Dafür lädt dieses Gerät einmalig rund %s herunter und hebt sie auf. Am besten im WLAN.', megabytes(total))
                 + '\n\n' + t('Eine Stelle braucht damit etwa eine halbe bis ganze Minute.')
-            : t('„Entfernen“ arbeitet mit einer künstlichen Intelligenz. Dafür lädt dieses Gerät einmalig rund %s herunter und hebt sie auf. Am besten im WLAN.', megabytes(total)))
+            : words ?? t('„Entfernen“ arbeitet mit einer künstlichen Intelligenz. Dafür lädt dieses Gerät einmalig rund %s herunter und hebt sie auf. Am besten im WLAN.', megabytes(total)))
             + '\n\n' + t('Die KI rechnet hier auf deinem Gerät. Deine Fotos schickt sie nirgendwohin.')
             + '\n\n' + t('Unter Verwaltung → Offline → Offline-Daten kannst du die Dateien jederzeit wieder löschen.');
 

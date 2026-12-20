@@ -25,11 +25,25 @@
  * element (a preview and the original are different pixels), kept for as
  * long as that element lives (WeakMap) — the visit, not the device.
  *
- * AUTOMATIC, BUT NEVER A DOWNLOAD: whoever has the model on the device
- * (Offline-Daten, or once used „Entfernen") gets the fill; whoever has not
- * sees the rows as before — 95 MB are not fetched because a plate was
- * opened. Fills stand in the engine's one line (inpaint.fillPlanes), one
- * after the other.
+ * AUTOMATIC, BUT NEVER A DOWNLOAD FROM HERE: whoever has the model on the
+ * device gets the fill; whoever has not sees the rows as before — this
+ * file fetches nothing, 95 MB do not come because a plate was drawn.
+ *
+ * BUT IT SAYS SO, since 20.12.2026 („Es kann sein, dass vergessen wird,
+ * das KI-Tool zu laden. Es also erst funktioniert mit dem Füllen, wenn ich
+ * einmal im Bildbearbeitungsbereich das KI-Tool manuell geladen habe"):
+ * until then the fill stayed away without a word on a device where
+ * „Entfernen" had never been used, and nothing on the plate said why its
+ * corners were white. edgePatch takes a `missing` callback and calls it
+ * where a fill was WANTED and the model is not here; the plate's editor
+ * answers with the question to load it (plates.js, edgeAsk). The print and
+ * the read-only views pass none and stay silent. When the files arrive —
+ * through that question, „Entfernen" or Offline-Daten — everything given
+ * up for want of the model is forgotten (inpaint.onArrive) and the next
+ * drawing asks again.
+ *
+ * Fills stand in the engine's one line (inpaint.fillPlanes), one after
+ * the other.
  */
 
 import * as inpaint from './inpaint.js';
@@ -44,10 +58,21 @@ const SEAM = 3;
 // How far the fill reaches under the picture's edge, in picture pixels (patchMake).
 const TUCK = 2;
 
-const patches = new WeakMap();   // img -> Map(key -> {canvas, x, y, side} | {waiting: Set<fn>} | {none: true})
+/* img -> Map(key -> {canvas, x, y, side} | {waiting: Set<fn>, missing: Set<fn>} | {none: true, absent?: true}).
+   `absent`: given up only because the model was not here — said again to
+   every later caller that wants to know (edgePatch's `missing`), since
+   the first to ask for a patch may have been a view that does not. */
+let patches = new WeakMap();
 let model = null;                // null: not asked yet; a promise of whether the files lie here
 
 inpaint.onRemove(() => { model = null; });
+/* The files have come: ask again whether they are here, and forget every
+   „no fill" — a WeakMap cannot be emptied, so a new one takes its place.
+   Patches already computed go with it; there are none, the model was away. */
+inpaint.onArrive(() => {
+    model = null;
+    patches = new WeakMap();
+});
 
 /** Whether the quick model lies on this device — asked once per visit. */
 function modelHere() {
@@ -62,9 +87,13 @@ function modelHere() {
  * it is done, so the caller draws again). Synchronous, for a drawing that
  * cannot wait; `edgeFillsDone` waits for all that were asked.
  *
+ * `missing` runs where a fill was wanted and the model is not on this
+ * device — possibly on every drawing; whoever asks the user keeps count
+ * himself.
+ *
  * @returns {?{canvas: HTMLCanvasElement, x: number, y: number, side: number}}
  */
-export function edgePatch(img, cx, cy, reach, ready = null) {
+export function edgePatch(img, cx, cy, reach, ready = null, missing = null) {
     const nw = img.naturalWidth, nh = img.naturalHeight;
     if (!nw || !nh) return null;
     const want = 2 * reach;
@@ -77,17 +106,33 @@ export function edgePatch(img, cx, cy, reach, ready = null) {
     const key = `${x},${y},${side}`;
     const there = mine.get(key);
     if (there?.canvas) return there;
-    if (there?.none) return null;
-    if (there?.waiting) {
-        if (ready) there.waiting.add(ready);
+    /* `missing` ONLY WHERE THE TILE ITSELF REACHES PAST THE PICTURE. The
+       square above is rounded up to the next of SIDES and crosses the edge
+       long before the tile does; a question asked for it would come with
+       no white corner on the page to explain it. The tile's corners lie on
+       the circle of `reach` round its middle, so that circle is asked. */
+    if (missing && cx - reach >= 0 && cy - reach >= 0 && cx + reach <= nw && cy + reach <= nh) missing = null;
+    if (there?.none) {
+        if (there.absent) missing?.();
         return null;
     }
-    const entry = { waiting: new Set(ready ? [ready] : []) };
+    if (there?.waiting) {
+        if (ready) there.waiting.add(ready);
+        if (missing) there.missing.add(missing);
+        return null;
+    }
+    const entry = { waiting: new Set(ready ? [ready] : []), missing: new Set(missing ? [missing] : []) };
     mine.set(key, entry);
-    entry.done = patchMake(img, x, y, side).then((patch) => {
+    entry.done = modelHere().then(async (here) => {
+        if (!here) {
+            mine.set(key, { none: true, absent: true });
+            for (const fn of entry.missing) fn();
+            return;
+        }
+        const patch = await patchMake(img, x, y, side);
         mine.set(key, patch ?? { none: true });
         if (patch) for (const fn of entry.waiting) fn();
-    }, () => { mine.set(key, { none: true }); });
+    }).catch(() => { mine.set(key, { none: true }); });
     pending.add(entry.done);
     entry.done.finally(() => pending.delete(entry.done));
     return null;
@@ -99,9 +144,9 @@ export async function edgeFillsDone() {
     while (pending.size > 0) await Promise.all([...pending]);
 }
 
-/** Compute one patch: the square into the model, its answer drawn only where the picture is not. */
+/** Compute one patch: the square into the model, its answer drawn only where the picture is not.
+ *  Only with the model on the device — edgePatch has asked. */
 async function patchMake(img, x, y, side) {
-    if (!await modelHere()) return null;
     const S = inpaint.SIDE;
     const nw = img.naturalWidth, nh = img.naturalHeight;
     const square = document.createElement('canvas');
