@@ -1936,6 +1936,11 @@ body.detail-collapsed .detail { width: var(--grip-width); }
                               font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em;
                               color: var(--text-quiet); }
 .field > legend.microscope-side-head + * { clear: both; }
+/* A small sign before each head's word (21.12.2026: „ein kleines
+   SVG-Symbol"): objective, drop, sun — in the head's quiet colour, a little
+   larger than its small capitals so the drawing still reads. */
+.microscope-side-head > span:first-child { display: inline-flex; align-items: center; gap: .5rem; }
+.microscope-side-head > span:first-child > .icon { flex: none; font-size: 1.05rem; }
 .microscope-head-devices { display: flex; align-items: center; gap: .5rem; }
 /* The settings window holds two blocks — the mirroring, then devices and
    objectives —, each under a head in the text's size. */

@@ -930,6 +930,14 @@ function icon_stock_all(): array
                     . 'M16 20c-1.6-2.2 1.6-3.8 0-6s1.6-3.8 0-6"/>',
         ],
         // A taste: a drop.
+        // A microscope objective seen from the side: the thread that screws
+        // into the turret, the barrel with its ring, the narrow front lens
+        // (the head „Objektiv" in the microscope's sidebar, 21.12.2026 —
+        // `microscope` is already the sign of the whole area).
+        'objective' => [
+            'path' => '<path d="M9 2.5h6v3H9z"/><path d="M7.5 5.5h9v7.5L14.5 17h-5l-2-4z"/>'
+                    . '<path d="M7.5 9h9M10.5 17v3.5h3V17"/>',
+        ],
         'drop' => [
             'path' => '<path d="M12 3.5c3.2 4.2 6 7.4 6 10.6a6 6 0 0 1-12 0c0-3.2 2.8-6.4 6-10.6Z"/>',
         ],

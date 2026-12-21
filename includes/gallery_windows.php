@@ -527,7 +527,7 @@ function gallery_windows_render(): void
                              den können wir nehmen") — it re-calibrates one and
                              adds a new one alike. Quiet: the standing offer. */ ?>
                         <legend class="microscope-side-head">
-                            <span><?= h(t('Objektiv')) ?></span>
+                            <span><?= icon('objective') ?><?= h(t('Objektiv')) ?></span>
                             <button type="button" class="button subtle small" id="microscope-calibrate-start"
                                     title="<?= h(t('Objektiv eichen')) ?>" aria-label="<?= h(t('Objektiv eichen')) ?>"><?= icon('ruler') ?></button>
                         </legend>
@@ -547,7 +547,7 @@ function gallery_windows_render(): void
                          fold, and the hand had to look for it again. */ ?>
                     <fieldset class="field question microscope-media" id="microscope-media-field">
                         <legend class="microscope-side-head">
-                            <span><?= h(t('Medium')) ?></span>
+                            <span><?= icon('drop') ?><?= h(t('Medium')) ?></span>
                         </legend>
                         <div class="microscope-media-list" id="microscope-media"></div>
                         <?php /* „WEITERE" IS A LINE, NOT A BUTTON (21.12.2026:
@@ -620,7 +620,7 @@ function gallery_windows_render(): void
                          three equal heads of the column (21.12.2026,
                          pointwindow.css .microscope-side-head). */ ?>
                     <fieldset class="field microscope-light" id="microscope-light" disabled>
-                        <legend class="microscope-side-head"><span><?= h(t('Belichtung')) ?></span></legend>
+                        <legend class="microscope-side-head"><span><?= icon('sun') ?><?= h(t('Belichtung')) ?></span></legend>
                         <label class="checkbox">
                             <input type="checkbox" id="microscope-auto">
                             <span><?= h(t('Automatisch')) ?></span>
