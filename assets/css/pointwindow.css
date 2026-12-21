@@ -1916,15 +1916,19 @@ body.detail-collapsed .detail { width: var(--grip-width); }
 /* OBJEKTIV, MEDIUM AND BELICHTUNG ARE THREE EQUAL HEADS (21.12.2026:
    „gleichwertige Überschriften … in der gleichen Schriftgröße und in der
    gleichen Farbe. Und ich würde denen ein bisschen eine Hintergrundfarbe
-   geben"): the question's bold text size in the text colour, on a band of
-   --ground-3 — until then two were questions and „Belichtung" a quiet
-   field caption. A group's head is a surface (CLAUDE.md, „A page is
-   sorted by weight"), here in the size of its words. */
+   geben"), DRESSED AS THE MAP SIDEBAR'S SECTION HEADS (the same evening:
+   „sie sehen aus wie Buttons … ohne abgerundete Ecken … breiter. Schau
+   mal in der Sidebar der Karte nach"): a square band across the whole
+   column on --border, bold capitals in the text colour, 3rem tall — the
+   values of map.css .sidebar-subheading.is-collapsible. A first try with
+   rounded corners on --ground-3 read as one more button among the
+   buttons beneath it. */
 .field > legend.microscope-side-head { float: left; display: flex; align-items: center; justify-content: space-between;
-                              gap: .5rem; width: 100%; box-sizing: border-box; min-height: 2.3rem;
-                              margin: 0 0 .5rem; padding: .3rem .35rem .3rem .65rem;
-                              background: var(--ground-3); border-radius: var(--radius);
-                              font-size: 1rem; font-weight: 700; color: var(--text); }
+                              gap: .5rem; width: 100%; box-sizing: border-box; min-height: 3rem;
+                              margin: 0 0 .6rem; padding: .35rem .45rem .35rem .6rem;
+                              background: var(--border); border-radius: 0;
+                              font-size: 1.05rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+                              color: var(--text); }
 .field > legend.microscope-side-head + * { clear: both; }
 .microscope-head-devices { display: flex; align-items: center; gap: .5rem; }
 /* The settings window holds two blocks — the mirroring, then devices and
