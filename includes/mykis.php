@@ -1057,15 +1057,67 @@ function mykis_coordinator_for(array $coordinators, array $point): ?array
  * TWICE A YEAR, EARLY IN JUNE AND EARLY IN DECEMBER
  * (25.09.2026). The cron job runs every hour (since 02.12.2026; daily
  * before, and a big first delivery took days): in June and December it
- * delivers what was there on the 1st, and for the rest of the month it
- * finds nothing left — a find added on the 15th waits for the next
- * half-year instead of trickling after in a mail of its own. A run cut
- * short by its time budget simply goes on the next hour. Outside those
- * two months the job reads the calendar and nothing else.
+ * delivers what was there on the 1st — a find added on the 15th waits for
+ * the next half-year instead of trickling after in a mail of its own. A
+ * run cut short by its time budget simply goes on the next hour. Once
+ * everything left, the half-year is CLOSED (mykis_round_phase) and the
+ * rest of the month reads one mark. Outside those two months the job
+ * reads the calendar and nothing else.
  */
 function mykis_cutoff(DateTimeImmutable $now): ?string
 {
     return in_array((int) $now->format('n'), [6, 12], true) ? $now->format('Y-m-01 00:00:00') : null;
+}
+
+/**
+ * WHERE A HALF-YEAR'S DELIVERY STANDS — 'new', 'running' or 'closed'.
+ *
+ * ONCE OUT, IT IS CLOSED (decided 21.12.2026: „einmal raus, damit ist
+ * abgeschlossen und keine Nachzügler kommen mehr … den ganzen Dezember
+ * durch zu prüfen, kam noch was dazu, brauchen wir eigentlich nicht, wenn
+ * wir sicher sagen können, die Mail kam an, alle Funde wurden gesendet.
+ * Damit könnten wir einen Haken dran machen"). The date of creation alone
+ * (mykis_cutoff) did not keep the latecomers back: a find that was there
+ * on the 1st but could not go — its name on no DGfM list, a „cf." — and
+ * was put right on the 20th went out the next hour, in a mail of its own
+ * to the coordinator. One finder corrected a name that day, and it read
+ * as if the correction had been sent after the find. Now the delivery
+ * takes what waits while it runs — the hours a large one needs, so a find
+ * put right meanwhile still rides along — and with the last mail the
+ * half-year is closed: whatever becomes ready after that waits for the
+ * next date, also a finder who agrees only then, and a coordinator ticked
+ * only then.
+ *
+ * 'closed' is the mark the last call left (state.closed). WHERE THE STATE
+ * KNOWS NOTHING OF THIS HALF-YEAR — its first call, or the first call of
+ * this rule in the middle of one — the answer is read off what happened:
+ * a plan with a part still to send means a delivery on its way; finds
+ * that left since the 1st and no such plan mean it went through before
+ * this rule and is closed; else it is new.
+ *
+ * @param array $state      mykis_state_read()
+ * @param string $round     the half-year, as mykis_cutoff() names it
+ * @param bool $delivered   whether any find left since that moment
+ */
+function mykis_round_phase(array $state, string $round, bool $delivered): string
+{
+    if (($state['closed'] ?? null) === $round) {
+        return 'closed';
+    }
+    if (($state['round'] ?? null) === $round) {
+        return 'running';
+    }
+    foreach ($state['plans'] ?? [] as $plan) {
+        if (($plan['round'] ?? null) !== $round) {
+            continue;
+        }
+        foreach ($plan['parts'] ?? [] as $part) {
+            if (($part['sent'] ?? null) === null) {
+                return 'running';
+            }
+        }
+    }
+    return $delivered ? 'closed' : 'new';
 }
 
 /**
@@ -1446,6 +1498,32 @@ function mykis_deliver(PDO $pdo, ?string $cutoff, float $deadline): array
     $done = ['mails' => 0, 'finds' => 0, 'confirmations' => 0, 'failed' => 0, 'open' => 0];
     $state = mykis_state_read();
     $tell = [];
+    /* A HALF-YEAR THAT IS CLOSED SENDS NOTHING MORE to the coordinators
+       (mykis_round_phase). Only the cron's call knows a half-year — the
+       button in the administration („Jetzt senden", $cutoff null) is the
+       operator's own word and sends what waits, whenever. The finders'
+       copies of what left still go, they follow a call later; and once
+       none is open, the call ends here, before it reads a single find. */
+    $closed = false;
+    if ($cutoff !== null) {
+        $since = $pdo->prepare('SELECT 1 FROM map_mykis_deliveries WHERE delivered_at >= ? LIMIT 1');
+        $since->execute([$cutoff]);
+        $closed = mykis_round_phase($state, $cutoff, $since->fetchColumn() !== false) === 'closed';
+        if ($closed) {
+            $copiesOpen = mykis_confirm_ready($pdo)
+                && $pdo->query('SELECT 1 FROM map_mykis_deliveries WHERE confirmed_at IS NULL LIMIT 1')->fetchColumn() !== false;
+            if (!$copiesOpen) {
+                // The mark, where this call is the first to know (a delivery from before the rule) — and no call „running".
+                if (($state['closed'] ?? null) !== $cutoff || !empty($state['running'])) {
+                    $state['closed'] = $cutoff;
+                    $state['running'] = null;
+                    unset($state['in_flight']);
+                    mykis_state_write($state);
+                }
+                return $done;
+            }
+        }
+    }
     /* A CALL THAT DIED — the host cut it off, or it threw and the bundle
        caught it (cron_run_many) — leaves its 'running' mark, and this call
        finds it. WHAT IT SAYS DEPENDS ON WHETHER A MAIL WAS IN FLIGHT
@@ -1502,7 +1580,12 @@ function mykis_deliver(PDO $pdo, ?string $cutoff, float $deadline): array
     $waitingFinders = [];   // finders with finds still waiting after this call
     $sentNow = [];          // finders whose finds left in this call
 
-    $pending = mykis_pending($pdo, $cutoff);
+    if ($cutoff !== null && !$closed && ($state['round'] ?? null) !== $cutoff) {
+        // The half-year's delivery begins — or is taken up — here.
+        $state['round'] = $cutoff;
+        unset($state['closed']);
+    }
+    $pending = $closed ? [] : mykis_pending($pdo, $cutoff);
     foreach ($pending as $address) {
         $key = strtolower($address['email']);
         // The states this address looks after, for the file names.
@@ -1720,6 +1803,16 @@ function mykis_deliver(PDO $pdo, ?string $cutoff, float $deadline): array
     unset($state['in_flight']);
     $state['plans'] = $plans;
     $state['running'] = null;
+    /* THE TICK (mykis_round_phase): no finder has a find waiting for a
+       coordinator any more — the half-year is closed. An address the time
+       ran out for, or a mail that would not leave, keeps its finders
+       waiting and so keeps it open: the next hour goes on. The COPIES do
+       not count here — a copy put off must not hold the door open for a
+       find that becomes ready in the hour between; they are sent by the
+       calls after, closed or not. */
+    if ($cutoff !== null && ($closed || $waitingFinders === [])) {
+        $state['closed'] = $cutoff;
+    }
     // The account of the last call that DID something — an idle hour in
     // December must not wipe out what the administration should show.
     $state['checked_at'] = date('Y-m-d H:i:s');

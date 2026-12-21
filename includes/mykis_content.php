@@ -166,6 +166,9 @@ function mykis_render(PDO $pdo, ?array $message): void
 <p class="hint-text">
     <?= h(t('Es bekommt nur, wer zugestimmt hat: den Haken setzt du, sobald die Zusage da ist. Unbeaufsichtigt läuft der Versand jede Stunde über cronjobs/hourly.php — höchstens 20 Mails je Aufruf, der Rest beim nächsten; außerhalb von Juni und Dezember tut er nichts.')) ?>
 </p>
+<p class="hint-text">
+    <?= h(t('Ist alles gesendet, ist das Halbjahr abgeschlossen. Was danach noch dazukommt oder erst dann fertig wird — ein berichtigter Name, ein neuer Finder —, geht zum nächsten Termin mit. Nur „Jetzt senden“ schickt sofort, was wartet.')) ?>
+</p>
 
 <div class="table-frame">
     <table class="list">
@@ -236,7 +239,16 @@ function mykis_render(PDO $pdo, ?array $message): void
 $mkState = mykis_state_read();
 $mkMails = $mkState['last_mails'] ?? null;
 $mkCopies = $mkState['last_copies'] ?? null;
+/* THE TICK (21.12.2026: „damit könnten wir einen Haken dran machen"): the
+   half-year the calendar stands in is closed (mykis_round_phase) — the
+   line that says why finds wait although it is December. */
+$mkRound = mykis_cutoff(new DateTimeImmutable());
+$mkClosed = $mkRound !== null && ($mkState['closed'] ?? null) === $mkRound;
 ?>
+<?php if ($mkClosed): ?>
+    <p class="hint-text small"><?= h(t('Die Lieferung für dieses Halbjahr ist abgeschlossen. Was jetzt noch wartet, geht %s mit.',
+        t(mykis_next_delivery(new DateTimeImmutable())))) ?></p>
+<?php endif; ?>
 <?php if ($mkMails !== null): ?>
     <p class="hint-text small"><?= h(t('Zuletzt an die Landeskoordination: %s, %d Mail(s) mit %s Funden.',
         date('d.m.Y H:i', strtotime((string) $mkMails['at'])), (int) $mkMails['mails'], number_format((int) $mkMails['finds'], 0, ',', '.'))) ?></p>

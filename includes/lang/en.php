@@ -6809,6 +6809,10 @@ return [
     'Zuletzt an die Landeskoordination: %s, %d Mail(s) mit %s Funden.' => 'Last to the state coordination: %s, %d mail(s) with %s finds.',
     'Zuletzt Kopien an Finder: %s, %d Kopie(n).' => 'Last copies to finders: %s, %d copy(ies).',
     'Der Rest folgt im nächsten Lauf, jede Stunde.' => 'The rest follows in the next run, every hour.',
+    'Ist alles gesendet, ist das Halbjahr abgeschlossen. Was danach noch dazukommt oder erst dann fertig wird — ein berichtigter Name, ein neuer Finder —, geht zum nächsten Termin mit. Nur „Jetzt senden“ schickt sofort, was wartet.'
+        => 'Once everything is sent, the half-year is closed. Whatever is added after that, or only becomes ready then — a corrected name, a new finder — goes with the next date. Only “Send now” sends at once what waits.',
+    'Die Lieferung für dieses Halbjahr ist abgeschlossen. Was jetzt noch wartet, geht %s mit.'
+        => 'The delivery for this half-year is closed. What still waits goes %s.',
     'Ein Versand läuft gerade, seit %s.' => 'A delivery is running right now, since %s.',
     '%s Fehlgeschlagen: %d-mal, zuletzt am %s.' => '%s Failed: %d times, last on %s.',
     'DGfM-Versand: Es gibt ein Problem' => 'DGfM delivery: there is a problem',

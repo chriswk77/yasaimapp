@@ -701,6 +701,20 @@ echo "\nThe MykIS sheet\n";
     check(mykis_plan_next($plan, [23 => true]) === 2, 'a part whose finders all went is passed over');
     check(mykis_plan_next($plan, [99 => true]) === null && mykis_plan_next($plan, []) === null,
         'a finder the plan does not know waits for the next plan');
+    // Once out, the half-year is closed — and a find that becomes ready later waits for the next (21.12.2026).
+    $dec = '2026-12-01 00:00:00';
+    check(mykis_round_phase([], $dec, false) === 'new', 'a half-year nobody has touched is new');
+    check(mykis_round_phase(['round' => $dec], $dec, true) === 'running',
+        'begun and not closed: it runs — also over the hours a large delivery takes');
+    check(mykis_round_phase(['round' => $dec, 'closed' => $dec], $dec, true) === 'closed', 'the mark closes it');
+    check(mykis_round_phase(['round' => '2026-06-01 00:00:00', 'closed' => '2026-06-01 00:00:00'], $dec, false) === 'new',
+        'June\'s mark says nothing about December');
+    check(mykis_round_phase([], $dec, true) === 'closed',
+        'finds that left since the 1st and no plan open: it went through before this rule, so it is closed — not sent after');
+    check(mykis_round_phase(['plans' => ['a@b' => ['round' => $dec, 'parts' => [['sent' => '2026-12-01 05:00:00'], ['sent' => null]]]]], $dec, true) === 'running',
+        '… but with a part of its plan still to send it is on its way');
+    check(mykis_round_phase(['plans' => ['a@b' => ['round' => 'all', 'parts' => [['sent' => null]]]]], $dec, false) === 'new',
+        'the button\'s own plan is no half-year');
     // The copies wait only for the finder's own finds, and one call.
     check(mykis_copies_due([1, 2, 3], [2 => true], [3 => true]) === [1],
         'a copy goes when the finder\'s finds all went, and not in the call they left');
