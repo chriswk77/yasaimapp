@@ -370,11 +370,22 @@ Kamera-Programm erwartet“ unten. Dazu kommen diese Bauregeln aus MicroCam:
   Mac-Programm, das über Finder oder Anmeldeobjekt startet, darf aber nur 256
   Dateien offen haben. Nach 20 Tagen Laufzeit waren 252 davon Pipes. Ab da
   nahm die Brücke keine Verbindung mehr an, und `curl` meldete nur noch
-  „Connection reset by peer“. Deshalb:
+  „Connection reset by peer“. Mit dem Limit 10240 war es am 21.12.2026 nach
+  10 Tagen wieder so weit, bei 10 236 Pipes. Ohne Kamera entsteht keine
+  einzige, auch nicht bei Status, Livebild, Ereignissen oder 200-mal
+  Aufzählen. Verdächtig ist deshalb das Aufzählen (`EnumV2`), während die
+  Kamera angesteckt, aber geschlossen ist. Deshalb:
+  - Frag die Bibliothek nicht alle 2 s nach Kameras. Beobachte den USB-Bus
+    selbst (am Mac IOKit, unter Windows die Geräteliste) und zähle mit der
+    Bibliothek nur auf, wenn sich dort etwas geändert hat.
   - Hebe das Limit beim Start an, mit `setrlimit(RLIMIT_NOFILE)` auf 10240.
-    Das reicht für Tausende Sitzungen.
-  - Schreib nach jedem Schließen die Zahl der offenen Dateien ins Log und in
+  - Schreib die Zahl der offenen Dateien vor und nach jedem Aufzählen und
+    Öffnen in eine eigene Logdatei (das Systemlog vergisst nach Tagen) und in
     den Status (`recovery.openFiles`).
+  - Starte die Brücke selbst neu, wenn es über 1000 sind und die Kamera
+    gerade zu ist. Am Mac geht das mit `execv` auf das eigene Programm; die
+    offenen Dateien vorher schließen, sonst nimmt `exec` sie mit. Nicht in
+    den ersten Minuten nach dem Start, sonst startet sie sich im Kreis.
   - Prüfen: Kamera einschalten, 45 s warten, bis sie wieder zu ist, und das
     ein paar Mal. Wächst `openFiles` jedes Mal, leckt deine Bibliothek auch.
     Am Mac zählt `lsof -p <PID> | grep -c PIPE` die Pipes von außen.
@@ -801,10 +812,17 @@ So setzt du ihn um:
   `1 − y − h`.
 - Gib es der Kamera als Bereich für den Weißabgleich und löse dann einen
   einmaligen Abgleich aus. Bei Toupcam heißt das `put_AWBAuxRect` und danach
-  `AwbOnce` (bzw. der einmalige Abgleich deiner Firmware).
-- **Danach den Bereich wieder auf das ganze Bild setzen**, damit der nächste
-  Abgleich ohne Body wieder das ganze Bild nimmt. Der Bereich gilt nur
-  dieses eine Mal.
+  `AwbOnce` bzw. `AwbOnePush` (der einmalige Abgleich deiner Firmware). Das
+  Programm des Autors rechnet den Bereich in Pixeln der gerade eingestellten
+  Auflösung, also des Livebilds. Ob die Kamera ihn so versteht, zeigt erst
+  die Prüfung unten.
+- Der Abgleich läuft im Hintergrund über die nächsten Bilder. **Warte auf
+  seine Rückmeldung** (bei Toupcam der Callback von `AwbOnePush`, höchstens
+  ein paar Sekunden), bevor du antwortest und den Bereich zurücksetzt.
+- **Danach den Bereich von vorher wiederherstellen** (vorher mit
+  `get_AWBAuxRect` lesen, sonst das ganze Bild), damit der nächste Abgleich
+  ohne Body wieder wie bisher arbeitet. Der Bereich gilt nur dieses eine
+  Mal.
 - Halte das Rechteck in den Grenzen des Bildes. Kann die Kamera nur
   bestimmte Größen oder gerade Zahlen, runde passend; ist es kleiner als
   das Kleinste, was sie annimmt, vergrößere es um seine Mitte.
