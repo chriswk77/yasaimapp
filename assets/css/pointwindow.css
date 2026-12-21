@@ -1916,19 +1916,25 @@ body.detail-collapsed .detail { width: var(--grip-width); }
 /* OBJEKTIV, MEDIUM AND BELICHTUNG ARE THREE EQUAL HEADS (21.12.2026:
    „gleichwertige Überschriften … in der gleichen Schriftgröße und in der
    gleichen Farbe. Und ich würde denen ein bisschen eine Hintergrundfarbe
-   geben"), DRESSED AS THE MAP SIDEBAR'S SECTION HEADS (the same evening:
-   „sie sehen aus wie Buttons … ohne abgerundete Ecken … breiter. Schau
-   mal in der Sidebar der Karte nach"): a square band across the whole
-   column on --border, bold capitals in the text colour, 3rem tall — the
-   values of map.css .sidebar-subheading.is-collapsible. A first try with
-   rounded corners on --ground-3 read as one more button among the
-   buttons beneath it. */
+   geben"), AND THEY ARE DIVIDERS, NOT HEADINGS (the same evening: „etwas
+   hart … Überschriften zweiter Kategorie, die nach oben und unten nicht so
+   viel Platz in der Höhe verschwenden, etwas dezenter … ziemlich dunkel …
+   nur so Abschnittstrenner"). A slim square band across the column,
+   small bold capitals in the quiet colour — the make of .list-label
+   (app.css) in a darker dress. ITS GROUND IS A VEIL OF THE TEXT COLOUR,
+   six per cent, not a ground token: in the Fundbrowser the side stands on
+   --ground itself, the darkest there is, and a band of it vanished
+   (measured that evening); a veil lifts off whatever lies beneath, in
+   every theme, and stays far darker than the band it replaced. Two tries came first: rounded corners on
+   --ground-3, which read as one more button, and the map sidebar's
+   3rem band on --border, which shouted over the controls it heads. The
+   ruler beside „Objektiv" keeps its size; the band is as tall as it. */
 .field > legend.microscope-side-head { float: left; display: flex; align-items: center; justify-content: space-between;
-                              gap: .5rem; width: 100%; box-sizing: border-box; min-height: 3rem;
-                              margin: 0 0 .6rem; padding: .35rem .45rem .35rem .6rem;
-                              background: var(--border); border-radius: 0;
-                              font-size: 1.05rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
-                              color: var(--text); }
+                              gap: .5rem; width: 100%; box-sizing: border-box; min-height: 2rem;
+                              margin: 0 0 .5rem; padding: .15rem .15rem .15rem .6rem;
+                              background: color-mix(in srgb, var(--text) 6%, transparent); border-radius: 0;
+                              font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em;
+                              color: var(--text-quiet); }
 .field > legend.microscope-side-head + * { clear: both; }
 .microscope-head-devices { display: flex; align-items: center; gap: .5rem; }
 /* The settings window holds two blocks — the mirroring, then devices and
