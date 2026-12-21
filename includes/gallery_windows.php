@@ -439,6 +439,7 @@ function gallery_windows_render(): void
                     </div>
                     <div class="microscope-measure-stats" id="microscope-measure-stats" hidden></div>
                     <div class="microscope-cal-banner" id="microscope-measure-banner" hidden></div>
+                    <div class="microscope-cal-banner" id="microscope-balance-banner" hidden><?= h(t('Zieh ein Rechteck über eine helle Stelle ohne Pilz. Esc bricht ab.')) ?></div>
                     <?php /* The still a calibration is drawn on, and the line
                          over it — a canvas, not a drawing of markup: it is
                          the picture's own pixels it counts. */ ?>
@@ -491,9 +492,9 @@ function gallery_windows_render(): void
                              stands is one of the buttons above. */ ?>
                         <p class="microscope-ask-question microscope-ask-second"><?= h(t('Welches Medium?')) ?></p>
                         <div class="microscope-ask-choices" id="microscope-ask-media"></div>
-                        <button type="button" class="button subtle small" id="microscope-ask-media-toggle"
-                                aria-expanded="false" aria-controls="microscope-ask-media-more"><?= h(t('Weitere')) ?></button>
-                        <div class="microscope-ask-choices" id="microscope-ask-media-more" hidden></div>
+                        <button type="button" class="microscope-fold-line" id="microscope-ask-media-toggle"
+                                aria-expanded="false" aria-controls="microscope-ask-media-more"><?= icon('fold-triangle') ?><span class="microscope-fold-word"><?= h(t('Weitere')) ?></span></button>
+                        <div class="microscope-ask-choices microscope-media-more" id="microscope-ask-media-more" hidden></div>
                     </div>
                 </div>
                 <div class="microscope-side">
@@ -547,11 +548,19 @@ function gallery_windows_render(): void
                     <fieldset class="field question microscope-media" id="microscope-media-field">
                         <legend class="microscope-side-head">
                             <span><?= h(t('Medium')) ?></span>
-                            <button type="button" class="button subtle small" id="microscope-media-toggle"
-                                    aria-expanded="false" aria-controls="microscope-media-more"><?= h(t('Weitere')) ?></button>
                         </legend>
                         <div class="microscope-media-list" id="microscope-media"></div>
-                        <div class="microscope-media-list" id="microscope-media-more" hidden></div>
+                        <?php /* „WEITERE" IS A LINE, NOT A BUTTON (21.12.2026:
+                             „der weitere Button soll kein Button sein, sondern
+                             unten drunter … eine Zeile … zum Ausklappen mit einem
+                             kleinen Pfeil nach unten"). It took the place at the
+                             label's end on 07.11.2026 so as not to jump with every
+                             fold; now it stands under the common row, which stays
+                             put when the alphabet opens beneath it — so the line
+                             does not move either. */ ?>
+                        <button type="button" class="microscope-fold-line" id="microscope-media-toggle"
+                                aria-expanded="false" aria-controls="microscope-media-more"><?= icon('fold-triangle') ?><span class="microscope-fold-word"><?= h(t('Weitere')) ?></span></button>
+                        <div class="microscope-media-list microscope-media-more" id="microscope-media-more" hidden></div>
                     </fieldset>
                     <?php /* THE CALIBRATION, in place of objective and light
                          while it runs. First the live picture to set the
@@ -607,8 +616,11 @@ function gallery_windows_render(): void
                             <button type="button" class="button" id="microscope-cal-save"><?= icon('save') ?><?= h(t('Vorlage speichern')) ?></button>
                         </div>
                     </div>
+                    <?php /* „Belichtung" wears the same head as „Objektiv" and „Medium" —
+                         three equal heads of the column (21.12.2026,
+                         pointwindow.css .microscope-side-head). */ ?>
                     <fieldset class="field microscope-light" id="microscope-light" disabled>
-                        <legend><?= h(t('Belichtung')) ?></legend>
+                        <legend class="microscope-side-head"><span><?= h(t('Belichtung')) ?></span></legend>
                         <label class="checkbox">
                             <input type="checkbox" id="microscope-auto">
                             <span><?= h(t('Automatisch')) ?></span>
@@ -628,8 +640,13 @@ function gallery_windows_render(): void
                             <input type="range" id="microscope-gain" min="100" max="300" step="1">
                             <output id="microscope-gain-value"></output>
                         </label>
+                        <?php /* The square beside it: the balance after a rectangle
+                             drawn on the picture (microscope.js, balanceArm). */ ?>
                         <div class="button-row">
                             <button type="button" class="button subtle small" id="microscope-whitebalance"><?= h(t('Weißabgleich')) ?></button>
+                            <button type="button" class="button subtle small" id="microscope-whitebalance-area" aria-pressed="false"
+                                    title="<?= h(t('Weißabgleich nach einem Bereich: Rechteck über eine helle, leere Stelle ziehen')) ?>"
+                                    aria-label="<?= h(t('Weißabgleich nach einem Bereich')) ?>"><?= icon('select-area') ?></button>
                         </div>
                     </fieldset>
                 </div>

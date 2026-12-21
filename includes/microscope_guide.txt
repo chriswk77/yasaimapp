@@ -688,7 +688,7 @@ muss. Bis er klickt, hängen die Anfragen der Seite einfach.
 | GET | `/api/snapshot.jpg?quality=0.92` | **Ein Foto in voller Sensorauflösung** als `image/jpeg`. Header `X-Image-Width`, `X-Image-Height`, `X-Camera-Model`. **Immer** mit EXIF-Datum und Kameranamen (`Make`, `Model`); `X-Camera-Model` nennt dasselbe Modell. |
 | GET | `/api/events` | Server-Sent Events, siehe unten. Hält die Kamera an, solange die Verbindung offen ist. |
 | POST | `/api/settings` | Body JSON mit einem Teil der Einstellungen (siehe `settings`). Antwort: dasselbe JSON wie `/api/status`. |
-| POST | `/api/whitebalance` | Einmaliger automatischer Weißabgleich. Antwort 200 (JSON beliebig). |
+| POST | `/api/whitebalance` | Einmaliger automatischer Weißabgleich — ohne Body über das ganze Bild, mit `{"rect": …}` nur über diesen Bereich (siehe unten). Antwort 200, JSON. |
 | GET | `/api/frame.jpg` | *freiwillig:* ein einzelnes Vorschaubild. YASAIMAPP braucht es nicht, MicroCam hat es. |
 
 **Das Foto ist nie ein Bild aus dem Livestrom.** Die Maßstab-Vorlagen in
@@ -780,6 +780,47 @@ Body zum Beispiel `{"autoExposure": false}`, `{"target": 90}`,
 `{"exposureUs": 50000}` oder `{"gain": 200}`. **Wer `exposureUs` oder `gain` von
 Hand setzt, schaltet die Automatik aus.** Das Programm merkt sich die
 Einstellungen über einen Neustart hinweg.
+
+### `/api/whitebalance`
+
+Ohne Body: ein automatischer Weißabgleich über das ganze Bild, wie bisher.
+
+**Mit einem Bereich.** Der Nutzer kann in YASAIMAPP ein Rechteck über eine
+helle, leere Stelle des Präparats ziehen. Dann kommt der Body
+`{"rect": {"x": 0.39, "y": 0.40, "w": 0.19, "h": 0.14}}`. Die Zahlen sind
+Anteile von 0 bis 1 am Bild, **so wie es im Livebild zu sehen ist** — also
+schon gespiegelt, wenn `hflip` oder `vflip` an sind. `x`/`y` ist die linke
+obere Ecke, `w`/`h` Breite und Höhe. Warum: Ein gefärbter Pilz über dem
+halben Bild (Kongorot, Baumwollblau) zieht einen Abgleich über das ganze
+Bild in die Gegenfarbe. Eine weiße Stelle allein sagt, was weiß ist.
+
+So setzt du ihn um:
+
+- Rechne das Rechteck auf die Pixel des Sensors um und nimm die Spiegelung
+  dabei zurück: Bei `hflip` wird `x` zu `1 − x − w`, bei `vflip` wird `y` zu
+  `1 − y − h`.
+- Gib es der Kamera als Bereich für den Weißabgleich und löse dann einen
+  einmaligen Abgleich aus. Bei Toupcam heißt das `put_AWBAuxRect` und danach
+  `AwbOnce` (bzw. der einmalige Abgleich deiner Firmware).
+- **Danach den Bereich wieder auf das ganze Bild setzen**, damit der nächste
+  Abgleich ohne Body wieder das ganze Bild nimmt. Der Bereich gilt nur
+  dieses eine Mal.
+- Halte das Rechteck in den Grenzen des Bildes. Kann die Kamera nur
+  bestimmte Größen oder gerade Zahlen, runde passend; ist es kleiner als
+  das Kleinste, was sie annimmt, vergrößere es um seine Mitte.
+- Antworte mit `{"rect": {…}}` — dem Bereich, den du benutzt hast, in
+  denselben Anteilen. **Daran erkennt YASAIMAPP, dass der Bereich
+  verstanden wurde.** Fehlt `rect` in der Antwort, sagt die Seite dem
+  Nutzer, dass das ganze Bild abgeglichen wurde. So bleibt ein älteres
+  Programm benutzbar, das den Body einfach überhört.
+- Ein Body, der kein gültiges Rechteck ist (Zahlen außerhalb 0 bis 1,
+  Breite oder Höhe 0): 400 mit `{"error": "…"}`.
+
+Prüfen: Ein gefärbtes Präparat einlegen, das halbe Bild voll Pilz. Einmal
+der Abgleich ohne Body, dann einer mit einem Rechteck über eine leere
+Stelle. Beim zweiten muss die leere Stelle neutral grau-weiß sein, beim
+ersten ist sie oft leicht farbstichig. Dann mit `hflip` an wiederholen:
+Das Rechteck muss dieselbe Stelle im Livebild treffen.
 
 ### `/api/events` (Server-Sent Events)
 

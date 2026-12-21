@@ -913,6 +913,11 @@ function icon_stock_all(): array
         'crop' => [
             'path' => '<path d="M7 3v13a1 1 0 0 0 1 1h13"/><path d="M3 7h13a1 1 0 0 1 1 1v13"/>',
         ],
+        // A dashed rectangle: a part of the picture to be chosen by dragging
+        // (the microscope's white balance after an area, 21.12.2026).
+        'select-area' => [
+            'path' => '<rect x="4" y="5" width="16" height="14" rx="1" stroke-dasharray="3 2.6"/>',
+        ],
         'split-columns' => [
             'path' => '<rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M12 5v14"/>',
         ],

@@ -9968,6 +9968,16 @@ return [
         => 'White balance …',
     'Weißabgleich gesetzt.'
         => 'White balance set.',
+    'Weißabgleich nach einem Bereich: Rechteck über eine helle, leere Stelle ziehen'
+        => 'White balance from an area: drag a rectangle over a bright, empty spot',
+    'Weißabgleich nach einem Bereich'
+        => 'White balance from an area',
+    'Zieh ein Rechteck über eine helle Stelle ohne Pilz. Esc bricht ab.'
+        => 'Drag a rectangle over a bright spot without fungus. Esc cancels.',
+    'Weißabgleich nach dem Bereich gesetzt.'
+        => 'White balance set from the area.',
+    'Weißabgleich für das ganze Bild gesetzt. MicroCam kann den Bereich noch nicht.'
+        => 'White balance set for the whole picture. MicroCam cannot use an area yet.',
     'Der Weißabgleich ging nicht.'
         => 'The white balance did not work.',
     'Erneut versuchen'

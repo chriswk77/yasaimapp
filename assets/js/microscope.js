@@ -527,8 +527,8 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         drawMedia();
     }
 
-    /** The common media in sight; the further ones under „Weitere" — a
-     *  ticked one among them stays in sight while it is folded. */
+    /** The common media in sight; under „Weitere" ALL of them A to Z — a
+     *  ticked further one stays in sight while it is folded. */
     function drawMedia() {
         // Beside the picture, and under the objective's question — one choice, two places.
         drawMediaInto(mediaCommon, mediaMore, mediaToggle, mediaOpen, true);
@@ -540,9 +540,15 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
     function drawMediaInto(mediaCommon, mediaMore, mediaToggle, mediaOpen, info) {
         mediaCommon.innerHTML = '';
         mediaMore.innerHTML = '';
-        // The common ones in their chemists' order, „Weitere" alphabetically (media.js, mediaAlphabetical).
-        const ordered = [...MEDIA.filter((m) => m.common), ...MEDIA.filter((m) => !m.common).sort(mediaAlphabetical)];
-        for (const m of ordered) {
+        /* UNFOLDED IT IS AN ALPHABET, AND IT HOLDS THEM ALL (21.12.2026:
+           „beim Ausklappen … wirklich ein Alphabet … kleine
+           Alphabetüberschriften … und alle, auch die häufig verwendeten,
+           dort einsortieren"): one looks a medium up by its letter, not by
+           remembering whether it counts as common. The common row above
+           stays where it is while the alphabet is open — nothing moves
+           under the hand that just opened it —, so a common medium stands
+           twice then, both buttons one tick. */
+        const button = (m) => {
             const on = mediaChosen.includes(m.key);
             const b = document.createElement('button');
             b.type = 'button';
@@ -569,10 +575,37 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
             word.textContent = m.short;
             b.append(box, word);
             b.addEventListener('click', () => toggleMedium(m.key));
-            (m.common || (on && !mediaOpen) ? mediaCommon : mediaMore).append(b);
+            return b;
+        };
+        // The common ones in their chemists' order; a ticked further one joins them while folded.
+        for (const m of MEDIA) {
+            if (m.common || (!mediaOpen && mediaChosen.includes(m.key))) mediaCommon.append(button(m));
+        }
+        /* One row per letter — the letter on the left, its media beside it,
+           like a register (21.12.2026, for the objective's question too:
+           „in einer langen, umbrechenden Zeile komplett unübersichtlich").
+           The same register beside the picture and over it. */
+        if (mediaOpen) {
+            let letter = '';
+            let row = null;
+            for (const m of [...MEDIA].sort(mediaAlphabetical)) {
+                // „Immersionsöl" under I, „H₂O" under H: the first letter, without its marks.
+                const first = m.short.normalize('NFD').replace(/[^\p{L}\p{N}]/gu, '').charAt(0).toLocaleUpperCase('de');
+                if (first !== letter) {
+                    letter = first;
+                    const head = document.createElement('span');
+                    head.className = 'microscope-media-letter';
+                    head.textContent = letter;
+                    row = document.createElement('div');
+                    row.className = 'microscope-media-row';
+                    mediaMore.append(head, row);
+                }
+                row.append(button(m));
+            }
         }
         mediaMore.hidden = !mediaOpen;
-        mediaToggle.textContent = mediaOpen ? t('Weniger') : t('Weitere');
+        mediaToggle.querySelector('.microscope-fold-word').textContent = mediaOpen ? t('Weniger') : t('Weitere');
+        mediaToggle.classList.toggle('is-open', mediaOpen);
         mediaToggle.setAttribute('aria-expanded', String(mediaOpen));
     }
 
@@ -681,6 +714,98 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         const versions = makeVersions(file, cutFile, cut, scale);
         const start = versions?.[versions.start] ?? { file, scale };
         return saveQuietly(start.file, start.scale, report, currentMedia(), versions);
+    }
+
+    /* THE SIDEBAR'S WIDTH IS DRAGGED, AND THE SIDEBAR FOLDS (21.12.2026:
+       „die rechte Sidebar genauso größenveränderbar machen, wie wir das im
+       Rest vom Projekt haben … und zur Not auch die Sidebar komplett
+       einklappen"). The make of „Bearbeiten" (photowindow.js, developEdge
+       and developFold): a line seven pixels wide on the rule between
+       picture and sidebar, the accent under the pointer and while
+       dragging; the small sign in the rule's middle folds the side to a
+       thin bar at the window's right edge, the pointer on that bar lays it
+       over the picture, a click on the bar opens it again; dragged
+       narrower than SIDE_FOLD, it folds as well. Width and fold are kept
+       per device (microscopeSideWidth, microscopeSideFolded): the
+       microscope stands at one computer. The stage watches its own size
+       (queueScaleBar), so the scale bar, the circle and the quick measures
+       follow by themselves. Not on the phone width — there the side stands
+       under the picture. */
+    const SIDE_MIN = 224, SIDE_FOLD = 150, SIDE_PICTURE_KEEP = 360;
+    const sideBody = box.querySelector('.microscope-body');
+    const side = box.querySelector('.microscope-side');
+    const sideWidthApply = (w) => box.style.setProperty('--microscope-side', `${Math.round(w)}px`);
+    const sideMax = () => Math.max(SIDE_MIN, Math.min(640, (sideBody?.clientWidth ?? 1200) - SIDE_PICTURE_KEEP));
+    {
+        const kept = Number(settings.get('microscopeSideWidth', 0));
+        if (kept >= SIDE_MIN) sideWidthApply(Math.min(kept, 640));
+    }
+    const sideEdge = document.createElement('div');
+    sideEdge.className = 'microscope-side-edge';
+    sideEdge.title = t('Breite der Seitenleiste ziehen');
+    const sideFoldBtn = document.createElement('button');
+    sideFoldBtn.type = 'button';
+    sideFoldBtn.className = 'microscope-side-fold';
+    sideFoldBtn.title = t('Seitenleiste einklappen');
+    sideFoldBtn.setAttribute('aria-label', t('Seitenleiste einklappen'));
+    sideFoldBtn.innerHTML = iconHtml('fold-triangle');
+    const sideHandle = document.createElement('button');
+    sideHandle.type = 'button';
+    sideHandle.className = 'microscope-side-handle';
+    sideHandle.title = t('Seitenleiste ausklappen');
+    sideHandle.setAttribute('aria-label', t('Seitenleiste ausklappen'));
+    sideHandle.innerHTML = iconHtml('fold-triangle');
+    sideBody?.append(sideEdge, sideFoldBtn, sideHandle);
+    let sidePeekTimer = 0;
+    function sideFold(on, keep = true) {
+        box.classList.toggle('is-side-folded', on);
+        box.classList.remove('is-side-peek');
+        if (keep) settings.set('microscopeSideFolded', on);
+    }
+    function sidePeek() {
+        clearTimeout(sidePeekTimer);
+        if (box.classList.contains('is-side-folded')) box.classList.add('is-side-peek');
+    }
+    sideHandle.addEventListener('click', () => sideFold(false));
+    sideFoldBtn.addEventListener('click', () => sideFold(true));
+    sideHandle.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') sidePeek(); });
+    side?.addEventListener('pointerenter', () => clearTimeout(sidePeekTimer));
+    side?.addEventListener('pointerleave', () => {
+        clearTimeout(sidePeekTimer);
+        sidePeekTimer = setTimeout(() => box.classList.remove('is-side-peek'), 250);
+    });
+    if (settings.get('microscopeSideFolded', false) === true) sideFold(true, false);
+    {
+        let drag = null;   // {x, width, w}
+        sideEdge.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0 || !side) return;
+            e.preventDefault();   // no text selection riding along
+            drag = { x: e.clientX, width: side.offsetWidth, w: side.offsetWidth };
+            box.classList.add('is-side-resizing');
+            try { sideEdge.setPointerCapture(e.pointerId); } catch { /* without, then */ }
+        });
+        sideEdge.addEventListener('pointermove', (e) => {
+            if (drag === null) return;
+            // The rule is the sidebar's LEFT edge: to the left is wider.
+            const wanted = drag.width - (e.clientX - drag.x);
+            const fold = wanted < SIDE_FOLD;
+            if (fold !== box.classList.contains('is-side-folded')) box.classList.toggle('is-side-folded', fold);
+            if (!fold) {
+                drag.w = Math.min(Math.max(wanted, SIDE_MIN), sideMax());
+                sideWidthApply(drag.w);
+            }
+        });
+        const sideDragEnd = () => {
+            if (drag === null) return;
+            const w = drag.w;
+            drag = null;
+            box.classList.remove('is-side-resizing');
+            const folded = box.classList.contains('is-side-folded');
+            sideFold(folded);
+            if (!folded) settings.set('microscopeSideWidth', Math.round(w));
+        };
+        sideEdge.addEventListener('pointerup', sideDragEnd);
+        sideEdge.addEventListener('pointercancel', sideDragEnd);
     }
 
     mediaToggle.addEventListener('click', () => {
@@ -1556,21 +1681,41 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
        the button lets go of the focus (its ring read as a mark that it was
        done), and the word that it worked goes after a few seconds. */
     let balanceWord = null;
-    el('microscope-whitebalance').addEventListener('click', async (e) => {
-        e.currentTarget.blur();
+    /** One white balance — of the whole picture, or after `rect` (fractions
+     *  of the picture as it is shown, balanceArm). A MicroCam from before the
+     *  rectangle ignores the body and balances the whole picture; its answer
+     *  then lacks `rect`, and the word says so rather than claim the area. */
+    async function balanceRun(rect = null) {
         const s = session;
         if (!s) return;
         clearTimeout(balanceWord);
         report(t('Weißabgleich …'));
         try {
-            const answer = await camFetch('/api/whitebalance', { method: 'POST' }, { signal: s.abort.signal });
+            const init = rect
+                ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rect }) }
+                : { method: 'POST' };
+            const answer = await camFetch('/api/whitebalance', init, { signal: s.abort.signal });
             if (!answer.ok) throw new Error(String(answer.status));
-            report(t('Weißabgleich gesetzt.'));
-            const said = progress.textContent;
-            balanceWord = setTimeout(() => { if (progress.textContent === said) report(''); }, 4000);
+            let said = t('Weißabgleich gesetzt.');
+            if (rect) {
+                const body = await answer.json().catch(() => null);
+                said = body?.rect
+                    ? t('Weißabgleich nach dem Bereich gesetzt.')
+                    : t('Weißabgleich für das ganze Bild gesetzt. MicroCam kann den Bereich noch nicht.');
+            }
+            report(said);
+            balanceWord = setTimeout(() => { if (progress.textContent === said) report(''); }, rect ? 6000 : 4000);
         } catch (err) {
             if (err.name !== 'AbortError') report(t('Der Weißabgleich ging nicht.'));
         }
+    }
+    el('microscope-whitebalance').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        balanceRun();
+    });
+    el('microscope-whitebalance-area').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        balanceArm(!balancePicking);
     });
 
     // --- The still ---------------------------------------------------------------
@@ -2812,6 +2957,108 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         if (zoneReleased || e.target.closest?.('[data-zone]')) e.stopPropagation();
     }, true);
 
+    /* WHITE BALANCE AFTER A PART OF THE PICTURE (21.12.2026: „für den
+       Weißabgleich … dass ich ein Rechteck ziehen kann und das an diesen
+       Bereich dann nur angepasst wird"). The whole picture holds the stained
+       fruit body, and Congo red over half the field pulls the balance
+       towards green; a rectangle over an empty, bright spot of the slide
+       says what white is. The square button beside „Weißabgleich" arms it,
+       a drag on the live picture draws the rectangle, the release sends it
+       — once, a deed like the plain balance, nothing kept. A click without
+       a drag is no area and leaves it armed; Escape or the button again
+       disarm it. The rectangle goes as fractions of the picture AS SHOWN
+       (the stream, already mirrored by MicroCam itself), so the zoom and
+       the stage's size do not matter; MicroCam maps it back onto its sensor
+       (microscope_guide.txt, POST /api/whitebalance). In the capture phase
+       like the circle's drag: the zoom must take the press for no pan and
+       the release for no tap. */
+    const balanceLayer = document.createElementNS(SVG_SPACE, 'g');
+    quickSvg.append(balanceLayer);
+    const balanceBanner = el('microscope-balance-banner');
+    const balanceButton = el('microscope-whitebalance-area');
+    let balancePicking = false;
+    let balanceDrag = null;   // {x, y, x2, y2} on the stage, px
+    let balanceReleased = false;
+    function balanceArm(on) {
+        if (on && !stageFrame()) return;   // no picture to draw on
+        if (on && quickTool !== null) quickArm(quickTool);
+        balancePicking = on;
+        balanceDrag = null;
+        balanceDraw();
+        stage.classList.toggle('is-balancing', on);
+        balanceBanner.hidden = !on;
+        balanceButton.classList.toggle('is-active', on);
+        balanceButton.setAttribute('aria-pressed', String(on));
+    }
+    function balanceDraw() {
+        const d = balanceDrag;
+        if (!d) {
+            balanceLayer.innerHTML = '';
+            return;
+        }
+        const at = `x="${Math.min(d.x, d.x2).toFixed(1)}" y="${Math.min(d.y, d.y2).toFixed(1)}"`
+            + ` width="${Math.abs(d.x2 - d.x).toFixed(1)}" height="${Math.abs(d.y2 - d.y).toFixed(1)}" fill="none"`;
+        // Dark under light: it must read on a bright slide and in a dark field alike.
+        balanceLayer.innerHTML = `<rect ${at} stroke="rgba(0,0,0,.6)" stroke-width="3"/>`
+            + `<rect ${at} stroke="#fff" stroke-width="1.4" stroke-dasharray="6 4"/>`;
+    }
+    stage.addEventListener('pointerdown', (e) => {
+        if (!balancePicking || e.button !== 0) return;
+        const f = stageFrame();
+        if (!f) return;
+        e.stopPropagation();
+        e.preventDefault();
+        const r = stage.getBoundingClientRect();
+        // Kept inside the picture: a rectangle half over the black border would balance on nothing.
+        const at = (ev) => [
+            Math.min(f.x0 + f.w, Math.max(f.x0, ev.clientX - r.left)),
+            Math.min(f.y0 + f.h, Math.max(f.y0, ev.clientY - r.top)),
+        ];
+        const [x, y] = at(e);
+        balanceDrag = { x, y, x2: x, y2: y };
+        const move = (ev) => {
+            if (!balanceDrag) return;
+            [balanceDrag.x2, balanceDrag.y2] = at(ev);
+            balanceDraw();
+        };
+        const up = () => {
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', up);
+            window.removeEventListener('pointercancel', up);
+            balanceReleased = true;
+            setTimeout(() => { balanceReleased = false; }, 0);
+            const d = balanceDrag;
+            if (!d || Math.abs(d.x2 - d.x) < 6 || Math.abs(d.y2 - d.y) < 6) {
+                balanceDrag = null;
+                balanceDraw();
+                return;
+            }
+            const four = (v) => Math.round(v * 10000) / 10000;
+            const rect = {
+                x: four((Math.min(d.x, d.x2) - f.x0) / f.w),
+                y: four((Math.min(d.y, d.y2) - f.y0) / f.h),
+                w: four(Math.abs(d.x2 - d.x) / f.w),
+                h: four(Math.abs(d.y2 - d.y) / f.h),
+            };
+            balanceArm(false);
+            balanceRun(rect);
+        };
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', up);
+        window.addEventListener('pointercancel', up);
+    }, true);
+    stage.addEventListener('click', (e) => {
+        if (balanceReleased || balancePicking) e.stopPropagation();
+    }, true);
+    // Escape lays it down — never the window.
+    document.addEventListener('keydown', (e) => {
+        if (!box.open || e.key !== 'Escape' || !balancePicking) return;
+        e.preventDefault();
+        e.stopPropagation();
+        balanceArm(false);
+    }, true);
+    box.addEventListener('close', () => { if (balancePicking) balanceArm(false); });
+
     /** The core area's part of a w × h picture: the square around the
      *  circle, clipped at the edge — or null when there is none to offer
      *  (the circle hidden, or nothing left to cut). Whether it is SAVED
@@ -2898,6 +3145,8 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
 
     function quickArm(tool) {
         quickTool = quickTool === tool ? null : tool;
+        // A measuring tool in hand and a rectangle for the white balance exclude each other.
+        if (quickTool !== null && balancePicking) balanceArm(false);
         quickPoints = [];
         quickHover = null;
         quickDraw();

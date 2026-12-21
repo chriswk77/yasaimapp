@@ -1360,8 +1360,104 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 17rem;
+    /* The sidebar's width is dragged at its rule and kept per device (microscope.js, sideEdge). */
+    grid-template-columns: minmax(0, 1fr) var(--microscope-side, 17rem);
     gap: 1.1rem;
+}
+/* THE RULE BETWEEN PICTURE AND SIDEBAR (microscope.js, sideEdge and
+   sideFold): seven pixels astride the middle of the gap, the accent line
+   under the pointer and while dragging — the make of „Bearbeiten"
+   (photowindow.css, .photo-develop-edge). The fold sign sits on it in the
+   middle; folded, the side is a thin bar at the right edge, and the
+   pointer on it lays the side over the picture (is-side-peek). */
+.microscope-side-edge {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: calc(var(--microscope-side, 17rem) + .55rem - 3.5px);
+    width: 7px;
+    z-index: 5;
+    cursor: col-resize;
+    touch-action: none;
+}
+.microscope-window.is-side-resizing .microscope-side-edge::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 3px;
+    width: 1px;
+    background: var(--accent);
+}
+@media (hover: hover) {
+    .microscope-side-edge:hover::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 3px;
+        width: 1px;
+        background: var(--accent);
+    }
+}
+.microscope-window.is-side-resizing { cursor: col-resize; user-select: none; }
+.microscope-side-fold {
+    position: absolute;
+    top: 50%;
+    right: calc(var(--microscope-side, 17rem) + .55rem);
+    transform: translate(50%, -50%);
+    z-index: 6;
+    display: grid;
+    place-items: center;
+    width: 1.1rem;
+    height: 2rem;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--ground-3);
+    color: var(--text-quiet);
+    font-size: .65rem;
+    cursor: pointer;
+}
+.microscope-side-handle { display: none; }
+@media (hover: hover) {
+    .microscope-side-fold:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 45%, transparent); }
+    .microscope-side-handle:hover { color: var(--text); }
+}
+.microscope-window.is-side-folded .microscope-body { grid-template-columns: minmax(0, 1fr) 1rem; }
+.microscope-window.is-side-folded:not(.is-side-resizing) .microscope-side-edge,
+.microscope-window.is-side-folded .microscope-side-fold { display: none; }
+.microscope-window.is-side-folded:not(.is-side-peek) .microscope-side { display: none; }
+.microscope-window.is-side-folded .microscope-side-handle {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: 1rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--ground-3);
+    color: var(--text-quiet);
+    font-size: .6rem;
+    cursor: pointer;
+    z-index: 4;
+}
+.microscope-side-handle .icon { transform: rotate(180deg); }
+.microscope-window.is-side-folded.is-side-peek .microscope-side {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: var(--microscope-side, 17rem);
+    box-sizing: border-box;
+    padding: 0 1rem 1rem;
+    background: var(--ground-2);
+    border-left: 1px solid var(--border);
+    z-index: 20;
+    box-shadow: -.5rem 0 1rem rgb(0 0 0 / .35);
 }
 .microscope-side { min-height: 0; overflow-y: auto; }
 /* A ring drawn INSIDE the control: the column scrolls, and a scroll area
@@ -1414,6 +1510,11 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     cursor: nwse-resize;
 }
 .microscope-zone.is-locked .microscope-zone-grab { pointer-events: none; }
+/* The white balance after an area (microscope.js, balanceArm): the pointer
+   aims while the rectangle waits to be drawn, and the circle lets go. */
+.microscope-stage.is-balancing { cursor: crosshair; touch-action: none; }
+.microscope-stage.is-balancing .microscope-zone-grab { pointer-events: none; }
+#microscope-whitebalance-area.is-active { border-color: var(--accent); }
 /* Two blocks in one column: measuring on top, the circle beneath
    (gallery_windows.php says why). The frame holds the place, each block
    its own ground. */
@@ -1486,8 +1587,13 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     .microscope-window .button.window-x { display: inline-flex; }
     .microscope-window { overflow-y: auto; }
     .microscope-window > form { height: auto; }
-    .microscope-body { grid-template-columns: minmax(0, 1fr); }
+    .microscope-body,
+    .microscope-window.is-side-folded .microscope-body { grid-template-columns: minmax(0, 1fr); }
     .microscope-side { overflow: visible; }
+    /* The side stands under the picture here: nothing to drag, nothing to fold. */
+    .microscope-side-edge, .microscope-side-fold,
+    .microscope-window.is-side-folded .microscope-side-handle { display: none; }
+    .microscope-window.is-side-folded .microscope-side { display: flex; }
     .microscope-stage { aspect-ratio: 3584 / 2746; }
 }
 .microscope-live {
@@ -1540,6 +1646,10 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     background: color-mix(in srgb, var(--ground-2) 82%, transparent);
 }
 .microscope-ask { background: none; }
+/* With the register open the question may grow taller than the stage: it
+   scrolls then, and „safe" keeps its top reachable instead of centring it
+   out of sight. */
+.microscope-ask { overflow-y: auto; justify-content: safe center; }
 .microscope-message p { margin: 0; max-width: 34em; }
 /* „Live" inside the small picture in the corner — the big one is the
    stack (Finn took it for a lagging live picture). */
@@ -1713,6 +1823,55 @@ body.detail-collapsed .detail { width: var(--grip-width); }
    its box in front — chosen reads from the tick, not from a colour. */
 .microscope-media-list { display: flex; flex-wrap: wrap; gap: .35rem; }
 .microscope-media-list + .microscope-media-list { margin-top: .35rem; }
+/* „Weitere" as a quiet line under the common media (gallery_windows.php
+   says why): no frame, no ground, a small arrow — down to open, up to
+   close. The alphabet beneath it starts every letter on a line of its own
+   under a small head. */
+.microscope-fold-line {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    width: 100%;
+    margin: .45rem 0 0;
+    padding: .2rem 0;
+    border: 0;
+    background: none;
+    color: var(--text-quiet);
+    font: inherit;
+    font-size: .85rem;
+    text-align: left;
+    cursor: pointer;
+}
+.microscope-fold-line .icon { font-size: .6rem; transform: rotate(90deg); transition: transform .15s; }
+.microscope-fold-line.is-open .icon { transform: rotate(-90deg); }
+@media (hover: hover) { .microscope-fold-line:hover { color: var(--text); } }
+/* The register: a narrow column of letters, each letter's media wrapping
+   beside it (microscope.js, drawMediaInto). Two classes deep: the
+   question's .microscope-ask-choices is a centred flex row. */
+.microscope-media-more:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1.1rem minmax(0, 1fr);
+    gap: .35rem .4rem;
+    align-items: baseline;
+    margin-top: .2rem;
+}
+.microscope-media-letter {
+    color: var(--text-quiet);
+    font-size: .8rem;
+    font-weight: 700;
+}
+.microscope-media-row { display: flex; flex-wrap: wrap; gap: .35rem; }
+/* Over the objective's question: the line centred, the register a block in
+   the middle with its letters still flush on the left. */
+/* Over the picture the line and the letters wear the question's halo and
+   its colour — the quiet grey vanished on a bright slide. */
+.microscope-ask .microscope-fold-line { justify-content: center; width: auto; font-weight: 700; }
+.microscope-ask :is(.microscope-fold-line, .microscope-media-letter) {
+    color: var(--text);
+    text-shadow: 0 0 3px var(--ground-2), 0 0 6px var(--ground-2), 0 0 10px var(--ground-2);
+}
+.microscope-ask .microscope-fold-line .icon { filter: drop-shadow(0 0 2px var(--ground-2)); }
+.microscope-ask .microscope-media-more:not([hidden]) { width: min(100%, 34rem); margin-inline: auto; justify-content: stretch; }
 .microscope-medium { gap: .35rem; }
 .microscope-medium .list-row-box { width: .95em; height: .95em; }
 /* Ticked: the box filled in the accent, as at the sidebar's lists. */
@@ -1724,9 +1883,9 @@ body.detail-collapsed .detail { width: var(--grip-width); }
    place to click: the pointer stays on the tick. */
 .microscope-medium-info {
     position: absolute;
-    right: calc(17rem + 1.1rem + .6rem);
+    right: calc(var(--microscope-side, 17rem) + 1.1rem + .6rem);
     z-index: 6;
-    width: min(25rem, calc(100% - 17rem - 3rem));
+    width: min(25rem, calc(100% - var(--microscope-side, 17rem) - 3rem));
     padding: .85rem 1rem .95rem;
     background: var(--ground-2);
     border: 1px solid var(--border);
@@ -1754,8 +1913,18 @@ body.detail-collapsed .detail { width: var(--grip-width); }
    and shrinks it to its words, width: 100% or not — floated, it is an
    ordinary block and spans the column; what follows clears it. */
 /* Two classes deep: `.field > legend` sets display: block (app.css). */
+/* OBJEKTIV, MEDIUM AND BELICHTUNG ARE THREE EQUAL HEADS (21.12.2026:
+   „gleichwertige Überschriften … in der gleichen Schriftgröße und in der
+   gleichen Farbe. Und ich würde denen ein bisschen eine Hintergrundfarbe
+   geben"): the question's bold text size in the text colour, on a band of
+   --ground-3 — until then two were questions and „Belichtung" a quiet
+   field caption. A group's head is a surface (CLAUDE.md, „A page is
+   sorted by weight"), here in the size of its words. */
 .field > legend.microscope-side-head { float: left; display: flex; align-items: center; justify-content: space-between;
-                              gap: .5rem; width: 100%; padding: 0; }
+                              gap: .5rem; width: 100%; box-sizing: border-box; min-height: 2.3rem;
+                              margin: 0 0 .5rem; padding: .3rem .35rem .3rem .65rem;
+                              background: var(--ground-3); border-radius: var(--radius);
+                              font-size: 1rem; font-weight: 700; color: var(--text); }
 .field > legend.microscope-side-head + * { clear: both; }
 .microscope-head-devices { display: flex; align-items: center; gap: .5rem; }
 /* The settings window holds two blocks — the mirroring, then devices and
