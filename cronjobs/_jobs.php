@@ -570,13 +570,20 @@ function cron_job_mykis(PDO $pdo, float $deadline): array
     if (!mykis_ready($pdo)) {
         return ['line' => 'Migration 0127 ist noch nicht eingespielt — nichts zu tun.'];
     }
+    /* THE ROWS OF THE DELIVERIES FROM BEFORE are taken first and in every
+       month (mykis_sent_backfill says why it cannot wait for June): one
+       indexed question once nothing is left. */
+    $taken = mykis_sent_backfill($pdo, $deadline);
+    $parts = [];
+    if ($taken['taken'] > 0) {
+        $parts[] = 'von ' . $taken['taken'] . ' gelieferten Funden den Stand festgehalten';
+    }
     $cutoff = mykis_cutoff(new DateTimeImmutable('now'));
     if ($cutoff === null) {
-        return ['parts' => [], 'open' => 0];
+        return ['parts' => $parts, 'open' => $taken['open']];
     }
 
     $done = mykis_deliver($pdo, $cutoff, $deadline);
-    $parts = [];
     if ($done['mails'] > 0) {
         $parts[] = $done['mails'] . ' Mail' . ($done['mails'] === 1 ? '' : 's') . ' mit '
                  . $done['finds'] . ' Fund' . ($done['finds'] === 1 ? '' : 'en') . ' an die Landeskoordination';
@@ -588,5 +595,5 @@ function cron_job_mykis(PDO $pdo, float $deadline): array
         // Not recorded as delivered — they wait for the next hour's run.
         $parts[] = $done['failed'] . ' Mail' . ($done['failed'] === 1 ? '' : 's') . ' ließ sich nicht senden';
     }
-    return ['parts' => $parts, 'open' => $done['open']];
+    return ['parts' => $parts, 'open' => $done['open'] + $taken['open']];
 }

@@ -715,6 +715,22 @@ echo "\nThe MykIS sheet\n";
         '… but with a part of its plan still to send it is on its way');
     check(mykis_round_phase(['plans' => ['a@b' => ['round' => 'all', 'parts' => [['sent' => null]]]]], $dec, false) === 'new',
         'the button\'s own plan is no half-year');
+    // What went is kept, so a correction can be told (21.12.2026, migration 0218).
+    check(count(array_unique(MYKIS_COLUMNS)) === count(MYKIS_COLUMNS), 'no column name twice — the kept row goes by name');
+    $went = array_map(static fn(string $c): string => ['GATTUNG' => 'Russula', 'ART' => 'cf. „queletii“', '    MTB' => '5815,4',
+        'BASIS_datum1' => '12.10.2026'][$c] ?? '', MYKIS_COLUMNS);
+    $kept = mykis_sent_pack($went);
+    check(mykis_sent_unpack($kept) === ['BASIS_datum1' => '12.10.2026', '    MTB' => '5815,4', 'GATTUNG' => 'Russula', 'ART' => 'cf. „queletii“'],
+        'the kept row is the filled columns by name, in the sheet\'s order — ' . strlen($kept) . ' bytes');
+    check(mykis_sent_pack(array_fill(0, count(MYKIS_COLUMNS), '')) === '{}' && mykis_sent_unpack('{}') === []
+        && mykis_sent_unpack(null) === [] && mykis_sent_unpack('kaputt') === [], 'an empty row and no row both read as nothing kept');
+    // A row taken afterwards: which fields changed since the delivery. Device time is UTC, the server's is Berlin's.
+    $times = ['title' => '2026-12-20T09:15:00.000Z', 'found_at' => '2026-11-30T23:30:00.000Z', 'note' => '2026-12-21T08:00:00.000Z',
+              'extra.Bestimmer' => '2026-12-01T05:00:00.000Z', 'position' => 'gestern'];
+    check(mykis_sent_changed($times, '2026-12-01 05:30:00') === 'title,extra.Bestimmer',
+        'changed after the delivery: the name, and the determiner (05:00 UTC is 06:00 in Berlin) — not the day before, not the note');
+    check(mykis_sent_changed(null, '2026-12-01 05:30:00') === '' && mykis_sent_changed($times, '2026-12-21 12:00:00') === '',
+        'no field times, or none after it: nothing changed');
     // The copies wait only for the finder's own finds, and one call.
     check(mykis_copies_due([1, 2, 3], [2 => true], [3 => true]) === [1],
         'a copy goes when the finder\'s finds all went, and not in the call they left');

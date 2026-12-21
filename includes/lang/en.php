@@ -6811,6 +6811,8 @@ return [
     'Der Rest folgt im nächsten Lauf, jede Stunde.' => 'The rest follows in the next run, every hour.',
     'Ist alles gesendet, ist das Halbjahr abgeschlossen. Was danach noch dazukommt oder erst dann fertig wird — ein berichtigter Name, ein neuer Finder —, geht zum nächsten Termin mit. Nur „Jetzt senden“ schickt sofort, was wartet.'
         => 'Once everything is sent, the half-year is closed. Whatever is added after that, or only becomes ready then — a corrected name, a new finder — goes with the next date. Only “Send now” sends at once what waits.',
+    'Damit Korrekturen später mitgehen können, braucht die Kartierung die Migration 0218. Sie hält fest, was zu jedem Fund geliefert wurde. Bitte bald einspielen: Bis dahin geht bei jeder Korrektur der alte Stand verloren.'
+        => 'So that corrections can go along later, the mapping needs migration 0218. It keeps what each find was delivered with. Please apply it soon: until then every correction loses the old state.',
     'Die Lieferung für dieses Halbjahr ist abgeschlossen. Was jetzt noch wartet, geht %s mit.'
         => 'The delivery for this half-year is closed. What still waits goes %s.',
     'Ein Versand läuft gerade, seit %s.' => 'A delivery is running right now, since %s.',

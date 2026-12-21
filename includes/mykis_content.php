@@ -140,6 +140,13 @@ function mykis_render(PDO $pdo, ?array $message): void
         notice('hint', t('Die Kartierung braucht die Migration 0127 — sie ist noch nicht eingespielt.'));
         return;
     }
+    /* A STATE, SO IT STANDS IN THE FLOW: without 0218 nothing keeps what a
+       find was delivered with, and every day a corrected name overwrites
+       the only trace of it (mykis_sent_ready). The delivery itself works
+       without. */
+    if (!mykis_sent_ready($pdo)) {
+        notice('hint', t('Damit Korrekturen später mitgehen können, braucht die Kartierung die Migration 0218. Sie hält fest, was zu jedem Fund geliefert wurde. Bitte bald einspielen: Bis dahin geht bei jeder Korrektur der alte Stand verloren.'));
+    }
 
     $coordinators = mykis_coordinators($pdo);
     $delivered = [];

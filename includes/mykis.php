@@ -91,9 +91,15 @@
  *     also settles the lichens — MykIS maps only the few the TaxRef
  *     carries.
  *   - DETERMINED WITH CERTAINTY — macroscopically, microscopically or
- *     genetically sure. A find goes out once and a later correction never
- *     follows it (the maintainer: think of a sample sequenced a year later), so
- *     what is marked uncertain or undetermined stays home.
+ *     genetically sure. What is marked uncertain or undetermined stays
+ *     home. The reason was once that a find goes out once and a later
+ *     correction never follows it (think of a sample sequenced a year
+ *     later). SINCE 21.12.2026 A CORRECTION DOES FOLLOW — gathered, with
+ *     the next half-yearly date, told as a correction („Bei Sachen, die
+ *     wir schon gesendet haben und die korrigiert wurden, sagen wir das
+ *     explizit dem Landeskoordinator"; mykis_sent_ready has the state of
+ *     the building). The rule stays all the same: a correction is work
+ *     for the coordinator, and an uncertain name is one waiting to happen.
  *     A FIND WITHOUT ANY MARK counts as macroscopically sure unless its
  *     NAME says otherwise (25.09.2026: the unmarked ones are the
  *     imports from Meine Pilze and finds entered from old photos; „alle
@@ -1132,6 +1138,187 @@ function mykis_next_delivery(DateTimeImmutable $now): string
 }
 
 /**
+ * WHAT THE COORDINATOR HOLDS OF A FIND — migration 0218, the first step
+ * towards the correction list (decided 21.12.2026: „Wir sollten den
+ * Koordinatoren Korrekturen auch mitsenden, vielleicht in einer eigenen
+ * Korrekturliste, und diese eben zu den halbjährlichen Terminen gesammelt
+ * … Und kommen dann noch nachträgliche Änderungen, auch aus Vorjahren …
+ * senden wir sie natürlich beim nächsten Senden mit. Bei Sachen, die wir
+ * schon gesendet haben und die korrigiert wurden, sagen wir das explizit
+ * dem Landeskoordinator").
+ *
+ * A CORRECTION CAN ONLY BE TOLD WHERE THE SERVER KNOWS WHAT IT SENT. The
+ * coordinator's record carries no number of ours; he finds it by finder,
+ * day, map sheet and the OLD name. Until that day the bookkeeping held a
+ * find's id and a date, and the mail was gone with mail(). So every
+ * delivery now keeps its sheet row as it went (sent_row) and the step of
+ * precision it went at (sent_step) — the step, because a finder who
+ * chooses a finer one tomorrow has corrected nothing, and a comparison at
+ * his new step would call every one of his finds changed.
+ *
+ * BUILT SO FAR: the keeping (mykis_deliver) and the taking afterwards for
+ * the deliveries from before (mykis_sent_backfill). NOT YET: the
+ * comparison and the correction list itself — what counts as a
+ * correction, what happens to a delivered find that was withdrawn or
+ * deleted, and the words of the mail are still to be decided.
+ *
+ * WHOEVER CHANGES HOW A COLUMN IS WRITTEN (mykis_row) thinks of the rows
+ * kept here: they were written the old way, and a comparison would take
+ * the new spelling for a correction of every find.
+ */
+function mykis_sent_ready(PDO $pdo): bool
+{
+    return column_exists($pdo, 'map_mykis_deliveries', 'sent_row');
+}
+
+/**
+ * A sheet row as the bookkeeping keeps it: the filled columns by their
+ * names. By name and not by position — the template has grown columns
+ * before, and a row kept by position would shift under every such change.
+ * Fifty-six columns, a dozen of them filled: some 400 bytes a find.
+ *
+ * @param string[] $row  aligned with MYKIS_COLUMNS (mykis_row)
+ */
+function mykis_sent_pack(array $row): string
+{
+    $filled = [];
+    foreach (MYKIS_COLUMNS as $i => $column) {
+        $value = (string) ($row[$i] ?? '');
+        if ($value !== '') {
+            $filled[$column] = $value;
+        }
+    }
+    return (string) json_encode((object) $filled,
+        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+}
+
+/** … and back: column name => value, the empty columns left out; [] where nothing was kept. */
+function mykis_sent_unpack(?string $packed): array
+{
+    $row = json_decode((string) $packed, true);
+    return is_array($row) ? array_map('strval', $row) : [];
+}
+
+/**
+ * The fields of a find the sheet row is written from, as field_times
+ * names them — what a change after the delivery can have made different
+ * (mykis_row reads exactly these; elevation, municipality and the sheet
+ * follow the position).
+ */
+const MYKIS_SENT_FIELDS = [
+    'title', 'found_at', 'position', 'extra.Finder', 'extra.Bestimmer', 'extra.Bestimmungssicherheit',
+    'extra.Substrat / Wirt', 'extra.Begleitvegetation', 'extra.Beleg-Nr.', 'extra.Beleg aufbewahrt',
+];
+
+/**
+ * Which of those fields were changed AFTER the find was delivered — for a
+ * row taken afterwards (mykis_sent_backfill): there the row already has
+ * the new value and the old one is lost, so this is all that can still be
+ * said. Comma-separated, in the order above; '' for none.
+ *
+ * THE TWO CLOCKS DIFFER: a field time is the DEVICE's, in UTC with a „Z"
+ * (field_times.php says why the device's counts); delivered_at is the
+ * server's, in its own zone. strtotime() reads each as what it is. A
+ * device whose clock runs wrong decides wrongly here, as it does there.
+ *
+ * @param mixed $fieldTimes  the find's field_times, decoded — or null
+ */
+function mykis_sent_changed(mixed $fieldTimes, string $deliveredAt): string
+{
+    $delivered = strtotime($deliveredAt);
+    if (!is_array($fieldTimes) || $delivered === false) {
+        return '';
+    }
+    $changed = [];
+    foreach (MYKIS_SENT_FIELDS as $field) {
+        $at = is_string($fieldTimes[$field] ?? null) ? strtotime($fieldTimes[$field]) : false;
+        if ($at !== false && $at > $delivered) {
+            $changed[] = $field;
+        }
+    }
+    return implode(',', $changed);
+}
+
+/**
+ * THE ROWS OF THE DELIVERIES FROM BEFORE, TAKEN AFTERWARDS. The first
+ * deliveries (December 2026) went before anything kept their rows. What
+ * can still be had is the find as it is today: its row, at the step its
+ * finder has today, marked sent_assumed — and the fields changed since the
+ * delivery beside it (mykis_sent_changed).
+ *
+ * THE SOONER THE BETTER, which is why this was built before the
+ * correction list it serves: from the taking on, every correction has its
+ * old value. Each day before it, a corrected name overwrites the only
+ * trace of what the coordinator was sent.
+ *
+ * A find in the TRASH is taken too (it can come back, and a find that
+ * went and was thrown away is something the coordinator may have to
+ * hear). Where no row can be written — the find is gone for good, its
+ * account is gone, its title is no name any more — the row stays empty
+ * and the step '' says it was looked at.
+ *
+ * In portions, a finder at a time, until the deadline; the cron job calls
+ * it every hour in every month and it costs one indexed question once
+ * nothing is left.
+ *
+ * @return array{taken: int, open: int}
+ */
+function mykis_sent_backfill(PDO $pdo, float $deadline): array
+{
+    $result = ['taken' => 0, 'open' => 0];
+    if (!mykis_sent_ready($pdo)
+        || $pdo->query('SELECT 1 FROM map_mykis_deliveries WHERE sent_step IS NULL LIMIT 1')->fetchColumn() === false) {
+        return $result;
+    }
+    require_once __DIR__ . '/data.php';
+    place_names_source($pdo, true);
+    $open = [];   // holder id (0: the find is gone) => [point id => delivered_at]
+    foreach ($pdo->query('SELECT d.point_id, d.delivered_at, p.user_id
+                            FROM map_mykis_deliveries d LEFT JOIN map_points p ON p.id = d.point_id
+                           WHERE d.sent_step IS NULL') as $row) {
+        $open[(int) ($row['user_id'] ?? 0)][(int) $row['point_id']] = (string) $row['delivered_at'];
+    }
+    $keep = $pdo->prepare("UPDATE map_mykis_deliveries
+                              SET sent_row = ?, sent_step = ?, sent_assumed = 1, sent_changed = ?
+                            WHERE point_id = ? AND sent_step IS NULL");
+    $account = $pdo->prepare('SELECT * FROM map_users WHERE id = ?');
+    foreach ($open as $userId => $deliveries) {
+        if (microtime(true) >= $deadline) {
+            $result['open'] += count($deliveries);
+            continue;
+        }
+        $finder = null;
+        $points = [];
+        if ($userId > 0) {
+            $account->execute([$userId]);
+            $finder = $account->fetch() ?: null;
+            foreach ([mykis_points($pdo, $userId), points_load($pdo, $userId, ['trash' => true])] as $stock) {
+                foreach ($stock as $p) {
+                    if (isset($deliveries[(int) $p['id']])) {
+                        $points[(int) $p['id']] = $p;
+                    }
+                }
+            }
+        }
+        $holder    = $finder === null ? '' : mykis_holder($finder);
+        $precision = mykis_precision($finder['mykis_precision'] ?? null);
+        $rules     = mykis_rules_read($finder['mykis_rules'] ?? null);
+        foreach ($deliveries as $pointId => $deliveredAt) {
+            $p = $points[$pointId] ?? null;
+            $changed = $p === null ? '' : mykis_sent_changed($p['field_times'] ?? null, $deliveredAt);
+            if ($p === null || $finder === null || mykis_name((string) ($p['title'] ?? '')) === null) {
+                $keep->execute([null, '', $changed, $pointId]);
+            } else {
+                $step = mykis_step($p, $rules, $precision);
+                $keep->execute([mykis_sent_pack(mykis_row($p, $holder, $step)), $step, $changed, $pointId]);
+            }
+            $result['taken']++;
+        }
+    }
+    return $result;
+}
+
+/**
  * THE QUEUE IS THE BOOKKEEPING ITSELF (25.09.2026, thinking of
  * fifteen users and more, mapping across state borders: „da müsste man eine
  * Mail-Queue einrichten … und die Warteschlange über Jobs nach und nach
@@ -1569,10 +1756,18 @@ function mykis_deliver(PDO $pdo, ?string $cutoff, float $deadline): array
         }
     };
     $confirmReady = mykis_confirm_ready($pdo);
-    $record = $pdo->prepare($confirmReady
+    /* THE BOOKING KEEPS THE ROW THAT WENT (mykis_sent_ready) — once 0218
+       and 0128 are there; the code goes live before the migration, and a
+       delivery booked without its row is taken afterwards
+       (mykis_sent_backfill). */
+    $sentReady = $confirmReady && mykis_sent_ready($pdo);
+    $record = $pdo->prepare($sentReady
+        ? 'INSERT IGNORE INTO map_mykis_deliveries (point_id, coordinator_id, delivered_at, confirmed_at, sent_row, sent_step)
+           VALUES (?, ?, NOW(), IF(? = 1, NULL, NOW()), ?, ?)'
+        : ($confirmReady
         ? 'INSERT IGNORE INTO map_mykis_deliveries (point_id, coordinator_id, delivered_at, confirmed_at)
            VALUES (?, ?, NOW(), IF(? = 1, NULL, NOW()))'
-        : 'INSERT IGNORE INTO map_mykis_deliveries (point_id, coordinator_id, delivered_at) VALUES (?, ?, NOW())');
+        : 'INSERT IGNORE INTO map_mykis_deliveries (point_id, coordinator_id, delivered_at) VALUES (?, ?, NOW())'));
     $operator = mykis_operator($pdo);
     // The half-year a plan belongs to; the button's „everything" is a round of its own.
     $round = $cutoff ?? 'all';
@@ -1667,10 +1862,13 @@ function mykis_deliver(PDO $pdo, ?string $cutoff, float $deadline): array
                 foreach ($file['finders'] as $entry) {
                     $id = (int) $entry['finder']['id'];
                     $copy = mykis_wants_copy($entry['finder']) ? 1 : 0;
-                    foreach ($entry['points'] as [$p, $coordinatorId]) {
-                        $record->execute($confirmReady
+                    foreach ($entry['points'] as $k => [$p, $coordinatorId]) {
+                        $record->execute($sentReady
+                            ? [(int) $p['id'], $coordinatorId, $copy,
+                               mykis_sent_pack($entry['rows'][$k]), (string) $entry['steps'][$k]]
+                            : ($confirmReady
                             ? [(int) $p['id'], $coordinatorId, $copy]
-                            : [(int) $p['id'], $coordinatorId]);
+                            : [(int) $p['id'], $coordinatorId]));
                     }
                     $done['finds'] += count($entry['points']);
                     $sentNow[$id] = true;
@@ -1882,13 +2080,20 @@ function mykis_finder_entry(array $finder, array $points): array
     $holder    = mykis_holder($finder);
     $precision = mykis_precision($finder['mykis_precision'] ?? null);
     $rules     = mykis_rules_read($finder['mykis_rules'] ?? null);
+    // The step of each find, kept beside its row: the bookkeeping records
+    // both (mykis_sent_ready), under the keys of $points.
+    $steps = array_map(static fn(array $pair): string => mykis_step($pair[0], $rules, $precision), $points);
+    $rows  = [];
+    foreach ($points as $k => $pair) {
+        $rows[$k] = mykis_row($pair[0], $holder, $steps[$k]);
+    }
     return [
         'finder'    => $finder,
         'points'    => $points,
         'precision' => $precision,
         'rules'     => $rules,
-        'rows'      => array_map(static fn(array $pair): array =>
-            mykis_row($pair[0], $holder, mykis_step($pair[0], $rules, $precision)), $points),
+        'steps'     => $steps,
+        'rows'      => $rows,
     ];
 }
 
