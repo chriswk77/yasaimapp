@@ -2582,12 +2582,18 @@ function railGroupShow(name, drawing = false) {
    WORKING ON A SET IN „EBENEN" EVERY PICTURE OF IT IS
    (11.11.2026: „wird mir links in der Thumbnail-Sidebar aber nur ein Bild
    immer markiert … dass alle Bilder, die in diesem Stapel sind, aktiv
-   werden"): what lies on the stage is all of them at once. */
+   werden"): what lies on the stage is all of them at once.
+
+   ASKED BY data-picture, NEVER BY data-sort-key (22.12.2026: at a friend's
+   find no picture was framed). Both hold the same key, but the second
+   stands only on tiles one may SORT — a friend's find, a recording from
+   before the order existed and a find on view as a guest carry none. What
+   is on view has nothing to do with who may move it. */
 function markCurrent() {
     const stack = photoWindowEl.open ? blend.stack() : null;
     const key = photoWindowEl.open ? tools?.viewer.pictureKey() : null;
-    for (const tile of gallery.querySelectorAll('[data-sort-key]')) {
-        tile.classList.toggle('is-current', stack ? stack.includes(tile.dataset.sortKey) : tile.dataset.sortKey === key);
+    for (const tile of gallery.querySelectorAll('[data-picture]')) {
+        tile.classList.toggle('is-current', stack ? stack.includes(tile.dataset.picture) : tile.dataset.picture === key);
     }
 }
 document.getElementById('photo-image').addEventListener('load', () => {
@@ -2597,7 +2603,7 @@ document.getElementById('photo-image').addEventListener('load', () => {
     if (key && views.has(key)) tools.viewer.zoomSet(views.get(key));
     markCurrent();
     // A picture of another group (from the plate, say): the menu follows it.
-    const group = key ? gallery.querySelector(`[data-sort-key="${key}"]`)?.dataset.group : undefined;
+    const group = key ? gallery.querySelector(`[data-picture="${key}"]`)?.dataset.group : undefined;
     // Its tile found: the picture decides, and a group wished for is forgotten (railWish).
     if (group) railWish = null;
     if (group && group !== railGroup) railGroupShow(group);
