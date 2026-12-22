@@ -588,6 +588,10 @@ function cron_job_mykis(PDO $pdo, float $deadline): array
         $parts[] = $done['mails'] . ' Mail' . ($done['mails'] === 1 ? '' : 's') . ' mit '
                  . $done['finds'] . ' Fund' . ($done['finds'] === 1 ? '' : 'en') . ' an die Landeskoordination';
     }
+    if ($done['correction_mails'] > 0) {
+        $parts[] = $done['correction_mails'] . ' Korrekturliste' . ($done['correction_mails'] === 1 ? '' : 'n') . ' zu '
+                 . $done['corrections'] . ' Fund' . ($done['corrections'] === 1 ? '' : 'en');
+    }
     if ($done['confirmations'] > 0) {
         $parts[] = $done['confirmations'] . ' Kopie' . ($done['confirmations'] === 1 ? '' : 'n') . ' an Finder';
     }

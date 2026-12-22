@@ -13,6 +13,10 @@
  * as for the coordinators, so a sample in one's own inbox also shows
  * whether the noreply sender lands there or in the spam.
  *
+ * AND A CORRECTION LIST (22.12.2026), a mail of its own as in June: invented
+ * finds as they were delivered, held against what became of them by the very
+ * comparison the delivery uses (mykis_correction) — one of each kind.
+ *
  * THE SAME SAMPLE EVERY TIME (a fixed seed): two looks at it differ only
  * where the code changed.
  */
@@ -90,6 +94,56 @@ function mykis_sample_files(string $day): array
 }
 
 /**
+ * Seven finds that were delivered and changed since, as mykis_corrections()
+ * would gather them: another name, another day, another sheet field, another
+ * determiner, a name that was changed before anything kept the old one, a
+ * find no longer sure and one thrown away.
+ *
+ * @param array $coordinator  the row for Hessen
+ */
+function mykis_sample_corrections(array $coordinator): array
+{
+    $sure = 'makroskopisch sicher';
+    $find = static function (string $title, string $day, string $town, float $lat, float $lon, array $extra): array {
+        $mtb = mtb_from_coordinates($lat, $lon, 'DE');
+        return ['id' => 0, 'title' => $title, 'found_at' => $day . ' 10:00:00', 'lat' => $lat, 'lon' => $lon,
+                'accuracy_m' => 5, 'elevation_m' => 240, 'mtb' => $mtb['sheet'] ?? null,
+                'mtb_quadrant' => $mtb === null ? null : $mtb['quadrant'] . $mtb['q16'] . $mtb['q64'],
+                'municipality' => $town, 'region' => 'HES', 'country' => 'DE', 'photos' => [],
+                'extra' => (object) $extra,
+                'extra_species' => json_encode(['' => [$title => 'fungi:0']])];
+    };
+    $anna = ['first_name' => 'Anna', 'last_name' => 'Berger', 'email' => 'anna.berger@example.org', 'mykis_precision' => 'q16'];
+    $jonas = ['first_name' => 'Jonas', 'last_name' => 'Schulz', 'email' => 'jonas.schulz@example.org', 'mykis_precision' => 'exact'];
+    $a = $find('Xerocomellus chrysenteron', '2026-09-12', 'Wetzlar', 50.5558, 8.5049, ['Bestimmungssicherheit' => $sure]);
+    $b = $find('Russula ochroleuca', '2026-10-03', 'Gießen', 50.5841, 8.6784, ['Bestimmungssicherheit' => $sure]);
+    $c = $find('Fistulina hepatica', '2026-08-29', 'Marburg', 50.8021, 8.7667, ['Bestimmungssicherheit' => $sure]);
+    $d = $find('Lactarius deliciosus', '2026-10-10', 'Herborn', 50.6825, 8.3061, ['Bestimmungssicherheit' => $sure]);
+    $renamed = static fn(array $p, string $title): array =>
+        ['title' => $title, 'extra_species' => json_encode(['' => [$title => 'fungi:0']])] + $p;
+    $moved = $find('Fistulina hepatica', '2026-08-29', 'Cölbe', 50.8514, 8.7803, ['Bestimmungssicherheit' => $sure]);
+    // [finder, the find as delivered, the find of today, fields whose old value is lost]
+    $cases = [
+        [$anna, $a, $renamed($a, 'Xerocomellus pruinatus'), ''],
+        [$anna, $b, ['found_at' => '2026-10-04 10:00:00'] + $b, ''],
+        [$anna, $b, ['title' => 'Russula cf. ochroleuca', 'extra' => (object) ['Bestimmungssicherheit' => 'unsicher']] + $b, ''],
+        [$jonas, $c, $moved, ''],
+        [$jonas, $d, ['extra' => (object) ['Bestimmungssicherheit' => $sure, 'Bestimmer' => 'Greta Meyer']] + $d, ''],
+        [$jonas, $renamed($d, 'Lactarius semisanguifluus'), $renamed($d, 'Lactarius semisanguifluus'), 'title'],
+        [$jonas, $a, null, ''],
+    ];
+    $entries = [];
+    foreach ($cases as [$finder, $then, $today, $lost]) {
+        $delivery = ['point_id' => 0, 'coordinator_id' => $coordinator['id'], 'delivered_at' => '2026-12-01 05:00:00',
+                     'sent_row' => mykis_sent_pack(mykis_row($then, mykis_holder($finder), $finder['mykis_precision'])),
+                     'sent_step' => $finder['mykis_precision'], 'sent_changed' => $lost];
+        $entries[$finder['email']]['finder'] = $finder;
+        $entries[$finder['email']]['items'][] = mykis_correction($delivery, $today, $finder, [$coordinator]);
+    }
+    return array_values($entries);
+}
+
+/**
  * The sample mails as the coordination for Hessen would get them — the
  * name from the list where migration 0127 is in.
  *
@@ -98,9 +152,9 @@ function mykis_sample_files(string $day): array
 function mykis_sample_mails(PDO $pdo): array
 {
     place_names_source($pdo, true);
-    $hessen = [['id' => 0, 'name' => 'Harald Zühlsdorf', 'region' => 'HES', 'part' => null]];
+    $hessen = [['id' => 0, 'name' => 'Harald Zühlsdorf', 'region' => 'HES', 'part' => null, 'email' => 'hessen@example.org']];
     if (mykis_ready($pdo)) {
-        $row = $pdo->query("SELECT id, name, region, part FROM map_mykis_coordinators WHERE region = 'HES' LIMIT 1")->fetch();
+        $row = $pdo->query("SELECT id, name, region, part, email FROM map_mykis_coordinators WHERE region = 'HES' LIMIT 1")->fetch();
         if ($row) {
             $hessen = [$row];
         }
@@ -120,5 +174,16 @@ function mykis_sample_mails(PDO $pdo): array
             ],
         ];
     }
+    $corrections = mykis_sample_corrections($hessen[0]);
+    $file = mykis_file_name('Hessen', date('Y-m-d'), null, 'Korrekturen');
+    $mail = mykis_corrections_mail($hessen, $corrections, $file, $operator);
+    $mails[] = [
+        'subject' => '[Beispiel] ' . $mail['subject'],
+        'body'    => $mail['body'],
+        'options' => [
+            'reply_to'    => $operator['email'] ?? '',
+            'attachments' => [['name' => $file, 'type' => 'text/csv; charset=utf-8', 'content' => mykis_corrections_csv($corrections)]],
+        ],
+    ];
     return $mails;
 }

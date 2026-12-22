@@ -166,6 +166,13 @@ function mykis_render(PDO $pdo, ?array $message): void
     $unconfirmed = mykis_confirm_ready($pdo) ? (int) $pdo->query(
         'SELECT COUNT(DISTINCT p.user_id) FROM map_mykis_deliveries d JOIN map_points p ON p.id = d.point_id
           WHERE d.confirmed_at IS NULL')->fetchColumn() : 0;
+    // What the correction list would say today (mykis_corrections.php).
+    $corrections = ['change' => 0, 'strike' => 0];
+    foreach (mykis_corrections($pdo) as $address) {
+        $n = mykis_corrections_count($address['finders']);
+        $corrections['change'] += $n['change'];
+        $corrections['strike'] += $n['strike'];
+    }
     ?>
 <p class="hint-text">
     <?= h(t('Zweimal im Jahr, Anfang Juni und Anfang Dezember, gehen die eigenen Pilzfunde der Finder, die eingewilligt haben, an die Landeskoordination ihres Bundeslandes — als Tabellen für MykIS, jeder Fund nur einmal, so genau, wie jeder Finder es gewählt hat: ohne Wahl nur der Quadrant des Messtischblatts, auf Wunsch feiner bis zu genauen Koordinaten, die die DGfM nicht veröffentlicht. Eine Sammelmail je Landeskoordination, alle Finder in einer gemeinsamen Tabelle — bei sehr vielen Funden in mehreren etwa gleich großen, jeder Finder ganz in einer; danach bekommt jeder Finder, der es angekreuzt hat, eine Kopie seiner Tabellen. Antworten der Koordination gehen an den ersten Administrator.')) ?>
@@ -175,6 +182,9 @@ function mykis_render(PDO $pdo, ?array $message): void
 </p>
 <p class="hint-text">
     <?= h(t('Ist alles gesendet, ist das Halbjahr abgeschlossen. Was danach noch dazukommt oder erst dann fertig wird — ein berichtigter Name, ein neuer Finder —, geht zum nächsten Termin mit. Nur „Jetzt senden“ schickt sofort, was wartet.')) ?>
+</p>
+<p class="hint-text">
+    <?= h(t('Ändert sich an einem gelieferten Fund später der Name, das Funddatum, der Fundort, der Finder oder der Bestimmer, bekommt die Landeskoordination das zum nächsten Termin in einer eigenen Korrekturliste. Ist der Fund gelöscht oder nicht mehr sicher bestimmt, steht dort die Bitte, ihn zu streichen. „Jetzt senden“ schickt keine Korrekturen.')) ?>
 </p>
 
 <div class="table-frame">
@@ -256,9 +266,21 @@ $mkClosed = $mkRound !== null && ($mkState['closed'] ?? null) === $mkRound;
     <p class="hint-text small"><?= h(t('Die Lieferung für dieses Halbjahr ist abgeschlossen. Was jetzt noch wartet, geht %s mit.',
         t(mykis_next_delivery(new DateTimeImmutable())))) ?></p>
 <?php endif; ?>
+<?php /* HOW MANY CORRECTIONS HAVE GATHERED, all half-year long: a number
+     that jumps into the hundreds is no correcting but something gone wrong
+     — a renamed column, an import over the old finds —, and this line is
+     where it shows before a coordinator gets it. */ ?>
+<?php if ($corrections['change'] + $corrections['strike'] > 0): ?>
+    <p class="hint-text small"><?= h(t('Korrekturen für den nächsten Termin: %d Fund(e) zu ändern, %d zu streichen.',
+        $corrections['change'], $corrections['strike'])) ?></p>
+<?php endif; ?>
 <?php if ($mkMails !== null): ?>
     <p class="hint-text small"><?= h(t('Zuletzt an die Landeskoordination: %s, %d Mail(s) mit %s Funden.',
         date('d.m.Y H:i', strtotime((string) $mkMails['at'])), (int) $mkMails['mails'], number_format((int) $mkMails['finds'], 0, ',', '.'))) ?></p>
+<?php endif; ?>
+<?php if (($mkState['last_corrections'] ?? null) !== null): $mkFixes = $mkState['last_corrections']; ?>
+    <p class="hint-text small"><?= h(t('Zuletzt Korrekturlisten: %s, %d Mail(s) zu %s Funden.',
+        date('d.m.Y H:i', strtotime((string) $mkFixes['at'])), (int) $mkFixes['mails'], number_format((int) $mkFixes['finds'], 0, ',', '.'))) ?></p>
 <?php endif; ?>
 <?php if ($mkCopies !== null): ?>
     <p class="hint-text small"><?= h(t('Zuletzt Kopien an Finder: %s, %d Kopie(n).',
@@ -275,7 +297,7 @@ $mkClosed = $mkRound !== null && ($mkState['closed'] ?? null) === $mkRound;
         (int) $mkFailure['count'], date('d.m.Y H:i', strtotime((string) ($mkFailure['last'] ?? $mkFailure['since']))))) ?></p>
 <?php endforeach; ?>
 <div class="column-header">
-    <p class="hint-text"><?= h(t('Wie die Mail an eine Landeskoordination aussieht: ein Beispiel mit zwanzig erfundenen Findern in Hessen, an deine eigene Adresse, als „[Beispiel]“ markiert.')) ?></p>
+    <p class="hint-text"><?= h(t('Wie die Mail an eine Landeskoordination aussieht: ein Beispiel mit zwanzig erfundenen Findern in Hessen und eine Korrekturliste dazu, an deine eigene Adresse, als „[Beispiel]“ markiert.')) ?></p>
     <form method="post" action="<?= h($target) ?>">
         <?= csrf_field() ?>
         <input type="hidden" name="section" value="mapping">

@@ -6811,6 +6811,11 @@ return [
     'Der Rest folgt im nächsten Lauf, jede Stunde.' => 'The rest follows in the next run, every hour.',
     'Ist alles gesendet, ist das Halbjahr abgeschlossen. Was danach noch dazukommt oder erst dann fertig wird — ein berichtigter Name, ein neuer Finder —, geht zum nächsten Termin mit. Nur „Jetzt senden“ schickt sofort, was wartet.'
         => 'Once everything is sent, the half-year is closed. Whatever is added after that, or only becomes ready then — a corrected name, a new finder — goes with the next date. Only “Send now” sends at once what waits.',
+    'Ändert sich an einem gelieferten Fund später der Name, das Funddatum, der Fundort, der Finder oder der Bestimmer, bekommt die Landeskoordination das zum nächsten Termin in einer eigenen Korrekturliste. Ist der Fund gelöscht oder nicht mehr sicher bestimmt, steht dort die Bitte, ihn zu streichen. „Jetzt senden“ schickt keine Korrekturen.'
+        => 'When the name, the find date, the place, the finder or the determiner of a delivered find changes later, the state coordination gets that with the next date in a correction list of its own. If the find was deleted or is no longer determined with certainty, the list asks to strike it. “Send now” sends no corrections.',
+    'Korrekturen für den nächsten Termin: %d Fund(e) zu ändern, %d zu streichen.'
+        => 'Corrections for the next date: %d find(s) to change, %d to strike.',
+    'Zuletzt Korrekturlisten: %s, %d Mail(s) zu %s Funden.' => 'Last correction lists: %s, %d mail(s) about %s finds.',
     'Damit Korrekturen später mitgehen können, braucht die Kartierung die Migration 0218. Sie hält fest, was zu jedem Fund geliefert wurde. Bitte bald einspielen: Bis dahin geht bei jeder Korrektur der alte Stand verloren.'
         => 'So that corrections can go along later, the mapping needs migration 0218. It keeps what each find was delivered with. Please apply it soon: until then every correction loses the old state.',
     'Die Lieferung für dieses Halbjahr ist abgeschlossen. Was jetzt noch wartet, geht %s mit.'
@@ -6870,16 +6875,16 @@ return [
         => 'The sizes hold for Hessen; in the north the sheets are a little narrower, in the south a little wider.',
     'Die Beispielmail ließ sich nicht senden.' => 'The sample mail could not be sent.',
     '%d Beispielmails sind an %s unterwegs.' => '%d sample mails are on their way to %s.',
-    'Wie die Mail an eine Landeskoordination aussieht: ein Beispiel mit zwanzig erfundenen Findern in Hessen, an deine eigene Adresse, als „[Beispiel]“ markiert.'
-        => 'What the mail to a state coordinator looks like: a sample with twenty invented finders in Hessen, to your own address, marked „[Beispiel]".',
+    'Wie die Mail an eine Landeskoordination aussieht: ein Beispiel mit zwanzig erfundenen Findern in Hessen und eine Korrekturliste dazu, an deine eigene Adresse, als „[Beispiel]“ markiert.'
+        => 'What the mail to a state coordinator looks like: a sample with twenty invented finders in Hessen and a correction list to go with it, to your own address, marked „[Beispiel]".',
     'Deine Pilzfunde sind an die DGfM-Kartierung gegangen' => 'Your fungus finds went to the DGfM mapping',
     'wie vereinbart sind deine Pilzfunde an die Landeskoordination der DGfM gegangen:'
         => 'as agreed, your fungus finds went to the DGfM state coordination:',
     '%s (%s, %s): ein Fund' => '%s (%s, %s): one find',
     'Viele Grüße' => 'Kind regards',
     '%s (%s, %s): %d Funde' => '%s (%s, %s): %d finds',
-    'Die Tabellen hängen an — genau das, was die Landeskoordination bekommen hat. Jeder Fund geht nur einmal; spätere Änderungen gehen nicht nach. Rückfragen kommen direkt an deine Adresse.'
-        => 'The sheets are attached — exactly what the coordinator received. Each find goes once; later changes do not follow. Questions come straight to your address.',
+    'Die Tabellen hängen an — genau das, was die Landeskoordination bekommen hat. Jeder Fund geht nur einmal. Änderst du danach den Namen, das Funddatum, den Fundort, den Finder oder den Bestimmer, geht das zum nächsten Termin als Korrektur nach. Löschst du einen gemeldeten Fund, bitten wir die Landeskoordination, ihn zu streichen. Rückfragen kommen direkt an deine Adresse.'
+        => 'The sheets are attached — exactly what the coordinator received. Each find goes once. If you change the name, the find date, the place, the finder or the determiner afterwards, that follows as a correction with the next date. If you delete a reported find, we ask the state coordination to strike it. Questions come straight to your address.',
     'Die Kopie oder die Meldung selbst stellst du jederzeit in der Verwaltung unter Einstellungen → DGfM-Kartierung ab.'
         => 'You can switch off the copy, or the reporting itself, at any time in the administration under Einstellungen → DGfM-Kartierung.',
     'Auch Funde melden, bei denen jemand anderes Finder ist'

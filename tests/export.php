@@ -731,6 +731,119 @@ echo "\nThe MykIS sheet\n";
         'changed after the delivery: the name, and the determiner (05:00 UTC is 06:00 in Berlin) — not the day before, not the note');
     check(mykis_sent_changed(null, '2026-12-01 05:30:00') === '' && mykis_sent_changed($times, '2026-12-21 12:00:00') === '',
         'no field times, or none after it: nothing changed');
+    /* THE CORRECTION LIST (mykis_corrections.php): a delivered find held
+       against the find of today. Every case differs from $given in one
+       thing, and the first question is always whether NOTHING is said. */
+    $areas = [
+        ['id' => 8, 'region' => 'BAY', 'part' => null, 'name' => 'Peter Karasch', 'email' => 'bayern@example.org'],
+        ['id' => 9, 'region' => 'HES', 'part' => null, 'name' => 'Harald Zühlsdorf', 'email' => 'hessen@example.org'],
+    ];
+    $owner = ['id' => 21, 'mykis_precision' => 'exact'] + $anna;
+    $given = ['extra' => (object) ['Bestimmungssicherheit' => 'makroskopisch sicher', 'Beleg-Nr.' => '77']] + $sure;
+    $booked = static fn(array $p, string $step = 'exact', string $lost = '', array $who = []) => [
+        'point_id' => 1, 'coordinator_id' => 8, 'delivered_at' => '2026-12-01 05:30:00', 'sent_step' => $step, 'sent_changed' => $lost,
+        'sent_row' => mykis_sent_pack(mykis_row($p, mykis_holder($who + $owner), $step))];
+    $fix = static fn(array $change, array $finder = [], string $step = 'exact', string $lost = '') =>
+        mykis_correction($booked($given, $step, $lost), $change + $given, $finder + $owner, $areas);
+    $with = static fn(array $fields): array => ['extra' => (object) ($fields + (array) $given['extra'])];
+    $named = static fn(string $title, string $link = 'fungi:5'): array =>
+        ['title' => $title, 'extra_species' => json_encode(['' => [$title => $link]])];
+
+    check($fix([]) === null, 'a find nobody touched: nothing to say');
+    check($fix($with(['Substrat / Wirt' => 'Salix alba', 'Begleitvegetation' => 'Acer', 'Beleg-Nr.' => '78'])) === null
+        && $fix(['found_at' => '2026-08-14 17:00:00', 'note' => 'neu', 'accuracy_m' => 3]) === null,
+        'substrate, plants, voucher, note, the hour of the day: no corrections');
+    check($fix($with(['Finder' => 'Anna Musterfrau', 'Bestimmer' => 'musterfrau, anna'])) === null,
+        'an empty Finder filled in with one\'s own name is the row that went');
+    check($fix(['lat' => 50.1236, 'lon' => 8.6544]) === null && $fix(['mtb_quadrant' => null]) === null && $fix(['mtb' => null]) === null,
+        'moved within its field, or its sheet being looked up again: the place stands');
+    check($fix([], ['mykis_precision' => 'q4']) === null && $fix([], [], 'q4') === null,
+        'another step of precision, coarser or finer, corrects nothing');
+    check($fix(['extra_species' => null]) === null, 'the link to the list got lost, the name stands: the same find');
+
+    $r = $fix($named('Boletus reticulatus'));
+    check($r !== null && !$r['strike'] && $r['cells']['Bitte'] === 'ändern' && $r['cells']['Warum'] === 'Name geändert'
+        && $r['cells']['Name'] === 'Boletus edulis' && $r['cells']['Name neu'] === 'Boletus reticulatus'
+        && $r['cells']['Datum neu'] === '' && $r['cells']['MTB neu'] === '' && $r['cells']['Finder neu'] === '' && $r['cells']['Beleg-Nr.'] === '77',
+        'another name: the delivered one on the left, the new one on the right, nothing else');
+    $kept = mykis_sent_unpack($r['row']);
+    check($kept['ART'] === 'reticulatus' && $kept['    MTB'] === '5816,311' && $r['step'] === 'exact' && $r['coordinator_id'] === 8,
+        'and the booking then holds the corrected row');
+    check(mykis_correction(['sent_row' => $r['row'], 'sent_step' => $r['step'], 'sent_changed' => $r['changed']] + $booked($given),
+        $named('Boletus reticulatus') + $given, $owner, $areas) === null, 'told once — the next half-year says nothing');
+    $r = $fix(['found_at' => '2026-08-15 09:00:00'] + $with(['Bestimmer' => 'Volker Maier', 'Substrat / Wirt' => 'Salix alba']));
+    check($r['cells']['Warum'] === 'Funddatum, Bestimmer geändert' && $r['cells']['Datum'] === '14.08.2026'
+        && $r['cells']['Datum neu'] === '15.08.2026' && $r['cells']['Bestimmer neu'] === 'Maier, Volker'
+        && !isset(mykis_sent_unpack($r['row'])['Wirt']),
+        'day and determiner in one line — and the substrate that rode along is not booked as told');
+
+    // The place, at the coarser of both steps.
+    $away = ['lat' => 50.20, 'lon' => 8.80, 'mtb' => '5817', 'mtb_quadrant' => '122', 'municipality' => 'Butzbach'];
+    $r = $fix($away);
+    check($r['cells']['MTB'] === '5816,311' && $r['cells']['MTB neu'] === '5817,122' && $r['cells']['Ort neu'] === 'Butzbach'
+        && $r['cells']['Koordinaten neu'] === '50°12\'0,0" N, 8°48\'0,0" O', 'another field: sheet, town and coordinates anew');
+    $r = $fix($away, ['mykis_precision' => 'q4']);
+    check($r['cells']['MTB neu'] === '5817,1' && $r['cells']['Koordinaten neu'] === MYKIS_CORRECTION_GONE && $r['step'] === 'q4'
+        && !isset(mykis_sent_unpack($r['row'])['geobgrad1']),
+        'whoever went coarser since hands over no more than that — and the old coordinates are taken back');
+    $r = $fix($away, [], 'q4');
+    check($r['cells']['MTB neu'] === '5817,1' && $r['cells']['Koordinaten neu'] === '' && $r['step'] === 'q4',
+        'whoever went finer is corrected at the step it was delivered at');
+    check($fix(['mtb_quadrant' => '322'], [], 'q4') === null && $fix(['mtb_quadrant' => '411'], [], 'q4') !== null,
+        'at the quadrant only another quadrant counts');
+
+    // To be struck, each with its reason.
+    $why = static fn(?array $r): string => $r === null ? '(nichts)' : ($r['strike'] ? $r['cells']['Warum'] : '(ändern)');
+    check($why(mykis_correction($booked($given), null, $owner, $areas)) === 'Der Finder hat den Fund gelöscht', 'deleted');
+    check($why($fix($with(['Bestimmungssicherheit' => 'unsicher']))) === 'Die Bestimmung ist nicht mehr sicher'
+        && $why($fix($named('Boletus cf. edulis') + $with(['Bestimmungssicherheit' => '']))) === 'Die Bestimmung ist nicht mehr sicher, jetzt „Boletus cf. edulis“',
+        'no longer sure — by its mark or by its name');
+    check($why($fix($named('Boletus nova', 'gbif:1'))) === 'Der Name ist jetzt „Boletus nova“ und steht nicht in der Referenzliste der DGfM',
+        'renamed to what MykIS does not know');
+    check($why($fix(['title' => 'Röhrling'])) === 'Der Fund hat keinen Artnamen mehr' && $why($fix(['found_at' => null])) === 'Das Funddatum ist nicht mehr bekannt'
+        && $why($fix(['country' => 'AT', 'region' => null, 'mtb' => null])) === 'Der Fundort liegt nicht in Deutschland',
+        'no name, no day, no longer in Germany');
+    check($why($fix(['region' => 'HES'] + $away)) === 'Der Fundort liegt in Hessen',
+        'moved into another coordinator\'s state: struck here, a new find there');
+    check($why($fix($with(['Finder' => 'Volker Maier']))) === 'Den Fund hat jemand anderes gemacht'
+        && $why($fix($with(['Finder' => 'Volker Maier']), ['mykis_foreign' => 1, 'mykis_determined' => 1])) === '(ändern)',
+        'somebody else\'s find: without the tick struck and no name given, with it corrected');
+
+    // Who is silent stays silent; a new surname is no new finder.
+    $rule = ['mykis_rules' => json_encode(['exclude' => ['genera' => ['Boletus'], 'species' => []]])];
+    check($fix($away, $rule) === null && mykis_correction($booked($given), null, $rule + $owner, $areas) === null,
+        'a genus excluded since: nothing more is said about its finds');
+    check($fix([], ['last_name' => 'Neuname']) === null, 'the account\'s new surname changes neither finder nor determiner');
+    check(mykis_correction(['coordinator_id' => 99] + $booked($given), $away + $given, $owner, $areas) === null
+        && mykis_correction(['sent_row' => null] + $booked($given), $away + $given, $owner, $areas) === null,
+        'no coordinator any more, or no kept row: nothing to tell');
+    check(!mykis_same_person('A. Meyer', 'B. Meyer') && mykis_same_person('Schröder, Sebastian', 'Sebastian Schroeder'),
+        'an initial tells two people apart, a spelling does not');
+
+    // The old value lost — the December from before 0218.
+    $today = $named('Boletus reticulatus') + $given;
+    $r = mykis_correction($booked($today, 'exact', 'title,extra.Substrat / Wirt'), $today, $owner, $areas);
+    check($r['cells']['Name'] === MYKIS_CORRECTION_UNKNOWN && $r['cells']['Name neu'] === 'Boletus reticulatus'
+        && str_starts_with($r['cells']['Warum'], 'Name geändert. Der alte Wert ist nicht festgehalten') && $r['changed'] === 'extra.Substrat / Wirt',
+        'a name changed before anything was kept: said so, never today\'s name as the delivered one');
+    check(mykis_correction($booked($given, 'exact', 'extra.Bestimmer'), $given, $owner, $areas) === null,
+        'a lost determiner who is the account itself: nothing');
+
+    // The list and its mail.
+    $two = [['finder' => $owner, 'items' => [mykis_correction($booked($given), null, $owner, $areas), $fix($named('Boletus reticulatus'))]],
+            ['finder' => ['first_name' => 'Finn', 'last_name' => 'Horn', 'email' => 'finn@example.org'], 'items' => [$fix($away)]]];
+    $list = $parse(mykis_corrections_csv($two));
+    check($list[0] === MYKIS_CORRECTION_COLUMNS && array_column(array_slice($list, 1), 0) === ['ändern', 'ändern', 'streichen'],
+        'the list: its own head, first what is to be changed, then what is to be struck');
+    check(array_diff(array_merge(...array_map(static fn(array $e): array =>
+        array_merge(...array_map(static fn(array $i): array => array_keys($i['cells']), $e['items'])), $two)), MYKIS_CORRECTION_COLUMNS) === [],
+        'every cell has its column');
+    $letter = mykis_corrections_mail([$areas[0]], $two, 'Korrekturen-Bayern-2027-06-01.csv', null);
+    check($letter['subject'] === 'Korrekturen zu gelieferten Pilzfunden — Bayern (3 Funde)'
+        && str_contains($letter['body'], 'Musterfrau, Anna <anna@example.org> — ein Fund zu ändern, ein Fund zu streichen')
+        && str_contains($letter['body'], 'Horn, Finn <finn@example.org> — ein Fund zu ändern' . "\n")
+        && str_contains($letter['body'], 'nicht in MykIS ein'), 'the mail: who, how many, and not to be imported');
+    check(mykis_file_name('Bayern', '2027-06-01', null, 'Korrekturen') === 'Korrekturen-Bayern-2027-06-01.csv', 'and the file says what it is');
     // The copies wait only for the finder's own finds, and one call.
     check(mykis_copies_due([1, 2, 3], [2 => true], [3 => true]) === [1],
         'a copy goes when the finder\'s finds all went, and not in the call they left');

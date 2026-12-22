@@ -97,9 +97,9 @@
  *     later). SINCE 21.12.2026 A CORRECTION DOES FOLLOW — gathered, with
  *     the next half-yearly date, told as a correction („Bei Sachen, die
  *     wir schon gesendet haben und die korrigiert wurden, sagen wir das
- *     explizit dem Landeskoordinator"; mykis_sent_ready has the state of
- *     the building). The rule stays all the same: a correction is work
- *     for the coordinator, and an uncertain name is one waiting to happen.
+ *     explizit dem Landeskoordinator"; mykis_corrections.php). The rule
+ *     stays all the same: a correction is work for the coordinator, and an
+ *     uncertain name is one waiting to happen.
  *     A FIND WITHOUT ANY MARK counts as macroscopically sure unless its
  *     NAME says otherwise (25.09.2026: the unmarked ones are the
  *     imports from Meine Pilze and finds entered from old photos; „alle
@@ -146,6 +146,8 @@ require_once __DIR__ . '/mykis_hosts.php';
 require_once __DIR__ . '/place_names.php';
 // place_area_at(): the coordinators' own names for an area.
 require_once __DIR__ . '/place_areas.php';
+// mykis_corrections(): what changed at finds a coordinator already has.
+require_once __DIR__ . '/mykis_corrections.php';
 
 /** The template's head, in the template's order and spelling. */
 const MYKIS_COLUMNS = [
@@ -913,8 +915,12 @@ function mykis_dms(float $value): array
     return [$sign . $degree, (string) $minute, str_replace('.', ',', number_format($second, 1, '.', ''))];
 }
 
-/** The file: the template's head, then the rows — for a German spreadsheet. */
-function mykis_csv(array $rows): string
+/**
+ * The file: the head, then the rows — for a German spreadsheet. The head is
+ * MykIS' template; only the correction list, which is no sheet to import,
+ * brings its own (mykis_corrections.php).
+ */
+function mykis_csv(array $rows, array $head = MYKIS_COLUMNS): string
 {
     $cell = static function (string $value): string {
         $value = (string) preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', $value);
@@ -927,7 +933,7 @@ function mykis_csv(array $rows): string
         }
         return preg_match('/[;"\r\n]/', $value) ? '"' . str_replace('"', '""', $value) . '"' : $value;
     };
-    $lines = [implode(';', array_map($cell, MYKIS_COLUMNS))];
+    $lines = [implode(';', array_map($cell, $head))];
     foreach ($rows as $row) {
         $lines[] = implode(';', array_map($cell, $row));
     }
@@ -1138,8 +1144,8 @@ function mykis_next_delivery(DateTimeImmutable $now): string
 }
 
 /**
- * WHAT THE COORDINATOR HOLDS OF A FIND — migration 0218, the first step
- * towards the correction list (decided 21.12.2026: „Wir sollten den
+ * WHAT THE COORDINATOR HOLDS OF A FIND — migration 0218, what the
+ * correction list is read from (decided 21.12.2026: „Wir sollten den
  * Koordinatoren Korrekturen auch mitsenden, vielleicht in einer eigenen
  * Korrekturliste, und diese eben zu den halbjährlichen Terminen gesammelt
  * … Und kommen dann noch nachträgliche Änderungen, auch aus Vorjahren …
@@ -1156,15 +1162,16 @@ function mykis_next_delivery(DateTimeImmutable $now): string
  * chooses a finer one tomorrow has corrected nothing, and a comparison at
  * his new step would call every one of his finds changed.
  *
- * BUILT SO FAR: the keeping (mykis_deliver) and the taking afterwards for
- * the deliveries from before (mykis_sent_backfill). NOT YET: the
- * comparison and the correction list itself — what counts as a
- * correction, what happens to a delivered find that was withdrawn or
- * deleted, and the words of the mail are still to be decided.
+ * KEPT by the delivery itself (mykis_deliver) and taken afterwards for the
+ * ones from before (mykis_sent_backfill); COMPARED in mykis_corrections.php,
+ * once a half-year. A find the coordinator was asked to strike loses its
+ * booking — nobody holds it any more, and should it become sure again it
+ * goes as a new one.
  *
  * WHOEVER CHANGES HOW A COLUMN IS WRITTEN (mykis_row) thinks of the rows
- * kept here: they were written the old way, and a comparison would take
- * the new spelling for a correction of every find.
+ * kept here: they were written the old way, and the comparison would take
+ * the new spelling for a correction of every find. It reads the name, the
+ * day, the sheet reference, sammler and bestimmer.
  */
 function mykis_sent_ready(PDO $pdo): bool
 {
@@ -1660,7 +1667,14 @@ function mykis_failure_count(array &$state, string $key, string $text): bool
  * the cron job (cronjobs/hourly.php). The caller holds the lock
  * 'map_cron_mykis': two calls at once would send the same part twice.
  *
- * FIRST THE COORDINATORS, PART BY PART, THEN THE COPIES — a finder's copy
+ * FIRST THE CORRECTIONS (mykis_corrections.php), then the new finds, part
+ * by part, then the copies. The corrections lead for one reason: a find
+ * that moved to another state is struck at the one coordinator and goes to
+ * the other as a new find — in this same run, not half a year later. They
+ * go once a half-year and address; what is corrected after that waits for
+ * the next date.
+ *
+ * THE COORDINATORS PART BY PART, THEN THE COPIES — a finder's copy
  * as soon as all his finds went and at least one call lies between
  * (mykis_copies_due). Every mail is booked the moment it left, the plan
  * and the account are written after every mail, so a call the host cuts
@@ -1676,13 +1690,15 @@ function mykis_failure_count(array &$state, string $key, string $text): bool
  * host's limit, a fatal error — cannot say so itself; it leaves its
  * 'running' mark, and the next call finds it and counts it.
  *
- * @return array{mails: int, finds: int, confirmations: int, failed: int, open: int}
+ * @return array{mails: int, finds: int, confirmations: int, failed: int, open: int,
+ *               correction_mails: int, corrections: int}
  */
 function mykis_deliver(PDO $pdo, ?string $cutoff, float $deadline): array
 {
     require_once __DIR__ . '/mail.php';
     place_names_source($pdo, true);
-    $done = ['mails' => 0, 'finds' => 0, 'confirmations' => 0, 'failed' => 0, 'open' => 0];
+    $done = ['mails' => 0, 'finds' => 0, 'confirmations' => 0, 'failed' => 0, 'open' => 0,
+             'correction_mails' => 0, 'corrections' => 0];
     $state = mykis_state_read();
     $tell = [];
     /* A HALF-YEAR THAT IS CLOSED SENDS NOTHING MORE to the coordinators
@@ -1778,8 +1794,68 @@ function mykis_deliver(PDO $pdo, ?string $cutoff, float $deadline): array
     if ($cutoff !== null && !$closed && ($state['round'] ?? null) !== $cutoff) {
         // The half-year's delivery begins — or is taken up — here.
         $state['round'] = $cutoff;
-        unset($state['closed']);
+        unset($state['closed'], $state['corrected']);
     }
+
+    /* THE CORRECTIONS (mykis_corrections.php) — only the half-year's own run
+       sends them, the button does not: they are gathered for that date.
+       'corrected' keeps which addresses had theirs, so an edit made while a
+       large delivery runs for hours does not become a second mail. */
+    $correctionsWait = false;
+    if ($cutoff !== null && !$closed && $sentReady) {
+        $retold = $pdo->prepare('UPDATE map_mykis_deliveries
+                                    SET sent_row = ?, sent_step = ?, sent_changed = ?, coordinator_id = ? WHERE point_id = ?');
+        $struck = $pdo->prepare('DELETE FROM map_mykis_deliveries WHERE point_id = ?');
+        foreach (mykis_corrections($pdo, $cutoff) as $key => $address) {
+            if (in_array($key, $state['corrected'] ?? [], true)) {
+                continue;
+            }
+            if ($full()) {
+                $done['open']++;
+                $correctionsWait = true;
+                break;
+            }
+            $label = implode(' ', array_unique(array_map(static fn(array $c): string =>
+                MYKIS_STATES[$c['region']] ?? (string) $c['region'], $address['coordinators'])));
+            $file = mykis_file_name($label, date('Y-m-d'), null, 'Korrekturen');
+            $mail = mykis_corrections_mail($address['coordinators'], $address['finders'], $file, $operator);
+            $breathe();
+            $state['in_flight'] = sprintf('die Korrekturliste an %s (%s)', $address['email'], $label);
+            mykis_state_write($state);
+            $ok = mail_send($address['email'], $mail['subject'], $mail['body'], [
+                'reply_to'    => $operator['email'] ?? '',
+                'attachments' => [['name' => $file, 'type' => 'text/csv; charset=utf-8',
+                                   'content' => mykis_corrections_csv($address['finders'])]],
+            ]);
+            $state['in_flight'] = null;
+            if (!$ok) {
+                // Not booked, so it waits — and keeps the half-year open.
+                $done['failed']++;
+                $correctionsWait = true;
+                if (mykis_failure_count($state, 'fix:' . $key, sprintf('Die Korrekturliste an %s (%s) ließ sich nicht senden.',
+                        $address['email'], $label))) {
+                    $tell[] = $state['failures']['fix:' . $key]['text'];
+                }
+                continue;
+            }
+            unset($state['failures']['fix:' . $key]);
+            $sent++;
+            $done['correction_mails']++;
+            foreach ($address['finders'] as $entry) {
+                foreach ($entry['items'] as $item) {
+                    if ($item['strike']) {
+                        $struck->execute([$item['point_id']]);
+                    } else {
+                        $retold->execute([$item['row'], $item['step'], $item['changed'], $item['coordinator_id'], $item['point_id']]);
+                    }
+                    $done['corrections']++;
+                }
+            }
+            $state['corrected'][] = $key;
+            mykis_state_write($state);
+        }
+    }
+
     $pending = $closed ? [] : mykis_pending($pdo, $cutoff);
     foreach ($pending as $address) {
         $key = strtolower($address['email']);
@@ -1989,7 +2065,7 @@ function mykis_deliver(PDO $pdo, ?string $cutoff, float $deadline): array
 
     // A death before stays on the page until a call has nothing left to
     // do — then it no longer matters for this half-year.
-    if ($done['open'] === 0 && $done['failed'] === 0 && $waitingFinders === []) {
+    if ($done['open'] === 0 && $done['failed'] === 0 && $waitingFinders === [] && !$correctionsWait) {
         unset($state['failures']['aborted'], $state['failures']['died']);
     }
     /* This call came to its end: a death before it was a single one (see
@@ -2004,23 +2080,27 @@ function mykis_deliver(PDO $pdo, ?string $cutoff, float $deadline): array
     /* THE TICK (mykis_round_phase): no finder has a find waiting for a
        coordinator any more — the half-year is closed. An address the time
        ran out for, or a mail that would not leave, keeps its finders
-       waiting and so keeps it open: the next hour goes on. The COPIES do
+       waiting and so keeps it open: the next hour goes on. So does a
+       correction list that has not left yet. The COPIES do
        not count here — a copy put off must not hold the door open for a
        find that becomes ready in the hour between; they are sent by the
        calls after, closed or not. */
-    if ($cutoff !== null && ($closed || $waitingFinders === [])) {
+    if ($cutoff !== null && ($closed || ($waitingFinders === [] && !$correctionsWait))) {
         $state['closed'] = $cutoff;
     }
     // The account of the last call that DID something — an idle hour in
     // December must not wipe out what the administration should show.
     $state['checked_at'] = date('Y-m-d H:i:s');
-    if ($done['mails'] + $done['confirmations'] + $done['failed'] > 0) {
+    if ($done['mails'] + $done['correction_mails'] + $done['confirmations'] + $done['failed'] > 0) {
         $state['last_run'] = ['at' => date('Y-m-d H:i:s'), 'by' => $cutoff === null ? 'button' : 'cron'] + $done;
     }
     // What the administration shows: the last coordinator mails and the
     // last copies each on their own line — they leave in different calls.
     if ($done['mails'] > 0) {
         $state['last_mails'] = ['at' => date('Y-m-d H:i:s'), 'mails' => $done['mails'], 'finds' => $done['finds']];
+    }
+    if ($done['correction_mails'] > 0) {
+        $state['last_corrections'] = ['at' => date('Y-m-d H:i:s'), 'mails' => $done['correction_mails'], 'finds' => $done['corrections']];
     }
     if ($done['confirmations'] > 0) {
         $state['last_copies'] = ['at' => date('Y-m-d H:i:s'), 'copies' => $done['confirmations']];
@@ -2060,12 +2140,14 @@ function mykis_operator(PDO $pdo): ?array
  * A file name that survives every mail program: letters, digits, dashes,
  * umlauts written out — „Funde-Hessen-2026-12-01.csv", and with a number
  * where the finds are cut into several sheets: „…-2026-12-01-Datei-2.csv".
+ * The correction list says „Korrekturen" in front, so nobody takes it for a
+ * sheet to import.
  */
-function mykis_file_name(string $label, string $day, ?int $number = null): string
+function mykis_file_name(string $label, string $day, ?int $number = null, string $what = 'Funde'): string
 {
     $label = strtr(trim($label), ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'Ä' => 'Ae', 'Ö' => 'Oe', 'Ü' => 'Ue', 'ß' => 'ss']);
     $label = trim((string) preg_replace('/[^A-Za-z0-9]+/', '-', $label), '-') ?: 'Funde';
-    return 'Funde-' . $label . '-' . $day . ($number === null ? '' : '-Datei-' . $number) . '.csv';
+    return $what . '-' . $label . '-' . $day . ($number === null ? '' : '-Datei-' . $number) . '.csv';
 }
 
 /**
@@ -2296,7 +2378,8 @@ function mykis_coordinator_mail(array $coordinators, array $files, int $part, in
             // coordination hears the rule, not how we apply it.
             . "Mitgeschickt werden nur Funde, deren Name in der Referenzliste der DGfM steht und "
             . "die sicher bestimmt sind — makroskopisch, mikroskopisch oder genetisch. Jeder Fund "
-            . "kommt nur einmal.\n\n"
+            . "kommt nur einmal. Wird er danach berichtigt, bekommen Sie das zum nächsten Termin in "
+            . "einer eigenen Korrekturliste.\n\n"
             . "Wie genau die Funde abgegeben werden, entscheidet jeder Finder selbst — mindestens "
             . "auf den Quadranten des Messtischblatts genau; die Liste oben nennt es. "
             . "Genaue Koordinaten stehen in Grad, Minuten und Sekunden, dazu das "
@@ -2337,7 +2420,7 @@ function mykis_confirmation_mail(array $finder, array $lines): array
         'body'    => t('Hallo %s,', trim((string) $finder['first_name'])) . "\n\n"
             . t('wie vereinbart sind deine Pilzfunde an die Landeskoordination der DGfM gegangen:') . "\n\n"
             . $list . "\n"
-            . t('Die Tabellen hängen an — genau das, was die Landeskoordination bekommen hat. Jeder Fund geht nur einmal; spätere Änderungen gehen nicht nach. Rückfragen kommen direkt an deine Adresse.') . "\n\n"
+            . t('Die Tabellen hängen an — genau das, was die Landeskoordination bekommen hat. Jeder Fund geht nur einmal. Änderst du danach den Namen, das Funddatum, den Fundort, den Finder oder den Bestimmer, geht das zum nächsten Termin als Korrektur nach. Löschst du einen gemeldeten Fund, bitten wir die Landeskoordination, ihn zu streichen. Rückfragen kommen direkt an deine Adresse.') . "\n\n"
             . t('Die Kopie oder die Meldung selbst stellst du jederzeit in der Verwaltung unter Einstellungen → DGfM-Kartierung ab.') . "\n\n"
             . t('Viele Grüße') . "\nYASAIMAPP\n",
     ];
