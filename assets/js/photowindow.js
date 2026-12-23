@@ -66,7 +66,7 @@ import { DEVELOP_GROUPS, DEVELOP_TRACKS, MIX_COLOURS, MIX_KINDS, mixTrack, mixSe
     aiSpotSwitch, aiPatchesFetch, aiPatchUrl, aiPatchHas, aiPatchIsStored, geoSig, geoFill, cropOutside, FILL_PIECES_MAX,
     fillAreas, fillAreaMask, fillWithout, fillImage, fillKey
 } from './develop.js';
-import { editSavesStart, editSaveFailed, editSaveDone, editSaveWaiting, editSavesWaiting, editSavesIds, editSavesRetryNow, editSavesHint } from './editsaves.js';
+import { editSavesStart, editSaveFailed, editSaveDone, editSaveWaiting, editSavesWaiting, editSavesIds, editSavesKept, editSavesRetryNow, editSavesHint } from './editsaves.js';
 import * as inpaint from './inpaint.js';
 import { strongFill, strongSeed } from './inpaintstrong.js';
 import { expandJob, expandJobArea, expandFill, expandCountAreas, expandSteps, expandMask, expandImage, expandPieces, Halted as ExpandHalted,
@@ -1179,6 +1179,7 @@ export function mountPhotoWindow(host) {
     let foreign = null;                 // the others' edits of developOf (foreignFetch), or null
     let foreignOpen = null;             // the id of the others' edit the working copy is, or null for the photographer's
     let foreignAsked = null;            // the picture foreignFetch last asked about ('photo:12')
+    let foreignPending = null;          // … and the one whose answer is still on its way
     let maskChosen = null;              // {kind: 'radial'|'linear', i} — the mask whose lines stand on the picture
     let maskPlacing = null;             // 'radial' | 'linear': the next press on the picture lays one
     let developTab = settings.get('developTab', 'adjust');   // Einstellungen · Werkzeuge · Masken · Ausbessern · Info
@@ -1367,9 +1368,14 @@ export function mountPhotoWindow(host) {
        nobody through a share — `measure` reaches scale, measures and name,
        never his edits (11.11.2026: „Alles beim Besitzer"; the
        server says the same, api/v1/photos.php and cloud.php). An edit of
-       somebody else's (foreignOpen): only the one who made it. */
+       somebody else's (foreignOpen): only the one who made it.
+       A FRIEND WHO MAY EDIT THE PICTURE MAY MOVE EVERY SLIDER, whatever is
+       open (decided 23.12.2026: „Ja, bau das so um, Regler sofort da"): the
+       first change becomes an edit of his own (foreignFork), and nobody
+       else's is touched. Until then he saw a pale line and had to find the
+       „+" first — whose menu was taken for a tooltip. */
     const developOwnMay = () => measureSubject() !== null && pictureMine() && scaleMayEdit();
-    const developMay = () => (foreignOpen !== null ? foreignEdit()?.user_id === host.start.user.id : developOwnMay());
+    const developMay = () => foreign?.role === 'editor' || (foreignOpen !== null ? foreignEdit()?.user_id === host.start.user.id : developOwnMay());
     /* NO EDITING WITHOUT A CLOUD (10.11.2026: „Cloud ist
        Grundvoraussetzung für Bildbearbeitung … die einfachen kleinen
        pixeligen Belegbilder können gar nichts"). A recording lies in a
@@ -1398,6 +1404,11 @@ export function mountPhotoWindow(host) {
             b.setAttribute('aria-pressed', String(on));
         }
         if (developMode) {
+            /* A „NO" IS NOT REMEMBERED over the switch: whoever had the
+               picture open while the photographer allowed it kept reading
+               „darfst du nicht bearbeiten" until he took another picture and
+               came back (found 23.12.2026). */
+            if (!wasDeveloping && foreign === null && foreignPending === null) foreignAsked = null;
             foreignFetch(developOf);
             // A tool armed for measuring would take the next click on the picture.
             pathFinish();
@@ -1641,7 +1652,7 @@ export function mountPhotoWindow(host) {
     /** „Gültig machen": the open edit — or the Original — becomes the valid one; the numbers stay. */
     function versionValidSet() {
         const subject = developOf;
-        if (!subject || versionValid(subject) === versionOpen || foreignOpen !== null || !developMay()) return;
+        if (!subject || versionValid(subject) === versionOpen || foreignOpen !== null || !developOwnMay()) return;
         versionPut(subject, versionOpen, developClean(develop));
         versionsSet(subject, versionOpen, versionsAll(subject));
         developQueue();
@@ -1652,7 +1663,7 @@ export function mountPhotoWindow(host) {
     /** The bin: the open edit goes — never the valid one; the valid one opens. */
     async function versionDelete() {
         const subject = developOf;
-        if (!subject || versionOpen === -1 || versionValid(subject) === versionOpen || foreignOpen !== null || !developMay()) return;
+        if (!subject || versionOpen === -1 || versionValid(subject) === versionOpen || foreignOpen !== null || !developOwnMay()) return;
         const gone = versionOpen;
         if (!await confirm({
             title: t('Bearbeitung %d löschen', gone + 1),
@@ -1694,8 +1705,9 @@ export function mountPhotoWindow(host) {
 
        WHAT THE FRIEND SEES: the photographer's VALID edit, never his
        others (they are his drafts), his own edits, and everybody else's on
-       the picture. The photographer's is only to look at; „+" copies
-       whatever is open into a new edit of the friend's own.
+       the picture. Whatever is open that is not his: the first change on
+       it becomes a new edit of his own (foreignFork, as versionFork does on
+       the photographer's Original); „+" copies it or starts afresh.
 
        „ENTFERNEN" TOO (stage 4, 12.11.2026): the model runs on the
        friend's device, and the patches go with the save of his edit into
@@ -1708,15 +1720,72 @@ export function mountPhotoWindow(host) {
     const foreignMine = () => (foreign?.edits ?? []).filter((e) => e.user_id === host.start.user.id);
     /** An edit's number in the bar's ONE count (editsInOrder; the Original is 0) — „4", with „Finn" small beside it. */
     const foreignNumber = (e) => editsInOrder().findIndex((x) => x.edit === e.id);
+    /* A NEW EDIT STANDS HERE AT ONCE and travels to the server after, as a
+       point does: with a provisional, NEGATIVE id until the server has given
+       it one (foreignBorn). No slider waits for an answer, and an edit begun
+       while the cloud or the line is down is kept and tried again like every
+       other save (editSave). `foreignBegun` holds the ones begun on this
+       visit, under the key they were begun with — the pictures' lists are
+       fetched anew, and an edit the server's answer does not know yet must
+       not fall out of them. */
+    const foreignBegun = new Map();   // 'edit:-17…' -> { key: 'cloud:34', e }
+    function foreignBegin(d) {
+        const e = { id: -Date.now(), user_id: host.start.user.id, name: '', develop: d, updated_at: '' };
+        foreignBegun.set('edit:' + e.id, { key: foreign.key, e });
+        foreign.edits.push(e);
+        return e;
+    }
+    /** The server knows it now: the same edit, its real id — everywhere the provisional one was written down. */
+    function foreignBorn(was, id) {
+        const old = Number(was.slice(5));
+        editBorn.set(was, id);
+        editRoots.set('edit:' + id, was);
+        for (const job of aiJobs) if (job.edit === old) job.edit = id;
+        if (foreignOpen === old) foreignOpen = id;
+        const begun = foreignBegun.get(was);
+        if (begun) begun.e.id = id;
+        versionsDraw();
+    }
+    /** The server would not have it (the right is gone, or too many of them): it leaves the bar, and the picture is asked about anew. */
+    function foreignRefused(was) {
+        const begun = foreignBegun.get(was);
+        foreignBegun.delete(was);
+        if (!begun) return;
+        for (const job of aiJobs) if (job.fe === begun.e) job.dropped = true;
+        if (foreign?.key !== begun.key || !developOf) return;
+        const open = foreignOpen === begun.e.id;
+        foreign = null;
+        foreignAsked = null;
+        if (open) {
+            clearTimeout(developSave?.timer);
+            developSave = null;
+            versionLoad(versionValid(developOf));
+        } else developPanelDraw();
+    }
+    /** The edits of this picture that only this device knows, or knows newer: joined to the list the server gave. */
+    function foreignJoin(edits, key) {
+        const [kind, id] = key.split(':');
+        // Begun on the last visit and refused by the cloud since: kept on the device, without an id (editsaves.js).
+        for (const x of editSavesKept()) {
+            if (x.kind !== 'foreign' || x.body.edit !== undefined || foreignBegun.has(x.key)) continue;
+            if (x.body.kind !== kind || x.body.id !== Number(id)) continue;
+            foreignBegun.set(x.key, { key, e: { id: Number(x.key.slice(5)), user_id: host.start.user.id, name: '', develop: x.body.develop, updated_at: '' } });
+        }
+        const here = [...foreignBegun.values()].filter((x) => x.key === key).map((x) => x.e);
+        return [...edits.map((e) => here.find((x) => x.id === e.id) ?? e), ...here.filter((x) => !edits.some((e) => e.id === x.id))];
+    }
+
     /**
      * Keep one of the friend's edits — `e.develop` as it stands now, with
      * the patches it names that the cloud does not hold yet (developSend
      * does the same for the photographer). `key` names the picture, so a
      * place the AI finished after the window moved on goes to ITS picture.
+     * Without an id of the server's it is a new one there (foreignBorn).
      */
     async function foreignSend(key, e) {
         const [kind, id] = key.split(':');
-        const body = { action: 'save', kind, id: Number(id), edit: e.id, develop: e.develop };
+        const body = { action: 'save', kind, id: Number(id), develop: e.develop };
+        if (e.id > 0) body.edit = e.id;
         await editSave({ key: 'edit:' + e.id, kind: 'foreign', gen: ++editGen, body }, true);
     }
 
@@ -1726,6 +1795,7 @@ export function mountPhotoWindow(host) {
         const key = developKey(subject);
         if (foreignAsked === key && developOf === subject) return;
         foreignAsked = key;
+        foreignPending = key;
         const [kind, id] = key.split(':');
         let data = null;
         try {
@@ -1734,8 +1804,10 @@ export function mountPhotoWindow(host) {
             // Not to be edited by me, or the server away: the bar stays the photographer's.
             data = null;
         }
+        if (foreignPending === key) foreignPending = null;
         if (developOf !== subject) return;
-        foreign = data?.ready ? { key, role: data.role, open: data.open === true, owner_name: data.owner_name || '', edits: data.edits ?? [] } : null;
+        const first = foreign === null;
+        foreign = data?.ready ? { key, role: data.role, open: data.open === true, owner_name: data.owner_name || '', edits: foreignJoin(data.edits ?? [], key) } : null;
         // One's own edit that waits for the cloud since the last visit: its newer state, not the stored one.
         for (const e of foreign?.edits ?? []) {
             const waiting = editSaveWaiting('edit:' + e.id);
@@ -1744,7 +1816,15 @@ export function mountPhotoWindow(host) {
                 waiting.restored = false;
             }
         }
-        developPanelDraw();
+        /* THE FRIEND GOES ON WHERE HE STOPPED: his own edit opens, the one he
+           touched last. The photographer's valid one stood here before — but
+           now that its sliders move, the first touch on every visit would
+           begin yet another edit beside the one he was working on. Only on
+           the first answer, and only while nothing else was chosen. */
+        const last = first && foreign?.role === 'editor' && foreignOpen === null && versionOpen === versionValid(subject)
+            ? foreignMine().reduce((a, e) => (a === null || (e.updated_at || '~') >= (a.updated_at || '~') ? e : a), null) : null;
+        if (last) foreignOpenSet(last.id, true);
+        else developPanelDraw();
     }
 
     /** Open somebody else's edit — or, for the friend, one of his own. `quiet`: the caller says what happened. */
@@ -1773,37 +1853,51 @@ export function mountPhotoWindow(host) {
         developSave = { run, timer: setTimeout(run, 700) };
     }
 
-    /** The friend's „+": a new edit of his own, a copy of whatever is open. */
-    async function foreignAdd(fresh = false) {
-        const subject = developOf;
-        if (!subject || foreign?.role !== 'editor' || foreignMine().length >= FOREIGN_MAX) return;
-        developFlush();
-        const key = foreign.key;
-        const [kind, id] = key.split(':');
-        let answer;
-        try {
-            const body = { action: 'save', kind, id: Number(id), develop: fresh ? null : developClean(develop) };
-            // A copy of an edit whose newest place is not in the cloud yet takes its patch along.
-            const sending = body.develop ? aiPatchesUnstored(body.develop).slice(0, 24) : [];
-            if (sending.length) {
-                body.patches = {};
-                for (const pid of sending) {
-                    const png = await aiPatchPng(pid);
-                    if (png) body.patches[pid] = png;
-                }
-            }
-            answer = await request('picture_edits.php', { method: 'POST', body: JSON.stringify(body) });
-            for (const pid of Object.keys(body.patches ?? {})) aiPatchStored(pid);
-        } catch (error) {
-            host.status(error?.message || t('Die Bearbeitung ließ sich nicht anlegen.'), true);
-            return;
+    /** Settings as one text, to tell a change from none — old white balances folded as the panel folds them. */
+    function developText(d) {
+        const copy = structuredClone(d ?? {});
+        developWBFold(copy);
+        return JSON.stringify(developClean(copy));
+    }
+    /**
+     * The friend changed something while an edit that is not his was open —
+     * the photographer's, the Original, a third person's: that becomes an
+     * edit of his own, and the working copy goes on in it, not reloaded, so
+     * a slider or a brush keeps going under the finger (versionFork does the
+     * same for the photographer on his Original).
+     *
+     * True where an edit of his own is open now. False where nothing was
+     * changed — a panel opened, a crop laid down again: no edit for that —,
+     * or where there is no room for another; the change is then taken back.
+     * `always`: also without a change yet (a place the KI is about to fill).
+     */
+    function foreignFork(always = false) {
+        const from = foreignEdit();
+        if (from?.user_id === host.start.user.id) return true;
+        const stored = foreignOpen !== null ? from?.develop : versionEdit(developOf, versionOpen);
+        if (!always && developText(develop) === developText(stored)) return false;
+        if (foreignMine().length >= FOREIGN_MAX) {
+            host.status(t('Höchstens %d Bearbeitungen — lösche erst eine von deinen.', FOREIGN_MAX), true);
+            editLoad(stored);
+            return false;
         }
-        if (developOf !== subject || foreign?.key !== key) return;
-        foreign.edits = answer.edits ?? foreign.edits;
-        foreignOpen = null;
-        foreignOpenSet(answer.edit, true);
-        const e = foreignEdit();
-        if (e) host.status(fresh ? t('Deine Bearbeitung %d angelegt — sie beginnt von vorne.', foreignNumber(e))
+        const e = foreignBegin(developClean(develop));
+        const original = foreignOpen === null && versionOpen === -1;
+        foreignOpen = e.id;
+        host.status(original ? t('Deine Bearbeitung %d angelegt — das Original bleibt, wie es ist.', foreignNumber(e))
+            : t('Deine Bearbeitung %d angelegt — die Bearbeitung von %s bleibt, wie sie ist.', foreignNumber(e), personName(from ? from.name : foreign.owner_name)));
+        versionsDraw();
+        return true;
+    }
+
+    /** The friend's „+": a new edit of his own, a copy of whatever is open or an empty one. */
+    function foreignAdd(fresh = false) {
+        if (!developOf || foreign?.role !== 'editor' || foreignMine().length >= FOREIGN_MAX) return;
+        developFlush();
+        const e = foreignBegin(fresh ? null : developClean(develop));
+        foreignOpenSet(e.id, true);
+        foreignSend(foreign.key, e);
+        host.status(fresh ? t('Deine Bearbeitung %d angelegt — sie beginnt von vorne.', foreignNumber(e))
             : t('Deine Bearbeitung %d angelegt — eine Kopie der offenen.', foreignNumber(e)));
     }
 
@@ -1823,11 +1917,18 @@ export function mountPhotoWindow(host) {
         clearTimeout(developSave?.timer);
         developSave = null;
         try {
-            await request('picture_edits.php', { method: 'POST', body: JSON.stringify({ action: 'delete', edit: e.id }) });
+            /* BEHIND ITS OWN SAVES (editChain): one just begun may be on its way
+               to the server still, and only then has the id to delete by. What
+               was kept for it because the cloud refused must not bring it back. */
+            await editChain('edit:' + e.id, async () => {
+                editSaveDone('edit:' + e.id, Infinity);
+                if (e.id > 0) await request('picture_edits.php', { method: 'POST', body: JSON.stringify({ action: 'delete', edit: e.id }) });
+            });
         } catch (error) {
             host.status(error?.message || t('Die Bearbeitung ließ sich nicht löschen.'), true);
             return;
         }
+        for (const [was, begun] of foreignBegun) if (begun.e === e) foreignBegun.delete(was);
         if (developOf !== subject || !foreign) return;
         // Places the AI still fills for it are not wanted any more.
         for (const job of aiJobs) if (job.edit === e.id) job.dropped = true;
@@ -2038,7 +2139,9 @@ export function mountPhotoWindow(host) {
                 title: own ? t('Deine Bearbeitung %d (Taste V wechselt)', nr) : t('Bearbeitung %d von %s (Taste V wechselt)', nr, personName(e?.name)) };
         });
         row(entries, editor
-            ? plus(mine.length >= FOREIGN_MAX && t('Höchstens %d Bearbeitungen', FOREIGN_MAX), foreignAdd)
+            // The same for a friend on a picture nobody has edited yet: his first change is his edit 1 (foreignFork).
+            ? plus(mine.length + others.length === 0 && valid === -1 ? t('Ändere etwas am Foto — daraus wird deine Bearbeitung 1')
+                : mine.length >= FOREIGN_MAX && t('Höchstens %d Bearbeitungen', FOREIGN_MAX), foreignAdd)
             // Before the first edit there is nothing to add beside: whatever is changed on the Original becomes edit 1 (versionFork).
             : plus(n === 0 ? t('Ändere etwas am Foto — daraus wird Bearbeitung 1')
                 : n >= VERSIONS_MAX && t('Höchstens %d Bearbeitungen', VERSIONS_MAX), (fresh) => versionAdd(false, fresh)));
@@ -2163,6 +2266,8 @@ export function mountPhotoWindow(host) {
         const subject = developOf;
         exportSync();
         if (subject === null || !developMay()) return;
+        // A friend: always an edit of his own — begun here with his first change (foreignFork). Nothing changed, nothing to store.
+        if (foreign?.role === 'editor' && !foreignFork()) return;
         if (foreignOpen !== null) {
             foreignQueue();
             return;
@@ -2231,7 +2336,14 @@ export function mountPhotoWindow(host) {
        stood in for the newer (found in the test, 14.11.2026). */
     let editGen = Date.now();
     const editChains = new Map();
-    function editChain(key, work) {
+    /* A FRIEND'S NEW EDIT CHANGES ITS KEY when the server has given it an id
+       (foreignBorn): editBorn says which, for a save that was queued under
+       the old one; editRoots leads the new key back to the first chain, so
+       the two stay one after the other. */
+    const editBorn = new Map();    // 'edit:-17…' -> 42
+    const editRoots = new Map();   // 'edit:42' -> 'edit:-17…'
+    function editChain(name, work) {
+        const key = editRoots.get(name) ?? name;
         const next = (editChains.get(key) ?? Promise.resolve()).then(work, work);
         editChains.set(key, next.catch(() => {}));
         return next;
@@ -2253,6 +2365,9 @@ export function mountPhotoWindow(host) {
             // A newer save of the same edit went or waits meanwhile: this one has nothing left to say.
             const waiting = editSaveWaiting(entry.key);
             if (!first && waiting !== entry) return true;
+            const named = (id) => { entry = { ...entry, key: 'edit:' + id, body: { ...entry.body, edit: id } }; };
+            if (editBorn.has(entry.key)) named(editBorn.get(entry.key));
+            let was = null;
             const edits = editEntryEdits(entry);
             /* THE PATCHES RIDE ALONG (step 3, 11.11.2026): every one these
                settings name that the cloud does not hold yet. The server
@@ -2280,8 +2395,14 @@ export function mountPhotoWindow(host) {
                     }
                 }
                 try {
-                    await request(url, { method: 'POST', body: JSON.stringify(body) });
+                    const answer = await request(url, { method: 'POST', body: JSON.stringify(body) });
                     for (const id of Object.keys(body.patches ?? {})) aiPatchStored(id);
+                    if (entry.kind === 'foreign' && entry.body.edit === undefined && answer?.edit) {
+                        was = editSaveWaiting(entry.key);
+                        editSaveDone(entry.key, entry.gen);
+                        foreignBorn(entry.key, answer.edit);
+                        named(answer.edit);
+                    }
                 } catch (error) {
                     if (!editRetryable(error)) {
                         /* The server's own word where it gave one on purpose
@@ -2290,6 +2411,7 @@ export function mountPhotoWindow(host) {
                            again would only be refused again. */
                         if (first || waiting) host.status((error?.status === 422 || error?.status === 502) && error.message ? error.message : t('Die Bearbeitung ließ sich nicht speichern.'), true);
                         editSaveDone(entry.key, entry.gen);
+                        if (entry.kind === 'foreign' && entry.body.edit === undefined) foreignRefused(entry.key);
                         return true;
                     }
                     const pngs = {};
@@ -2304,7 +2426,7 @@ export function mountPhotoWindow(host) {
                 }
                 if (unstored.length <= sending.length) break;
             }
-            const was = editSaveWaiting(entry.key);
+            was ??= editSaveWaiting(entry.key);
             editSaveDone(entry.key, entry.gen);
             // A retry that went, or a new save that took a kept one along: said once, as a deed.
             if (was && was.gen <= entry.gen) host.status(t('Die Bearbeitung ist jetzt in der Cloud gespeichert.'));
@@ -2743,7 +2865,9 @@ export function mountPhotoWindow(host) {
        white balance put them, a new one keeps the older memory. Moved by
        hand in between, the hand's setting is what is remembered. */
     let wbUndo = null;
-    const wbUndoHere = () => !!wbUndo && wbUndo.of === developOf && wbUndo.version === versionOpen;
+    // Which edit is open: a friend's or somebody else's by its record (its id may still change, foreignBorn), one's own by its slot.
+    const editHere = () => foreignEdit() ?? versionOpen;
+    const wbUndoHere = () => !!wbUndo && wbUndo.of === developOf && wbUndo.version === editHere();
     function wbUndoNow() {
         if (!wbUndoHere() || !developMay()) return;
         const { temp, tint, wb } = wbUndo.before;
@@ -2762,7 +2886,7 @@ export function mountPhotoWindow(host) {
         }
         const now = { temp: Number(develop.temp) || 0, tint: Number(develop.tint) || 0 };
         if (!(wbUndoHere() && now.temp === wbUndo.after.temp && now.tint === wbUndo.after.tint)) {
-            wbUndo = { of: developOf, version: versionOpen, before: { ...now, wb: develop.wb ? { ...develop.wb } : null } };
+            wbUndo = { of: developOf, version: editHere(), before: { ...now, wb: develop.wb ? { ...develop.wb } : null } };
         }
         // Measured on the original, so it REPLACES what Temperatur and Tönung held.
         delete develop.wb;
@@ -2777,8 +2901,8 @@ export function mountPhotoWindow(host) {
         if (Array.isArray(kept) && kept.includes('color')) settings.set('developFolded', kept.filter((k) => k !== 'color'));
         developSoon();
         developQueue();
-        // A change on the Original makes it edit 1 (versionFork): the memory belongs to the edit it went into.
-        wbUndo.version = versionOpen;
+        // A change on the Original makes it edit 1 (versionFork, foreignFork): the memory belongs to the edit it went into.
+        wbUndo.version = editHere();
         developPanelDraw();
     }
 
@@ -2864,9 +2988,9 @@ export function mountPhotoWindow(host) {
             note.hidden = measureMayEdit;
             return;
         }
-        const sidebarSays = foreign?.role === 'editor' || foreignEdit();
         note.textContent = t('Nur zum Anschauen: Dieses Foto darfst du nicht bearbeiten.');
-        note.hidden = developMay() || Boolean(sidebarSays);
+        // Not while the server is still being asked — it flashed on every picture a friend may edit.
+        note.hidden = developMay() || foreignEdit() !== null || foreignPending !== null;
     }
 
     function developPanelDraw() {
@@ -2903,15 +3027,14 @@ export function mountPhotoWindow(host) {
         }
         developTabForced = !may;
         if (developTabs) developTabs.hidden = !may;
-        /* WHY ONE ONLY LOOKS, said only where there is something to do —
-           somebody else's edit one may make valid, or the photographer's
-           for a friend who may add his own. The plain „not yours" is said
-           once already, in the bar above the picture. */
+        /* WHY ONE ONLY LOOKS, said only where there is something to do — the
+           photographer on somebody else's edit, which he may make valid. The
+           plain „not yours" is said once already, in the bar above the
+           picture; a friend who may edit has the sliders (developMay). */
         const readonly = document.getElementById('photo-develop-readonly');
         const openE = foreignEdit();
-        readonly.hidden = may || !(openE || foreign?.role === 'editor');
-        readonly.textContent = foreign?.role === 'editor' ? t('Nur zum Anschauen. Mit + legst du eine eigene Bearbeitung an.')
-            : openE ? t('Die Bearbeitung von %s ist nur zum Anschauen. „Gültig machen" übernimmt sie als deine.', personName(openE.name)) : '';
+        readonly.hidden = may || !openE;
+        readonly.textContent = openE ? t('Die Bearbeitung von %s ist nur zum Anschauen. „Gültig machen" übernimmt sie als deine.', personName(openE.name)) : '';
         exportSync();
         for (const b of developTabs?.querySelectorAll('[data-tab]') ?? []) {
             const on = b.dataset.tab === developTab;
@@ -5665,6 +5788,7 @@ export function mountPhotoWindow(host) {
                     editLoad(versionEdit(subject, versionOpen));
                 }
             }
+            if (foreign) foreign.edits = foreignJoin(foreign.edits, foreign.key);
             for (const e of foreign?.edits ?? []) {
                 const kept = back.find((x) => x.key === 'edit:' + e.id && x.restored);
                 if (!kept) continue;
@@ -5777,6 +5901,11 @@ export function mountPhotoWindow(host) {
        picture's stored settings (aiFillAway). */
     function aiFillQueue(spot, strong) {
         if (spot.busy) return;
+        // A friend fills a place in HIS edit: finished after the window moved on, it would otherwise go into the photographer's (aiFillAway).
+        if (foreign?.role === 'editor') {
+            if (!foreignFork(true)) return;
+            foreignQueue();
+        }
         const subject = developOf;
         const job = { strong, spot, subject, slot: versionOpen, edit: foreignOpen, fe: foreignEdit(), cloud: cloudInWindow !== null,
             pointId: host.pointId(), key: developKey(subject),

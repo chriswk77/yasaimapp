@@ -22,7 +22,8 @@
  * edit, never a difference, so the last one that failed stands for all
  * before it. One entry per edit: the photographer's own ('own', keyed by the
  * picture, 'cloud:34' or 'photo:12') or a friend's own edit beside it
- * ('foreign', keyed 'edit:7'). Every attempt carries a number (`gen`), and
+ * ('foreign', keyed 'edit:7' — with a negative number while the server has
+ * not heard of it yet). Every attempt carries a number (`gen`), and
  * an older one never replaces or clears a newer.
  *
  * WHERE: IndexedDB, „map-edits" — the entries and the patches they need as
@@ -188,6 +189,8 @@ export function editSaveDone(key, gen) {
 
 /** The kept entry of an edit, or null. */
 export const editSaveWaiting = (key) => entries.get(key) ?? null;
+/** Every kept entry — for an edit only this device knows so far (photowindow.js, foreignJoin). */
+export const editSavesKept = () => [...entries.values()];
 /** Is anything waiting for the cloud? */
 export const editSavesWaiting = () => entries.size > 0;
 /** Every patch id a kept entry needs — the places still to reach the cloud. */

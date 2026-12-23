@@ -7998,8 +7998,6 @@ return [
         => 'Your edit %d',
     'Bearbeitung %d von %s'
         => 'Edit %d by %s',
-    'Die Bearbeitung ließ sich nicht anlegen.'
-        => 'The edit could not be created.',
     'Deine Bearbeitung %d angelegt — eine Kopie der offenen.'
         => 'Your edit %d created — a copy of the open one.',
     'Deine Bearbeitung %d löschen'
@@ -8082,6 +8080,12 @@ return [
         => 'Built-in picture names stay.',
     'Deine Bearbeitung %d angelegt — sie beginnt von vorne.'
         => 'Your edit %d created — it starts from scratch.',
+    'Deine Bearbeitung %d angelegt — das Original bleibt, wie es ist.'
+        => 'Your edit %d created — the original stays as it is.',
+    'Deine Bearbeitung %d angelegt — die Bearbeitung von %s bleibt, wie sie ist.'
+        => 'Your edit %d created — the edit by %s stays as it is.',
+    'Ändere etwas am Foto — daraus wird deine Bearbeitung 1'
+        => 'Change something in the picture — that becomes your edit 1',
     'Bearbeitung %d von %s (Taste V wechselt)'
         => 'Edit %d by %s (key V switches)',
     'Andere dürfen dieses Foto bearbeiten — klicken schaltet es aus'
@@ -8092,8 +8096,6 @@ return [
         => 'Others may edit',
     'Die Bearbeitung von %s wird deine und gilt dann überall: Kacheln, Tafeln, Fundbericht'
         => 'The edit by %s becomes yours and then counts everywhere: tiles, plates, find report',
-    'Nur zum Anschauen. Mit + legst du eine eigene Bearbeitung an.'
-        => 'Only to look at. With + you create an edit of your own.',
     'Die Bearbeitung von %s ist nur zum Anschauen. „Gültig machen" übernimmt sie als deine.'
         => 'The edit by %s is only to look at. “Make valid” takes it over as yours.',
     'hat eine eigene Bearbeitung von deinem Foto „%s" beim Fund „%s" angelegt. Du findest sie im Bildfenster unter „Bearbeiten". Deine Bearbeitungen bleiben, wie sie sind.'
