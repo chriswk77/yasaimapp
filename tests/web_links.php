@@ -41,11 +41,21 @@ echo "Written from the name and the keys:\n";
 $all = web_links_generated('Boletus edulis Bull.', 5249365, 1234);
 $urls = array_merge(...array_map(static fn(array $l): array => array_column($l, 'url'), array_values($all)));
 check(in_array('https://www.gbif.org/occurrence/map?taxon_key=5249365', $urls, true), 'the GBIF map with the key');
-check(in_array('https://www.pilze-deutschland.de/organismen/101234', $urls, true), 'pilze-deutschland.de through the DGfM number');
+check(in_array('https://www.pilze-deutschland.de/organismen/10001234', $urls, true), 'pilze-deutschland.de through the DGfM number, filled up to six digits');
+check(web_links_dgfm_orgid(814880) === '10814880', 'a number of six digits stays as it is');
 check(in_array('https://www.google.com/search?q=%22Boletus%20edulis%22', $urls, true), 'Google with the binomial in quotes, no author');
 check(in_array('https://www.instagram.com/explore/tags/boletusedulis/', $urls, true), 'the hashtag in lower case');
 $bare = web_links_generated('Boletus edulis', null, null);
 check(!isset($bare['Verbreitungskarte']) && !isset($bare['Porträt']), 'without keys the map and the gallery drop out');
+
+if (!table_exists($pdo, 'map_tax_dgfm') || !$pdo->query('SELECT 1 FROM map_tax_dgfm WHERE taxnr = 41306')->fetchColumn()) {
+    echo "The DGfM list is not loaded — the synonym is skipped.\n";
+} else {
+    // Panus violaceofulvus, 41306, is Panellus violaceofulvus, 7901, today.
+    $card = array_column(web_links($pdo, 'Panus violaceofulvus', null, 41306), 'links', 'category')['Verbreitungskarte'] ?? [];
+    check(in_array('https://www.pilze-deutschland.de/organismen/10007901', array_column($card, 'url'), true),
+        "a synonym leads to the valid name's page — its own holds no records");
+}
 
 if (!web_links_ready($pdo)) {
     echo "Migration 0166 missing — the stored half is skipped.\n";

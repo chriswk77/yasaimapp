@@ -36,9 +36,8 @@ const WEB_LINK_CATEGORIES = ['Suche', 'Verbreitungskarte', 'Porträt', 'Wissensc
  * {art_hashtag} genusepithet in lower case, {gbif_id}, {dgfm_orgid}.
  *
  * pilze-deutschland.de: its organism id is „10" followed by the DGfM
- * number (pdDeutschlandKarte in Pilz-Link — „bisher immer"). Pilz-Link
- * checked the page live first; here it is offered without asking, the same
- * reasoning as above.
+ * number IN SIX DIGITS (web_links_dgfm_orgid()). Pilz-Link checked the page
+ * live first; here it is offered without asking, the same reasoning as above.
  */
 const WEB_LINK_TEMPLATES = [
     'Suche' => [
@@ -81,6 +80,37 @@ function web_links_binomial(string $name): string
 }
 
 /**
+ * The organism id of pilze-deutschland.de — „10" and the DGfM number FILLED
+ * UP TO SIX DIGITS (23.12.2026: „Hier stimmen viele Links nicht mehr").
+ *
+ * Without the zeros it looked right for years, because the common species
+ * carry six digits anyway: Amanita muscaria, 814880, is 10814880. But
+ * Panellus violaceofulvus, 7901, is 10007901 — 107901 answers with an error
+ * 500, and so did every number below 100000, some 8,700 valid species.
+ * The site itself says which it is: „var oid = 10007901" in the page.
+ */
+function web_links_dgfm_orgid(int $taxnr): string
+{
+    return sprintf('10%06d', $taxnr);
+}
+
+/**
+ * The DGfM number of the name valid today. A SYNONYM'S NUMBER OPENS A PAGE
+ * TOO, but an empty one: pilze-deutschland.de files the map and the records
+ * under the valid name alone (measured 23.12.2026). A number our list does
+ * not know stays as it is.
+ */
+function web_links_valid_taxnr(PDO $pdo, int $taxnr): int
+{
+    if (!table_exists($pdo, 'map_tax_dgfm')) {
+        return $taxnr;
+    }
+    $q = $pdo->prepare('SELECT sipnr FROM map_tax_dgfm WHERE taxnr = ?');
+    $q->execute([$taxnr]);
+    return (int) $q->fetchColumn() ?: $taxnr;
+}
+
+/**
  * The written half — the templates filled in for this species.
  *
  * @return array<string, array<array{label:string, url:string}>>
@@ -98,7 +128,7 @@ function web_links_generated(string $name, ?int $gbifKey, ?int $dgfmTaxnr): arra
         '{art_quoted_enc}' => rawurlencode('"' . $art . '"'),
         '{art_hashtag}'    => rawurlencode(mb_strtolower(str_replace(' ', '', $art))),
         '{gbif_id}'        => $gbifKey !== null && $gbifKey > 0 ? (string) $gbifKey : '',
-        '{dgfm_orgid}'     => $dgfmTaxnr !== null && $dgfmTaxnr > 0 ? '10' . $dgfmTaxnr : '',
+        '{dgfm_orgid}'     => $dgfmTaxnr !== null && $dgfmTaxnr > 0 ? web_links_dgfm_orgid($dgfmTaxnr) : '',
     ];
     $out = [];
     foreach (WEB_LINK_TEMPLATES as $category => $templates) {
@@ -227,7 +257,10 @@ function web_links(PDO $pdo, string $name, ?int $gbifKey = null, ?int $dgfmTaxnr
         $found = $q->fetchColumn();
         $dgfmTaxnr = $found === false ? null : (int) $found;
     }
-    $generated = web_links_generated($name, $gbifKey, $dgfmTaxnr);
+    // Only the written half asks for the valid name; the stored half looks
+    // under every number of the family anyway.
+    $generated = web_links_generated($name, $gbifKey,
+        $dgfmTaxnr !== null && $dgfmTaxnr > 0 ? web_links_valid_taxnr($pdo, $dgfmTaxnr) : null);
     $stored    = web_links_stored($pdo, $name, $gbifKey, $dgfmTaxnr);
     $categories = array_values(array_unique(array_merge(WEB_LINK_CATEGORIES, array_keys($stored))));
     $out = [];
