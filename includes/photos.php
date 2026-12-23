@@ -1784,11 +1784,23 @@ function photo_titles_renamed(?array $list): ?array
    be looked for under the wrong word — the setae's reason. A gelatinized
    layer is a picture of its own purpose too. So both the setae's way:
    „… Hut" and „… Stiel" under their part, the plain word under
-   „Allgemein" for the mount without a place. */
+   „Allgemein" for the mount without a place.
+
+   „ZYSTIDEN", PLAIN (23.12.2026, of crust fungi: „Dafür habe ich jetzt
+   Pleurozystidia genommen. Aber eigentlich technisch gesehen ist es ja
+   keine Pleurozystidia und keine Cheilozystidia. Da diese sich ja auf
+   Lamellen beziehen"). Pleuro- and cheilo- say face or edge of a gill,
+   and a crust has neither; its literature says „cystidia" and tells them
+   apart by their kind. NOT „Hymenialzystiden": some rise from the
+   subhymenium or the trama and only pass through. It stands under the
+   polypores and crusts ALONE — under „Hymenium" or „Allgemein" the vague
+   word would be picked for an agaric, where the place is the character.
+   A measuring layer of the same name goes with it (photowindow.js,
+   MEASURE_COLUMNS). */
 const PHOTO_TITLES_MICRO = [
     'Übersichtsschnitt',
     'Sporen', 'Konidien', 'Basidien', 'Cheilozystiden', 'Pleurozystiden',
-    'Kaulozystiden', 'Pileozystiden', 'Huthaare', 'Seten', 'Seten Hymenium', 'Seten Hut', 'Seten Stiel',
+    'Kaulozystiden', 'Pileozystiden', 'Zystiden', 'Huthaare', 'Seten', 'Seten Hymenium', 'Seten Hut', 'Seten Stiel',
     'Exkreszenzen', 'Exkreszenzen Hut', 'Exkreszenzen Stiel',
     'Gelatinierung', 'Gelatinierung Hut', 'Gelatinierung Stiel',
     'HDS (Hutdeckschicht)', 'Velum',
@@ -1889,7 +1901,11 @@ const PHOTO_TITLES_MICRO_GROUPS = [
         'stem'      => ['Hyphen Stiel', 'Schnallen Stiel',
                         'Kaulozystiden', 'Exkreszenzen Stiel', 'Gelatinierung Stiel', 'Seten Stiel', 'Velum Stiel'],
         'hyphae'    => ['Hyphen Kontext', 'Hyphen hymenial', 'Hyphen Stiel', 'Myzel', 'Schnallen'],
-        'polypores' => ['Hyphen Kontext', 'Hyphen hymenial', 'Seten Hymenium', 'Schnallen'],
+        /* A CRUST IS NAMED FROM THIS ONE GROUP (23.12.2026): hymenium,
+           basidia and spores stand here again, so nobody walks to
+           „Hymenium" and back for one mount. */
+        'polypores' => ['Hyphen Kontext', 'Hyphen hymenial', 'Schnallen', 'Hymenium',
+                        'Zystiden', 'Seten Hymenium', 'Basidien', 'Sporen'],
         'gasteroid' => ['Capillitium'],
     ],
 ];

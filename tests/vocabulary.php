@@ -41,7 +41,7 @@ check($browser === VOCABULARY, 'both tables hold the same words, forms and order
 // Every stock micro picture name, layer, part and mark has its international word.
 $stock = array_merge(PHOTO_TITLES_MICRO, ['Lamellen', 'Poren', 'Hyphen Hutdeckschicht',
     'Keimporus', 'Ornamenthöhe', 'Öltropfen', 'Sterigmenlänge', 'Kopfbreite', 'Halsbreite',
-    'Ektalexcipulum', 'Medullarexcipulum', 'Chrysozystide', 'Gloeozystide', 'Lamprozystide', 'Seta',
+    'Ektalexcipulum', 'Medullarexcipulum', 'Chrysozystide', 'Gloeozystide', 'Lamprozystide', 'Leptozystide', 'Seta',
     'Generative Hyphe', 'Skeletthyphe', 'Bindehyphe', 'Setalhyphe', 'Exkreszenz']);
 $missing = array_values(array_filter(array_unique($stock),
     static fn(string $w): bool => !array_key_exists($w, VOCABULARY) && !in_array($w, ['Velum', 'Hymenium', 'Asci', 'Excipulum', 'Capillitium', 'Sklerotium', 'Seta'], true)));

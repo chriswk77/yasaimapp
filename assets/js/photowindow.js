@@ -12668,8 +12668,12 @@ export function mountPhotoWindow(host) {
        beneath. The menu keeps these lists as they stand. */
     const MEASURE_COLUMNS = [
         ['macro', () => t('Makro'), ['Lamellen', 'Poren']],
-        ['basidio', () => t('Basidiomycota'), ['Velum', 'Pileozystiden', 'Huthaare', 'Basidien', 'Pleurozystiden',
-            'Cheilozystiden', 'Kaulozystiden', 'Capillitium']],
+        ['basidio', () => t('Basidiomycota'), ['Velum', 'Pileozystiden', 'Huthaare', 'Basidien', 'Zystiden',
+            'Pleurozystiden', 'Cheilozystiden', 'Kaulozystiden', 'Capillitium']],
+        /* „ZYSTIDEN" WITHOUT A PLACE IN THE WORD (23.12.2026): for the crusts
+           and polypores, which have no gill whose face or edge pleuro- and
+           cheilo- could name (photos.php, PHOTO_TITLES_MICRO). The place is
+           still one — the hymenium's level face —, the kind is the mark. */
         ['asco', () => t('Ascomycota'), ['Asci', 'Paraphysen', 'Randhaare', 'Excipulum']],
         /* THE HYPHAE BY THEIR PLACE, THEIR KIND AS THE MARK
            (18.11.2026, after sorting it out: „Hyphenbreite in der Lamelle,
@@ -12736,9 +12740,9 @@ export function mountPhotoWindow(host) {
        a Coprinellus, in the cap skin and on the stem of a Marasmius, in the
        hymenium of Hymenochaete and Phellinus — a KIND that turns up at many
        places, so the cystidia's rule holds: each place keeps its own span,
-       „Kaulozystiden · Seta" apart from „Huthaare · Seta". The one
-       bend: a polypore's hymenial setae go under „Pleurozystiden", the
-       cells in the face of the hymenium, though it has no gills. A layer
+       „Kaulozystiden · Seta" apart from „Huthaare · Seta". A polypore's
+       hymenial setae go under „Zystiden" (since 23.12.2026; before, for
+       want of a better place, under „Pleurozystiden"). A layer
        „Seten" was the other offer and would have run cap and stem into one
        span — the very fault the hairs under „Pileozystiden" had. The
        setal hyphae of the context are a kind of hypha (HYPHA_KINDS).
@@ -12755,12 +12759,14 @@ export function mountPhotoWindow(host) {
        stem — not at the context, the hymenium's hyphae or the mycelium,
        where nobody looks for it. */
     const EXCRESCENCE = 'Exkreszenz';
-    const CYSTIDIA_KINDS = ['Chrysozystide', 'Gloeozystide', 'Lamprozystide', 'Seta', EXCRESCENCE];
+    // „Leptozystide", thin-walled and without contents, since 23.12.2026: the plain kind of the crusts.
+    const CYSTIDIA_KINDS = ['Chrysozystide', 'Gloeozystide', 'Lamprozystide', 'Leptozystide', 'Seta', EXCRESCENCE];
     // The hyphal system's three kinds, offered at every place of hyphae (MEASURE_COLUMNS, 'hyphae'), and the setal hypha.
     const HYPHA_KINDS = ['Generative Hyphe', 'Skeletthyphe', 'Bindehyphe', 'Setalhyphe'];
     const MEASURE_MARKS = {
         Cheilozystiden: CYSTIDIA_KINDS, Pleurozystiden: CYSTIDIA_KINDS,
         Kaulozystiden: CYSTIDIA_KINDS, Pileozystiden: CYSTIDIA_KINDS,
+        Zystiden: CYSTIDIA_KINDS,
         Huthaare: ['Seta'],
         'Hyphen hymenial': HYPHA_KINDS, 'Hyphen Hutdeckschicht': [...HYPHA_KINDS, EXCRESCENCE],
         'Hyphen Stiel': [...HYPHA_KINDS, EXCRESCENCE],
@@ -12781,6 +12787,7 @@ export function mountPhotoWindow(host) {
         Basidien: ['Sterigmenlänge'],
         Cheilozystiden: CYSTIDIUM_PARTS, Pleurozystiden: CYSTIDIUM_PARTS,
         Kaulozystiden: CYSTIDIUM_PARTS, Pileozystiden: CYSTIDIUM_PARTS,
+        Zystiden: CYSTIDIUM_PARTS,
         Excipulum: ['Ektalexcipulum', 'Medullarexcipulum'],
         Paraphysen: ['Kopfbreite'],   // the head alone, without measuring the whole paraphysis (28.11.2026)
     };
@@ -14150,6 +14157,7 @@ export function mountPhotoWindow(host) {
             Pileozystiden: ['rect', 'cutout', 'line'],
             // „Sondermessungen" as at the other hymenial cystidia (28.11.2026: „Pleurozystiden auch mit Sondermessungen").
             Pleurozystiden: ['rect', 'cutout', 'cystid', 'line'],
+            Zystiden: ['rect', 'cutout', 'cystid', 'line'],
             Velum: ['rect', 'cutout'],
             Asci: ['cutout', 'path'],
             Excipulum: ['rect', 'line'],   // the box for the size of its cells
