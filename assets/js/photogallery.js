@@ -1071,8 +1071,6 @@ export function mountPhotoGallery(host) {
             species.textContent = microscope
                 ? (speciesBehind() ?? document.getElementById('microscope-point'))?.textContent.trim() ?? '' : '';
             species.hidden = species.textContent === '';
-            // The species stands alone in the head (gallery_windows.php says why).
-            title.hidden = !species.hidden;
         }
         free.value = microscope && !listed ? vocab(remembered) : '';
 

@@ -208,11 +208,12 @@ function gallery_windows_render(): void
             <?php /* FROM THE MICROSCOPE THE SPECIES STANDS FIRST, LARGE (23.12.2026:
                  „quasi wie beim Mikroskopieren … den Artnamen oben stehen
                  haben … genau an der gleichen Position …, dass das da nicht
-                 springt, wenn das Fenster aufgeht"), and it stands ALONE:
-                 „Motivname" small beside it read as a part of the name (the
-                 same day: „auf keinen Fall hinten dran … lass Motivname
-                 weg"). photogallery.js fills it, hides the heading and lays
-                 the species over the name of the page behind. */ ?>
+                 springt, wenn das Fenster aufgeht"), and „Motivname" becomes
+                 the small word beside it — the order of the microscope's own
+                 head (.microscope-head). It was gone for an hour that day,
+                 taken for a part of the name, and came back: it is the
+                 window's heading. photogallery.js fills the species and lays
+                 it over the name of the page behind. */ ?>
             <div class="photo-subject-headline" id="photo-subject-headline">
                 <h2 id="photo-subject-species" hidden></h2>
                 <h2 id="photo-subject-title"><?= h(t('Motivname')) ?></h2>

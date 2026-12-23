@@ -1179,17 +1179,27 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     grid-template-areas: "title file" "picture groups" "picture names" "picture own" "picture foot";
 }
 /* The species where the page behind has it (photogallery.js, placeSpecies,
-   sets the margins and the type). */
+   sets the margins and the type), „Motivname" small beside it. */
 #photo-subject-window.is-microscope .photo-subject-headline {
     grid-area: title;
     align-self: start;
+    display: flex;
+    align-items: baseline;
+    gap: .8rem;
     min-width: 0;
 }
 #photo-subject-window.is-microscope #photo-subject-species {
     margin: 0;
+    min-width: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+#photo-subject-window.is-microscope #photo-subject-species:not([hidden]) + #photo-subject-title {
+    flex: none;
+    font-size: .85rem;
+    font-weight: 400;
+    color: var(--text-quiet);
 }
 #photo-subject-window.is-microscope #photo-subject-title { margin: 0; }
 #photo-subject-window.is-microscope #photo-subject-file { grid-area: file; margin: 0; align-self: center; }
