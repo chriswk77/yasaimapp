@@ -136,6 +136,16 @@ try {
             check(point_keyings_for($pdo, $b, $seen)['others'][0]['walk_lines'] === 'Bresinsky: 2 → 9 → Xerocomus', 'a walk from before gets its lines when it is read');
             check($line() === ['walk_lines' => 'Bresinsky: 2 → 9 → Xerocomus', 'updated_at' => '2026-01-02 03:04:05'], 'they are kept from then on, and the walk\'s date is left alone');
 
+            // 23.12.2026: „Bestimmung" stands at every find one sees, and a walk is kept only where „Art" is one's to write.
+            check(point_keying_save($pdo, $ben, $seen, ['lines' => ['x']]) && count($rows($seen)) === 2, 'ben keeps a walk at a find he may name');
+            check(!point_keying_save($pdo, $ben, $hidden, ['lines' => ['x']]) && $rows($hidden) === [], 'and none at one he does not see');
+            if ($looked !== null) {
+                check(!point_keying_save($pdo, $ben, $looked, ['lines' => ['x']]) && $rows($looked) === [],
+                    'nor at one he sees but may not name — tool or no tool');
+            } else {
+                echo "  —     the fixture holds no find ben sees without the right to „Art“ — that case is unmeasured\n";
+            }
+
             modules($none);
             check(point_keyings_for($pdo, $a, $seen)['mine']['walk_lines'] === 'Bresinsky: 2 → 9 → Xerocomus', 'without a tool the kept lines are still delivered');
             $pdo->exec("UPDATE map_point_keyings SET walk_lines = NULL WHERE point_id = $seen AND user_id = $a");

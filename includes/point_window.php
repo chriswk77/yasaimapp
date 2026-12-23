@@ -168,8 +168,9 @@ function point_window_render(): void
                 <?php /* THE KEY AND THE WAYS (14.10.2026: „Art und
                      Schlüssel verbinden"). The key opens the identification
                      tool for this find — where the start data names one
-                     (keyTool: a module offers it to this account) and the
-                     species may be written; the ways walked for the find stand
+                     (keyTool: a module offers it to this account); where the
+                     species may not be written it only looks things up
+                     (23.12.2026, pointwindow.js keyLook); the ways walked for the find stand
                      under the field for everyone who sees it, the phone too.
                      pointwindow.js, drawKeyings. */ ?>
                 <?php /* What the button says is what its page holds: a

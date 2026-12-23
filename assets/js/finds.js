@@ -222,6 +222,7 @@ let area = 'find';       // 'find', 'key' or 'microscope'
 let areasFind = 0;       // the find the areas stand at
 let keyFor = 0;          // the find whose key stands loaded in the frame
 let keyName = '';        // the find's name that page was loaded with
+let keyLook = false;     // that page only looks things up — the find's „Art" was not mine to write
 let keyWarm = false;     // the key was used on this page: the next find's is loaded ahead
 let keyKnown = 0;        // the find whose ways are known by now (keyingsDrawn)
 let keyWaiting = [];     // whoever waits for that word
@@ -253,9 +254,10 @@ function syncAreas() {
         mic.hidden = !areaSources.microscope || areaSources.microscope.hidden || photoRow?.hidden === true;
         mic.disabled = areaSources.microscope?.disabled === true;
     }
-    /* A foreign find's key is not mine to walk — but somebody's way opened
-       from its line under „Art" stands in the key area all the same, and
-       the row must show where one is. */
+    /* The button stands wherever the point window has it — at a friend's find
+       too, to look things up (23.12.2026). And where it has none, somebody's
+       way opened from its line under „Art" stands in the key area all the
+       same, and the row must show where one is. */
     if (key) key.hidden = !keyFrame || ((!areaSources.key || areaSources.key.hidden) && area !== 'key');
     // A switch of one is no switch.
     areasBox.hidden = (!mic || mic.hidden) && (!key || key.hidden);
@@ -292,12 +294,16 @@ function loadKey(id, params = null) {
     keyWarm = true;
     const name = findName();
     keyName = name;
+    keyLook = lookOnly();
     const mine = areaSources.keyBack && !areaSources.keyBack.hidden ? { find: id, resume: 1, name } : { find: id, name };
     /* The page with the core's parameters (includes/modules.php: key_tool
        lists them, identify_tool says whose page it is — a module's key
        tool, else the core's own with the Internet-Links and the finds). */
-    keyFrame.src = `${START.identifyTool.url}?` + new URLSearchParams({ ...(params ?? mine), embed: 1 });
+    keyFrame.src = `${START.identifyTool.url}?` + new URLSearchParams({ ...(params ?? mine), ...(keyLook ? { look: 1 } : {}), embed: 1 });
 }
+
+/** At this find „Bestimmung" only looks things up: its „Art" is not mine to write (pointwindow.js, keyLook). */
+const lookOnly = () => document.getElementById('d-title')?.disabled === true;
 
 /** The find's name as it stands in the field „Art". */
 const findName = () => document.getElementById('d-title')?.value.trim() ?? '';
@@ -306,9 +312,10 @@ const findName = () => document.getElementById('d-title')?.value.trim() ?? '';
  * THE CORE'S PAGE IS ABOUT THE NAME, so a name changed since it was loaded
  * makes it stale: the links and the finds of the old species would stand
  * under the new one. A key tool takes the name only as where to begin and
- * keeps its walk — its page is never reloaded for a name.
+ * keeps its walk — its page is never reloaded for a name. Both are, where
+ * the right to „Art" came or went since: the page was told what it may keep.
  */
-const keyStale = () => START.identifyTool?.plain === true && keyName !== findName();
+const keyStale = () => keyLook !== lookOnly() || (START.identifyTool?.plain === true && keyName !== findName());
 
 /** Once the find's ways are known — or after four seconds, whichever comes first. */
 function keyingsKnown(id) {

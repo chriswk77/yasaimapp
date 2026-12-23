@@ -1923,6 +1923,7 @@ export function mountPointWindow(host) {
     const keyButton = document.getElementById('d-key');
     const keyingsBox = document.getElementById('d-keyings');
     const keyBack = document.getElementById('d-key-back');
+    const keyTitle = keyButton?.title ?? '';
     let keyingsShown = null;     // the find whose ways stand under „Art"
 
     /* THE WAY TYPED BY HAND (20.11.2026, migration 0198) — one's own, one
@@ -2003,14 +2004,29 @@ export function mountPointWindow(host) {
     }
     let keyingsRuns = null;
 
+    /* Whether „Bestimmung" is only for looking things up at this find — the
+       contract's look=1 (includes/modules.php, key_tool). The question is
+       the field's own: whoever may not write „Art" keys no name for it. */
+    const keyLook = () => (fields.title.disabled ? { look: 1 } : {});
+
     async function drawKeyingsNow(point, force) {
         if (!keyButton || !keyingsBox) return;
         const id = point?.id ?? null;
         /* THE BUTTON IS EVERYBODY'S (24.11.2026): start.identifyTool names a
            page for every account — a module's key tool, else the core's
            Internet-Links and finds. What is the KEY's alone keeps asking
-           start.keyTool below: the way back into a walk, a way to open. */
-        keyButton.hidden = !(start.identifyTool && id > 0 && !fields.title.disabled && !GUEST && !point?.is_collection);
+           start.keyTool below: the way back into a walk, a way to open.
+           AND IT STANDS AT EVERY FIND ONE SEES (23.12.2026: „Das wäre
+           natürlich auch dann ganz nett, wenn ich das bei fremden Funden
+           nachschlagen könnte"). Until then it went with the right to „Art",
+           because keying writes the name. Without that right the page opens
+           to look things up (keyLook) and leaves nothing at the find. */
+        keyButton.hidden = !(start.identifyTool && id > 0 && !GUEST && !point?.is_collection);
+        // What the button says is what one may do there — the core's page keeps nothing anywhere.
+        if (start.keyTool) {
+            keyButton.title = fields.title.disabled ? t('Bestimmung — nur zum Nachschlagen') : keyTitle;
+            keyButton.setAttribute('aria-label', keyButton.title);
+        }
         if (id === keyingsShown && !force) return;
         // A way still unsaved belongs to the find that is leaving — it goes first.
         if (id !== wayPoint) {
@@ -2060,7 +2076,8 @@ export function mountPointWindow(host) {
             try { mine = JSON.parse(mine); } catch { mine = null; }
         }
         const current = (answer.mine?.ways ?? []).find((w) => w.n === (mine?.n ?? 0));
-        if (keyBack && start.keyTool && !GUEST && mine?.at && !current?.confirmed) {
+        // Not where only looking is left: a way that cannot be kept is none to go on with.
+        if (keyBack && start.keyTool && !GUEST && wayWritable && mine?.at && !current?.confirmed) {
             keyBack.href = `${start.keyTool.url}?` + new URLSearchParams({ find: id, resume: 1 });
             keyBack.hidden = false;
         }
@@ -2073,7 +2090,7 @@ export function mountPointWindow(host) {
         /* THE TOOL'S PAGE — start.keyTool.url, where a module offers a key tool
            to this account (includes/modules.php, key_tool; the parameters
            hung on it here and at the two buttons are listed there). */
-        const keysPage = (params) => `${start.keyTool.url}?` + new URLSearchParams(params);
+        const keysPage = (params) => `${start.keyTool.url}?` + new URLSearchParams({ ...params, ...keyLook() });
         const many = entries.length > 1 || !entries.includes(answer.mine);
         const line = (entry, way) => {
             const href = start.keyTool
@@ -2182,7 +2199,7 @@ export function mountPointWindow(host) {
         await saveWay();
         if (host.beforeLeave && !(await host.beforeLeave())) return;
         if (!start.identifyTool) return;
-        location.href = `${start.identifyTool.url}?` + new URLSearchParams({ find: id, name: fields.title.value.trim() });
+        location.href = `${start.identifyTool.url}?` + new URLSearchParams({ find: id, name: fields.title.value.trim(), ...keyLook() });
     });
 
     // ---------------------------------------------------------------------------

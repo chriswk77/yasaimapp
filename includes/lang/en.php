@@ -11248,12 +11248,22 @@ return [
         => 'There is no find of this species with a picture yet. Neither from you nor from your friends.',
     'Zurück zum Fund'
         => 'Back to the find',
-    'Dieser Fund hat noch keinen Namen. Trag bei „Art" einen Namen ein. Dann stehen hier die Internet-Links und die Funde dazu.'
-        => 'This find has no name yet. Enter a name under “Species”. Then the web links and the finds for it appear here.',
+    'Dieser Fund hat noch keinen Namen. Such hier nach einer Art. Dann siehst du die Internet-Links und die Funde dazu. Am Fund ändert sich dadurch nichts.'
+        => 'This find has no name yet. Search for a species here. Then you see the web links and the finds for it. This changes nothing at the find.',
     '„%s" ist kein Art- oder Gattungsname, den die Listen kennen. Deshalb gibt es dazu keine Links und keine Funde.'
         => '“%s” is not a species or genus name the lists know. So there are no links and no finds for it.',
-    'Der Fund nennt nur die Gattung. Die Funde dazu zeigen wir, sobald eine Art eingetragen ist.'
-        => 'The find names only the genus. Its finds are shown as soon as a species is entered.',
+    'Das ist nur eine Gattung. Such nach einer Art, dann siehst du auch die Funde dazu.'
+        => 'This is only a genus. Search for a species, then you see its finds as well.',
+    'Zu „%s" passen mehrere Arten. Klicke auf die, die du meinst.'
+        => 'Several species match “%s”. Click the one you mean.',
+    'Welche Art könnte es sein?'
+        => 'Which species could it be?',
+    'Name eingeben, mindestens 3 Buchstaben'
+        => 'Enter a name, at least 3 letters',
+    'Suchen'
+        => 'Search',
+    'Bestimmung — nur zum Nachschlagen'
+        => 'Identification — only to look things up',
     'Bestimmung — Internet-Links und Funde zum Namen'
         => 'Identification — web links and finds for the name',
 

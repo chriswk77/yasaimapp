@@ -28,6 +28,9 @@
  *         resume  1 = go on where this account's walk stands
  *         user    whose walk is to be shown (another keyer's, read only)
  *         way     which of that walk's ways
+ *         look    1 = only to look things up (23.12.2026): this account sees
+ *                 the find and may not write its „Art" — the tool stores no
+ *                 walk at it, confirms nothing and renames nothing
  *         embed   1 = inside another page's frame, without the header
  *       Inside a frame the tool answers by postMessage with the type
  *       'yasaimapp-keying' and { event, find, name? } — the Fundbrowser's
@@ -39,7 +42,8 @@
  *       somewhere: identify_tool() below names the core's own page.
  *
  *   walk_writer(array $user): bool
- *       may this account store a walk at a find (includes/point_keyings.php)
+ *       may this account store a walk at a find (includes/point_keyings.php,
+ *       which asks besides whether it may write THIS find's „Art")
  *
  *   walk_summary(PDO $pdo, array $walk): ?array
  *       the ways of a stored walk, for the lines under „Art" and the plates

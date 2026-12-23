@@ -6669,6 +6669,12 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
 .identify-head { display: flex; align-items: center; gap: .6rem; margin-bottom: .8rem; }
 .identify-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 1.15rem; }
 .identify-tabs { margin-bottom: .8rem; }
+/* The search where the find names no species: question, field, button in one line. */
+.identify-search { margin: 0 0 1.2rem; }
+.identify-search-row { display: flex; gap: .5rem; }
+.identify-search-row > input { flex: 1; min-width: 0; }
+.identify-several { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 1.2rem; padding: 0; list-style: none; }
+.identify-several .button { align-items: baseline; }   /* the German name is smaller, and stands on the same line */
 /* „Funde" to a species (assets/js/speciesfinds.js): the Fundbrowser's tiles
    in a grid of their own — the page scrolls, not the grid (no scroll area
    inside a scroll area). */
@@ -7843,7 +7849,11 @@ button.finds-face-row-text { cursor: pointer; }
 .finds-face-row-meta { color: var(--text-quiet); font-size: .8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 @media (max-width: 860px) {
-    body.page-content:has(.finds) { position: static; height: auto; display: block; overflow: visible; }
+    /* NOT WHILE „BESTIMMUNG" IS OPEN (23.12.2026): its page lies in a frame,
+       and a frame in a page without a height is 150 px tall — three lines of
+       it showed, with nothing beneath. There the page keeps the window's
+       height as at the desk, and the frame is the one thing that scrolls. */
+    body.page-content:has(.finds):not(:has(.finds-fund[data-area="key"]:not([hidden]))) { position: static; height: auto; display: block; overflow: visible; }
     /* Here the page scrolls as one column, and the find's bar with the way
        back would scroll away with it — it stays at the top instead. */
     .finds-fund-bar { position: sticky; top: var(--view-top, 0px); z-index: 5; }

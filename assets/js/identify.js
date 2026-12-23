@@ -24,6 +24,7 @@
  * 01.11.2026).
  */
 
+import { api } from './api.js';
 import { t } from './i18n.js';
 import { iconHtml } from './icons.js';
 import { toast } from './toast.js';
@@ -34,6 +35,74 @@ import { archiveExporter } from './archiveexport.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* THE SEARCH AT A FIND THAT NAMES NO SPECIES (23.12.2026; pages/identify.php
+   says when it stands there). The form works by itself; this hangs the
+   names under the field, as „Art" at the find has them.
+
+   ONLY THE SERVER IS ASKED, not the name packages on the device: those are
+   for the woods, and this page comes from the server anyway — loading
+   several megabytes of names for one look would be the slower way.
+   ALL GROUPS, because nobody knows yet what the find is. */
+const searchForm = document.getElementById('identify-search');
+if (searchForm) {
+    const field = document.getElementById('identify-ask');
+    const names = document.getElementById('identify-names');
+    let timer = null;
+    let at = -1;
+    const close = () => {
+        clearTimeout(timer);
+        names.hidden = true;
+        names.textContent = '';
+        at = -1;
+        field.setAttribute('aria-expanded', 'false');
+    };
+    const pick = (name) => {
+        field.value = name;
+        close();
+        searchForm.requestSubmit();
+    };
+    const mark = (next) => {
+        const rows = [...names.children];
+        at = Math.max(-1, Math.min(next, rows.length - 1));
+        rows.forEach((li, i) => li.classList.toggle('is-active', i === at));
+        rows[at]?.scrollIntoView({ block: 'nearest' });
+    };
+    field.addEventListener('input', () => {
+        clearTimeout(timer);
+        const text = field.value.trim();
+        if (text.length < 3) return close();
+        timer = setTimeout(async () => {
+            let hits;
+            try {
+                ({ hits } = await api.get('species', { q: text }));
+            } catch {
+                return close();   // „Suchen" still leads on, and says itself what went wrong
+            }
+            if (field.value.trim() !== text) return;   // typed on in the meantime
+            names.innerHTML = hits.map((s) => `<li role="option" data-name="${esc(s.name)}"><em>${esc(s.name)}</em>${
+                s.german ? ` <span class="hint-text small">${esc(s.german)}</span>` : ''}</li>`).join('');
+            names.hidden = hits.length === 0;
+            field.setAttribute('aria-expanded', String(hits.length > 0));
+            at = -1;
+        }, 180);
+    });
+    field.addEventListener('keydown', (e) => {
+        if (names.hidden) return;
+        if (e.key === 'ArrowDown') { e.preventDefault(); mark(at + 1); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); mark(at - 1); }
+        else if (e.key === 'Enter' && at >= 0) { e.preventDefault(); pick(names.children[at].dataset.name); }
+        else if (e.key === 'Escape') { e.preventDefault(); close(); }
+    });
+    names.addEventListener('click', (e) => {
+        const row = e.target.closest('li[data-name]');
+        if (row) pick(row.dataset.name);
+    });
+    // Closed by a touch outside, not on blur: a finger scrolling the list blurs the field.
+    document.addEventListener('pointerdown', (e) => { if (!searchForm.contains(e.target)) close(); });
+    // An answer still on its way must not open the list over the page that is leaving.
+    searchForm.addEventListener('submit', close);
+}
 
 const root = document.getElementById('identify');
 if (root) {

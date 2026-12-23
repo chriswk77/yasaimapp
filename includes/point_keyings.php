@@ -230,14 +230,18 @@ function point_keying_way_writable(PDO $pdo, int $userId, int $pointId): bool
 
 /**
  * Store one's own walk at a find — and, when a species was confirmed on it,
- * that name. False where the walk may not be written: the find out of
- * sight, the keys out of reach, the migration missing.
+ * that name. False where the walk may not be written: the find's „Art" not
+ * his to write, the keys out of reach, the migration missing.
  */
 function point_keying_save(PDO $pdo, array $me, int $pointId, array $walk, ?string $confirmed = null): bool
 {
     $userId = (int) $me['id'];
-    // A walk is written by a tool, and the tool says for whom (hook walk_writer) — without one, nobody.
-    if (!point_keyings_ready($pdo) || module_first('walk_writer', $me) !== true || point_view_scope($pdo, $userId, $pointId) === null) {
+    /* A walk is written by a tool, and the tool says for whom (hook
+       walk_writer) — without one, nobody. AND ONLY WHERE „ART" IS HIS TO
+       WRITE (23.12.2026), as the typed way: since the button stands at every
+       find one sees, a friend's opens to look things up and keeps nothing.
+       The tool is told so (look=1); this is the net under it. */
+    if (!point_keyings_ready($pdo) || module_first('walk_writer', $me) !== true || !point_keying_way_writable($pdo, $userId, $pointId)) {
         return false;
     }
     $json = json_encode($walk, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
