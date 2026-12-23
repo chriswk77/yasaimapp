@@ -1178,7 +1178,20 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     grid-template-rows: auto auto minmax(0, 1fr) auto auto;
     grid-template-areas: "title file" "picture groups" "picture names" "picture own" "picture foot";
 }
-#photo-subject-window.is-microscope #photo-subject-title { grid-area: title; margin: 0; align-self: center; }
+/* The species where the page behind has it (photogallery.js, placeSpecies,
+   sets the margins and the type). */
+#photo-subject-window.is-microscope .photo-subject-headline {
+    grid-area: title;
+    align-self: start;
+    min-width: 0;
+}
+#photo-subject-window.is-microscope #photo-subject-species {
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#photo-subject-window.is-microscope #photo-subject-title { margin: 0; }
 #photo-subject-window.is-microscope #photo-subject-file { grid-area: file; margin: 0; align-self: center; }
 #photo-subject-window.is-microscope #photo-subject-group { grid-area: groups; margin: 0; }
 /* ASCOMYCETEN · BASIDIOMYCETEN as a tab bar (09.11.2026: „im

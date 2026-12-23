@@ -970,6 +970,38 @@ export function mountPhotoGallery(host) {
     // Once per page as well: a name from before waits for no picture to be taken.
     if (!GUEST) learnPending();
 
+    /* THE SPECIES OVER THE NAMING WINDOW, EXACTLY WHERE THE PAGE BEHIND HAS
+       IT (23.12.2026: „genau an der gleichen Position wie in der
+       Mikroskopieransicht, dass das da nicht springt, wenn das Fenster
+       aufgeht"). MEASURED, NOT WRITTEN DOWN TWICE: the microscope stands
+       in two houses — in the Fundbrowser under the find's bar, on the map
+       with a head of its own — and each puts the name elsewhere, in its own
+       type. So the heading in sight lends its place and its type. With the
+       find's bar folded away none is in sight, and the name takes the
+       window's own corner. */
+    const speciesBehind = () => [...document.querySelectorAll('.finds-fund-title, #microscope-point')]
+        .find((h) => h.textContent.trim() !== '' && h.checkVisibility()) ?? null;
+    function placeSpecies() {
+        const line = document.getElementById('photo-subject-headline');
+        const species = document.getElementById('photo-subject-species');
+        if (!line || !species) return;
+        line.style.margin = '';
+        species.removeAttribute('style');
+        const behind = species.hidden ? null : speciesBehind();
+        if (!behind) return;
+        const look = getComputedStyle(behind);
+        for (const p of ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'lineHeight', 'color']) {
+            species.style[p] = look[p];
+        }
+        const there = behind.getBoundingClientRect();
+        const here = species.getBoundingClientRect();
+        line.style.marginLeft = `${there.left - here.left}px`;
+        line.style.marginTop = `${there.top - here.top}px`;
+    }
+    window.addEventListener('resize', () => {
+        if (document.getElementById('photo-subject-window')?.matches('.is-microscope[open]')) placeSpecies();
+    });
+
     function askSubject(file, index = 0, total = 1, { microscope = false, versions = null } = {}) {
         const box     = document.getElementById('photo-subject-window');
         const form    = document.getElementById('photo-subject-form');
@@ -1034,6 +1066,14 @@ export function mountPhotoGallery(host) {
         title.textContent = total > 1 ? t('Motivname für Foto %d von %d', index + 1, total) : t('Motivname');
         label.textContent = file?.name ?? '';
         label.hidden = !file?.name;
+        const species = document.getElementById('photo-subject-species');
+        if (species) {
+            species.textContent = microscope
+                ? (speciesBehind() ?? document.getElementById('microscope-point'))?.textContent.trim() ?? '' : '';
+            species.hidden = species.textContent === '';
+            // The species stands alone in the head (gallery_windows.php says why).
+            title.hidden = !species.hidden;
+        }
         free.value = microscope && !listed ? vocab(remembered) : '';
 
         /* THE PICTURE AS THE BROWSER CAN SHOW IT — a JPEG from the phone, a
@@ -1330,6 +1370,7 @@ export function mountPhotoGallery(host) {
             };
 
             box.showModal();
+            placeSpecies();
             if (microscope) {
                 box.tabIndex = -1;
                 box.focus();

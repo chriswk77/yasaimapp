@@ -205,7 +205,18 @@ function gallery_windows_render(): void
                  „Übernehmen", which with an empty field meant „without a
                  name". Now the heading counts („Motivname für Foto 2 von
                  2") and the picture itself stands in the window. */ ?>
-            <h2 id="photo-subject-title"><?= h(t('Motivname')) ?></h2>
+            <?php /* FROM THE MICROSCOPE THE SPECIES STANDS FIRST, LARGE (23.12.2026:
+                 „quasi wie beim Mikroskopieren … den Artnamen oben stehen
+                 haben … genau an der gleichen Position …, dass das da nicht
+                 springt, wenn das Fenster aufgeht"), and it stands ALONE:
+                 „Motivname" small beside it read as a part of the name (the
+                 same day: „auf keinen Fall hinten dran … lass Motivname
+                 weg"). photogallery.js fills it, hides the heading and lays
+                 the species over the name of the page behind. */ ?>
+            <div class="photo-subject-headline" id="photo-subject-headline">
+                <h2 id="photo-subject-species" hidden></h2>
+                <h2 id="photo-subject-title"><?= h(t('Motivname')) ?></h2>
+            </div>
             <p class="hint-text small" id="photo-subject-file"></p>
             <?php /* The frame holds the zoom — from the microscope the window is
                  the whole screen, and the shot is checked up close: did the
