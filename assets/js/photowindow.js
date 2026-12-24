@@ -1434,6 +1434,7 @@ export function mountPhotoWindow(host) {
            to the find's lists); hidden while editing, the pane was simply
            never drawn again. */
         if (wasDeveloping && !developMode) statsRefresh();
+        drawingsSync();
     }
     document.getElementById('photo-mode')?.addEventListener('click', (e) => {
         const b = e.target.closest('[data-mode]');
@@ -3169,6 +3170,7 @@ export function mountPhotoWindow(host) {
         developPanelDraw();
         viewUpdate();
         developHandles();
+        drawingsSync();
     }
     developTabs?.addEventListener('click', (e) => {
         const b = e.target.closest('[data-tab]');
@@ -6988,7 +6990,8 @@ export function mountPhotoWindow(host) {
          „Bearbeiten"  O held shows the original, R „Zuschneiden, Drehen"
          both          M hides the drawings and brings them back (H until
                        14.11.2026 — „auf M legen"; „Ebenen"
-                       took M for its mask the same day)
+                       took M for its mask the same day); another find,
+                       tab or tool brings them back too (drawingsPlace)
        NO KEY FOR THE ELLIPSE ALONE: Lightroom's Shift+M was asked about
        and let go („Vielleicht lassen wir die Ellipse einfach komplett
        weg") — M is the drawings, and the digits in „Masken" reach it.
@@ -6997,8 +7000,41 @@ export function mountPhotoWindow(host) {
        while the picture is in sight. */
     const RAIL_KEYS = { 1: 'line', 2: 'path', 3: 'rect', 4: 'cutout', 5: 'cystid', 6: 'sector', q: 'text', w: 'arrow', r: 'box', t: 'crop', a: '' };
     let drawingsHidden = false;
+    let drawingsHiddenAt = '';          // where M was pressed (drawingsPlace)
+    /* M HOLDS ONLY WHERE IT WAS PRESSED (decided 24.12.2026: „Wenn man in
+       einen neuen Fund geht, dann soll die Layer-Ausblendung … wieder
+       geresettet werden … Vielleicht nehmen wir überhaupt dieses Ausblenden
+       nicht überall mit"). Pressed over a mask in „Ausbessern", it used to
+       hold until the page was left — and a spore measured on the next find
+       was gone the moment it was done, because the measures step aside
+       under the same key. Now it belongs to one find and one tool in hand:
+       a tab of „Bearbeiten", or a tool of „Messen". Any change of those
+       brings the drawings back, laying a tool down included — a text or a
+       frame just set stands there chosen, with its grips.
+       WHAT DOES NOT COUNT AS A CHANGE: the next picture of the same find
+       (the tool stays in hand there too, toolKeep — a spore series runs over
+       several micrographs), the steps inside one cutout, and R's jump to the
+       crop and back (cropKey), which is no change of tab.
+       ONE PLACE COMPARED, not a reset at every way a tool ends: there are a
+       dozen of those, and the thirteenth would have been forgotten. */
+    function drawingsPlace() {
+        return `${host.pointId()} ` + (developMode ? `develop ${cropReturnTab ?? developTab}`
+            : `measure ${calibrating !== null ? 'scale' : armedTool() ?? ''}`);
+    }
+    /** After a change of tool, tab or mode: hidden drawings come back unless it is still the place M was pressed at.
+     *  Asked once the whole step is through — a picture shown lays the tool down and takes it up again (showPhoto). */
+    function drawingsSync() {
+        queueMicrotask(() => { if (drawingsHidden && drawingsPlace() !== drawingsHiddenAt) drawingsBack(); });
+    }
+    /** Shown again without a word: what comes back is seen. */
+    function drawingsBack() {
+        drawingsHidden = false;
+        photoFrame.classList.remove('is-drawings-hidden');
+    }
+    photoWindow.addEventListener('close', drawingsBack);
     function drawingsHide(on) {
         drawingsHidden = on;
+        drawingsHiddenAt = drawingsPlace();
         photoFrame.classList.toggle('is-drawings-hidden', on);
         host.status(on ? t('Zeichnungen ausgeblendet — M zeigt sie wieder.') : t('Zeichnungen wieder eingeblendet.'));
     }
@@ -11257,6 +11293,7 @@ export function mountPhotoWindow(host) {
         for (const row of document.querySelectorAll('#photo-phone-menu button, #photo-tool-rail button[data-tool]')) {
             row.classList.toggle('is-active', row.dataset.tool === current.mode);
         }
+        drawingsSync();
     }
 
     /** Open or close the tool menu. */

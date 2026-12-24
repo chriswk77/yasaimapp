@@ -3412,9 +3412,10 @@
     background: color-mix(in srgb, var(--ground) 82%, transparent);
 }
 
-/* „H" HIDES THE DRAWINGS (photowindow.js, photoKeys): the measures and the
-   masks' lines step aside until it is pressed again — only the brush's
-   ring stays, which shows where one paints. */
+/* „M" HIDES THE DRAWINGS (photowindow.js, photoKeys): the measures and the
+   masks' lines step aside until it is pressed again, or until another find,
+   tab or tool is taken up (drawingsPlace) — only the brush's ring stays,
+   which shows where one paints. */
 .photo-window-image.is-drawings-hidden :is(.photo-overlay, .photo-develop-overlay) { visibility: hidden; }
 .photo-window-image.is-drawings-hidden .photo-brush-ring { visibility: visible; }
 /* …and the crop's frame, the straightening line and the border's choices
