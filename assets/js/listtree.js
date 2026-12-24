@@ -519,7 +519,8 @@ export function mountListTree(host) {
 
         if (joint) {
             const extra = [
-                ...[...ownJoint].map(id => state.lists.get(id)).filter(l => l && (children.get(l.id) ?? []).length === 0 && !skip?.(l)),
+                // Not the gathering auto list among them: it fills itself (the rule in the tree above).
+                ...[...ownJoint].map(id => state.lists.get(id)).filter(l => l && !l.is_autolist && (children.get(l.id) ?? []).length === 0 && !skip?.(l)),
                 // skip reaches the others' joint lists too — the short view
                 // before setting a point shows only what is ticked.
                 ...jointLists().filter(l => !skip?.(l)),
