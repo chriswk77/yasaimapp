@@ -35,6 +35,7 @@ import { mountMicroscope } from './microscope.js';
 import { developThumb } from './develop.js';
 import { settings } from './settings.js';
 import * as imageZoom from './imagezoom.js';
+import { cropFrame } from './cropframe.js';
 import * as exif from './exif.js';
 import { subjectIcon } from './subjecticons.js';
 import { vocab, vocabStored } from './vocabulary.js';
@@ -896,6 +897,8 @@ export function mountPhotoGallery(host) {
     /* The shot's zoom in the subject window — bound the first time the
        microscope asks, reset for every shot. */
     let subjectZoom = null;
+    // The crop frame over it (cropframe.js), bound with it.
+    let subjectCrop = null;
     /* The heads over the microscope's name groups (photos.php,
        PHOTO_TITLES_MICRO_GROUPS keys them). */
     const GROUP_HEADS = {
@@ -1002,7 +1005,7 @@ export function mountPhotoGallery(host) {
         if (document.getElementById('photo-subject-window')?.matches('.is-microscope[open]')) placeSpecies();
     });
 
-    function askSubject(file, index = 0, total = 1, { microscope = false, versions = null } = {}) {
+    function askSubject(file, index = 0, total = 1, { microscope = false, cropKey = null } = {}) {
         const box     = document.getElementById('photo-subject-window');
         const form    = document.getElementById('photo-subject-form');
         const kinds   = document.getElementById('photo-subject-kind');
@@ -1038,7 +1041,15 @@ export function mountPhotoGallery(host) {
         if (microscope) {
             learnPending();
             subjectKind = 'micro';
-            subjectZoom ??= imageZoom.bind(document.getElementById('photo-subject-frame'), preview);
+            const frame = document.getElementById('photo-subject-frame');
+            subjectZoom ??= imageZoom.bind(frame, preview, { changed: () => subjectCrop?.draw() });
+            subjectCrop ??= cropFrame(frame, preview, () => subjectZoom.state(), (on) => {
+                for (const b of views?.querySelectorAll('[data-view]') ?? []) {
+                    const here = (b.dataset.view === 'cut') === on;
+                    b.classList.toggle('is-active', here);
+                    b.setAttribute('aria-pressed', String(here));
+                }
+            });
             subjectZoom.reset();
         }
         const ownNames = microscope ? (settings.get('microscopeOwnSubjects', []) ?? []).filter((n) => typeof n === 'string' && n !== '') : [];
@@ -1084,35 +1095,27 @@ export function mountPhotoGallery(host) {
         preview.onerror = () => { preview.hidden = true; };
         if (address) preview.src = address; else preview.removeAttribute('src');
 
-        /* AUSSCHNITT · GANZES BILD beside the picture (04.12.2026: „dass ich
-           da noch mal kurz hin und her schalten kann"): the microscope
-           hands both versions of a shot while its crop frame stands
-           (microscope.js, makeVersions), and the one in sight when the name
-           is chosen is the one saved. The other's address is made on the
-           first switch; both live as long as the window. */
-        const versionAddress = new Map(versions && file ? [[versions.start, address]] : []);
-        let version = versions?.start ?? null;
-        const showVersion = () => {
-            for (const b of views?.querySelectorAll('[data-view]') ?? []) {
-                b.classList.toggle('is-active', b.dataset.view === version);
-                b.setAttribute('aria-pressed', String(b.dataset.view === version));
-            }
-        };
+        /* AUSSCHNITT · GANZES BILD beside the picture, and the frame on it
+           (cropframe.js): from the microscope only. Every shot opens whole —
+           what one cuts is where one clicked, never where the last picture
+           had its spore. The frame's SIZE is kept per objective on this
+           computer, the last one set serving where an objective has none. */
+        if (microscope) {
+            const kept = settings.get('microscopeCropSize', null) ?? {};
+            subjectCrop.start(kept.by?.[cropKey] ?? kept.last ?? null, (size) => {
+                const now = settings.get('microscopeCropSize', null) ?? {};
+                settings.set('microscopeCropSize', { last: size, by: { ...(now.by ?? {}), [cropKey]: size } });
+            });
+        }
         if (views) {
-            views.hidden = !versions;
+            views.hidden = !microscope;
             views.onclick = (e) => {
                 const wanted = e.target.closest('[data-view]')?.dataset.view;
-                if (!versions || !versions[wanted] || wanted === version) return;
-                version = wanted;
-                if (!versionAddress.has(version)) versionAddress.set(version, URL.createObjectURL(versions[version].file));
-                preview.src = versionAddress.get(version);
-                subjectZoom?.reset();
-                showVersion();
+                if (wanted) subjectCrop?.show(wanted === 'cut');
             };
-            showVersion();
         }
         const release = () => {
-            for (const a of versionAddress.values()) if (a !== address) URL.revokeObjectURL(a);
+            if (microscope) subjectCrop.end();
             if (address) URL.revokeObjectURL(address);
         };
 
@@ -1142,6 +1145,7 @@ export function mountPhotoGallery(host) {
             const done = (name) => {
                 if (answered) return;
                 answered = true;
+                const crop = microscope ? subjectCrop.rect() : null;
                 box.close();
                 release();
                 if (microscope && name) settings.set('microscopeSubject', name);
@@ -1156,7 +1160,7 @@ export function mountPhotoGallery(host) {
                         if (!kept.includes(name)) settings.set('microscopeOwnSubjects', [...kept, name].slice(-60));
                     });
                 }
-                resolve({ kind: subjectKind, title: name, forAll: more && all.checked, version });
+                resolve({ kind: subjectKind, title: name, forAll: more && all.checked, crop });
             };
             // From the microscope: the picture is not kept.
             const cancel = () => {
@@ -1849,21 +1853,28 @@ export function mountPhotoGallery(host) {
         lineColours: () => ({ line: measureStyle.line_color ?? '#000000', seam: measureStyle.seam_color ?? '#ffffff' }),
         scaleStyle: () => ({ colour: measureStyle.scale_color ?? '#000000', seam: measureStyle.scale_seam_color ?? '#ffffff',
                              font: measureStyle.font_px ?? 16 }),
-        save: async (file, scale, report, media = null, versions = null) => {
+        save: async (file, scale, report, media = null, cutter = null) => {
             const pointId = microscopePoint;
             /* MIKRO, WITHOUT A CHOICE — it was taken through a microscope
                (askSubject, the microscope's way). The shrink warning asks
                as for every micrograph, once per opening of the window
                (reset below, where it opens). */
-            const answer = await askSubject(file, 0, 1, { microscope: true, versions });
+            const answer = await askSubject(file, 0, 1, { microscope: true, cropKey: cutter?.key ?? 'none' });
             if (answer.cancelled) {
                 report(t('Foto verworfen.'));
                 return;
             }
-            // The version in sight when the name was chosen (askSubject).
-            const chosen = versions?.[answer.version] ?? { file, scale };
+            /* CUT BEHIND THE CLOSED WINDOW: the next shot waits for nothing.
+               At once and not in the uploads' queue — the picture is safe on
+               this computer only once microscopeUpload has it. The whole
+               picture where the cut fails: rather too much than none. */
+            const cutting = answer.crop && cutter ? cutter.cut(answer.crop) : null;
             microscopeUploads = microscopeUploads
-                .then(() => microscopeUpload(pointId, chosen.file, answer, chosen.scale, report, media))
+                .then(async () => {
+                    const cut = await cutting;
+                    if (cutting && !cut) status(t('Der Ausschnitt ließ sich nicht machen, gespeichert wird das ganze Bild.'), true);
+                    return microscopeUpload(pointId, cut?.file ?? file, answer, cut ? cut.scale : scale, report, media);
+                })
                 .catch((e) => console.warn('Microscope still:', e));
         },
     });

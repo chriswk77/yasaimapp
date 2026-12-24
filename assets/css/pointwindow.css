@@ -1152,8 +1152,8 @@ body.detail-collapsed .detail { width: var(--grip-width); }
 }
 /* FROM THE MICROSCOPE THE WHOLE SCREEN (photogallery.js, askSubject): the
    shot as large as it goes on the left, zoomable — the wheel, two fingers,
-   a double click fits it again (imagezoom.js) —, and on the right a column
-   with the names one under another, the own name's field and the two
+   Y fits it again (imagezoom.js); a click sets the crop frame —, and on
+   the right a column with the names one under another, the own name's field and the two
    buttons at its foot. The form's own order is kept; the grid only gives
    each part its place. Only the names scroll, and only if they must. */
 #photo-subject-window.is-microscope {
@@ -1173,10 +1173,6 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
     grid-template-areas: "title file" "picture view" "picture groups" "picture names" "picture own" "picture foot";
     gap: .7rem 1.1rem;
-}
-#photo-subject-window.is-microscope:has(#photo-subject-view[hidden]) > form {
-    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-    grid-template-areas: "title file" "picture groups" "picture names" "picture own" "picture foot";
 }
 /* The species where the page behind has it (photogallery.js, placeSpecies,
    sets the margins and the type), „Motivname" small beside it. */
@@ -1230,6 +1226,8 @@ body.detail-collapsed .detail { width: var(--grip-width); }
 .photo-subject-tabs [role="tab"].is-active { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
 #photo-subject-window.is-microscope .photo-subject-frame {
     grid-area: picture;
+    position: relative;
+    cursor: crosshair;   /* a click sets the crop frame (cropframe.js) */
     min-height: 0;
     overflow: hidden;
     touch-action: none;
@@ -1253,8 +1251,29 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     color: var(--text);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
 }
-#photo-subject-window.is-microscope .photo-subject-frame.is-zoomed { cursor: grab; }
 #photo-subject-window.is-microscope .photo-subject-frame.is-zoomed:active { cursor: grabbing; }
+/* THE CROP FRAME (cropframe.js): the drawing lets every press through, only
+   its inside and its corners catch the pointer. */
+.crop-frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+.crop-frame-grab { pointer-events: all; touch-action: none; cursor: move; }
+.crop-frame-grab:is([data-crop="nw"], [data-crop="se"]) { cursor: nwse-resize; }
+.crop-frame-grab:is([data-crop="ne"], [data-crop="sw"]) { cursor: nesw-resize; }
+.crop-frame-word {
+    font-size: 1.1rem;
+    font-weight: 700;
+    text-anchor: middle;
+    dominant-baseline: central;
+    fill: #000;
+    stroke: #fff;
+    stroke-width: 4px;
+    paint-order: stroke;
+}
 #photo-subject-window.is-microscope .photo-subject-preview {
     width: 100%;
     height: 100%;
@@ -1533,13 +1552,6 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     cursor: nwse-resize;
 }
 .microscope-zone.is-locked .microscope-zone-grab { pointer-events: none; }
-/* The crop frame's tool in hand (microscope.js, cropDraw): the pointer aims. */
-.microscope-stage.is-cropping,
-.microscope-stage.is-cropping.is-zoomed,
-.microscope-stage.is-cropping.is-zoomed:active { cursor: crosshair; touch-action: none; }
-/* Magnified with a frame standing, a drag moves the picture. */
-.microscope-stage.is-cropping.has-crop.is-zoomed { cursor: grab; }
-.microscope-stage.is-cropping.has-crop.is-zoomed:active { cursor: grabbing; }
 /* The white balance after an area (microscope.js, balanceArm): the pointer
    aims while the rectangle waits to be drawn, and the circle lets go. */
 .microscope-stage.is-balancing { cursor: crosshair; touch-action: none; }

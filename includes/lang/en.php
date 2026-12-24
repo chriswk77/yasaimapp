@@ -4978,11 +4978,10 @@ return [
     'Länge × Breite, gebogen'
         => 'Length × breadth, bent',
     'Kernbereich markieren — außen chromatische Aberration (Farbsäume)' => 'Mark the core area — chromatic aberration (colour fringes) outside',
-    'Ausschnitt: Rahmen aufziehen, ein Klick entfernt ihn' => 'Crop: draw a frame, a click removes it',
-    'Zieh einen Rahmen auf oder klicke zwei Ecken an.' => 'Draw a frame or click two corners.',
     'Ausschnitt' => 'Crop',
     'Ganzes Bild' => 'Whole picture',
-    'Nur den Ausschnitt speichern' => 'Save the crop only',
+    'Ausschnitt setzen — oder klicke ins Bild' => 'Set a crop — or click in the picture',
+    'Der Ausschnitt ließ sich nicht machen, gespeichert wird das ganze Bild.' => 'The crop could not be made, the whole picture is saved.',
     'Das ganze Bild speichern' => 'Save the whole picture',
     'Statistik zeigen'
         => 'Show statistics',
