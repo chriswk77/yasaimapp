@@ -106,8 +106,9 @@ The scale:
 
 **A test belongs to what it guards, not to the moment.** `tests/columns.php`
 matters when an SQL string was touched, `tests/serviceworker.mjs` when
-caching rules were, `tests/sizes.php` when a size was written out. None of
-them has anything to say about a renamed button.
+caching rules were or a script opens a store of its own (`caches.open`),
+`tests/sizes.php` when a size was written out. None of them has anything to
+say about a renamed button.
 
 **ONE TEST NEEDS A BROWSER, and it is the only one.**
 `node tests/neighbours.mjs` measures what stands side by side in a row and

@@ -117,6 +117,22 @@ const ORIGINALS = 'yasaimapp-originals-v1';
  */
 const VECTOR_ASSETS = 'vector-assets';
 
+/**
+ * THE PROTECTED AREAS SOMEONE FETCHED PER STATE (assets/js/protectedareas.js,
+ * which owns this store — the name here MUST stay the one there): Verwaltung
+ * → Offline → Offline-Daten, megabytes per state, downloaded on purpose for
+ * the woods. The worker neither reads nor writes it.
+ *
+ * KEPT SINCE 24.12.2026, and missing until then: every changed version of
+ * this file emptied it on every device — measured in Chrome, two states on
+ * the device before, none after, and nothing said so. It is the second
+ * store that fell through this list (see ORIGINALS), so remembering it is no
+ * longer what guards it: tests/serviceworker.mjs gathers every store a
+ * script opens, runs the activation below over them and names the one that
+ * does not survive.
+ */
+const PROTECTED_AREAS = 'protected-areas';
+
 self.addEventListener('install', (e) => {
     // No preloading: The addresses of the code files carry a version tag
     // not known here. They land in the cache by themselves on first
@@ -129,10 +145,11 @@ self.addEventListener('activate', (e) => {
         // Clean away old versions — but keep the tiles, they were dearly
         // bought and are not tied to the code version. And keep 'inpaint',
         // the „Entfernen" tool's 66 MB (inpaint.js): the user agreed to
-        // fetch them once, and a deployment must not make it twice.
+        // fetch them once, and a deployment must not make it twice. The
+        // protected areas for the same reason — see PROTECTED_AREAS.
         const names = await caches.keys();
         await Promise.all(names
-            .filter(n => n !== PAGES && n !== PROGRAM && n !== VOLATILE && n !== PHOTOS && n !== VECTOR_ASSETS && n !== ORIGINALS
+            .filter(n => n !== PAGES && n !== PROGRAM && n !== VOLATILE && n !== PHOTOS && n !== VECTOR_ASSETS && n !== ORIGINALS && n !== PROTECTED_AREAS
                       && n !== 'arten' && n !== 'species' && n !== 'inpaint' && !n.startsWith('gebiet-') && !n.startsWith('area-'))
             .map(n => caches.delete(n)));
         await self.clients.claim();
