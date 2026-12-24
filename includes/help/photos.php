@@ -196,7 +196,7 @@ help_list([
 help_p(
     t('**Objektiv eichen:** Klicke auf das Maßstab-Zeichen neben „Objektiv“, lege ein Objektmikrometer auf und folge den Schritten. Das machst du einmal je Objektiv. Danach haben alle Fotos gleich den richtigen Maßstab.'),
     t('**Der Kernbereich** ist ein Kreis, den du um den scharfen Teil des Bildes legst. Er ist nur ein Hinweis für dich, das Foto bleibt ganz.'),
-    t('**Ausschneiden:** Das geht nach dem Aufnehmen, dort, wo du den Motivnamen wählst. Klicke im Foto auf die Stelle, die du behalten willst, zum Beispiel auf eine Spore. Den Rahmen kannst du verschieben und an den Ecken größer oder kleiner ziehen. Gespeichert wird dann nur, was im Rahmen liegt. „Ganzes Bild“ nimmt den Rahmen wieder weg.'),
+    t('**Ausschneiden:** Das geht nach dem Aufnehmen, dort, wo du den Motivnamen wählst. Klicke im Foto auf die Stelle, die du behalten willst, zum Beispiel auf eine Spore. Der Rahmen hat die Größe vom letzten Mal. Für eine neue Größe zieh mit gedrückter Maustaste einen eigenen Rahmen auf. Den Rahmen kannst du verschieben und an den Linien und Ecken größer oder kleiner ziehen. Am runden Knopf drehst du ihn, zum Beispiel entlang einer Zystide. Gespeichert wird dann nur, was im Rahmen liegt, und zwar gerade gestellt. „Ganzes Bild“ nimmt den Rahmen wieder weg.'),
     t('Zwischen „Mikroskop“ und „Fund“ kannst du wechseln, die Kamera läuft weiter. Öffnest du einen anderen Fund, gehen die nächsten Fotos dorthin.'),
 );
 help_hint(t('Messungen im Livebild sind nur zum schnellen Nachsehen und werden nicht gespeichert. Miss am gespeicherten Foto ([[messwerkzeuge]]). Mikrofotos werden auf 2048 Pixel verkleinert; das schaltest du unter „Maßstab-Vorlagen“ aus ([[messen]]).'));

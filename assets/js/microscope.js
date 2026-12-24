@@ -3011,8 +3011,8 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         const taken = new Date();
         return {
             key: zoneKey(),
-            /** The part `rect` (shares of width and height) as a file with
-             *  its own scale — null when it cannot be made. */
+            /** The part `rect` (shares of width and height, and an angle —
+             *  cropframe.js) as a file with its own scale — null when it cannot be made. */
             cut: async (rect) => {
                 try {
                     const bitmap = await createImageBitmap(file);
@@ -3038,6 +3038,18 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
     function cutPixels(rect, { w, h }) {
         // The size rounded by itself, not from the two edges, and the place moved to it: a square stays one.
         const cw = Math.min(w, Math.round(rect.w * w)), ch = Math.min(h, Math.round(rect.h * h));
+        const angle = rect.angle ?? 0;
+        if (angle !== 0) {
+            if (cw < 16 || ch < 16) return null;
+            let cx = (rect.x + rect.w / 2) * w, cy = (rect.y + rect.h / 2) * h;
+            // On whole pixels where the turn is a quarter: nothing is resampled then.
+            if (angle % 90 === 0) {
+                const [tw, th] = angle % 180 === 0 ? [cw, ch] : [ch, cw];
+                cx = Math.round(cx - tw / 2) + tw / 2;
+                cy = Math.round(cy - th / 2) + th / 2;
+            }
+            return { x: cx - cw / 2, y: cy - ch / 2, w: cw, h: ch, angle, from: w };
+        }
         const x0 = Math.min(w - cw, Math.max(0, Math.round(rect.x * w))), y0 = Math.min(h - ch, Math.max(0, Math.round(rect.y * h)));
         if (cw < 16 || ch < 16 || (cw === w && ch === h)) return null;
         return { x: x0, y: y0, w: cw, h: ch, from: w };
@@ -3054,9 +3066,17 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         if (!scale || !cut || !scale.width) return scale;
         return { ...scale, um: scale.um * scale.width / cut.from, width: cut.w };
     }
-    /** A canvas holding only the cut of `source` (a canvas or a bitmap). */
+    /** A canvas holding only the cut of `source` (a canvas or a bitmap),
+     *  upright: a turned frame's top is the picture's top. Turning keeps
+     *  every length, so the scale needs no word about the angle. */
     function cutCanvas(source, cut) {
         const out = cpuCanvas(cut.w, cut.h);
+        if (cut.angle) {
+            out.g.imageSmoothingQuality = 'high';
+            out.g.translate(cut.w / 2, cut.h / 2);
+            out.g.rotate(-cut.angle * Math.PI / 180);
+            out.g.translate(-cut.w / 2, -cut.h / 2);
+        }
         out.g.drawImage(source, -cut.x, -cut.y);
         return out;
     }

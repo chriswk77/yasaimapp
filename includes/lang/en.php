@@ -10315,6 +10315,8 @@ return [
         => 'choose all photos',
     'Ausschnitt %d × %d Pixel aus dem Kamerabild %d × %d Pixel.'
         => 'Cut of %d × %d pixels from the camera picture of %d × %d pixels.',
+    'Ausschnitt %d × %d Pixel aus dem Kamerabild %d × %d Pixel, um %s° gedreht.'
+        => 'Cut of %d × %d pixels from the camera picture of %d × %d pixels, turned by %s°.',
     'Maßstab: 1 Pixel = %s µm (%s).'
         => 'Scale: 1 pixel = %s µm (%s).',
     'Maßstab: 1 Pixel = %s µm.'

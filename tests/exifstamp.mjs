@@ -379,6 +379,12 @@ console.log('\nA micrograph\'s geometry (18.12.2026)\n');
     check(back?.frame?.w === 3584 && back.frame.h === 2746 && back.cut?.x === 896 && back.cut.w === 1792
           && Math.abs(back.um - 0.0469) < 1e-9 && back.name === '100x',
         'written and read back: camera picture, cut, µm per pixel, objective');
+    check(!('angle' in back.cut), 'a straight cut carries no angle');
+    const turned = stampJpeg(CANVAS_JPEG, { captured: true, from: { w: 1792, h: 1792 }, to: { w: 1792, h: 1792 }, when,
+        micro: microOf(frame, { ...cut, angle: -32.456 }, cutScale, cut.w) });
+    check(readMicro(turned)?.cut?.angle === -32.46
+          && readExif(turned).description.includes('Ausschnitt 1792 × 1792 Pixel aus dem Kamerabild 3584 × 2746 Pixel, um -32,5° gedreht.'),
+        'a turned cut names its angle, in numbers and in the note');
     const read = readExif(shot);
     check(read.description.includes('Ausschnitt 1792 × 1792 Pixel aus dem Kamerabild 3584 × 2746 Pixel.')
           && read.description.endsWith('Maßstab: 1 Pixel = 0,0469 µm (100x).'),

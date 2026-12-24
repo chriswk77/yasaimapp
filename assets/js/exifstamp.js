@@ -106,6 +106,10 @@ export function noteText(info) {
        MICROGRAPH GEOMETRY below) — a fact that never changes, so it may
        stand in every place the note goes. */
     const cut = info.micro?.cut, frame = info.micro?.frame;
+    if (cut?.angle && frame) {
+        return base + ' ' + t('Ausschnitt %d × %d Pixel aus dem Kamerabild %d × %d Pixel, um %s° gedreht.', cut.w, cut.h, frame.w, frame.h,
+            cut.angle.toLocaleString(lang, { maximumFractionDigits: 1 }));
+    }
     return cut && frame
         ? base + ' ' + t('Ausschnitt %d × %d Pixel aus dem Kamerabild %d × %d Pixel.', cut.w, cut.h, frame.w, frame.h)
         : base;
@@ -176,6 +180,9 @@ function workNote(info) {
  *   FrameWidth/Height   the camera's picture the shot came from
  *   CutX/Y/Width/Height the cut inside it, in the camera's pixels — absent
  *                       for a whole picture
+ *   CutAngle            degrees clockwise the cut was turned about its
+ *                       middle, X/Y being its corner before that; absent
+ *                       for a straight one (24.12.2026, cropframe.js)
  *   UmPerPixel          µm per pixel OF THIS FILE, ScaleName the objective
  *   ScaleNote           the same as a sentence, which also stands in the
  *                       note — kept apart so the server can find and
@@ -201,7 +208,7 @@ function workNote(info) {
  * head of a JPEG or WebP as text: our attributes are written by us, in one
  * form, and need no XML parser.
  * @param {ArrayBuffer|Uint8Array} buffer the first few hundred kilobytes
- * @returns {{frame?: {w: number, h: number}, cut?: {x: number, y: number, w: number, h: number},
+ * @returns {{frame?: {w: number, h: number}, cut?: {x: number, y: number, w: number, h: number, angle?: number},
  *            um?: number, name?: string, note?: string, original?: {w: number, h: number}}|null}
  */
 export function readMicro(buffer) {
@@ -223,6 +230,7 @@ export function readMicro(buffer) {
     if (num('FrameWidth') && num('FrameHeight')) out.frame = { w: num('FrameWidth'), h: num('FrameHeight') };
     if (out.frame && num('CutWidth') && num('CutHeight')) {
         out.cut = { x: Number(value('CutX')) || 0, y: Number(value('CutY')) || 0, w: num('CutWidth'), h: num('CutHeight') };
+        if (Number(value('CutAngle'))) out.cut.angle = Number(value('CutAngle'));
     }
     if (num('UmPerPixel')) out.um = num('UmPerPixel');
     if (value('ScaleName')) out.name = value('ScaleName');
@@ -257,7 +265,7 @@ export function microOf(frame, cut, scale, fileWidth) {
         * (scale.width || fileWidth) / fileWidth : null;
     return {
         frame,
-        cut: cut ? { x: cut.x, y: cut.y, w: cut.w, h: cut.h } : null,
+        cut: cut ? { x: cut.x, y: cut.y, w: cut.w, h: cut.h, ...(cut.angle ? { angle: cut.angle } : {}) } : null,
         um: Number.isFinite(um) && um > 0 ? um : null,
         name: scale?.name ?? null,
     };
@@ -628,7 +636,8 @@ function microAttributes(micro) {
         out += `    yasaimapp:FrameWidth="${whole(micro.frame.w)}"\n    yasaimapp:FrameHeight="${whole(micro.frame.h)}"\n`;
         if (micro.cut?.w > 0 && micro.cut?.h > 0) {
             out += `    yasaimapp:CutX="${whole(micro.cut.x)}"\n    yasaimapp:CutY="${whole(micro.cut.y)}"\n`
-                + `    yasaimapp:CutWidth="${whole(micro.cut.w)}"\n    yasaimapp:CutHeight="${whole(micro.cut.h)}"\n`;
+                + `    yasaimapp:CutWidth="${whole(micro.cut.w)}"\n    yasaimapp:CutHeight="${whole(micro.cut.h)}"\n`
+                + (micro.cut.angle ? `    yasaimapp:CutAngle="${Number(micro.cut.angle.toFixed(2))}"\n` : '');
         }
     }
     if (micro.um > 0) {

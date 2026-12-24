@@ -1253,7 +1253,8 @@ body.detail-collapsed .detail { width: var(--grip-width); }
 }
 #photo-subject-window.is-microscope .photo-subject-frame.is-zoomed:active { cursor: grabbing; }
 /* THE CROP FRAME (cropframe.js): the drawing lets every press through, only
-   its inside and its corners catch the pointer. */
+   its inside, its lines, corners and knob catch the pointer. The cursor is
+   the script's — which way a line runs depends on the frame's angle. */
 .crop-frame {
     position: absolute;
     inset: 0;
@@ -1261,9 +1262,7 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     height: 100%;
     pointer-events: none;
 }
-.crop-frame-grab { pointer-events: all; touch-action: none; cursor: move; }
-.crop-frame-grab:is([data-crop="nw"], [data-crop="se"]) { cursor: nwse-resize; }
-.crop-frame-grab:is([data-crop="ne"], [data-crop="sw"]) { cursor: nesw-resize; }
+.crop-frame-grab { pointer-events: all; touch-action: none; }
 .crop-frame-word {
     font-size: 1.1rem;
     font-weight: 700;
