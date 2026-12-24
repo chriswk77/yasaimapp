@@ -155,7 +155,10 @@ function boxesMeet(a, b, gap) {
 /**
  * Edge labels placed together. Each request is what edgeLabel takes —
  * {x1, y1, x2, y2, text, fontSize, awayX, awayY} — plus an optional
- * opacity; returns the SVG of all of them, leaders included.
+ * opacity; returns the SVG of all of them, leaders included. A request that
+ * says whose number it is (owner) comes back in a group carrying it, and
+ * with the box it was given (request.box): the photo window lets the numbers
+ * near the pointer step aside (photowindow.js, asideSync).
  */
 export function placedEdgeLabels(requests, style, hair = 1, family = 'sans-serif') {
     const placed = [];
@@ -209,7 +212,13 @@ export function placedEdgeLabels(requests, style, hair = 1, family = 'sans-serif
                   stroke-width="${fontSize / 8}" paint-order="stroke"
                   text-anchor="middle" dominant-baseline="middle"
                   transform="rotate(${ang} ${box.cx} ${box.cy})">${text}</text>`;
-        out += r.opacity != null && r.opacity < 1 ? `<g opacity="${r.opacity}">${svg}</g>` : svg;
+        const pale = r.opacity != null && r.opacity < 1 ? ` opacity="${r.opacity}"` : '';
+        if (r.owner != null) {
+            r.box = box;
+            out += `<g class="photo-measure-number" data-measure="${r.owner}"${pale}>${svg}</g>`;
+        } else {
+            out += pale ? `<g${pale}>${svg}</g>` : svg;
+        }
     }
     return out;
 }

@@ -9634,9 +9634,10 @@ export function mountPhotoWindow(host) {
        which no longer stand inside its group. */
     let labelQueue = null;
     let labelOpacity = 1;
+    let labelOwner = null;   // whose number it is, by its place in drawnMeasures (asideSync)
     function svgEdgeLabel(x1, y1, x2, y2, text, fontSize, awayX = null, awayY = null) {
         if (labelQueue !== null) {
-            labelQueue.push({ x1, y1, x2, y2, text, fontSize, awayX, awayY, opacity: labelOpacity });
+            labelQueue.push({ x1, y1, x2, y2, text, fontSize, awayX, awayY, opacity: labelOpacity, owner: labelOwner });
             return '';
         }
         return measureDraw.edgeLabel(x1, y1, x2, y2, text, fontSize, measureStyle, awayX, awayY);
@@ -9753,6 +9754,16 @@ export function mountPhotoWindow(host) {
        after the third tap the whole rectangle follows it to the second
        side (fourClickGuide). In original pixels, like the taps. */
     let measureHover = null;
+    /* THE FINISHED MEASURES STEP ASIDE WHERE ONE MEASURES (asideSync says
+       how). Up here for the same reason as frameRect: drawOverlay() and
+       toolChoiceSync() reach for it long before its code. */
+    const ASIDE_REACH = 60;     // how near is near, in screen pixels
+    let drawnMeasures = [];     // what the overlay shows: [{ m, numbers, els, runs }]
+    let asideAt       = null;   // the pointer over the picture, on the screen — null beside it and for a finger
+    let asideFinger   = false;  // the last press was a finger's
+    let asideQueued   = false;
+    let measuredJust  = null;   // the measure finished a moment ago: { m, at }
+    let measuredLast  = null;   // … and the last one finished at all
     const FOUR_CLICKS = ['rect', 'cutout', 'cystid', 'crop'];
     const fourClicking = () => FOUR_CLICKS.includes(measureMode) && frameRect === null
         && measurePoints.length > 0 && measurePoints.length < 4;
@@ -10068,28 +10079,32 @@ export function mountPhotoWindow(host) {
         const someChosen = drawn.some(isChosen);
         // The chosen one's numbers are placed first: they keep their spot.
         const chosenLabels = [], otherLabels = [];
+        /* EACH MEASURE IN A GROUP OF ITS OWN, its numbers in others with the
+           same number (labelOwner): what steps aside under the pointer only
+           changes a class on them, and nothing is drawn anew (asideSync).
+           The third a paler one keeps stands on that group too, so stepping
+           aside replaces it instead of multiplying with it. */
+        drawnMeasures = drawn.map((m) => ({ m, numbers: [], els: [], runs: null }));
         try {
-            for (const m of drawn) {
-                if (isChosen(m)) {
-                    labelQueue = chosenLabels;
-                    lineWeight = 2;
-                    inner += drawMeasure(m, umPerPx, fontSize);
-                    lineWeight = 1;
-                } else {
-                    labelQueue = otherLabels;
-                    labelOpacity = someChosen ? .35 : 1;
-                    const drawing = drawMeasure(m, umPerPx, fontSize);
-                    inner += someChosen ? `<g opacity=".35">${drawing}</g>` : drawing;
-                    labelOpacity = 1;
-                }
-            }
+            drawn.forEach((m, i) => {
+                const chosen = isChosen(m);
+                labelOwner = i;
+                labelQueue = chosen ? chosenLabels : otherLabels;
+                lineWeight = chosen ? 2 : 1;
+                labelOpacity = someChosen && !chosen ? .35 : 1;
+                inner += `<g class="photo-measure-drawn" data-measure="${i}"${labelOpacity < 1 ? ` opacity="${labelOpacity}"` : ''}>`
+                    + drawMeasure(m, umPerPx, fontSize) + '</g>';
+            });
         } finally {
             labelQueue = null;
+            labelOwner = null;
             lineWeight = 1;
             labelOpacity = 1;
         }
         overlayFont ??= getComputedStyle(photoOverlay).fontFamily || 'sans-serif';
-        inner += measureDraw.placedEdgeLabels([...chosenLabels, ...otherLabels], measureStyle, overlayHair, overlayFont);
+        const labels = [...chosenLabels, ...otherLabels];
+        inner += measureDraw.placedEdgeLabels(labels, measureStyle, overlayHair, overlayFont);
+        for (const l of labels) if (l.box) drawnMeasures[l.owner]?.numbers.push(l.box);
         /* THE MEASURE BEING SET, in a group of its own: it stays in sight
            while M hides the drawings (17.11.2026: „bei mehreren
            Maßen wird das irgendwann unübersichtlich. Man sieht nicht mehr
@@ -10125,6 +10140,8 @@ export function mountPhotoWindow(host) {
         inner += drawSelection();
         photoOverlay.innerHTML = viewWrap(inner);
         viewUnmirror(photoOverlay);
+        for (const g of photoOverlay.querySelectorAll('[data-measure]')) drawnMeasures[g.dataset.measure]?.els.push(g);
+        asideSync();
         textCaretPlace();
         // What follows answers a change of the measures, never one of the zoom (overlayZoomed).
         if (overlayZoomOnly) return;
@@ -10147,6 +10164,161 @@ export function mountPhotoWindow(host) {
         // changed — the tile of the measure says so (thumbsFocusSync).
         thumbsFocusSync();
     }
+
+    /* --- The finished measures step aside where one measures ------------------
+       24.12.2026: „Manchmal stören nämlich die vorhandenen Maße oder
+       Ausschnitte, die dauernd angezeigt werden … dass quasi, solange man
+       aktiv irgendwie Maße setzt, alles ausgeblendet wird. Oder vielleicht
+       sogar … nur das ausgeblendet wird, wo ich mit der Maus in die Nähe
+       komme. Das wäre natürlich noch komfortabler."
+
+       THE SECOND OF THE TWO, WITH A MEASURING TOOL IN HAND: what stands
+       within ASIDE_REACH of the pointer steps back, the rest stays. Hiding
+       everything from the first click on would have come one click too late —
+       the first point wants the bare outline as much as the last — and in a
+       series the whole drawing would have flashed between two spores.
+
+         – THE NUMBERS GO, THE LINES LEAVE A BREATH (photowindow.css). Gone
+           altogether, a spore would be measured twice and nobody would know.
+         – NEAR IS NEAR A LINE OR A NUMBER, not inside a frame: the rim of a
+           rectangle round half the picture is in nobody's way in its middle.
+         – FROM THE FIRST CLICK ON the whole measure is kept clear, not only
+           the pointer: everything along its points and the line to the
+           pointer, and round and in the cutout being measured into.
+         – THE ONE JUST FINISHED STAYS until the pointer goes on (measuredJust),
+           or one would never see whether it sits. Under M too, where every
+           measure used to be gone the moment it was done.
+         – A FINGER HAS NO HOVER: there everything else steps back from the
+           first tap to the finished measure — the first of the two ideas.
+
+       NOT WITH „AUSWÄHLEN": there one wants to take hold of the measures. Not
+       with text and arrow: whoever places words must see what they would
+       cover. And not the measure picked by its tile, which one is looking
+       for — until the next is begun.
+       ONLY CLASSES CHANGE, never the drawing (guideDraw says what a redraw
+       under the pointer once cost). */
+    function asideTool() {
+        return calibrating !== null
+            || (measureMode !== null && measureMode !== 'text' && measureMode !== 'arrow');
+    }
+    /** A measure is begun and not yet done — its first point stands, or its cutout does. */
+    function asideSetting() {
+        return measurePoints.length > 0 || frameRect !== null || boxDraw !== null || (calibrating?.length ?? 0) > 0;
+    }
+
+    /** A run of points with the box round it: {pts, closed, x0, y0, x1, y1}. */
+    function asideRun(pts, closed = false) {
+        const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+        return { pts, closed, x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+    }
+    /** What a drawn measure covers, in natural pixels: its lines and its numbers. */
+    function asideRuns({ m, numbers }) {
+        const across = measureAcross(m);
+        const natural = (pts) => pts.map(([x, y]) => [x * across, y * across]);
+        const runs = numbers.map((b) => asideRun([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [
+            b.cx + b.ux * b.hw * u - b.uy * b.hh * v, b.cy + b.uy * b.hw * u + b.ux * b.hh * v]), true));
+        if (m.type === 'text') runs.push(asideRun(textBox(m).corners, true));
+        else if (m.type === 'arrow') {
+            runs.push(asideRun(arrowGeometry(m).outline, true));
+            const words = arrowWords(m);
+            if (words) runs.push(asideRun(words.corners, true));
+        } else if (m.type === 'box') {
+            const g = boxGeometry(m);
+            if (g) runs.push(asideRun(g.corners, true));
+        } else if (m.type === 'sector') {
+            const g = sectorGeometry(m);
+            if (g) {
+                const cos = Math.cos(g.theta), sin = Math.sin(g.theta);
+                runs.push(asideRun(Array.from({ length: 36 }, (_, i) => {
+                    const x = g.a * Math.cos(i * Math.PI / 18), y = g.b * Math.sin(i * Math.PI / 18);
+                    return [g.c[0] + x * cos - y * sin, g.c[1] + x * sin + y * cos];
+                }), true));
+            }
+        } else if (m.type === 'line' || m.type === 'path') runs.push(asideRun(natural(m.points)));
+        else {
+            runs.push(asideRun(rectGeometry(natural(m.points)).corners, true));
+            for (const mi of m.inner ?? []) runs.push(asideRun(natural(mi.points)));
+        }
+        return runs;
+    }
+    /** What is to be kept clear: the pointer, and with a measure begun its points up to it and its cutout. */
+    function asideZone() {
+        const at = asideAt === null ? null : clientNatural(...asideAt)?.p ?? null;
+        const zone = [];
+        const line = [...(calibrating ?? measurePoints), ...(at ? [at] : [])];
+        if (line.length) zone.push(asideRun(line));
+        if (boxDraw !== null) zone.push(asideRun([boxDraw.start, boxDraw.now]));
+        if (frameRect !== null) {
+            const across = measureAcross(frameRect.m);
+            zone.push(asideRun(rectGeometry(frameRect.m.points.map(([x, y]) => [x * across, y * across])).corners, true));
+        }
+        return zone;
+    }
+    function segmentsCross(a, b, c, d) {
+        const side = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+        return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+    }
+    function runsNear(zone, run, reach) {
+        if (run.x0 - reach > zone.x1 || run.x1 + reach < zone.x0
+            || run.y0 - reach > zone.y1 || run.y1 + reach < zone.y0) return false;
+        // Inside the cutout being measured into, however far from its rim.
+        if (zone.closed && insidePolygon(run.pts[0], zone.pts)) return true;
+        const edges = ({ pts, closed }) => (pts.length === 1 ? [[pts[0], pts[0]]]
+            : [...pts.slice(1).map((q, i) => [pts[i], q]), ...(closed ? [[pts[pts.length - 1], pts[0]]] : [])]);
+        const mine = edges(zone);
+        for (const [c, d] of edges(run)) {
+            for (const [a, b] of mine) {
+                if (Math.min(segmentDistance(a, c, d), segmentDistance(b, c, d),
+                    segmentDistance(c, a, b), segmentDistance(d, a, b)) <= reach || segmentsCross(a, b, c, d)) return true;
+            }
+        }
+        return false;
+    }
+    /** Which measures step back right now, said by their classes. */
+    function asideSync() {
+        const tool = asideTool(), setting = tool && asideSetting();
+        // Gone on: the next one begun, the tool down, the pointer away from where the last point was set.
+        if (measuredJust !== null && (!tool || setting || asideAt === null || measuredJust.at === null
+            || Math.hypot(asideAt[0] - measuredJust.at[0], asideAt[1] - measuredJust.at[1]) > ASIDE_REACH)) measuredJust = null;
+        const zone = tool && !asideFinger ? asideZone() : [];
+        const reach = screenUnits(ASIDE_REACH);
+        for (const d of drawnMeasures) {
+            const inHand = tool && (d.m === frameRect?.m || d.m === measuredJust?.m);
+            const picked = !setting && d.m === measureFocus && d.m !== measuredLast;
+            const aside = tool && !inHand && !picked && (asideFinger ? setting
+                : zone.length > 0 && (d.runs ??= asideRuns(d)).some((run) => zone.some((z) => runsNear(z, run, reach))));
+            for (const g of d.els) {
+                g.classList.toggle('is-aside', aside);
+                g.classList.toggle('is-in-hand', inHand);
+            }
+        }
+    }
+    /** The same once per frame — for the pointer's moves and a tool taken up under a resting pointer. */
+    function asideSoon() {
+        if (asideQueued) return;
+        asideQueued = true;
+        requestAnimationFrame(() => { asideQueued = false; asideSync(); });
+    }
+    /** A measure is done: it stays in sight where it was finished. */
+    function measuredSay(m) {
+        measuredLast = m;
+        measuredJust = { m, at: asideAt };
+    }
+    // The press says where the pointer is as well: a browser hands its moves over once per frame, and may be behind.
+    photoFrame.addEventListener('pointerdown', (e) => {
+        asideFinger = e.pointerType === 'touch';
+        asideAt = asideFinger ? null : [e.clientX, e.clientY];
+    }, true);
+    photoFrame.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return;
+        asideFinger = false;
+        asideAt = [e.clientX, e.clientY];
+        if (asideTool()) asideSoon();
+    }, true);
+    photoFrame.addEventListener('pointerleave', () => {
+        asideAt = null;
+        if (asideTool()) asideSoon();
+    });
 
     /**
      * The rectangle out of the four taps (28.08.2026): taps 1+2
@@ -11294,6 +11466,7 @@ export function mountPhotoWindow(host) {
             row.classList.toggle('is-active', row.dataset.tool === current.mode);
         }
         drawingsSync();
+        asideSoon();
     }
 
     /** Open or close the tool menu. */
@@ -11387,6 +11560,7 @@ export function mountPhotoWindow(host) {
                 measureSaveQueue();
             }
             document.getElementById('photo-measure-clear').hidden = false;
+            measuredSay(done);
         }
         measurePoints = [];
         drawOverlay();
@@ -11532,6 +11706,7 @@ export function mountPhotoWindow(host) {
         if (fr.m.inner.length >= (CYSTID_PROFILES[fr.m.profile] ? cystidSteps(fr.m.profile).length : 2)) {
             frameJustDone = fr.armed ? { m: fr.m, free: fr.free } : null;
             frameClose();
+            if (fr.armed) measuredSay(fr.m);
             // Off a selection, the unit is handed back selected — the fresh
             // points get their handles right away, ready for a correction.
             if (!fr.armed) measureSelected = { m: fr.m, free: fr.free };
@@ -16288,6 +16463,8 @@ export function mountPhotoWindow(host) {
             if (measureMode === 'cutout' || measureMode === 'cystid') {
                 frameRect = { m: done, free: statsLabel === MEASURE_FREE, armed: true, mode: measureMode };
                 frameOffer();
+            } else {
+                measuredSay(done);
             }
         }
         drawOverlay();

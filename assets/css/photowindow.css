@@ -3431,6 +3431,15 @@
    rides with the pointer (photowindow.js, drawOverlay): hidden with the
    rest, the next one would be measured blind. */
 .photo-window-image.is-drawings-hidden .photo-measure-setting { visibility: visible; }
+/* …and the cutout being measured into, and the measure finished a moment ago,
+   until the pointer goes on (photowindow.js, asideSync). */
+.photo-window-image.is-drawings-hidden :is(.photo-measure-drawn, .photo-measure-number).is-in-hand { visibility: visible; }
+/* WHERE ONE MEASURES THE FINISHED MEASURES STEP ASIDE (photowindow.js,
+   asideSync): the numbers go, the lines leave a breath, so one sees both the
+   outline and that it was measured already. */
+.photo-measure-drawn, .photo-measure-number { transition: opacity .12s; }
+.photo-measure-drawn.is-aside { opacity: .3; }
+.photo-measure-number.is-aside { opacity: 0; }
 /* …and what a press would take in „Ausbessern" — the chosen place under the
    pointer, or the place whose pin it rests on (photowindow.js, spotReveal,
    spotPeek): the pointer asked for it. */
