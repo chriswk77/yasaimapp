@@ -383,24 +383,14 @@ return [
         => '<strong>At the find spot:</strong> the location button places the point where the device sees you — with the accuracy next to it, so you know how seriously you may take it.',
     '<strong>Am Garmin-Gerät:</strong> per USB anschliessen — es meldet sich als Laufwerk. Im Ordner <code>Garmin</code> liegt <code>GPX/</code>, darin die Dateien. Die gewünschte kopieren und hier hochladen.'
         => '<strong>On the Garmin device:</strong> connect via USB — it shows up as a drive. The folder <code>Garmin</code> holds <code>GPX/</code>, and in it the files. Copy the one you want and upload it here.',
-    '<strong>Arten:</strong> welche Gruppen das Titelfeld vorschlägt.'
-        => '<strong>Species:</strong> which groups the title field suggests.',
     '<strong>Auf der Karte:</strong> „Punkt setzen" antippen, dann in die Karte tippen. Erneutes Antippen bricht ab.'
         => '<strong>On the map:</strong> tap "Set point", then tap into the map. Tapping again cancels.',
     'Das geht noch nicht. Zuerst muss der Verwalter dieser Seite YASAIMAPP bei %s anmelden. Dadurch sieht niemand etwas von deiner Cloud. Danach verbindest du hier dein eigenes %s.'
         => 'This does not work yet. First the administrator of this site has to register YASAIMAPP with %s. Nobody sees anything of your cloud through that. Then you connect your own %s here.',
-    '<strong>Das MTB in der Vorschau:</strong> Manche Tabellenanzeiger — auch die Schnellansicht mancher Cloud — halten <code>5815/431</code> für eine Rechnung, teilen und zeigen davon einen gekürzten Bruch: <code>27/2</code>. Andere Blätter sehen dann zwei- oder dreistellig aus. In der Datei steht der richtige Wert; nur die Anzeige rechnet.'
-        => '<strong>The MTB in the preview:</strong> some table viewers — including the quick view of some clouds — take <code>5815/431</code> for a calculation, divide, and show a reduced fraction of it: <code>27/2</code>. Other sheets then look two- or three-digit. The file holds the correct value; only the display calculates.',
-    '<strong>Ein Spiegel, kein Archiv:</strong> Was du in der Karte löschst, fehlt beim nächsten Durchgang auch in der Sicherung. Davor schützt der Papierkorb in der Karte, nicht dieser Ordner. Umgekehrt wird oben nie etwas gelöscht — auch beim Trennen der Verbindung bleibt alles liegen, was schon dort ist.'
-        => '<strong>A mirror, not an archive:</strong> what you delete in the map is also missing from the backup on the next pass. The trash in the map protects against that, not this folder. The other way round, nothing up there is ever deleted — even when disconnecting, everything that is already there stays.',
     '<strong>Es wird nicht neu gemessen</strong> — alle %s Meldungen tragen denselben Zeitstempel. Der Browser gibt eine einmal ermittelte Position immer wieder heraus, statt den Empfänger zu fragen. Warten hilft dagegen nicht.'
         => '<strong>No new measurements are taken</strong> — all %s reports carry the same timestamp. The browser keeps handing out a position it determined once instead of asking the receiver. Waiting will not help.',
-    '<strong>Fundnummer:</strong> das Muster für deine laufende Nummer.'
-        => '<strong>Find number:</strong> the pattern for your running number.',
     '<strong>geojson.io:</strong> oben „Save" → „GeoJSON". <strong>uMap:</strong> in den Karteneinstellungen der Bereich zum Teilen und Herunterladen bietet die Daten als GeoJSON an — auch je Ebene.'
         => '<strong>geojson.io:</strong> at the top "Save" → "GeoJSON". <strong>uMap:</strong> in the map settings, the sharing and download section offers the data as GeoJSON — per layer too.',
-    '<strong>Geräte:</strong> ein Gerät koppeln, das ohne Passwort auf deine Funde darf — für die Aufzeichnungs-App.'
-        => '<strong>Devices:</strong> pair a device that may access your finds without a password — for the recorder app.',
     '<strong>Google Earth im Browser:</strong> links unter „Projekte" das Projekt öffnen, im Menü „…" den Punkt zum Ausgeben als KML wählen.'
         => '<strong>Google Earth in the browser:</strong> open the project on the left under "Projects", in the "…" menu choose the entry for exporting as KML.',
     '<strong>Google Earth Pro (Rechner):</strong> links unter „Orte" mit der rechten Maustaste auf den Ordner, „Ort speichern unter&nbsp;…", als .kmz oder .kml sichern.'
@@ -413,18 +403,8 @@ return [
         => '<strong>Every day it is called "Tagestour" again</strong>, and that is no accident: two tours with the same name remain two — they are told apart not by their name but by an identifier of their own. Only when you start a second tour on <em>one</em> day does the suggestion count up: "Day tour #2".',
     '<strong>Keine Satellitenortung</strong> — keine der %s Meldungen trägt eine Höhe. Das spricht für eine Ortung ausschließlich über WLAN und Funkzelle.'
         => '<strong>No satellite positioning</strong> — none of the %s reports carries an elevation. That points to positioning via Wi-Fi and cell tower only.',
-    '<strong>Konto:</strong> Name, E-Mail-Adresse, Passwort.'
-        => '<strong>Account:</strong> name, e-mail address, password.',
     '<strong>Laufende Satellitenmessung</strong> — %s von %s Meldungen tragen eine Höhe, und die Position bewegt sich. Bleibt die Genauigkeit trotzdem schlecht, liegt es am Empfang vor Ort, nicht am Browser.'
         => '<strong>Ongoing satellite measurement</strong> — %s of %s reports carry an elevation, and the position moves. If accuracy still stays poor, it is down to local reception, not the browser.',
-    '<strong>Löschen der Exkursion:</strong> Die Funde der Gäste werden dabei endgültig gelöscht, samt Fotos — ohne Exkursion blieben sie sonst herrenlos zurück: gespeichert, aber für niemanden mehr erreichbar. Funde von Gästen, die ihre E-Mail-Adresse angegeben und sich angemeldet haben, ziehen stattdessen in deren Konto um. Funde von Leitern und angemeldeten Teilnehmern bleiben, wo sie sind, und verlieren nur den Bezug zur Exkursion. <strong>Wer Nachzüglern ihre Funde erhalten will, löscht die Exkursion also erst, wenn alle ihr Konto haben.</strong>'
-        => '<strong>Deleting the excursion:</strong> the finds of the guests are permanently deleted with it, photos included — without the excursion they would otherwise be left behind ownerless: stored, but reachable for nobody anymore. Finds of guests who gave their e-mail address and signed in move into their account instead. Finds of leaders and signed-in participants stay where they are and only lose the link to the excursion. <strong>So whoever wants latecomers to keep their finds deletes the excursion only once everyone has their account.</strong>',
-    '<strong>Oberfläche:</strong> Hintergrund, Markierungsfarbe und Sprache.'
-        => '<strong>Oberfläche:</strong> background, marking colour and language.',
-    '<strong>Offline-Daten:</strong> Namenslisten und Schutzgebiete, jedes einzeln zu holen und einzeln wieder zu entfernen.'
-        => '<strong>Offline data:</strong> name lists and protected areas, each fetched individually and removed individually again.',
-    '<strong>Offline-Gebiete:</strong> eine Fläche auf der Karte umranden, eine Zoomstufe wählen, herunterladen. Die Größe steht vorher da.'
-        => '<strong>Offline areas:</strong> outline an area on the map, choose a zoom level, download. The size is shown beforehand.',
     '<strong>Ohne Breiten- und Längenspalte geht es nicht weiter</strong> — bitte oben zuordnen und anwenden. Steht die Lage in EINER Spalte („50.1, 8.2"), einfach dieselbe Spalte als Breiten- UND Längengrad wählen.'
         => '<strong>Without a latitude and a longitude column it cannot go on</strong> — please assign above and apply. If the position sits in ONE column ("50.1, 8.2"), simply choose the same column as latitude AND longitude.',
     '<strong>Ort:</strong> gezeichnete Gebiete, Bundesländer, Gemeinden und Messtischblätter. Jede Auswahl verengt, was die anderen anbieten.'
@@ -642,8 +622,6 @@ return [
         => 'Find spot',
     'Das Fenster tritt zur Seite. Dann ziehst du den Marker mit dem Finger an die richtige Stelle und speicherst.'
         => 'The window steps aside. Then you drag the marker to the right spot with your finger and save.',
-    'Aufnehmen kannst du Freunde und Arbeitsgruppen — beides steht in Verwaltung → Kontakte. Ein Filter an der Freigabe teilt nur die Punkte, die passen, und lässt sich nach dem Anlegen nicht mehr ändern.'
-        => 'You can add friends and work groups — both stand in Administration → Contacts. A filter on the share passes on only the points that match, and cannot be changed anymore after creating it.',
     'aus %s'
         => 'from %s',
     'aus allen deinen Punkten'
@@ -1224,8 +1202,6 @@ return [
         => 'Files are missing.',
     'Dateien hierher ziehen'
         => 'Drag files here',
-    'Dateien hierherziehen oder klicken.'
-        => 'Drag files here or click.',
     'Daten auf dem Gerät'
         => 'Data on the device',
     'Datenbankabzug'
@@ -1256,8 +1232,6 @@ return [
         => 'From now on your finds belong to you alone.',
     'Jede Nacht legt YASAIMAPP eine Kopie deiner Funde in deine Cloud, in den Ordner <code>%s</code>. Für jeden Monat gibt es eine Tabelle. Du öffnest sie mit jedem Tabellenprogramm, zum Beispiel Excel. Über „Import" holst du sie wieder herein.'
         => 'Every night YASAIMAPP puts a copy of your finds into your cloud, in the folder <code>%s</code>. There is one table for each month. You open it with any spreadsheet program, for example Excel. Via "Import" you bring it back in.',
-    'Deine Gebiete, mit dem, was davon auf diesem Gerät liegt.'
-        => 'Your areas, with what of them lies on this device.',
     'Deine Listen — anklicken blendet ihre Punkte ein und aus.'
         => 'Your lists — clicking shows and hides their points.',
     'Dem Formular „%s" fehlen die Felder %s. Es wurde nichts geändert — deine Auswahl steht noch.'
@@ -1336,10 +1310,6 @@ return [
         => 'The point now lies in the trash of %s.',
     'Der Rand je Ebene muss zwischen 100 und 300 Prozent liegen.'
         => 'The margin per layer must be between 100 and 300 percent.',
-    'Der Reiter Offline mit einem Gebiet'
-        => 'The Offline tab with an area',
-    'Der Reiter Organisieren mit der Punkttabelle'
-        => 'The Organize tab with the point table',
     'Der Schlüssel für die Cloud-Zugänge fehlt in der config.php — die gespeicherte Verbindung lässt sich ohne ihn nicht lesen.'
         => 'The key for the cloud connections is missing from config.php — the stored connection cannot be read without it.',
     'Der Server liefert keine Eimer mehr, meldet aber offene.'
@@ -1386,8 +1356,6 @@ return [
         => ' The %s sublists move up one level, nothing beneath it is lost.',
     'Die %s Zeilen in %s werden gelöscht. Sie wieder einzuspielen dauert je nach Tabelle Minuten bis Stunden.'
         => 'The %s rows in %s are deleted. Re-importing them takes minutes to hours depending on the table.',
-    'Die Ablegefläche des Imports'
-        => 'The drop surface of the import',
     'die anderen: %s'
         => 'the others: %s',
     'die anderen: nur ansehen'
@@ -1424,8 +1392,6 @@ return [
         => 'The file data/cloud.php cannot be written — the server lacks the right to. The way via config.php remains then.',
     'Die Dateien gehen in der Karte unter Verwaltung → Import wieder hinein, ohne Umweg: die Spaltennamen sind dieselben, die der Import erwartet. Genauso öffnen sie sich in jedem Tabellenprogramm (Semikolon als Trennzeichen, UTF-8).'
         => 'The files go back into the map under Administration → Import, no detour: the column names are the very ones the import expects. They open just as well in any spreadsheet program (semicolon as separator, UTF-8).',
-    'Die Dateien öffnen sich in jedem Tabellenprogramm und gehen über <em>Verwaltung → Import</em> auch wieder herein. Es sind <strong>deine eigenen Funde</strong> — was dir über Freigaben oder Exkursionen nur angezeigt wird, gehört den anderen und wird in deren Cloud gesichert.'
-        => 'The files open in any spreadsheet program and also come back in via <em>Administration → Import</em>. They are <strong>your own finds</strong> — what is merely shown to you via shares or excursions belongs to the others and is backed up in their cloud.',
     'Die Datei lässt sich nicht lesen: %s'
         => 'The file cannot be read: %s',
     'Die Datei war zu gross für diesen Server (Grenze: %s).'
@@ -1488,8 +1454,6 @@ return [
         => 'The finds from %d excursions could not be fetched.',
     'Die Funde aus „%s" konnten nicht geholt werden.'
         => 'The finds from "%s" could not be fetched.',
-    'Die Funde der Gäste erscheinen unter Organisieren → Touren bei dir. Für die Karte im Gelände kannst du beim Anlegen ein Offline-Gebiet mitgeben; die Gäste laden es mit einem Tippen, und die Größe steht auf dem Knopf.'
-        => 'The finds of the guests appear with you under Organize → Tours. For the map in the field you can attach an offline area when creating; the guests download it with one tap, and the size stands on the button.',
     'Die Funde der Gäste werden endgültig gelöscht, samt Fotos. Funde von angemeldeten Teilnehmern und Leitern bleiben bei ihren Besitzern und verlieren nur den Bezug zur Exkursion „%s“.'
         => 'The guests\' finds are deleted for good, photos included. Finds of signed-in participants and leaders stay with their owners and only lose their reference to the excursion "%s".',
     'Die Fundfelder deiner Liste: Finder, Bestimmer, was du dort angelegt hast.'
@@ -1532,8 +1496,6 @@ return [
         => 'The list disappears from the share — nothing changes about the list itself or its points.',
     'Die Länge der Eichlinie fehlt oder ist unbrauchbar.'
         => 'The length of the calibration line is missing or unusable.',
-    'Die Mehrfachauswahl — das Kästchen im Kopf wählt alles Sichtbare.'
-        => 'The multi-selection — the checkbox in the header selects everything visible.',
     'Die Messungen brauchen die Migration 0092 — sie ist noch nicht eingespielt.'
         => 'The measurements need migration 0092 — it has not been applied yet.',
     'Die Messungen ließen sich nicht speichern.'
@@ -1730,16 +1692,6 @@ return [
         => 'The tabs: photos — and under "Einordnung" position, find time, lists and the find fields of your list.',
     'Der Zeitraum — oder eine Tour aus der Liste.'
         => 'The time range — or a tour from the list.',
-    'Die zwei Spalten links: Listen und Touren — die aktive regiert die Tabelle.'
-        => 'The two panes on the left: lists and tours — the active one governs the table.',
-    'Filter und Spalten der Tabelle.'
-        => 'Filter and columns of the table.',
-    'Export und Fundbericht für die Auswahl.'
-        => 'Export and find report for the selection.',
-    'Zeigen/Editieren: die Fläche umranden und die Zoomstufe wählen — je feiner, desto mehr Kacheln.'
-        => 'Show/edit: outline the area and pick the zoom level — the finer, the more tiles.',
-    'Offline-Daten: Namenslisten und Schutzgebiete, einzeln zu holen.'
-        => 'Offline data: name lists and protected areas, fetched one by one.',
     'Die beiden neuen Passwörter sind nicht gleich. Bitte tippe sie noch einmal.'
         => 'The two new passwords are not the same. Please type them again.',
     'Die Zoomstufe der Offline-Karte liegt zwischen 13 und 20.'
@@ -1844,12 +1796,8 @@ return [
         => 'one of them without a measurable size',
     'Eine der Farben ist keine.'
         => 'One of the colors is not a color.',
-    'Eine Exkursion ist ein gemeinsamer Ausflug: du legst sie an, zeigst den QR-Code, und die Gäste kartieren mit — <strong>ohne eigenes Konto</strong>. Sie geben Vorname und Nachname an, eine E-Mail-Adresse ist freiwillig.'
-        => 'An excursion is a joint outing: you create it, show the QR code, and the guests map along — <strong>without an account of their own</strong>. They give first and last name; an e-mail address is optional.',
     'Eine Exkursion sammelt Funde vieler Leute in einem Zeitfenster — auch von Gästen ohne Konto: Sie scannen den QR-Code, geben ihren Namen an und setzen los. Du bist Leiter und darfst hinterher alles bearbeiten, was auf ihr entstanden ist.'
         => 'An excursion collects finds of many people within a time window — including guests without an account: they scan the QR code, give their name and set off. You are the leader and may afterwards edit everything that came into being on it.',
-    'Eine Freigabe sammelt Listen mehrerer Leute. Jeder hängt eigene Listen hinein und nimmt sie wieder heraus; <strong>Punkte gehören immer dem, der sie gesetzt hat</strong>. Was darin hängt, sehen alle Mitglieder auf ihrer Karte.'
-        => 'A share collects lists of several people. Everyone hangs their own lists in and takes them out again; <strong>points always belong to whoever placed them</strong>. What hangs inside, all members see on their map.',
     'Eine Freigabe sammelt Listen mehrerer Leute. Jeder hängt eigene Listen hinein und nimmt sie wieder heraus — Punkte gehören immer dem, der sie gesetzt hat. Was hier hängt, sehen alle Mitglieder auf ihrer Karte.'
         => 'A share collects lists from several people. Everyone hangs in their own lists and takes them out again — points always belong to whoever set them. What hangs here is visible to all members on their map.',
     'Eine Linie bzw. Fläche bleibt draussen — das sind Wege und Umrisse, keine Funde.'
@@ -2521,8 +2469,6 @@ return [
         => 'Family',
     'Farbe'
         => 'Color',
-    'Farbe auf diesem Gerät'
-        => 'Color on this device',
     'Messlinien'
         => 'Measuring lines',
     'Randfarbe'
@@ -2605,8 +2551,6 @@ return [
         => 'Outline area: tap corner by corner, then "Done".',
     'Form'
         => 'Shape',
-    'Form auf diesem Gerät'
-        => 'Shape on this device',
     'Form der Markierung'
         => 'Marker shape',
     'Foto %s von %s'
@@ -2859,8 +2803,6 @@ return [
         => 'Changed — %s',
     'Gib dem Gerät einen Namen, damit du es später wiedererkennst.'
         => 'Give the device a name so you recognize it later.',
-    'Gibt ein Gast seine E-Mail-Adresse an, werden ihm seine Funde <strong>zugeschrieben, sobald er sich mit dieser Adresse anmeldet</strong> — auch Wochen später, das Konto darf neu sein. Er sieht seine Exkursionen dann unter Organisieren → Touren und darf die eigenen Funde weiter pflegen.'
-        => 'If a guest gives their e-mail address, their finds are <strong>credited to them as soon as they sign in with that address</strong> — even weeks later, the account may be new. They then see their excursions under Organize → Tours and may keep maintaining their own finds.',
     'Das gilt nur für dieses Gerät. So kannst du zum Beispiel am Handy hell und am Computer dunkel wählen.'
         => 'This applies only to this device. So you can choose light on the phone and dark on the computer, for example.',
     'Ging gerade nicht — ohne Netz bleibt die Anfrage stehen.'
@@ -2927,8 +2869,6 @@ return [
         => 'Take out?',
     'Herunterladen'
         => 'Download',
-    'Herunterladen, auffrischen, vom Gerät entfernen.'
-        => 'Download, refresh, remove from the device.',
     'Hessen'
         => 'Hesse',
     'Hier ist schon unter „%s" gemessen.'
@@ -2993,8 +2933,6 @@ return [
         => 'Take back the import?',
     'im umrandeten Gebiet'
         => 'in the outlined area',
-    'Im Wald gibt es keinen Empfang, und die App muss trotzdem helfen. Punkte entstehen sofort und reisen später zum Server. <strong>Was auf dem Gerät liegt, entscheidest du</strong> — nichts lädt ungefragt.'
-        => 'In the woods there is no reception, and the app must help anyway. Points come into being immediately and travel to the server later. <strong>What lies on the device is your decision</strong> — nothing downloads unasked.',
     'In %d Chats wartet etwas'
         => 'Something is waiting in %d chats',
     'In den Papierkorb'
@@ -4558,10 +4496,6 @@ return [
         => 'Height of the distribution',
     'Verwaltung'
         => 'Administration',
-    'Verwaltung → Import holt Punkte aus anderen Anwendungen. Datei auf die Fläche ziehen — mehrere auf einmal gehen auch —, dann zeigt die Vorschau, was ankäme. <strong>Jeder Import wird eine eigene Liste</strong> und lässt sich als Ganzes wieder zurücknehmen.'
-        => 'Administration → Import fetches points from other applications. Drag a file onto the surface — several at once work too —, then the preview shows what would arrive. <strong>Each import becomes a list of its own</strong> and can be taken back as a whole.',
-    'Verwaltung → Organisieren zeigt dieselben Punkte als Tabelle: mehrere auf einmal auswählen, verschieben, umhängen, löschen. Unter „Touren" stehen die Ausflüge, unter „Autolisten" Listen, die sich selbst füllen — sie merken sich einen Filter statt einer Auswahl.'
-        => 'Administration → Organize shows the same points as a table: select several at once, move, rehang, delete. Under "Tours" stand the outings, under "Autolists" lists that fill themselves — they remember a filter instead of a selection.',
     'Verwerfen'
         => 'Discard',
     'Verworfen — alle %d Dateien, nichts wurde eingespielt.'
@@ -4708,8 +4642,6 @@ return [
         => 'Which details?',
     'Welche Ebenen?'
         => 'Which layers?',
-    'Welche Formate gehen und wie du an die Daten kommst.'
-        => 'Which formats work and how you get at the data.',
     'Welche Formate gehen — und wie komme ich an die Daten?'
         => 'Which formats work — and how do I get the data?',
     'Welche Tour? Der Name fehlt.'
@@ -4734,8 +4666,6 @@ return [
         => 'Tool',
     'Wert für alle gewählten'
         => 'Value for all chosen',
-    'Wer unter <em>Mein Bereich → Cloud</em> einen eigenen Speicher verbunden hat, bekommt dort auch seine Funde abgelegt: im Ordner <code>Datensicherung</code> (bei Google Drive und S3 in einem Ordner <code>YASAIMAPP</code>, dessen Namen du dort ändern kannst), eine Tabelle je Monat („<code>Funde 2026-08.csv</code>"). Das läuft <strong>einmal in der Nacht</strong> und von selbst — geschrieben wird nur, was sich seit dem letzten Mal geändert hat, ein alter Monat wandert also nicht jede Nacht aufs Neue hinauf. Der Knopf <em>Jetzt sichern</em> nimmt einen Durchgang vorweg.'
-        => 'Whoever has connected a storage of their own under <em>My area → Cloud</em> also gets their finds deposited there: in the folder <code>Datensicherung</code> (at Google Drive and S3 inside a folder <code>YASAIMAPP</code> whose name you can change there), one table per month ("<code>Funde 2026-08.csv</code>"). This runs <strong>once at night</strong> and by itself — only what has changed since last time is written, so an old month does not travel up anew every night. The button <em>Back up now</em> takes one pass in advance.',
     'WIEDER EINLESEN'
         => 'READING THEM BACK IN',
     'Wiederherstellen'
@@ -5614,8 +5544,6 @@ return [
         => 'There are no names for this group yet.',
 
     // The help, rebuilt as an outline (15.09.2026)
-    'Zuerst, wie die Karte aufgebaut ist und wie Listen und Punkte zusammenhängen — dann die Dinge in der Reihenfolge, in der man ihnen begegnet. Wer etwas Bestimmtes sucht, springt über das Verzeichnis.'
-        => 'First how the map is built and how lists and points belong together — then the things in the order one meets them. Whoever looks for something specific jumps via the contents.',
     'Die Seitenleiste'
         => 'The sidebar',
     'Die Kopfzeile'
@@ -5626,8 +5554,6 @@ return [
         => 'The Listen tab',
     'Geteilt: Freigaben und Exkursionen'
         => 'Shared: shares and excursions',
-    'Der Reiter Punkte'
-        => 'The Punkte tab',
     'Werkzeuge, Ebenen, Chat'
         => 'Tools, layers, chat',
     'Das Punktfenster'
@@ -5650,10 +5576,6 @@ return [
         => 'Above the tabs stands a narrow line with the app\'s name and four signs. They lead out of the map or into searching — everything you do to a point itself lies below.',
     '<strong>Abmelden</strong> (die Tür): beendet die Anmeldung auf diesem Gerät. Was noch nicht übertragen war, wartet im Gerät und reist beim nächsten Anmelden — siehe Offline.'
         => '<strong>Sign out</strong> (the door): ends the login on this device. Whatever was not transferred yet waits on the device and travels at the next sign-in — see Offline.',
-    '<strong>Hilfe</strong> (das Fragezeichen): diese Seite.'
-        => '<strong>Help</strong> (the question mark): this page.',
-    '<strong>Suche</strong> (die Lupe): klappt ein Feld auf, das vieles versteht — einen Ortsnamen, eine Koordinate in Grad, Plus Code oder UTM, ein Messtischblatt wie „4625/2", oder einen Kartenlink aus einer anderen Anwendung. Die Karte springt dorthin; es wird kein Punkt gesetzt.'
-        => '<strong>Search</strong> (the magnifier): unfolds a field that understands a lot — a place name, a coordinate in degrees, Plus Code or UTM, a map sheet like "4625/2", or a map link from another application. The map jumps there; no point is placed.',
     '<strong>Verwaltung</strong> (das Zahnrad): die zweite Seite mit allem, was nicht ins Gelände gehört — Einstellungen, Offline-Gebiete, Cloud, Freunde und Freigaben, Organisieren, Import, Papierkorb. Ihr Aufbau steht unter 2; ein Klick auf den Namen der App oben links bringt dich von dort zur Karte zurück.'
         => '<strong>Administration</strong> (the gear): the second page with everything that does not belong in the field — settings, offline areas, cloud, friends and shares, Organisieren, import, trash. Its layout is described under 2; a click on the app\'s name top left brings you back to the map.',
     'Die Leiste hat zwei Reiter, und die beiden sind <strong>eine Sache von zwei Seiten</strong>. Unter „Listen" wählst du aus, was du sehen willst; unter „Punkte" steht, was diese Wahl ergibt. Es gibt keine dritte Stelle, an der Punkte auftauchen: Was auf der Karte liegt, steht auch in der Punkteliste, und was die Punkteliste zeigt, liegt auch auf der Karte.'
@@ -5730,8 +5652,6 @@ return [
         => '<strong>Notices</strong> under the map\'s top edge — a friend request, a running excursion inviting you to map along — are buttons: tapping means accept or look, the cross means later.',
     '<strong>Ohne Empfang</strong> arbeitet die Karte weiter: Punkte entstehen sofort und reisen, sobald wieder Netz da ist; eine Zeile unten sagt, wie viele noch warten, und „Jetzt versuchen" stößt es an.'
         => '<strong>Without reception</strong> the map keeps working: points come into being at once and travel as soon as there is a network again; a line at the bottom says how many are still waiting, and "Jetzt versuchen" gives it a push.',
-    'Das Zahnrad in der Kopfzeile der Leiste führt hierher. Die Verwaltung ist in <strong>Bereiche</strong> geteilt, jeder mit eigenen Reitern; die Adresse merkt sich den Reiter, ein Lesezeichen führt also wieder genau dorthin.'
-        => 'The gear in the sidebar\'s header leads here. The administration is divided into <strong>areas</strong>, each with its own tabs; the address remembers the tab, so a bookmark leads back exactly there.',
     'Die Bereiche der Verwaltung und die Reiter von „Mein Bereich"'
         => 'The areas of the administration and the tabs of "Mein Bereich"',
     'Die Bereiche: „Mein Bereich" für jeden — und für den Betreiber „Administration" und „Statistik".'
@@ -5754,359 +5674,40 @@ return [
         => '<strong>Administration</strong> is seen by the operator alone: users, migrations, database dump, taxonomy — and "Nachtragen", where the server backfills elevations, map sheets, municipalities, protected areas and picture copies for existing points. That runs at night by itself; the buttons take a round in advance.',
 
     // Help, chapter 1 as the maintainer dictated it (15.09.2026)
-    'Zoomen und Verschieben'
-        => 'Zooming and panning',
-    'GPS — der Standort'
-        => 'GPS — the location',
     'Die Kartenlayer'
         => 'The map layers',
     'Der Chat'
         => 'The chat',
-    'Die Seitenleiste (links)'
-        => 'The sidebar (left)',
-    'Punktfenster (Seitenleiste rechts)'
-        => 'Point window (sidebar on the right)',
-    'Die App besteht aus <strong>drei Teilen</strong>: links die Seitenleiste, in der Mitte die Karte, rechts das Punktfenster. Die Karte ist die Hauptsache — auf ihr liegen deine Funde als Marker, und auf ihr sitzen ein paar Knöpfe, die hier zuerst erklärt werden. Die beiden Leisten kommen danach; was in ihnen steckt, haben eigene Kapitel.'
-        => 'The app has <strong>three parts</strong>: the sidebar on the left, the map in the middle, the point window on the right. The map is the main thing — your finds lie on it as markers, and a few buttons sit on it that are explained first. The two sidebars come after; what is inside them has chapters of its own.',
-    'Die drei Teile: Seitenleiste links, Karte, Punktfenster rechts'
-        => 'The three parts: sidebar left, map, point window right',
-    'Plus und Minus: die Karte vergrößern und verkleinern (<a href="#zoomen">%s</a>).'
-        => 'Plus and minus: zoom the map in and out (<a href="#zoomen">%s</a>).',
-    'Standort: schaltet das GPS ein (<a href="#gps">%s</a>).'
-        => 'Location: switches the GPS on (<a href="#gps">%s</a>).',
-    'Punkt setzen: einen neuen Fund eintragen (<a href="#setzen">%s</a>).'
-        => 'Place a point: enter a new find (<a href="#setzen">%s</a>).',
-    'Die Kartenlayer: Grundkarte und Ebenen wählen (<a href="#layer">%s</a>).'
-        => 'The map layers: choose base map and overlays (<a href="#layer">%s</a>).',
-    'Die Sprechblase: der Chat mit deinen Freunden (<a href="#chat">%s</a>).'
-        => 'The speech bubble: the chat with your friends (<a href="#chat">%s</a>).',
-    'Der Maßstabsbalken: wie lang ein Stück Karte in Metern ist.'
-        => 'The scale bar: how long a piece of map is in metres.',
-    'Die Seitenleiste links: die Verwaltungszentrale (<a href="#leiste">%s</a>).'
-        => 'The sidebar on the left: the control centre (<a href="#leiste">%s</a>).',
-    'Die Seitenleiste rechts: das Punktfenster (<a href="#fenster">%s</a>).'
-        => 'The sidebar on the right: the point window (<a href="#fenster">%s</a>).',
-    '<strong>Am Rechner:</strong> Das Mausrad vergrößert und verkleinert die Karte an der Stelle, über der die Maus steht; die Knöpfe <strong>+</strong> und <strong>−</strong> rechts unten tun dasselbe in der Kartenmitte. Verschieben: die linke Maustaste gedrückt halten und ziehen. Ein Doppelklick zoomt eine Stufe hinein.'
-        => '<strong>At the desk:</strong> the mouse wheel zooms the map in and out at the spot under the mouse; the buttons <strong>+</strong> and <strong>−</strong> bottom right do the same at the map\'s centre. Panning: hold the left mouse button and drag. A double click zooms in one step.',
-    '<strong>Am Handy:</strong> Zwei Finger auseinander ziehen vergrößert, zusammenziehen verkleinert. Ein Finger verschiebt die Karte. Zweimal tippen zoomt eine Stufe hinein.'
-        => '<strong>On the phone:</strong> spreading two fingers zooms in, pinching zooms out. One finger pans the map. A double tap zooms in one step.',
-    'Der Maßstabsbalken links unten sagt dir, wie viel Meter ein Stück Karte gerade sind — beim Hineinzoomen wird die Zahl darauf kleiner.'
-        => 'The scale bar bottom left tells you how many metres a piece of map is right now — the number on it shrinks as you zoom in.',
-    'Freier Himmel hilft: weg von Hauswänden, raus aus dem Auto. Am Rechner ohne GPS ortet der Browser nur grob über das Netz.'
-        => 'Open sky helps: away from house walls, out of the car. At a desk without GPS the browser locates only roughly via the network.',
-    'Die Seitenleiste rechts ist das <strong>Punktfenster</strong>. Sie öffnet sich, wenn du einen Punkt setzt oder einen Marker antippst. Bei einem eigenen Fund ist sie der Editor: Name, Fotos, Fundzeit, Notiz, alles wird hier eingetragen und unten gespeichert. Bei einem fremden Fund — einem aus einer Freigabe — ist sie ein Anzeigefenster: du siehst alles, änderst aber nur, was der Besitzer dir erlaubt hat.'
-        => 'The sidebar on the right is the <strong>point window</strong>. It opens when you place a point or tap a marker. For a find of your own it is the editor: name, photos, find time, note, everything is entered here and saved at the bottom. For a foreign find — one from a share — it is a display window: you see everything, but change only what its owner allowed you to.',
-    'Der linke der beiden Knöpfe unten, <strong>Standort</strong>, schaltet das GPS ein. Beim ersten Mal fragt der Browser, ob die App deinen Standort kennen darf — das musst du erlauben, sonst bleibt der Knopf stumm. Dann springt die Karte zu dir und zeigt dich als <strong>blauen Punkt</strong>, und die Karte folgt dir beim Gehen.'
-        => 'The left of the two buttons at the bottom, <strong>Standort</strong>, switches the GPS on. The first time, the browser asks whether the app may know your location — you have to allow it, or the button stays silent. Then the map jumps to you and shows you as a <strong>blue dot</strong>, and the map follows you as you walk.',
-    'Um den blauen Punkt liegt ein <strong>zweiter, größerer Kreis</strong>. Er zeigt, wie genau das GPS dich gerade sieht: Irgendwo in diesem Kreis bist du wirklich. Je größer der Kreis, desto ungenauer die Ortung — unter Bäumen oder zwischen Häusern wird er groß, unter freiem Himmel schrumpft er nach ein paar Sekunden auf wenige Meter. Ein Punkt, den du setzt, während der Kreis noch groß ist, kann entsprechend danebenliegen.'
-        => 'Around the blue dot lies a <strong>second, larger circle</strong>. It shows how accurately the GPS sees you right now: somewhere inside this circle is where you really are. The larger the circle, the less accurate the fix — under trees or between houses it grows, under open sky it shrinks to a few metres after some seconds. A point placed while the circle is still large may lie off accordingly.',
-    'Sobald du die Karte selbst verschiebst, hört sie auf, dir zu folgen; der blaue Punkt bleibt. Ein Tipp auf den Knopf lässt die Karte wieder mitlaufen, ein weiterer schaltet den Standort aus.'
-        => 'As soon as you move the map yourself it stops following you; the blue dot stays. A tap on the button makes the map follow again, another switches the location off.',
-    'Der rechte der beiden Knöpfe unten, <strong>Punkt setzen</strong>, trägt einen neuen Fund ein. Wo der Punkt landet, hängt vom GPS ab:'
-        => 'The right of the two buttons at the bottom, <strong>Punkt setzen</strong>, enters a new find. Where the point lands depends on the GPS:',
-    '<strong>Folgt dir der blaue Punkt</strong> (<a href="#gps">%s</a>), setzt ein Tipp auf „Punkt setzen" den Fund genau an deinen Standort — du musst nichts auf der Karte treffen.'
-        => '<strong>If the blue dot follows you</strong> (<a href="#gps">%s</a>), a tap on "Punkt setzen" places the find exactly at your location — nothing on the map has to be hit.',
-    '<strong>Ist das GPS aus, oder liegt dein Standort außerhalb des Kartenausschnitts</strong>, wirst du aufgefordert, die Stelle selbst zu wählen: am Rechner mit einem Klick in die Karte, am Handy mit einem Tipp. Nochmal auf „Punkt setzen" tippen, bevor du die Stelle wählst, bricht ab.'
-        => '<strong>If the GPS is off, or your location lies outside the visible map</strong>, you are asked to choose the spot yourself: at the desk with a click on the map, on the phone with a tap. Tapping "Punkt setzen" again before choosing cancels.',
-    'Danach öffnet sich zuerst dieses Fenster:'
-        => 'Then this window opens first:',
-    'Das Fenster nach „Punkt setzen": Tour, Neue Tour, Listen'
-        => 'The window after "Punkt setzen": tour, new tour, lists',
-    '<strong>Tour:</strong> der Name des heutigen Ausflugs. Vorgeschlagen wird „Tagestour"; du kannst ihn ändern. Jeder Fund, den du heute setzt, bekommt diesen Namen mit — so findest du den ganzen Ausflug später mit einem Griff wieder.'
-        => '<strong>Tour:</strong> the name of today\'s outing. "Tagestour" is proposed; you can change it. Every find you place today carries this name — so you find the whole outing again later in one go.',
-    '<strong>Neue Tour:</strong> beendet die laufende Tour und beginnt eine zweite am selben Tag — etwa nach dem Ortswechsel am Nachmittag. Der Vorschlag zählt dann hoch: „Tagestour #2".'
-        => '<strong>Neue Tour:</strong> ends the running tour and begins a second one on the same day — after moving to another place in the afternoon, say. The proposal then counts up: "Tagestour #2".',
-    '<strong>In welche Listen?</strong> Vorangehakt ist genau das, was du dir gerade auf der Karte anzeigen lässt — die Listen, die in der Seitenleiste eingeblendet sind (<a href="#leiste">%s</a>). Zu sehen sind zuerst nur diese Listen. Findest du etwas außer der Reihe, zeigt dir <strong>Listen ändern</strong> alle deine Listen. Haken kannst du setzen und entfernen, mehrere sind möglich. Ohne Haken landet der Fund unter „Ohne Liste".'
-        => '<strong>In welche Listen?</strong> Pre-ticked is exactly what you are showing on the map right now — the lists shown in the sidebar (<a href="#leiste">%s</a>). At first only these lists are shown. If you find something out of turn, <strong>Listen ändern</strong> shows all your lists. You can tick and untick, several are possible. Without a tick the find lands under "Ohne Liste".',
-    '„Weiter" führt rechts ins Punktfenster (<a href="#fenster">%s</a>), in dem du den Fund beschreibst.'
-        => '"Weiter" leads to the point window on the right (<a href="#fenster">%s</a>), where you describe the find.',
     'So ist die App gedacht'
         => 'How the app is meant',
     // App or browser — each keeps its own storage (help, 27.09.2026)
     'App oder Browser?' => 'App or browser?',
     'YASAIMAPP läuft auf zwei Wegen: als App für Android oder im Browser, zum Beispiel in Chrome oder Firefox.'
         => 'YASAIMAPP runs in two ways: as an app for Android, or in the browser, for example in Chrome or Firefox.',
-    '<strong>Jeder Weg hat seinen eigenen Speicher.</strong> Was du in der App auf das Handy lädst, liegt nur in der App. Was du in Chrome lädst, liegt nur in Chrome, und Firefox hat wieder seinen eigenen.'
-        => '<strong>Each way has its own storage.</strong> What you load onto the phone in the app lies only in the app. What you load in Chrome lies only in Chrome, and Firefox has its own again.',
-    '<strong>Ein Beispiel:</strong> Du lädst in Chrome ein Offline-Gebiet mit 350 MB herunter. Öffnest du im Wald die App, sind die Karten dort nicht da. Du müsstest das Gebiet in der App ein zweites Mal laden. Dann liegen 700 MB auf dem Handy, zweimal dieselben Karten.'
-        => '<strong>An example:</strong> you download an offline area of 350 MB in Chrome. If you open the app in the woods, the maps are not there. You would have to load the area a second time in the app. Then 700 MB lie on the phone, the same maps twice.',
-    '<strong>Auch deine Einstellungen merkt sich jeder Weg für sich:</strong> das Aussehen unter Oberfläche, welche Listen eingeschaltet und welche zugeklappt sind, deine Filter, die Grundkarte, die Stelle, an der die Karte zuletzt stand, und die laufende Tour. Wechselst du von Chrome in die App, sieht dort vieles anders aus. Anmelden musst du dich in jedem Weg einmal.'
-        => '<strong>Each way also keeps your settings to itself:</strong> the look under Oberfläche, which lists are switched on and which are folded, your filters, the base map, where the map last stood, and the running tour. If you switch from Chrome to the app, much looks different there. You sign in once in each way.',
-    '<strong>Jeder Weg legt außerdem von selbst seine eigene Kopie für unterwegs an:</strong> deine Funde, die Namenslisten der Arten, Belegfotos, die du dir angesehen hast, und Kartenteile, die beim Umsehen mitgeladen werden. Wer zwei oder drei Wege benutzt, hat all das zwei- oder dreimal auf dem Handy. Das kostet unnötig Platz.'
-        => '<strong>Each way also makes its own copy for the road, by itself:</strong> your finds, the species name lists, voucher photos you have looked at, and map pieces loaded while you look around. Whoever uses two or three ways has all of that two or three times on the phone. That takes space for nothing.',
-    'Punkte, die du ohne Empfang gesetzt hast, warten dort auf die Übertragung, wo du sie gesetzt hast. <strong>Deine Funde und Listen selbst sind überall dieselben:</strong> Sie liegen auf dem Server, sobald sie übertragen sind.'
-        => 'Points you set without reception wait to be sent where you set them. <strong>Your finds and lists themselves are the same everywhere:</strong> they lie on the server as soon as they have been sent.',
-    'Hast du die App, dann benutze nur noch sie und nicht zusätzlich den Browser. Wer ständig wechselt, hat nur Nachteile: alles doppelt auf dem Handy, andere Einstellungen und Punkte, die an zwei Stellen auf Empfang warten. Willst du nur im Browser arbeiten, dann in Chrome.'
-        => 'Once you have the app, use only the app and not the browser as well. Switching back and forth brings only drawbacks: everything twice on the phone, different settings, and points waiting for reception in two places. If you want to work in the browser only, use Chrome.',
-    '<strong>Darum unsere Empfehlung:</strong>' => '<strong>So our recommendation:</strong>',
-    '<strong>Installiere die App.</strong> Mit ihr kannst du am meisten machen, und sie ist am bequemsten. Sie zeichnet zum Beispiel deinen Weg auf, auch wenn der Bildschirm aus ist.'
-        => '<strong>Install the app.</strong> It lets you do the most, and it is the most comfortable. For example, it records your route even while the screen is off.',
-    '<strong>Ohne App nimm am Handy Chrome.</strong> Chrome arbeitet mit dem GPS des Handys besser zusammen als Firefox.'
-        => '<strong>Without the app, use Chrome on the phone.</strong> Chrome works better with the phone\'s GPS than Firefox.',
-    'Was du herunterlädst, liegt nur in der App oder in dem Browser, in dem du es geladen hast — siehe <a href="#app-browser">%s</a>.'
-        => 'What you download lies only in the app or in the browser you loaded it in — see <a href="#app-browser">%s</a>.',
-    'YASAIMAPP kartiert <strong>Arten</strong>. Jeder Fund kommt in eine <strong>Grundliste seines Reichs</strong> — Pilze, Flechten, Pflanzen —, und zwar immer in dieselbe. Nicht nach Orten sortieren, nicht nach Gemeinden, nicht nach Wäldern oder Revieren: Wo ein Fund liegt, weiß die Karte von selbst, und Ort, Gemeinde, Messtischblatt oder Gebiet findest du jederzeit über die Filter und über Autolisten wieder.'
-        => 'YASAIMAPP maps <strong>species</strong>. Every find goes into a <strong>base list of its kingdom</strong> — fungi, lichens, plants — and always into the same one. Do not sort by place, not by municipality, not by wood or territory: where a find lies the map knows by itself, and place, municipality, map sheet or area you find again any time through the filters and through auto lists.',
     'Zu Abschnitt %s'
         => 'To section %s',
-    'Bevor du losgehst, überlege dir, was du heute hauptsächlich kartierst — zum Beispiel Pilze — und schalte <strong>nur diese eine Liste</strong> ein. Beim Setzen eines Punktes ist dann genau sie schon angehakt, und jeder Fund ist ein einziger Tipp auf „Weiter“. Findest du zwischendurch eine Flechte, wählst du kurz die Pilzliste ab und die Flechtenliste an. Sind Pilze und Flechten dauernd eingeblendet, sind bei jedem Punkt beide angehakt, und du musst jedes Mal einen Haken entfernen. Deshalb: immer nur <strong>eine Liste</strong> an, und für den Fund außer der Reihe die passende Liste wählen. So einfach ist das Konzept, und alles Weitere baut darauf auf.'
-        => 'Before you set off, think about what you will mainly map today — fungi, say — and switch on <strong>only that one list</strong>. When you place a point, exactly it is already ticked, and every find is a single tap on “Weiter”. If you come across a lichen in between, briefly untick the fungi list and tick the lichen list. If fungi and lichens are shown all the time, both are ticked at every point, and every time you have to remove a tick. So: always just <strong>one list</strong> on, and the matching list for the find out of turn. That simple is the concept, and everything else builds on it.',
-    '<strong>Das entscheidet, ob dich die App nervt oder ob du sie richtig bedienst.</strong> Überlege dir vor dem Losgehen, was du heute hauptsächlich kartierst — zum Beispiel Pilze — und schalte nur diese Liste ein: Dann ist hier bei jedem Fund genau sie angehakt, und du tippst nur noch „Weiter“. Für eine Flechte zwischendurch wählst du kurz die Pilzliste ab und die Flechtenliste an. Sind beide dauernd eingeblendet, musst du bei jedem Punkt einen Haken entfernen — deshalb immer nur eine Liste, und für den Fund außer der Reihe die passende Liste.'
-        => '<strong>This decides whether the app annoys you or you use it right.</strong> Before setting off, think about what you will mainly map today — fungi, say — and switch on only that list: then exactly it is ticked here at every find, and all you tap is “Weiter”. For a lichen in between, briefly untick the fungi list and tick the lichen list. If both are shown all the time, you have to remove a tick at every point — so always just one list, and the matching list for the find out of turn.',
-    'Nach dem Anmelden hast du bereits die <strong>Mappe „Meine Funde"</strong> mit drei Listen: Flechten, Pflanzen und Pilze, jede mit eigener Farbe und eigenem Zeichen. Weitere Bereiche legst du genauso an, und was du nicht brauchst, löschst du — wie das geht, steht unter <a href="#listen">%s</a>.'
-        => 'After signing in you already have the <strong>folder “Meine Funde”</strong> with three lists: lichens, plants and fungi, each with its own colour and its own sign. You create further areas the same way, and what you do not need you delete — how that works is under <a href="#listen">%s</a>.',
-    'Die Ablage dafür: die Mappe „Meine Funde", die du nach dem Anmelden schon hast, und darin je eine Liste pro Reich — wie du sie anlegst, steht unter <a href="#listen">%s</a>. Im Fenster stehen die Listen einer Mappe eingerückt darunter, ein Klick auf den Mappennamen klappt sie auf und zu. Wer seine Funde trotzdem nach Revieren sehen will, legt dafür eine <strong>Autoliste</strong> an (<a href="#organisieren">%s</a>): eine Liste, die sich selbst aus einem Filter füllt, ohne dass beim Setzen etwas anzuhaken wäre.'
-        => 'The filing for it: the folder “Meine Funde” you already have after signing in, and in it one list per kingdom — how to create them is under <a href="#listen">%s</a>. In the window the lists of a folder stand indented below it, and a click on the folder name folds them open and shut. Whoever still wants to see finds by territory creates an <strong>auto list</strong> for it (<a href="#organisieren">%s</a>): a list that fills itself from a filter, with nothing to tick when placing.',
-    'Der Knopf <strong>oben rechts</strong> mit den gestapelten Ebenen öffnet die Kartenwahl:'
-        => 'The button <strong>top right</strong> with the stacked layers opens the map picker:',
-    'Die Kartenwahl: oben die Grundkarten, unten die Zusatzlayer'
-        => 'The map picker: base maps on top, overlays below',
-    '<strong>Die Karten:</strong> Luftbild und OpenStreetMap. Genau eine davon ist immer an.'
-        => '<strong>The maps:</strong> aerial, topographic map, OpenStreetMap. Exactly one of them is always on.',
-    '<strong>Die Zusatzlayer:</strong> Ebenen, die du über die Karte legst — Höhenlinien, Geländeschummerung, Gesteinstyp, Baumarten, Schutzgebiete — und die Wegstrecken, die es nur gibt, wenn du deine Gänge mit der <strong>Android-App</strong> aufzeichnest (dazu ein eigenes Kapitel). Beliebig viele zugleich; was du wählst, merkt sich das Gerät.'
-        => '<strong>The overlays:</strong> layers you lay over the map — contour lines, hillshade, rock type, tree species, protected areas — and the tracks, which exist only if you record your walks with the <strong>Android app</strong> (a chapter of its own). Any number at once; the device remembers what you choose.',
-    'Ein eingeschalteter Zusatzlayer zeigt <strong>unten links</strong> seine Legende — hier Baumarten, Schutzgebiete und Gesteinstyp:'
-        => 'A switched-on overlay shows its legend <strong>bottom left</strong> — here tree species, protected areas and rock type:',
-    'Die Legenden der eingeschalteten Zusatzlayer'
-        => 'The legends of the switched-on overlays',
-    'Jeder Layer hat seinen Kasten; die Überschrift klappt ihn zu und wieder auf.'
-        => 'Every layer has its box; the heading folds it shut and open again.',
-    'Die Zeilen darin sind die Unterebenen des Layers, und <strong>ein Klick auf eine Zeile schaltet sie aus oder wieder ein</strong> — bei den Baumarten etwa lässt du nur die Buche stehen und blendest alle anderen Arten aus.'
-        => 'The rows in it are the layer\'s sub-layers, and <strong>a click on a row switches it off or on again</strong> — with the tree species, say, you leave only the beech standing and hide all other species.',
-    'Die <strong>Sprechblase oben links</strong> öffnet die Chats mit deinen Freunden. Sie funktioniert nur, wenn du Freunde hast — deshalb ist sie erst da, wenn du welche hast, und trägt einen grünen Punkt, wenn Nachrichten ungelesen sind. Wie du Freunde einlädst oder anfragst, um mit ihnen chatten zu können, steht in der Verwaltung unter <a href="#freunde">%s</a>.'
-        => 'The <strong>speech bubble top left</strong> opens the chats with your friends. It only works if you have friends — so it is there only once you have some, and carries a green dot when messages are unread. How to invite friends, or ask them, to be able to chat with them is in the administration under <a href="#freunde">%s</a>.',
     'Die Reiter'
         => 'The tabs',
-    'Die Seitenleiste links ist die <strong>Verwaltungszentrale</strong>. Sie hat drei Teile: oben die Kopfzeile, darunter die zwei Reiter, unten die Fußzeile. Von hier aus verlässt du die App, rufst die Hilfe auf, suchst einen Ort, gehst in die Verwaltung — und bestimmst, <strong>welche deiner Punkte die Karte zeigt</strong>. Am Handy legt sich die Leiste über die Karte; das Menüzeichen ☰ oben links öffnet sie.'
-        => 'The sidebar on the left is the <strong>control centre</strong>. It has three parts: the header on top, the two tabs below it, the footer at the bottom. From here you leave the app, open the help, search for a place, go to the administration — and decide <strong>which of your points the map shows</strong>. On the phone the sidebar lies over the map; the menu sign ☰ top left opens it.',
-    '<strong>Zur Karte</strong> (der Name der App ganz links): führt von der Verwaltung und von der Hilfe zurück zur Karte.'
-        => '<strong>To the map</strong> (the app\'s name at the far left): leads back to the map from the administration and from the help.',
-    '<strong>Abmelden</strong> (die Tür): beendet die Anmeldung auf diesem Gerät.'
-        => '<strong>Sign out</strong> (the door): ends the login on this device.',
-    '<strong>Verwaltung</strong> (das Zahnrad): die zweite Seite der App mit allem, was nicht ins Gelände gehört — siehe <a href="#verwaltung">%s</a>.'
-        => '<strong>Administration</strong> (the gear): the app\'s second page with everything that does not belong in the field — see <a href="#verwaltung">%s</a>.',
-    'Die Kopfzeile: zur Karte, Abmelden, Hilfe, Suche, Verwaltung (<a href="#kopfzeile">%s</a>).'
-        => 'The header: to the map, sign out, help, search, administration (<a href="#kopfzeile">%s</a>).',
-    'Die Reiter „Listen" und „Punkte" (<a href="#reiter">%s</a>).'
-        => 'The "Listen" and "Punkte" tabs (<a href="#reiter">%s</a>).',
-    'Die Kopfzeile der Seitenleiste'
-        => 'The sidebar\'s header',
-    'Die Seitenleiste am Rechner, mit dem Griff an der Kante'
-        => 'The sidebar at the desk, with the grip on its edge',
-    'Die Seitenleiste am Handy, mit „Schließen" in der Fußzeile'
-        => 'The sidebar on the phone, with "Schließen" in the footer',
-    '<strong>Die Leiste schließen:</strong> am Rechner ein Klick auf den Griff an der Kante — der Streifen am linken Rand holt sie zurück. Der Griff kann noch etwas: Ziehst du ihn, statt zu klicken, wird die Leiste breiter oder schmaler. Am Handy „Schließen" in der Fußzeile — das Menüzeichen ☰ oben links öffnet sie wieder.'
-        => '<strong>Closing the sidebar:</strong> at the desk a click on the grip on its edge — the strip at the left edge brings it back. The grip can do one more thing: drag it instead of clicking, and the sidebar gets wider or narrower. On the phone "Schließen" in the footer — the menu sign ☰ top left opens it again.',
-    '<strong>Die Suche</strong> im Bild: links das aufgeklappte Feld mit den Treffern zu einem Ortsnamen, rechts die Karte nach dem Sprung — ein Fadenkreuz markiert die gefundene Stelle, bis du die Suche leerst.'
-        => '<strong>The search</strong> in pictures: on the left the unfolded field with the hits for a place name, on the right the map after the jump — a crosshair marks the spot found, until you clear the search.',
-    'Die Suche mit ihren Treffern'
-        => 'The search with its hits',
-    'Die gefundene Stelle mit dem Fadenkreuz'
-        => 'The spot found, with the crosshair',
-    'Das Suchfeld — ein Ortsname, eine Koordinate, ein Messtischblatt, ein Kartenlink.'
-        => 'The search field — a place name, a coordinate, a map sheet, a map link.',
-    'Die Treffer zum Ortsnamen; ein Tipp springt hin. Eine Koordinate braucht keine Liste — die Karte springt sofort.'
-        => 'The hits for the place name; a tap jumps there. A coordinate needs no list — the map jumps at once.',
-    'Das Fadenkreuz auf der gefundenen Stelle. Es setzt keinen Punkt — das tust du, wenn du willst, mit „Punkt setzen".'
-        => 'The crosshair on the spot found. It places no point — you do that, if you want, with "Punkt setzen".',
     'Desktop-Version'
         => 'Desktop version',
-    'Handy-Version'
-        => 'Phone version',
-    'Zwei Reiter, eine Sache von zwei Seiten: Unter <strong>Listen</strong> wählst du, welche Listen die Karte zeigt; unter <strong>Punkte</strong> stehen genau die Punkte dieser Listen. Die Zahl an jedem Reiter sagt, wie viele es gerade sind.'
-        => 'Two tabs, one thing seen from two sides: under <strong>Listen</strong> you choose which lists the map shows; under <strong>Punkte</strong> stand exactly the points of those lists. The number on each tab says how many there are right now.',
-    'Unter <strong>Meine Listen</strong> stehen deine Listen. Mehrere Listen kannst du in einer <strong>Mappe</strong> zusammenfassen. Eine Mappe ist nur ein Name, unter dem die Listen beieinander stehen. Sie hat keine eigenen Punkte und keine eigenen Einstellungen. Daneben gibt es Listen ohne Mappe, und ganz unten die Rückfallliste <strong>Ohne Liste</strong> für Punkte, die in keiner Liste liegen. Eine neue Mappe legst du unten in der Seitenleiste an, mit dem Knopf <strong>Neue Mappe</strong> neben „Neue Liste".'
-        => 'Under <strong>Meine Listen</strong> stand your lists. You can gather several lists in one <strong>folder</strong>. A folder is only a name under which the lists stand together. It has no points of its own and no settings of its own. Besides that there are lists without a folder, and at the very bottom the fallback list <strong>Ohne Liste</strong> for points that lie in no list. You create a new folder at the bottom of the sidebar with the button <strong>Neue Mappe</strong> beside “Neue Liste”.',
-    'Meine Listen: eine aufgeklappte Mappe, eine zugeklappte mit einer Markierung darin, eine Liste ohne Mappe, und „Ohne Liste"'
-        => 'My lists: an open folder, a folded one with a mark inside it, a list without a folder, and “Ohne Liste”',
-    '<strong>Eine Mappe</strong>, aufgeklappt: Das Dreieck klappt sie zu und wieder auf. Die Listen stehen eingerückt darunter. Der Haken vor der Mappe blendet alle ihre Listen auf einmal ein oder aus. Ein Klick auf eine Liste blendet nur ihre Punkte ein oder aus.'
-        => '<strong>A folder</strong>, open: the triangle folds it shut and open again. The lists stand indented below it. The tick in front of the folder shows or hides all its lists at once. A click on one list shows or hides only its points.',
-    '<strong>Ohne Liste</strong>: Punkte, die in keiner Liste liegen — etwa nach dem Löschen ihrer Liste. Sie lassen sich wie alle anderen ein- und ausblenden.'
-        => '<strong>Ohne Liste</strong>: points that lie in no list — after deleting their list, say. They can be shown and hidden like all others.',
-    '<strong>Eine zugeklappte Mappe</strong>: Ist darin eine Liste eingeblendet, leuchtet die Mappe. So siehst du, dass etwas darunter läuft, ohne aufzuklappen.'
-        => '<strong>A folded folder</strong>: if a list inside it is shown, the folder lights up. So you see that something below it is on without unfolding.',
-    '<strong>Eine Liste ohne Mappe</strong>: Form und Farbe davor.'
-        => '<strong>A list without a folder</strong>: shape and colour in front of it.',
-    '<strong>Der Zähler</strong> an einer zugeklappten Mappe: „1/2" heißt, eine von zwei Listen ist eingeblendet. Er leuchtet erst ab einem Haken; „0/2" sagt, dass darunter gerade nichts an ist.'
-        => '<strong>The counter</strong> on a folded folder: “1/2” means one of two lists is shown. It lights up only from a tick on; “0/2” says that nothing below it is on right now.',
-    '<strong>Der Bereich „Meine Listen"</strong> lässt sich als Ganzes zuklappen — das Dreieck vor der Überschrift —, genauso der Bereich „Geteilt" darunter. Zugeklappt trägt auch er den Zähler, wie viele seiner Listen an sind.'
-        => '<strong>The "Meine Listen" area</strong> can be folded as a whole — the triangle before its heading —, and so can the "Geteilt" area below it. Folded, it carries the counter too, saying how many of its lists are on.',
-    '<strong>Der Stift</strong> steht an jeder Liste und an jeder Mappe. An einer Liste öffnet er das Fenster der Liste. An einer Mappe kannst du sie nur umbenennen oder löschen. Löschst du eine Mappe, bleiben ihre Listen mit allen Punkten erhalten und stehen danach ohne Mappe da. So sieht das Fenster einer Liste aus, hier für „Pilze":'
-        => '<strong>The pencil</strong> stands at every list and at every folder. At a list it opens the list’s window. At a folder you can only rename or delete it. If you delete a folder, its lists stay with all their points and stand there without a folder afterwards. This is what a list’s window looks like, here for “Pilze”:',
-    'Das Fenster der Liste „Pilze"'
-        => 'The window of the list “Pilze”',
-    '<strong>Der Name</strong> der Liste.'
-        => '<strong>The name</strong> of the list.',
-    '<strong>Mappe:</strong> Hier legst du die Liste in eine Mappe oder nimmst sie wieder heraus. Die Auswahl erscheint, sobald du eine Mappe hast. Die Liste behält dabei alle Punkte und Einstellungen.'
-        => 'Folder: here you put the list into a folder or take it out again. The choice appears as soon as you have a folder. The list keeps all its points and settings.',
-    '<strong>Farbe</strong> und <strong>Form</strong> der Markierung: Beides gilt für die Marker dieser Liste auf der Karte.'
-        => 'Colour and shape of the marker: both apply to this list’s markers on the map.',
     '<strong>Artenliste:</strong> mit dem Haken schlägt das Titelfeld eines Punktes wissenschaftliche Namen vor, und die Fundfelder darunter kommen dazu. Für die Listen der Reiche ist er gesetzt. Aus welchen Namenslisten die Vorschläge kommen — Pilze, Flechten, Pflanzen, Tiere —, legst du in der Verwaltung unter Einstellungen → Arten fest (<a href="#arten">%s</a>).'
         => '<strong>Species list:</strong> with the tick, a point\'s title field suggests scientific names, and the find fields below come with it. For the base lists of the kingdoms it is set. Which name lists the suggestions come from — fungi, lichens, plants, animals — you decide in the administration under Einstellungen → Arten (<a href="#arten">%s</a>).',
-    '<strong>Die Fundfelder</strong> einer Artenliste — Finder, Bestimmer, Bestimmungssicherheit, Menge, Substrat, Begleitvegetation, Geruch, Geschmack, Sporenpulverfarbe, Beleg-Nummer, Fundbeschreibung — stehen hier zur Ansicht.'
-        => '<strong>The find fields</strong> of a species list — finder, determiner, certainty, quantity, substrate, accompanying vegetation, odour, taste, spore print colour, voucher number, find description — stand here for viewing.',
-    '<strong>Eigene Felder:</strong> „Feld hinzufügen" legt ein weiteres Feld an, das jeder Punkt dieser Liste bekommt — einzeilig oder mehrzeilig, mit Name und Vorgabe.'
-        => '<strong>Custom fields:</strong> "Feld hinzufügen" creates one more field every point of this list gets — single-line or multi-line, with a name and a default.',
-    '<strong>Speichern</strong> unten rechts; „Liste löschen" steht daneben, sobald die Liste keine Artenliste mehr ist — eine Artenliste ist gegen Löschen geschützt.'
-        => '<strong>Save</strong> bottom right; "Liste löschen" stands beside it as soon as the list is no species list any more — a species list is protected against deletion.',
     '<strong>Artenliste:</strong> mit dem Haken schlägt das Titelfeld eines Punktes wissenschaftliche Namen vor, und die Fundfelder darunter kommen dazu. Für die Grundlisten der Reiche ist er gesetzt. Aus welchen Namenslisten die Vorschläge kommen — Pilze, Flechten, Pflanzen, Tiere —, legst du in der Verwaltung unter Einstellungen → Arten fest (<a href="#arten">%s</a>).'
         => '<strong>Species list:</strong> with the tick, a point\'s title field suggests scientific names, and the find fields below come with it. For the base lists of the kingdoms it is set. Which name lists the suggestions come from — fungi, lichens, plants, animals — you decide in the administration under Einstellungen → Arten (<a href="#arten">%s</a>).',
-    'Unter <strong>Geteilt</strong> stehen die <strong>Freigaben</strong>, in denen du Mitglied bist — deine eigenen und die deiner Freunde —, jede mit allen Listen, die darin hängen: die der anderen und deine eigenen, die du hineingehängt hast. Eine Freigabe legst du in der Verwaltung an, dort lädst du Freunde und Arbeitsgruppen ein und hängst Listen hinein: <a href="#freigaben">%s</a>. Hier in der Leiste blendest du ein und aus, was davon auf die Karte soll.'
-        => 'Under <strong>Geteilt</strong> stand the <strong>shares</strong> you are a member of — your own and your friends\' — each with all the lists hung into it: the others\' and your own that you hung in. You create a share in the administration, invite friends and working groups there and hang lists in: <a href="#freigaben">%s</a>. Here in the sidebar you show and hide what of it goes onto the map.',
-    'Der Bereich Geteilt mit einer eigenen und einer fremden Freigabe'
-        => 'The Geteilt area with a share of your own and a foreign one',
-    '<strong>Der Bereich „Geteilt"</strong> — das Dreieck klappt ihn als Ganzes zu, wie „Meine Listen" darüber; zugeklappt trägt er den Zähler mit den eingeblendeten Listen.'
-        => '<strong>The "Geteilt" area</strong> — the triangle folds it as a whole, like "Meine Listen" above; folded, it carries the counter with the shown lists.',
-    '<strong>Eine Freigabe</strong> — das Dreieck davor klappt ihre Listen auf und zu, ein Klick auf die Zeile ebenso. Die Listen darunter blendest du wie deine eigenen ein und aus; sie tragen den Namen dessen, dem sie gehören.'
-        => '<strong>A share</strong> — the triangle before it folds its lists open and shut, a click on the row does the same. The lists below you show and hide like your own; they carry the name of whoever owns them.',
-    '<strong>Die Sprechblase</strong> öffnet den Chat dieser Freigabe — alle Mitglieder lesen mit. Ein grüner Punkt daran heißt: ungelesen.'
-        => '<strong>The speech bubble</strong> opens this share\'s chat — all members read along. A green dot on it means: unread.',
-    '<strong>Der Stift an deiner eigenen Freigabe</strong> öffnet ihr Fenster:'
-        => '<strong>The pencil on your own share</strong> opens its window:',
-    'Das Fenster der eigenen Freigabe „Gemeinsame Funde"'
-        => 'The window of your own share "Gemeinsame Funde"',
-    '<strong>Der Name</strong> — alle Mitglieder sehen ihn.'
-        => '<strong>The name</strong> — all members see it.',
-    '<strong>Besitzer und Mitglieder:</strong> wer die Freigabe angelegt hat und wer dabei ist. Einladen — Freunde und Arbeitsgruppen — geht in der Verwaltung (<a href="#freigaben">%s</a>).'
-        => '<strong>Owner and members:</strong> who created the share and who is in. Inviting — friends and working groups — happens in the administration (<a href="#freigaben">%s</a>).',
-    '<strong>Der Filter</strong>, der der Freigabe zugrunde liegt: welche Punkte der eingehängten Listen sie überhaupt zeigt — alle, oder nur die aus einem Zeitraum oder Gebiet. Er wird beim Anlegen festgelegt und lässt sich <strong>nachträglich nicht ändern</strong>: Worauf sich die Mitglieder einmal eingelassen haben, darauf können sie sich verlassen.'
-        => '<strong>The filter</strong> the share rests on: which points of the hung-in lists it shows at all — all, or only those from a period or an area. It is set when the share is created and <strong>cannot be changed afterwards</strong>: what the members once agreed to, they can rely on.',
-    '<strong>Eigene Listen einhängen:</strong> der Baum deiner Listen — ein Haken hängt eine Liste in die Freigabe, die Mitglieder sehen dann ihre Punkte; der Haken weg nimmt sie wieder heraus. Das geht hier, jederzeit, auch nachträglich.'
-        => '<strong>Hanging in your own lists:</strong> the tree of your lists — a tick hangs a list into the share, the members then see its points; removing the tick takes it out again. That works here, any time, also later.',
-    '<strong>Speichern.</strong>'
-        => '<strong>Save.</strong>',
-    '<strong>Der Stift an einer fremden Freigabe</strong> öffnet dasselbe Fenster, aber es ändert nichts beim Besitzer:'
-        => '<strong>The pencil on a foreign share</strong> opens the same window, but it changes nothing at the owner\'s:',
-    'Das Fenster der fremden Freigabe „Pilzfreunde Nord"'
-        => 'The window of the foreign share "Pilzfreunde Nord"',
-    '<strong>Wie du ihn nennst:</strong> ein Name nur für dich — die anderen sehen weiter den Namen des Erstellers. Leer heißt: wie beim Ersteller.'
-        => '<strong>What you call it:</strong> a name only for you — the others keep seeing the creator\'s name. Empty means: as the creator\'s.',
-    '<strong>Die Tür hinter deinem Namen</strong> ist dein Austritt: Du verlässt die Freigabe, ihre Listen verschwinden von deiner Karte, und deine eingehängten Listen kommen wieder heraus. Der Besitzer kann dich neu einladen.'
-        => '<strong>The door behind your name</strong> is your exit: you leave the share, its lists vanish from your map, and your hung-in lists come out again. The owner can invite you anew.',
-    '<strong>Der Filter</strong> des Besitzers — auch hier fest, du siehst, worauf du dich verlässt.'
-        => '<strong>The owner\'s filter</strong> — fixed here too; you see what you rely on.',
-    '<strong>Eigene Listen einhängen</strong> geht auch in einer fremden Freigabe: Was du hier anhakst, sehen die anderen Mitglieder.'
-        => '<strong>Hanging in your own lists</strong> works in a foreign share too: what you tick here, the other members see.',
     '%s — Freigabe „%s" von %s'
         => '%s — share "%s" by %s',
     '%s — meine Freigabe „%s"'
         => '%s — my share "%s"',
-    '<strong>Der Stift an einer fremden Liste</strong> öffnet ein kleines Fenster, das nichts beim Besitzer ändert:'
-        => '<strong>The pencil on a foreign list</strong> opens a small window that changes nothing at the owner\'s:',
-    'Das Fenster einer fremden Liste'
-        => 'The window of a foreign list',
-    '<strong>Die Überschrift</strong> nennt die Liste, die Freigabe, in der sie hängt, und wem die Freigabe gehört — dieselbe Liste kann in mehreren Freigaben hängen.'
-        => '<strong>The heading</strong> names the list, the share it hangs in, and who owns the share — the same list can hang in several shares.',
-    '<strong>Deine Rechte:</strong> was dir der Besitzer der Liste an ihren Punkten erlaubt — nur ansehen, oder auch Titel und Notizen ändern, Punkte verschieben, löschen, Fotos löschen, bestimmte Felder ausfüllen. Das legt jeder für seine eigene Liste fest, wenn er sie in eine Freigabe hängt (<a href="#freigaben">%s</a>); du siehst hier, was er dir eingeräumt hat. Im Punktfenster steht dann alles andere ausgegraut.'
-        => '<strong>Your rights:</strong> what the list\'s owner allows you on its points — viewing only, or also changing titles and notes, moving points, deleting them, deleting pictures, filling certain fields. Everybody sets that for their own list when hanging it into a share (<a href="#freigaben">%s</a>); here you see what they granted you. In the point window everything else then stands greyed out.',
-    '<strong>Farbe auf diesem Gerät:</strong> die Marker der fremden Liste in einer Farbe deiner Wahl — nur auf deiner Karte, damit sie sich von deinen eigenen unterscheiden. Der Besitzer merkt davon nichts.'
-        => '<strong>Colour on this device:</strong> the foreign list\'s markers in a colour of your choice — only on your map, so they can be told from your own. The owner notices nothing.',
-    '<strong>Form auf diesem Gerät:</strong> ebenso die Form der Marker.'
-        => '<strong>Shape on this device:</strong> likewise the markers\' shape.',
-    '<strong>Zurücksetzen</strong> nimmt Farbe und Form wieder so, wie der Besitzer sie gewählt hat.'
-        => '<strong>Reset</strong> takes colour and shape back to what the owner chose.',
-    'Unter <strong>Exkursionen</strong> stehen die gemeinsamen Ausflüge, die du leitest oder mitleitest, und die, an denen du teilgenommen hast. Eingeblendet zeigt eine Exkursion die Funde <strong>aller</strong> Beteiligten — deine, die der Gäste, die der Mitleitenden. Anlegen, den Einladungs-QR-Code zeigen und leiten tust du in der Verwaltung: <a href="#exkursionen">%s</a>.'
-        => 'Under <strong>Exkursionen</strong> stand the joint outings you lead or co-lead, and those you took part in. Shown, an excursion brings the finds of <strong>everybody</strong> involved — yours, the guests\', the co-leaders\'. Creating, showing the invitation QR code and leading happens in the administration: <a href="#exkursionen">%s</a>.',
-    'Der Bereich Exkursionen in der Seitenleiste'
-        => 'The Exkursionen area in the sidebar',
-    '<strong>Der Bereich „Exkursionen"</strong> — wie die beiden über ihm als Ganzes zuklappbar, zugeklappt mit dem Zähler.'
-        => '<strong>The "Exkursionen" area</strong> — foldable as a whole like the two above it, with the counter when folded.',
-    '<strong>Alle Exkursionen</strong> meint jede — auch die noch nicht aufgeklappten und die der nächsten Saison. Wählst du danach eine einzelne, geht „Alle" von selbst wieder aus, und umgekehrt.'
-        => '<strong>Alle Exkursionen</strong> means every one — the not yet unfolded ones and next season\'s included. If you then pick a single one, "Alle" switches itself off, and the other way round.',
-    '<strong>Eine Exkursion</strong> mit ihrem Namen; bei einer fremden steht dahinter, wer sie leitet. Ein Klick blendet ihre Funde ein und aus. Die zehn jüngsten stehen ausgeschrieben, „Weitere zeigen" klappt den Rest auf — wann sie stattfand, ist eine Frage an den Zeitfilter.'
-        => '<strong>An excursion</strong> with its name; on a foreign one, who leads it stands behind. A click shows and hides its finds. The ten youngest are written out, "Weitere zeigen" unfolds the rest — when it took place is a question for the time filter.',
-    '<strong>Die Zahl</strong> der Funde auf ihr — deine eigenen mitgezählt.'
-        => '<strong>The number</strong> of finds on it — your own counted in.',
     'Die Reiter der Verwaltung'
         => 'The administration\'s tabs',
     'zurück zu %s'
         => 'back to %s',
-    'Was die Ortung beim Setzen eines Punktes bewirkt, steht unter <a href="#setzen">%s</a>.'
-        => 'What the location does when placing a point is under <a href="#setzen">%s</a>.',
-    'Wie ein Punkt entsteht und dieses Fenster erreicht, steht unter <a href="#setzen">%s</a>.'
-        => 'How a point comes into being and reaches this window is under <a href="#setzen">%s</a>.',
-    'Warum die Listen so aufgebaut sind — eine Liste je Reich —, steht ganz oben unter <a href="#mantra">„So ist die App gedacht"</a> und bei <a href="#setzen">%s</a>.'
-        => 'Why the lists are built this way — one list per kingdom — is at the very top under <a href="#mantra">"So ist die App gedacht"</a> and at <a href="#setzen">%s</a>.',
-    'Ob das Titelfeld einer Liste Vorschläge bekommt, entscheidet der Haken „Artenliste" im Fenster der Liste — <a href="#listen">%s</a>, Punkt 5.5.'
-        => 'Whether a list\'s title field gets suggestions is decided by the "Artenliste" tick in the list\'s window — <a href="#listen">%s</a>, item 5.5.',
-    'Mit Freunden chatten tust du auf der Karte über die Sprechblase — <a href="#chat">%s</a>.'
-        => 'Chatting with friends happens on the map through the speech bubble — <a href="#chat">%s</a>.',
-    'In der Seitenleiste erscheinen Freigaben unter „Geteilt" — beschrieben unter <a href="#geteilt">%s</a>.'
-        => 'In the sidebar, shares appear under "Geteilt" — described under <a href="#geteilt">%s</a>.',
-    'Die Exkursionen siehst du in der Seitenleiste unter „Exkursionen" — beschrieben unter <a href="#exkursionen-leiste">%s</a>.'
-        => 'You see the excursions in the sidebar under "Exkursionen" — described under <a href="#exkursionen-leiste">%s</a>.',
-    'Warum Arten in eine Grundliste gehören und Reviere eine Autoliste sind, steht ganz oben unter <a href="#mantra">„So ist die App gedacht"</a> und bei <a href="#setzen">%s</a>.'
-        => 'Why species belong in a base list and territories are an auto list is at the very top under <a href="#mantra">"So ist die App gedacht"</a> and at <a href="#setzen">%s</a>.',
-    'Der Reiter <strong>Punkte</strong> zeigt genau die Punkte der eingeblendeten Listen — die neuesten zuerst. Jede Zeile trägt den Titel, darunter Fundzeit und Ort; bei einem fremden Punkt steht davor, von wem er ist.'
-        => 'The <strong>Punkte</strong> tab shows exactly the points of the shown lists — the newest first. Each row carries the title, find time and place below it; a foreign point says whose it is in front.',
-    'Der Reiter Punkte: Filter, Sortierung, ein markierter Fund'
-        => 'The Punkte tab: filter, sorting, a chosen find',
-    '<strong>Der Filter</strong> — klappt die Filtergruppen auf; die Zahl daran sagt, wie viele Filter gerade wirken.'
-        => '<strong>The filter</strong> — unfolds the filter groups; the number on it says how many filters are in effect.',
-    '<strong>Die zwei Sortierknöpfe</strong> — nach Zeit, die neuesten zuerst, oder nach Namen, dann stehen gleiche Arten beieinander.'
-        => '<strong>The two sort buttons</strong> — by time, the newest first, or by name, then the same species stand together.',
-    '<strong>Ein markierter Fund</strong> — die gewählte Zeile trägt den Akzent an ihrer Kante. Am Rechner öffnet ein Klick das Punktfenster und die Karte springt hin; am Handy zeigt er den Punkt erst auf der Karte, ein zweiter Tipp öffnet das Fenster.'
-        => '<strong>A chosen find</strong> — the chosen row wears the accent on its edge. At the desk a click opens the point window and the map jumps there; on the phone it first shows the point on the map, a second tap opens the window.',
-    'Der Reiter Punkte am Handy, über der Karte'
-        => 'The Punkte tab on the phone, over the map',
-    '<strong>Zurück zur Karte</strong> — am Rechner der Griff an der Kante der Leiste (ein Klick klappt sie ein, Ziehen macht sie breiter oder schmaler), am Handy der Knopf „Schließen“: Dort liegt die Leiste über der Karte.'
-        => '<strong>Back to the map</strong> — at the desk the grip on the sidebar\'s edge (a click folds it in, dragging makes it wider or narrower), on the phone the “Schließen” button: there the sidebar lies over the map.',
-    'Filter halten zurück, was gerade nicht gemeint ist — auf der Karte und in der Punkteliste zugleich. Sie sind in acht Gruppen geordnet; der Knopf „Filter" klappt sie auf, die Zahl daran sagt, wie viele Filter wirken. <strong>Dieselben Filter</strong> stehen in der Verwaltung unter Organisieren (<a href="#organisieren">%s</a>) — dort wählen sie Punkte für die Tabelle aus, hier für die Karte.'
-        => 'Filters hold back what is not meant right now — on the map and in the point list alike. They are ordered in eight groups; the "Filter" button unfolds them, the number on it says how many filters are in effect. <strong>The same filters</strong> stand in the administration under Organisieren (<a href="#organisieren">%s</a>) — there they pick points for the table, here for the map.',
-    'Die acht Filtergruppen'
-        => 'The eight filter groups',
-    '<strong>Eine Zeile ist eine Bedingung.</strong> Jede Zeile sagt, ob ihr Text vorkommen soll („enthält") oder gerade nicht („enthält nicht") — das Zeichen vor dem Feld stellt um. <strong>Mehrere Zeilen gelten alle zugleich</strong> (und): Jede muss erfüllt sein. <strong>Kommas innerhalb einer Zeile heißen oder</strong>: Einer der Begriffe genügt — bei „enthält nicht": keiner darf vorkommen.'
-        => '<strong>One row is one condition.</strong> Each row says whether its text should occur ("enthält") or precisely not ("enthält nicht") — the sign before the field switches. <strong>Several rows all apply at once</strong> (and): each must hold. <strong>Commas inside a row mean or</strong>: one of the terms suffices — with "enthält nicht": none may occur.',
     'Der Zeitfilter'
         => 'The time filter',
     'Der Ortsfilter'
         => 'The place filter',
-    'Der Höhenfilter'
-        => 'The elevation filter',
-    'Der Bestimmungsfilter'
-        => 'The identification filter',
-    'Der Systematikfilter'
-        => 'The taxonomy filter',
-    'Der Gefährdungsfilter'
-        => 'The threat filter',
-    'Die Filter hier sind dieselben wie in der Seitenleiste — erklärt unter <a href="#filter">%s</a>.'
-        => 'The filters here are the same as in the sidebar — explained under <a href="#filter">%s</a>.',
-    '<strong>Auch die Wegstrecken</strong> (Zusatzlayer, <a href="#layer">%s</a>) gehorchen dem Filter: Eine Strecke bleibt, solange auf ihr ein Fund liegt, der den Filter besteht — und verschwindet, sobald alle ihre Funde ausgefiltert sind. Eine Strecke ohne Funde folgt nur dem Zeitraum und geht, sobald irgendein anderer Filter gesetzt ist.'
-        => '<strong>The tracks too</strong> (overlay, <a href="#layer">%s</a>) obey the filter: a track stays as long as a find lies on it that passes the filter — and disappears once all its finds are sifted out. A track without finds follows the time range only and goes as soon as any other filter is set.',
-    'Der Filter (<a href="#filter">%s</a>) siebt auch die Wegstrecken: eine Strecke bleibt, solange ein passender Fund auf ihr liegt.'
-        => 'The filter (<a href="#filter">%s</a>) sifts the tracks too: a track stays as long as a matching find lies on it.',
-    'Beispiel 1: eine Zeile, zwei Arten mit Komma'
-        => 'Example 1: one row, two species with a comma',
-    'Beispiel 2: eine Zeile auf „enthält nicht" mit zwei Gattungen'
-        => 'Example 2: one row set to "enthält nicht" with two genera',
-    'Beispiel 1 — nur zwei Arten'
-        => 'Example 1 — two species only',
-    'Beispiel 2 — ohne zwei Gattungen'
-        => 'Example 2 — without two genera',
-    'Du willst alle Funde von Boletus edulis und Boletus reticulatus sehen. Das ist <em>eine</em> Zeile mit Komma: <code>Boletus edulis, Boletus reticulatus</code>. Gelesen heißt die Zeile: <em class="help-read">enthält Boletus edulis oder Boletus reticulatus</em>.'
-        => 'You want to see every find of Boletus edulis and Boletus reticulatus. That is <em>one</em> row with a comma: <code>Boletus edulis, Boletus reticulatus</code>. Read out, the row says: <em class="help-read">contains Boletus edulis or Boletus reticulatus</em>.',
-    'Schreibst du dagegen Boletus edulis in die erste Zeile und Boletus reticulatus in die zweite, liest sich das: <em class="help-read">enthält Boletus edulis und enthält Boletus reticulatus</em> — beides in einem Fund, und das gibt es nicht: Die Karte bliebe leer.'
-        => 'Write Boletus edulis into the first row and Boletus reticulatus into the second instead, and it reads: <em class="help-read">contains Boletus edulis and contains Boletus reticulatus</em> — both in one find, and there is no such thing: the map would stay empty.',
-    'Du willst alles außer Morcheln und Verpeln. Eine Zeile auf „enthält nicht" stellen und <code>Morchella, Verpa</code> eintragen. Gelesen heißt die Zeile: <em class="help-read">enthält nicht Morchella oder Verpa</em>.'
-        => 'You want everything except morels and Verpa. Set one row to "enthält nicht" and enter <code>Morchella, Verpa</code>. Read out, the row says: <em class="help-read">does not contain Morchella or Verpa</em>.',
-    'Hier ginge es auch zweizeilig — erste Zeile „enthält nicht" <code>Morchella</code>, zweite Zeile „enthält nicht" <code>Verpa</code> — und läse sich: <em class="help-read">enthält nicht Morchella und enthält nicht Verpa</em>. Beides darf ein Fund zugleich erfüllen, also kommt dasselbe heraus.'
-        => 'Here two rows would work as well — first row "enthält nicht" <code>Morchella</code>, second row "enthält nicht" <code>Verpa</code> — and would read: <em class="help-read">does not contain Morchella and does not contain Verpa</em>. A find can meet both at once, so the result is the same.',
-    'Sucht in allem, was ein Punkt trägt: Titel, Notiz, Fundfelder, Messtischblatt, Gemeinde, Schutzgebiet.'
-        => 'Searches everything a point carries: title, note, find fields, map sheet, municipality, protected area.',
     'Der Textfilter'
         => 'The text filter',
-    '„Letzte Tour …" klappt die Liste deiner letzten Touren auf, die deiner Freunde mit „von …" gekennzeichnet; darunter ein Zeitraum von/bis — der kleine Pfeil dazwischen übernimmt das Datum von „von" nach „bis", für einen einzelnen Tag oder als Anfang eines Zeitraums. Der <strong>Jahresregler</strong> darunter hat zwei Anfasser auf Jahresgrenzen — das älteste Jahr deines Bestands links, das jüngste rechts; ein Jahr ist eine Stufe, ganz auseinander heißt alle Jahre. Was du ziehst, steht sofort in „von" und „bis" — zwei Griffe, und du siehst die Funde eines Jahres oder zweier. „ohne Fundzeit" zeigt die Punkte, die keine tragen — solche entstehen nur durch Importe; beim Kartieren mit der App bekommt jeder Punkt seine Fundzeit.'
-        => '"Letzte Tour …" unfolds the list of your last tours, your friends\' marked "von …"; below it a range from/to — the small arrow between them copies the date from "von" to "bis", for a single day or as the start of a range. The <strong>year band</strong> below has two handles on year boundaries — the oldest year of your stock on the left, the newest on the right; one year is one step, fully apart means all years. What you drag stands in "von" and "bis" at once — two grips, and you see the finds of one year or two. "ohne Fundzeit" shows the points that carry none — those come from imports only; a point mapped with the app always gets its find time.',
-    'Bereiche, die du auf der Karte zeichnest (3.1); Bundesländer; Gemeinden; Messtischblätter („4625/2", Komma heißt oder). Jede Wahl verengt, was die anderen anbieten.'
-        => 'Areas you draw on the map (3.1); states; municipalities; map sheets ("4625/2", comma means or). Each choice narrows what the others offer.',
-    'Ein Regler mit zwei Enden: die untere und die obere Höhe über dem Meer, ganz außen heißt „alle Höhen". Das obere Ende ist offen: Steht es ganz rechts, zählen auch Funde über 2500 m — beide Enden ganz rechts zeigt also alles ab 2500 m. Die Höhe eines Punktes trägt der Server nach.'
-        => 'A slider with two ends: the lower and the upper height above sea level, all the way out means "alle Höhen". The upper end is open: at the far right, finds above 2500 m count too — both ends at the far right thus shows everything from 2500 m up. A point\'s elevation is backfilled by the server.',
-    'Nur nicht bestimmte Funde; die Kürzel im Titel (sp., cf., aff., s. l., s. str., agg. — s. str. ist keine offene Bestimmung, sondern die enge, und fällt deshalb nicht unter „nur nicht bestimmte"); ob Material vorliegt: bearbeitet oder unbearbeitet; und das Feld Bestimmungssicherheit — makroskopisch sicher, mikroskopisch sicher, genetisch sicher, unsicher.'
-        => 'Undetermined finds only; the marks in the title (sp., cf., aff., s. l., s. str., agg. — s. str. is not an open identification but the narrow one, and so does not fall under "nur nicht bestimmte"); whether material exists: worked or unworked; and the certainty field — macroscopically certain, microscopically certain, genetically certain, uncertain.',
-    'Reich, Stamm, Klasse, Ordnung, Familie, Gattung: Was du unten wählst, ergibt die Ränge darüber von selbst; angeboten wird nur, was im Bestand vorkommt. Wo wenige zur Wahl stehen, ist der Rang ein Klappmenü; wo viele, ein Textfeld, das beim Tippen vorschlägt — ein paar Buchstaben genügen, ein Tipp auf den Vorschlag füllt das Feld.'
-        => 'Kingdom, phylum, class, order, family, genus: what you choose below yields the ranks above by itself; only what occurs in your stock is offered. Where few are on offer the rank is a drop-down; where many, a text field that suggests as you type — a few letters suffice, a tap on the suggestion fills the field.',
-    'Die Kategorien der Roten Liste; mehrere angehakt heißt: eine davon genügt. Darunter der Haken „nur Verantwortungsarten“: Arten, für deren Erhalt Deutschland eine besondere Verantwortung trägt — die Liste der DGfM. Er gilt zusätzlich zu den Kategorien.'
-        => 'The Red List categories; several ticked means: one of them suffices. Below them the hook “nur Verantwortungsarten”: species for whose survival Germany bears a particular responsibility — the DGfM\'s list. It applies in addition to the categories.',
     // --- The DGfM lists (17.09.2026): filter groups, point window, administration
     'Speisepilz'
         => 'edible mushroom',
@@ -6154,12 +5755,6 @@ return [
         => 'from %s, file of %s',
     'data/dgfm/marks.csv fehlt'
         => 'data/dgfm/marks.csv is missing',
-    'Die drei Listen des DGfM-Fachausschusses Pilzverwertung und Toxikologie: Speisepilz, uneinheitlich beurteilt, Giftpilz — mehrere angehakt heißt: eine davon genügt. Eine Art kann mehrere Marken tragen; Morcheln stehen als Speisepilz mit Warnung, als uneinheitlich beurteilt und roh als Giftpilz. Sagt die Liste etwas über eine ganze Gattung, gilt es für jede ihrer Arten. Die Marken einer Art zeigt das Punktfenster (<a href="#fenster">%s</a>) in seiner Faktenzeile; die Bemerkung der DGfM erscheint, wenn du mit der Maus darüber gehst.'
-        => 'The three lists of the DGfM\'s expert committee on mushroom use and toxicology: edible, inconsistently rated, poisonous — several ticked means: one of them suffices. A species may carry several marks; morels stand as edible with a warning, as inconsistently rated, and raw as poisonous. Where the list speaks of a whole genus, it holds for each of its species. The marks of a species show in the point window (<a href="#fenster">%s</a>) on its fact line; the DGfM\'s remark appears when you hover over them.',
-    'Die Marken der DGfM-Listen in der Faktenzeile — Speisepilz, Giftpilz, Verantwortungsart — erklärt der Filter (<a href="#filter">%s</a>).'
-        => 'The marks of the DGfM lists on the fact line — edible, poisonous, responsibility species — are explained at the filter (<a href="#filter">%s</a>).',
-    'Der Speisewertfilter'
-        => 'The food-value filter',
     'Probe: Boletus edulis an der Referenz → %s. Funde, deren Titelart eine Marke trägt: %d von %d mit Artverweis.'
         => 'Probe: Boletus edulis at the reference → %s. Finds whose title species carries a mark: %d of %d with a species reference.',
     'keine Marke'
@@ -6168,90 +5763,18 @@ return [
         => 'Genus rows whose remark means only part of the genus — they set no mark, because the list does not name the species:',
     'Datum von „von" nach „bis" übernehmen'
         => 'Copy the date from "von" to "bis"',
-    'Ein Bereich ist ein Stück Karte, das du selbst umrandest — dein Revier, ein Waldstück, eine Wiese. Der Filter zeigt dann nur die Funde darin. Wer ein Gebiet bearbeitet, braucht diesen Filter am häufigsten. Ein Tipp auf „Bereich zeichnen …" (3.1) schiebt die Seitenleiste beiseite und macht die Karte zum Zeichenblatt:'
-        => 'An area is a piece of the map you outline yourself — your patch, a wood, a meadow. The filter then shows only the finds inside it. Whoever works a territory needs this filter most. A tap on "Bereich zeichnen …" (3.1) moves the sidebar aside and turns the map into a drawing sheet:',
-    'Die Karte beim Zeichnen eines Bereichs'
-        => 'The map while an area is being drawn',
-    '<strong>Ecke für Ecke antippen.</strong> Jede Ecke wird ein Punkt, und vom letzten folgt die Linie dem Zeiger bis zur nächsten. Drei Ecken sind das Mindeste, nach oben gibt es keine Grenze.'
-        => '<strong>Tap corner by corner.</strong> Each corner becomes a dot, and from the last one the line follows the pointer to the next. Three corners are the least; there is no upper limit.',
-    '<strong>Ecke zurück</strong> nimmt die letzte Ecke wieder weg; <strong>Verwerfen</strong> die ganze Zeichnung.'
-        => '<strong>Ecke zurück</strong> takes the last corner away again; <strong>Verwerfen</strong> the whole drawing.',
-    '<strong>Fertig</strong> schließt den Umriss — die Seitenleiste kommt zurück, und der Bereich filtert sofort.'
-        => '<strong>Fertig</strong> closes the outline — the sidebar comes back, and the area filters at once.',
-    'Die Gruppe Ort mit einem gezeichneten Bereich'
-        => 'The Ort group with a drawn area',
-    '<strong>Der Bereich</strong> steht als „Bereich 1" mit seiner Fläche in der Gruppe Ort.'
-        => '<strong>The area</strong> stands as "Bereich 1" with its size in the Ort group.',
-    '<strong>Das Kreuz</strong> nimmt ihn wieder aus dem Filter; die Zeichnung ist dann weg.'
-        => '<strong>The cross</strong> takes it out of the filter again; the drawing is gone then.',
-    '<strong>Weiterer Bereich …</strong> zeichnet einen zweiten. Mehrere Bereiche heißen: in einem davon genügt.'
-        => '<strong>Weiterer Bereich …</strong> draws a second one. Several areas mean: inside one of them suffices.',
-    'Die Bereiche merkt sich dein Gerät, auch über einen Neustart. In Organisieren (<a href="#organisieren">%s</a>) gelten dieselben Bereiche; gezeichnet werden sie nur hier auf der Karte.'
-        => 'Your device remembers the areas, across a restart too. In Organisieren (<a href="#organisieren">%s</a>) the same areas apply; drawn they are only here on the map.',
     'Tour von heute — der Punkt kommt zu ihr dazu.'
         => 'A tour of today — the point joins it.',
     // Help 1.7, the point window — the way in on the phone, the three
     // tabs, a foreign find (18.09.2026)
-    '<strong>Der Weg hinein am Handy.</strong> Am Rechner genügt ein Klick — auf den Marker in der Karte oder auf eine Zeile im Reiter Punkte (<a href="#punkte">%s</a>) —, und das Fenster steht rechts neben der Karte. Am Handy öffnet der Marker das Fenster ebenso direkt; aus der Liste heraus ist der Weg aber einen Schritt länger, denn dort füllt das Fenster den ganzen Schirm und würde genau die Karte verdecken, zu der du gerade wolltest:'
-        => '<strong>The way in on the phone.</strong> At the desk one click is enough — on the marker in the map or on a row in the Punkte tab (<a href="#punkte">%s</a>) — and the window stands to the right of the map. On the phone the marker opens the window just as directly; from the list, though, the way is one step longer, because there the window fills the whole screen and would cover exactly the map you were heading for:',
-    'Der Reiter Punkte am Handy mit dem gewählten Fund'
-        => 'The Punkte tab on the phone with the chosen find',
-    'Die Karte mit dem gezeigten Fund und der Zeile darunter'
-        => 'The map with the shown find and the line below it',
     'Das Punktfenster am Handy'
         => 'The point window on the phone',
-    '<strong>Ein Tipp auf die Zeile</strong> im Reiter Punkte öffnet noch kein Fenster: die Seitenleiste geht zu, und die Karte fliegt zum Fund.'
-        => '<strong>A tap on the row</strong> in the Punkte tab opens no window yet: the sidebar closes, and the map flies to the find.',
-    '<strong>Der Fund</strong> steht mit einem Ring in der Kartenmitte — du siehst erst einmal, wo er liegt.'
-        => '<strong>The find</strong> stands with a ring in the middle of the map — first of all you see where it lies.',
-    '<strong>Die Zeile unten</strong> nennt ihn, und <strong>der Stift</strong> daran öffnet das Fenster. Bei einem fremden Fund, den du nur ansehen darfst, steht statt des Stifts ein Auge. Ein Tipp irgendwo in die Karte lässt die Zeile verschwinden — nichts geht auf.'
-        => '<strong>The line at the bottom</strong> names it, and <strong>the pencil</strong> on it opens the window. On a foreign find you may only look at, an eye stands in place of the pencil. A tap anywhere into the map makes the line disappear — nothing opens.',
-    '<strong>Das Fenster</strong> füllt den Schirm; „Schließen" bringt die Karte zurück.'
-        => '<strong>The window</strong> fills the screen; "Schließen" brings the map back.',
-    '<strong>Der Kopf:</strong> der Name des Fundes, darunter die <strong>Faktenzeile</strong> — alles, was der Server zum Ort nachträgt und niemand tippt: Fundnummer, Genauigkeit, Höhe, Gemeinde, Messtischblatt bis zum Vierundsechzigstel, Schutzgebiet, Rote Liste und die DGfM-Marke der Art. Sie steht über allen drei Reitern; ein Fingerzeig auf ein Stück davon sagt, was es ist.'
-        => '<strong>The head:</strong> the name of the find, below it the <strong>fact line</strong> — everything the server adds for the place and nobody types: find number, accuracy, elevation, municipality, map sheet down to the sixty-fourth, protected area, Red List and the species\' DGfM mark. It stands above all three tabs; pointing at a piece of it says what it is.',
-    '<strong>Der Papierkorb</strong> legt den Fund in den Papierkorb (<a href="#papierkorb">%s</a>) — von dort kommt er zurück. Hat der Fund Mitbesitzer, steht hier eine Tür statt des Korbs: du gibst ihn ab, und er bleibt bei den anderen.'
-        => '<strong>The bucket</strong> puts the find into the trash (<a href="#papierkorb">%s</a>) — from there it comes back. If the find has co-owners, a door stands here instead of the bucket: you hand it over, and it stays with the others.',
     '<strong>Der Titel.</strong> In einer Artenliste heißt das Feld „Art" und schlägt beim Tippen wissenschaftliche Namen aus der Referenz vor, mit dem Status der Roten Liste dahinter. Aus welchen Artengruppen — Pilze, Flechten, Pflanzen, Tiere — die Vorschläge kommen, wählst du in der Verwaltung unter Einstellungen → Arten (<a href="#arten">%s</a>). Dort schaltest du auch „Schon gefundene Arten zuerst vorschlagen" ein — dann stehen die Arten aus deinen und den mit dir geteilten Funden oben in der Liste.'
         => '<strong>The title.</strong> In a species list the field is called "Art" and suggests scientific names from the reference while you type, with the Red List status behind them. Which species groups — fungi, lichens, plants, animals — the suggestions come from you choose in the administration under Einstellungen → Arten (<a href="#arten">%s</a>). There you also switch on "Schon gefundene Arten zuerst vorschlagen" — then the species from your finds and from those shared with you stand at the top of the list.',
     'Hier hakst du die <strong>Artengruppen</strong> an, deren Namen das Titelfeld im Punktfenster vorschlägt (<a href="#fenster-text">%s</a>, Punkt 1) — Pilze, Flechten, Pflanzen und die Tiergruppen. Dasselbe gilt für die Artfelder einer Liste, Substrat oder Begleitvegetation etwa (dort Punkt 2). Beim Tippen kommen nur Arten aus den gewählten Gruppen, online wie offline; was abgewählt ist, wird nicht mehr auf dieses Gerät geladen und beim nächsten Start wieder entfernt.'
         => 'Here you tick the <strong>species groups</strong> whose names the title field in the point window suggests (<a href="#fenster-text">%s</a>, item 1) — fungi, lichens, plants and the animal groups. The same holds for a list\'s species fields, substrate or companion vegetation say (item 2 there). While you type, only species from the chosen groups come up, online and offline alike; what is unticked is no longer loaded onto this device and is removed at the next start.',
     '<strong>Die Felder der Liste:</strong> was die Liste, in der der Fund liegt, an Feldern mitbringt — hier die einer Artenliste: Finder, Bestimmer, Bestimmungssicherheit, Anzahl, Substrat, Begleitvegetation, Geruch, Geschmack, Sporenpulverfarbe, Beleg-Nr., Fundbeschreibung. Liegt der Fund in mehreren Listen, stehen die Felder aller hier, jedes einmal. Welche Felder eine Liste hat, legst du in ihrem Fenster fest (<a href="#listen">%s</a>). Felder, die dort als Artfeld markiert sind — hier Substrat / Wirt und Begleitvegetation —, schlagen beim Tippen ebenso Namen vor, aus denselben Artengruppen wie der Titel (<a href="#arten">%s</a>); in einem mehrzeiligen Feld zählt jede Zeile als eigener Name.'
         => '<strong>The list\'s fields:</strong> the fields the list the find lies in brings along — here those of a species list: finder, identifier, certainty, count, substrate, companion vegetation, odour, taste, spore print colour, voucher number, find description. If the find lies in several lists, the fields of all of them stand here, each once. Which fields a list has you set in its window (<a href="#listen">%s</a>). Fields marked there as species fields — here Substrat / Wirt and Begleitvegetation — suggest names while you type just the same, from the same species groups as the title (<a href="#arten">%s</a>); in a multi-line field every line counts as a name of its own.',
-    '<strong>Die Notiz</strong> — der Sammelplatz für alles, was in kein Feld passt. Sie wächst mit dem Text.'
-        => '<strong>The note</strong> — the collecting place for everything that fits no field. It grows with the text.',
-    'Der Reiter Anhänge: die Galerie in Motivgruppen, darunter die Sequenzen'
-        => 'The Anhänge tab: the gallery in subject groups, the sequences below',
-    '<strong>Die Zahl am Reiter:</strong> wie viele Anhänge am Fund hängen, Fotos und Sequenzen — die Fotos mitgezählt, die noch auf Übertragung warten.'
-        => '<strong>The number on the tab:</strong> how many attachments hang on the find, pictures and sequences — counting the pictures still waiting to be transferred.',
-    '<strong>Foto</strong> in der Fußzeile öffnet die Kamera des Handys, mit allem, was sie kann. Vorher fragt die App nach dem Motivnamen. Das Foto wird auf 2048 Pixel verkleinert, auf diesem Server abgelegt und gegen deinen Speicherplatz gerechnet; ohne Netz wartet es auf dem Gerät und geht später von selbst.'
-        => '<strong>Foto</strong> in the footer opens the phone\'s camera, with everything it can do. Before that the app asks for the motif name. The picture is shrunk to 2048 pixels, stored on this server and counted against your storage; without a network it waits on the device and goes later by itself.',
-    '<strong>Hochladen</strong> nimmt eine fertige Datei — ein Stack, ein Mikrofoto, eine Rohdatei von der richtigen Kamera — und legt sie in voller Größe in deine eigene Cloud, nicht auf diesen Server. Ohne verbundene Cloud (<a href="#cloud">%s</a>) ist der Knopf aus und sagt, warum.'
-        => '<strong>Hochladen</strong> takes a finished file — a stack, a micrograph, a raw file from the proper camera — and puts it at full size into your own cloud, not onto this server. Without a connected cloud (<a href="#cloud">%s</a>) the button is off and says why.',
-    '<strong>Die Galerie</strong>, nach Motivnamen gruppiert — Hauptmotiv, Schnittbild, Sporen … in der Reihenfolge deiner Vorschlagsliste (<a href="#messen">%s</a>). Ein Tipp auf ein Foto öffnet es groß: dort bekommt es seinen Motivnamen, einen Maßstab und Messungen, und dort wird es gelöscht. Fotos, die andere an den Fund gehängt haben, tragen den Namen dessen, der sie gemacht hat.'
-        => '<strong>The gallery</strong>, grouped by motif name — Hauptmotiv, Schnittbild, Sporen … in the order of your suggestion list (<a href="#messen">%s</a>). A tap on a picture opens it large: there it gets its motif name, a scale bar and measurements, and there it is deleted. Pictures others attached to the find carry the name of whoever took them.',
-    'Der Reiter Fundpunkt: Fläche und Listen'
-        => 'The Fundpunkt tab: area and lists',
-    '<strong>Listen:</strong> deine Listen mit einem Haken bei der Liste, in der der Fund liegt. Die Listen einer Mappe stehen eingerückt unter ihr. Ein anderer Haken legt den Fund um, und mit ihm wechseln die Felder im Reiter Text.'
-        => 'Lists: your lists, with a tick at the list the find lies in. The lists of a folder stand indented below it. Another tick moves the find, and with it the fields in the Text tab change.',
-    '<strong>Fläche:</strong> ein Fund kann eine Ausdehnung haben — eine Brandfläche, ein Bestand. „Umriss ziehen" macht die Karte zum Zeichenblatt, wie beim Bereich zeichnen im Filter (<a href="#filter">%s</a>); die Koordinate darüber zeigt dann auf einen Punkt in der Fläche.'
-        => '<strong>Area:</strong> a find can have an extent — a burnt patch, a stand. "Umriss ziehen" turns the map into a drawing sheet, as when drawing an area in the filter (<a href="#filter">%s</a>); the coordinate above then points at a spot inside the area.',
-    '<strong>Fundzeit</strong> mit Uhrzeit: beim Setzen trägt die Uhr des Geräts sie ein; das Feld ist für den Fund von letzter Woche, den du nachträgst. Die Uhrzeit entscheidet mit, zu welcher Tour der Fund gehört (<a href="#setzen">%s</a>).'
-        => '<strong>Time of the find</strong> with the hour: on placing, the device\'s clock fills it in; the field is for last week\'s find that you enter afterwards. The hour has a say in which tour the find belongs to (<a href="#setzen">%s</a>).',
-    '<strong>Angelegt</strong> — wann der Punkt entstanden ist. Anders als die Fundzeit ändert sich das nie.'
-        => '<strong>Created</strong> — when the point came into being. Unlike the time of the find, that never changes.',
-    'Ein fremder Fund'
-        => 'A foreign find',
-    'Ein Fund aus einer Freigabe (<a href="#geteilt">%s</a>) öffnet dasselbe Fenster — nur steht in ihm ausgegraut, was dir sein Besitzer nicht eingeräumt hat. Was er erlaubt, legt er fest, wenn er seine Liste in die Freigabe hängt; der Stift an der fremden Liste in der Seitenleiste sagt es dir in einem Satz.'
-        => 'A find from a share (<a href="#geteilt">%s</a>) opens the same window — only what its owner has not granted you stands greyed out in it. What he allows he sets when he hangs his list into the share; the pencil on the foreign list in the sidebar tells you in one sentence.',
-    'Das Punktfenster eines fremden Fundes ohne Schreibrechte'
-        => 'The point window of a foreign find without write rights',
-    '<strong>Die Herkunft:</strong> wem der Fund gehört und über welche Freigabe und Liste er zu dir kommt. Diese Zeile gibt es nur bei fremden Funden, und unter ihr ist alles Weitere zu lesen: was grau ist, ist nicht kaputt — es gehört jemand anderem.'
-        => '<strong>The origin:</strong> whom the find belongs to and through which share and list it reaches you. This line exists only on foreign finds, and everything below is to be read under it: what is grey is not broken — it belongs to somebody else.',
-    '<strong>Was du nicht ändern darfst, steht als bloßer Text</strong> — ohne Rahmen, ohne Lösch-Kreuz, ohne Klappmenü; ein Feld ohne Inhalt fehlt ganz. Hier ist alles Text, weil der Besitzer nichts freigegeben hat. Mit Rechten stehen genau die Felder als Eingabe da, die er genannt hat: Titel, Notiz, einzelne Felder, oder die Koordinaten fürs Verschieben. Die Fundzeit ist immer nur Text, dafür gibt es kein Recht. Der Listenbaum fehlt: in welcher seiner Listen der Fund liegt, ist die Ordnung des Besitzers.'
-        => '<strong>What you may not change stands as plain text</strong> — no frame, no clearing cross, no drop-down; a field without content is missing altogether. Here everything is text, because the owner released nothing. With rights exactly the fields he named stand as input: title, note, single fields, or the coordinates for moving. The time of the find is always text only, there is no right for it. The list tree is missing: in which of his lists the find lies is the owner\'s order.',
-    '<strong>Die Fußzeile ohne Speichern:</strong> wo nichts zu ändern ist, gibt es nichts zu speichern. Auch der Papierkorb im Kopf fehlt, solange der Besitzer das Löschen nicht erlaubt hat — und der Reiter Fotos, solange am Fund keine Fotos hängen: ansehen darfst du sie immer, dazutun nur an einem Fund, den du mitbesitzt.'
-        => '<strong>The footer without Speichern:</strong> where nothing can be changed, there is nothing to save. The bucket in the head is missing too, as long as the owner has not allowed deleting — and the Fotos tab, as long as no pictures hang on the find: you may always look at them, add one only to a find you co-own.',
     // The point window asks before dropping unsaved input (18.09.2026)
     'Noch nicht gespeichert'
         => 'Not saved yet',
@@ -6266,26 +5789,6 @@ return [
     'die Eingaben in den Feldern'
         => 'the input in the fields',
     // Help 1.7: Zeigen on the phone, the way to move a marker — and saving
-    '<strong>Die Fußzeile:</strong> <strong>Schließen</strong> legt das Fenster zu. <strong>Foto</strong> öffnet am Handy die Kamera, und das Foto kommt unter Anhänge an den Fund. <strong>Speichern</strong> schreibt, was du in Text und Einordnung geändert hast, auf einmal. Fotos brauchen es nicht — sie hängen schon beim Fotografieren am Fund. Das Fenster speichert nichts von selbst: schließt du es mit Änderungen, fragt es nach, was gespeichert werden soll — mit „Speichern" oder „Verwerfen" als Antwort.'
-        => '<strong>The footer:</strong> <strong>Schließen</strong> closes the window. <strong>Foto</strong> opens the camera on the phone, and the picture goes to the find under Anhänge. <strong>Speichern</strong> writes what you changed in Text and Einordnung, all at once. Photos do not need it — they hang on the find from the moment they are taken. The window saves nothing by itself: if you close it with changes, it asks what should be saved — with "Speichern" or "Verwerfen" as the answer.',
-    '<strong>Marker verschieben</strong> steht am Handy in diesem Reiter. Das Fenster tritt zur Seite, und du ziehst den Marker mit dem Finger an die richtige Stelle. Am Rechner geht das ebenso, sobald der Fund gewählt ist — dort steht das Fenster daneben und braucht nicht beiseitezutreten.'
-        => '<strong>Marker verschieben</strong> is in this tab on the phone. The window steps aside, and you drag the marker to the right spot with your finger. At the desk this works the same once the find is chosen — there the window stands beside the map and need not step aside.',
-    'Das Handy nach „Marker verschieben": die Leiste über der Karte'
-        => 'The phone after "Marker verschieben": the bar above the map',
-    '<strong>Die Leiste</strong> nennt die Koordinate und läuft beim Ziehen mit.'
-        => '<strong>The bar</strong> names the coordinate and follows while you drag.',
-    '<strong>Der Marker</strong> mit dem Ring: ihn ziehst du an die richtige Stelle.'
-        => '<strong>The marker</strong> with the ring: drag it to the right spot.',
-    '<strong>Fertig</strong> holt das Fenster zurück. Die neue Stelle steht jetzt im Koordinatenfeld, aber noch nicht in der Datenbank — erst <strong>Speichern</strong> macht sie fest. Schließt du stattdessen, fragt das Fenster: die neue Position speichern oder verwerfen?'
-        => '<strong>Fertig</strong> brings the window back. The new spot now stands in the coordinate field, but not yet in the database — only <strong>Speichern</strong> makes it stick. If you close instead, the window asks: save the new position or discard it?',
-    '<strong>Koordinaten</strong> in Grad, sechs Nachkommastellen — zum Lesen und Kopieren, nicht zum Tippen: verschoben wird ein Fund in der Karte, mit der Maus oder nach „Zeigen" mit dem Finger (<a href="#fenster">%s</a>, Punkt 5). Der Stift öffnet das Feld für den einen Fall, dass eine Position von woanders kommt — ein Pin aus Google Maps, eine Angabe eines Freundes —, und das Kopierzeichen legt sie in die Zwischenablage.'
-        => '<strong>Coordinates</strong> in degrees, six decimals — for reading and copying, not for typing: a find is moved on the map, with the mouse or after "Zeigen" with the finger (<a href="#fenster">%s</a>, item 5). The pencil opens the field for the one case of a position from elsewhere — a pin from Google Maps, a friend\'s note —, and the copy sign puts it on the clipboard.',
-    'Das Punktfenster eines eigenen Fundes: Kopf, Reiter, Fußzeile'
-        => 'The point window of an own find: head, tabs, footer',
-    '<strong>Die drei Reiter:</strong> Text für alles, was der Fund sagt — Titel, Felder, Notiz, Fundzeit, Koordinaten (<a href="#fenster-text">%s</a>); Anhänge für Fotos, Sequenzen und Dateien (<a href="#fenster-photos">%s</a>); Fundpunkt für Richtung, Verschieben, Fläche und Listen (<a href="#fenster-place">%s</a>). Die Zahl auf „Anhänge" sagt, wie viele Fotos und Sequenzen hängen — hinter einem Reiter sieht man das sonst nicht.'
-        => '<strong>The three tabs:</strong> Text for everything the find says — title, fields, note, find time, coordinates (<a href="#fenster-text">%s</a>); Anhänge for photos, sequences and files (<a href="#fenster-photos">%s</a>); Fundpunkt for direction, moving, area and lists (<a href="#fenster-place">%s</a>). The number on "Anhänge" says how many pictures and sequences hang there — behind a tab you would not see that otherwise.',
-    'Der Reiter Text: Titel, die Felder der Liste, Notiz, Fundzeit, Koordinaten'
-        => 'The Text tab: title, the list\'s fields, note, find time, coordinates',
     'Erstes Jahr'
         => 'First year',
     'Letztes Jahr'
@@ -6319,8 +5822,6 @@ return [
         => '1 find of this species so far',
     'Bisher %d Funde dieser Art'
         => '%d finds of this species so far',
-    '<strong>Schon gefundene Arten zuerst vorschlagen</strong> — auf diesem Gerät ein- und ausschaltbar, von Haus aus an: Arten aus deinen und den mit dir geteilten Funden stehen oben in der Vorschlagsliste, mit dem Grund dabei — zuerst die von der laufenden Tour, danach die häufig gefundenen vor den seltenen. Ein Fund aus dieser Jahreszeit (30 Tage vor und nach dem Funddatum, über alle Jahre) zählt dabei doppelt, ebenso einer aus 20 km Umkreis um den Fund. Darunter folgt die Referenz wie bisher.'
-        => '<strong>Schon gefundene Arten zuerst vorschlagen</strong> — switched on and off on this device, on by default: species from your finds and from those shared with you stand at the top of the suggestion list, with the reason beside them — first those of the running tour, then the frequently found before the rare. A find from this season (30 days before and after the find day, in any year) counts twice, and so does one from within 20 km of the find. Below them the reference follows as before.',
     'Aktueller Name nach: %s'
         => 'Current name according to: %s',
     // Joint lists — „gemeinsam bearbeiten", step 1 (21./22.09.2026)
@@ -6336,12 +5837,6 @@ return [
         => 'Joint lists',
     'Gemeinsame Liste: alle bearbeiten alles, und jeder setzt Punkte hinein.'
         => 'Joint list: everyone edits everything, and everyone sets points into it.',
-    '<strong>Gemeinsam bearbeiten:</strong> Wer eine Liste eingehängt hat, kann sie unter „Rechte der anderen" auf <em>gemeinsam</em> stellen — der Schalter steht dort ganz oben, mit einer Warnung, und fragt beim Einschalten noch einmal nach. Dann hat jedes Mitglied alle Rechte an ihren Punkten und setzt selbst Punkte hinein — die Liste steht beim Punkt setzen unter „Gemeinsame Listen" zur Wahl. Ein Punkt gehört weiter dem, der ihn gesetzt hat; der Filter der Freigabe gilt für eine gemeinsame Liste nicht, sie zeigt alles. <strong>Jede Änderung steht im Chat der Freigabe</strong> — wer was geändert, herausgenommen oder zurückgeholt hat —, und Löschen heißt hier: aus der Liste in den Papierkorb der Liste, wo jedes Mitglied den Punkt zurückholt (<a href="#papierkorb">%s</a>). Die Liste selbst gehört der Gruppe: Löscht ihr Besitzer sie oder verlässt er die Freigabe, geht sie an ein anderes Mitglied über — an das, das am längsten in der Freigabe ist, samt allen Punkten; erst das letzte Mitglied löscht sie wirklich. Wer die Freigabe verlässt, nimmt seine eigenen Punkte aus den gemeinsamen Listen mit, und wer eine Liste aushängt oder „gemeinsam" ausschaltet, gibt den anderen ihre Punkte zurück, in eine eigene Liste „… (ehemals gemeinsam)" — alles steht im Chat.'
-        => '<strong>Joint editing:</strong> whoever hung a list in can set it to <em>joint</em> under "Rechte der anderen" — the switch stands at the very top there, with a warning, and asks once more when switched on. Then every member has every right on its points and sets points into it — the list is offered under "Gemeinsame Listen" when placing a point. A point still belongs to whoever set it; the share\'s filter does not apply to a joint list, it shows everything. <strong>Every change stands in the share\'s chat</strong> — who changed, took out or brought back what —, and deleting means here: out of the list into the list\'s trash, where any member brings the point back (<a href="#papierkorb">%s</a>). The list itself belongs to the group: if its owner deletes it or leaves the share, it passes to another member — with all its points; only the last member really deletes it. Whoever leaves the share takes their own points out of the joint lists with them, and whoever unhooks a list or switches "joint" off gives the others their points back, into a list of their own "… (ehemals gemeinsam)" — all of it stands in the chat.',
-    'Gelöschte Punkte liegen hier, bis du sie zurückholst oder endgültig entfernst — einzeln oder alle auf einmal. Was aus einer Exkursion stammt, steht bei seiner Exkursion; was du als Mitbesitzer verlassen hast, unter „Ausgestiegen".'
-        => 'Deleted points lie here until you bring them back or remove them for good — one by one or all at once. What comes from an excursion stands with its excursion; what you left as a co-owner under "Ausgestiegen".',
-    '<strong>Gemeinsame Listen</strong> haben ihren eigenen Papierkorb, je Liste: Wer dort einen Punkt löscht, nimmt nur die Ablage des Punktes aus dieser Liste — der Punkt selbst bleibt beim Finder, und liegt er noch in einer anderen Liste, bleibt er dort. Der Abschnitt zeigt, wer den Punkt wann herausgenommen hat, und <strong>jedes Mitglied</strong> holt ihn zurück. „Endgültig" gibt es hier nicht, und „Papierkorb leeren" greift nicht hinein: Solange eine Ablage im Papierkorb einer gemeinsamen Liste liegt, kann auch der Finder den Punkt nicht endgültig entfernen. Liegt ein Punkt in keiner Liste mehr, ist er als Ganzes im Papierkorb — Zurückholen aus dem Papierkorb der Liste belebt ihn wieder.'
-        => '<strong>Joint lists</strong> have a trash of their own, per list: whoever deletes a point there takes only the point\'s filing out of this list — the point itself stays with the finder, and if it still lies in another list, it stays there. The section shows who took the point out and when, and <strong>any member</strong> brings it back. There is no "Endgültig" here, and "Papierkorb leeren" does not reach in: as long as a filing lies in the trash of a joint list, even the finder cannot remove the point for good. If a point lies in no list any more, it is in the trash as a whole — bringing it back from the list\'s trash revives it.',
     // Joint lists, step 2 — the list's trash and the chat lines (22.09.2026)
     'Der Papierkorb der Liste braucht die Migration 0111 — sie ist noch nicht eingespielt.'
         => 'The list\'s trash needs migration 0111 — it is not applied yet.',
@@ -6452,8 +5947,6 @@ return [
     'Ja, gemeinsam'
         => 'Yes, joint',    '%s (ehemals gemeinsam)'
         => '%s (formerly joint)',
-    '<strong>Wofür gemeinsame Listen gedacht sind:</strong> für kleine Arbeitslisten, die eine Gruppe zusammen pflegt — Gebiete mit Umrandung, Brandflächen, Stellen, die jeder bewerten und nachschärfen kann. Nicht für Funde. Wer mit anderen eine Wiese kartiert, hängt weiter seine eigene Fundliste ein und macht dafür eine Freigabe mit Gebietsfilter auf die Wiese: Jeder sieht vom anderen genau die Funde von dort, und jede Liste bleibt sauber die ihres Finders.'
-        => '<strong>What joint lists are for:</strong> small working lists a group tends together — areas with an outline, burn sites, spots anyone can rate and refine. Not for finds. Whoever maps a meadow with others keeps hanging in their own find list and makes a share with an area filter on the meadow for it: everyone sees exactly the other\'s finds from there, and every list stays cleanly its finder\'s.',
     'gemeinsam'
         => 'joint',
     'Der Punkt gehört zu keiner Tour — die laufende Tour läuft ohne ihn weiter.'
@@ -6497,8 +5990,6 @@ return [
         => 'This sequence is not yours — or it no longer exists.',
     'hat eine Sequenz an „%s" in „%s" gehängt (%s)' => 'hung a sequence on "%s" in "%s" (%s)',
     'hat %d Sequenzen an „%s" in „%s" gehängt (%s)' => 'hung %d sequences on "%s" in "%s" (%s)',
-    '<strong>Sequenzen:</strong> der zweite Beleg — eine Gensequenz, als Text. „Sequenz hinzufügen" nimmt FASTA oder die nackten Basen, aus einer Datei oder eingefügt, dazu Marker (ITS, LSU …), Zugangsnummer, Probennummer, Labor und Primer; ein FASTA mit mehreren Einträgen ergibt mehrere Sequenzen. Was keine Basen sind, wird abgewiesen. Eine Sequenz gehört dem, der sie hochlädt, wie ein Foto dem Fotografen: an einem fremden Fund macht sie ihn zum Mitbesitzer, und nur er löscht sie wieder. Jede Zeile lässt sich als FASTA kopieren oder als Datei speichern, und der Fundbericht druckt sie mit.'
-        => '<strong>Sequences:</strong> the second voucher — a DNA sequence, as text. "Sequenz hinzufügen" takes FASTA or the bare bases, from a file or pasted, plus marker (ITS, LSU …), accession number, sample number, lab and primers; a FASTA with several records gives several sequences. Whatever is not bases is refused. A sequence belongs to whoever uploads it, as a picture belongs to the photographer: on somebody else\'s find it makes them a co-owner, and only they delete it again. Every row can be copied as FASTA or saved as a file, and the find report prints them.',
     'Text, Anhänge oder Fundpunkt'
         => 'Text, attachments or find spot',
     'Anhänge' => 'Attachments',
@@ -9251,8 +8742,6 @@ return [
         => '“%s” keeps all its points and settings. The folder only groups.',
     'Listen liegen nicht mehr unter Listen. Lege sie stattdessen in eine Mappe.'
         => 'Lists no longer lie under lists. Put them into a folder instead.',
-    '<strong>Teilen:</strong> Hier wählst du, welche Freunde und Arbeitsgruppen die Liste sehen und was jeder damit darf. Das stellst du für jede Liste einzeln ein.'
-        => 'Sharing: here you choose which friends and working groups see the list and what each may do with it. You set that for each list on its own.',
     // Fundbrowser as the cockpit (pages/finds.php; 11.10.2026)
     'Art, Fundnummer, Ort oder Tour suchen'
         => 'Search species, find number, place or tour',
@@ -11006,14 +10495,6 @@ return [
     // The user side's last gaps, closed in one sweep (24.11.2026): the clouds'
     // and services' messages, the file imports, the find report, the
     // general error page, help paragraphs rewritten since their translation.
-    '<strong>Artenliste:</strong> mit dem Haken schlägt das Titelfeld eines Punktes wissenschaftliche Namen vor, und die Fundfelder darunter kommen dazu. Für die Listen der Reiche ist er gesetzt. Darunter fragt das Fenster: <strong>Was enthält diese Liste?</strong> Du hakst die Gruppen an — Pilze, Flechten, Pflanzen, die Tiergruppen. Bei „Art" kommen nur Namen aus diesen Gruppen, und ihre Namen kommen von selbst aufs Gerät, damit die Vorschläge auch ohne Empfang gehen (<a href="#arten">%s</a>).'
-        => '<strong>Species list:</strong> with the tick, a point\'s title field suggests scientific names, and the find fields below come with it. For the lists of the kingdoms it is set. Below it the window asks: <strong>Was enthält diese Liste?</strong> You tick the groups — fungi, lichens, plants, the animal groups. In "Art" only names from these groups come up, and their names come onto the device by themselves, so the suggestions work without reception too (<a href="#arten">%s</a>).',
-    '<strong>Die Art.</strong> Das erste Feld heißt „Art" — in jeder Liste. In einer Artenliste schlägt es beim Tippen wissenschaftliche Namen aus der Referenz vor, mit dem Status der Roten Liste dahinter. Aus welchen Artengruppen die Vorschläge kommen, steht bei der Liste, in der der Fund liegt — in der Pilzliste Pilze, in der Flechtenliste Flechten (<a href="#arten">%s</a>). In der Verwaltung unter Einstellungen → Arten schaltest du „Schon gefundene Arten zuerst vorschlagen" ein — dann stehen die Arten aus deinen und den mit dir geteilten Funden oben in der Liste.'
-        => '<strong>The species.</strong> The first field is called "Art" — in every list. In a species list it suggests scientific names from the reference while you type, with the Red List status behind them. Which species groups the suggestions come from is set at the list the find lies in — fungi in the fungi list, lichens in the lichen list (<a href="#arten">%s</a>). In the administration under Einstellungen → Arten you switch on "Schon gefundene Arten zuerst vorschlagen" — then the species from your finds and from those shared with you stand at the top of the list.',
-    '<strong>Die Felder der Liste:</strong> was die Liste, in der der Fund liegt, an Feldern mitbringt — hier die einer Artenliste: Finder, Bestimmer, Bestimmungssicherheit, Anzahl, Substrat, Begleitvegetation, Geruch, Geschmack, Sporenpulverfarbe, Beleg-Nr., Fundbeschreibung. Liegt der Fund in mehreren Listen, stehen die Felder aller hier, jedes einmal. Welche Felder eine Liste hat, legst du in ihrem Fenster fest (<a href="#listen">%s</a>). Substrat / Wirt schlägt beim Tippen Pflanzen, Insekten und Pilze vor, Begleitvegetation nur Pflanzen; eigene Felder, die als Artfeld markiert sind, schlagen dieselben Gruppen vor wie der Titel (<a href="#arten">%s</a>). In einem mehrzeiligen Feld zählt jede Zeile als eigener Name.'
-        => '<strong>The list\'s fields:</strong> the fields the list the find lies in brings along — here those of a species list: finder, identifier, certainty, count, substrate, companion vegetation, odour, taste, spore print colour, voucher number, find description. If the find lies in several lists, the fields of all of them stand here, each once. Which fields a list has you set in its window (<a href="#listen">%s</a>). Substrat / Wirt suggests plants, insects and fungi while you type, Begleitvegetation only plants; own fields marked as species fields suggest the same groups as the title (<a href="#arten">%s</a>). In a multi-line field every line counts as a name of its own.',
-    'Welche <strong>Artengruppen</strong> das Feld „Art" im Punktfenster vorschlägt (<a href="#fenster-text">%s</a>, Punkt 1), legst du bei jeder Liste fest: im Fenster „Liste bearbeiten" unter „Was enthält diese Liste?". In der Pilzliste kommen dann nur Pilze, in der Flechtenliste nur Flechten. Substrat / Wirt schlägt Pflanzen, Insekten und Pilze vor, Begleitvegetation nur Pflanzen. Die Namen aller Gruppen, die deine Listen und die mit dir geteilten brauchen, kommen sofort aufs Gerät — so gehen die Vorschläge auch im Wald ohne Empfang. Braucht keine Liste eine Gruppe mehr, werden ihre Namen wieder entfernt. Hier unter Einstellungen → Arten steht, woher die Namen kommen.'
-        => 'Which <strong>species groups</strong> the field "Art" in the point window suggests (<a href="#fenster-text">%s</a>, item 1) you set at each list: in the window "Liste bearbeiten" under "Was enthält diese Liste?". The fungi list then offers only fungi, the lichen list only lichens. Substrat / Wirt suggests plants, insects and fungi, Begleitvegetation only plants. The names of all groups your lists and those shared with you need come onto the device at once — so the suggestions work in the woods without reception too. Once no list needs a group any more, its names are removed again. Here under Einstellungen → Arten it says where the names come from.',
     'Nur lesen.'
         => 'Read only.',
     'Diesen Dienst gibt es hier nicht.'

@@ -64,6 +64,13 @@
  *   transfer_tables(): array
  *       tables that travel with „Taxonomie einspielen" (includes/tax_transfer.php)
  *
+ *   help(?array $user): ?array
+ *       the module's chapter in the help (24.12.2026), for this account:
+ *       ['outline' => [[id, title, level], …], 'write' => callable] — level
+ *       1 opens a chapter of its own behind the core's three, and the
+ *       callable writes the text with the functions of includes/help.php.
+ *       Null where the account has nothing of the module's to see.
+ *
  * WHAT A MODULE BRINGS BESIDES ITS ANSWERS (21.11.2026) — all of it in its
  * own folder, each found by the place that needs it, none of it named:
  *
