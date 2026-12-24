@@ -11256,10 +11256,10 @@ return [
         => 'This is only a genus. Search for a species, then you see its finds as well.',
     'Zu „%s" passen mehrere Arten. Klicke auf die, die du meinst.'
         => 'Several species match “%s”. Click the one you mean.',
-    'Welche Art könnte es sein?'
-        => 'Which species could it be?',
-    'Name eingeben, mindestens 3 Buchstaben'
-        => 'Enter a name, at least 3 letters',
+    'Art suchen'
+        => 'Find a species',
+    'mindestens 3 Buchstaben'
+        => 'at least 3 letters',
     'Suchen'
         => 'Search',
     'Bestimmung — nur zum Nachschlagen'

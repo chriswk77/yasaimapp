@@ -95,10 +95,10 @@ $search = static function (bool $quiet) use ($find, $own, $typed, $embed): void 
         <input type="hidden" name="name" value="<?= h($own) ?>">
         <?php if ($embed): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
         <div class="field">
-            <label for="identify-ask"><?= h(t('Welche Art könnte es sein?')) ?></label>
+            <label for="identify-ask"><?= h(t('Art suchen')) ?></label>
             <div class="identify-search-row">
                 <input type="search" id="identify-ask" name="ask" maxlength="190" value="<?= h($typed) ?>"
-                       placeholder="<?= h(t('Name eingeben, mindestens 3 Buchstaben')) ?>" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list">
+                       placeholder="<?= h(t('mindestens 3 Buchstaben')) ?>" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list">
                 <button type="submit" class="button<?= $quiet ? ' subtle' : '' ?>"><?= icon('magnifier') ?> <?= h(t('Suchen')) ?></button>
             </div>
             <ul class="species-suggestions" id="identify-names" hidden></ul>
