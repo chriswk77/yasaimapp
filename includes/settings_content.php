@@ -271,6 +271,8 @@ function settings_process(PDO $pdo, int $userId): array
                 $data['plate'] = $stored['plate'];
                 // So are one's own things of a known length (the scale window's).
                 $data['scale_objects'] = $stored['scale_objects'];
+                // And the watermark templates and the file name's pattern — their page is „Export".
+                $data['export'] = $stored['export'];
                 $pdo->prepare('UPDATE map_users SET measure_style = ? WHERE id = ?')
                     ->execute([measure_style_write($data), $userId]);
                 $state['message'] = t('Gespeichert. Auf der Karte gilt es, sobald du sie neu lädst.');
