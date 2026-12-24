@@ -421,8 +421,8 @@ view('fund', fund('text', `
         7: H.at('#finds-face .finds-face-line', 'in'), 8: H.before(saved) } };`));
 view('angaben', fund('text', `
     const label = (re) => H.text('.finds-fund-body label, .finds-fund-body .field-label, .finds-fund-body dt', re);
-    return { clip: { x: 0, y: 100, width: 720, height: 1100 }, marks: { 1: H.after(label(/^Art/)), 2: H.at('#d-key-way-open', 'bottom', 10),
-        3: H.after(label(/^Finder/)), 4: H.after(label(/^Fundnummer/)) } };`, { width: 1360, height: 1300 }));
+    return { clip: { x: 0, y: 100, width: 720, height: 1100 }, marks: { 1: H.after(label(/^Art/)), 2: H.after(label(/^Finder/)),
+        3: H.after(label(/^Fundnummer/)) } };`, { width: 1360, height: 1300 }));
 view('fotos', fund('pictures', `
     return { marks: { 1: H.at([...document.querySelectorAll('.finds-rail button[title]')].filter(b => b.offsetParent && b.querySelector('svg') && b.offsetWidth < 60).pop(), 'bottom', 16), 2: H.at(H.text('.finds-pictures button, .finds-fund-body button', 'Hochladen'), 'right', -14),
         3: H.at('#finds-pictures img', 'in'), 4: H.at('#finds-pictures input[type=checkbox], #finds-pictures .tick-box, #finds-pictures .list-row-check', 'left', 14), 5: H.at('#photo-image, #photo-develop-canvas', 'in') } };`));

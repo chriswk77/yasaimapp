@@ -44,10 +44,9 @@ help_hint(t('Das kleine Zeichen am unteren Rand des Kopfes klappt den ganzen Kop
 /* ===== What a find says =================================================== */
 help_section('angaben');
 help_p(t('Diese Felder gibt es im Fundbrowser unter „Übersicht“ und am Handy im Punktfenster unter „Text“. Welche Fundfelder erscheinen, hängt von der Liste ab, in der der Fund liegt.'));
-help_shot('angaben', t('Die Felder eines Funds: Art, Fundfelder, Notiz, Fundnummer, Fundzeit und Koordinaten'), [1 => 'art', 2 => 'bestimmung', 3 => 'fundfelder', 4 => 'nummer-zeit-ort']);
+help_shot('angaben', t('Die Felder eines Funds: Art, Fundfelder, Notiz, Fundnummer, Fundzeit und Koordinaten'), [1 => 'art', 2 => 'fundfelder', 3 => 'nummer-zeit-ort']);
 help_legend([
     t('**Art:** der Name des Funds, mit Vorschlägen beim Tippen ([[art]]).'),
-    t('**Bestimmung** und **Schlüsselweg** ([[bestimmung]]).'),
     t('**Die Fundfelder** ([[fundfelder]]) und die **Notiz** für alles, was sonst keinen Platz hat.'),
     t('**Fundnummer, Fundzeit, Koordinaten** ([[nummer-zeit-ort]]).'),
 ]);

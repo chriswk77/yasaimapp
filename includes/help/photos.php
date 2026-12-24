@@ -165,7 +165,7 @@ help_p(t('Eine Tafel ist ein A4-Blatt zu einem Fund, mit Fotos, Messwerten, Spor
 help_shot('tafel', t('Eine Tafel im Fundbrowser mit Kachelleiste und Einstellungen'));
 help_legend([
     t('**Die Seiten.** Das Plus fügt eine Seite hinzu.'),
-    t('**Die Kachelleiste** enthält alles, was auf die Tafel kann: Fundangaben, Schlüsselwege, Fotos, Messwerte, Verteilung, Sporen in einer Reihe und Bildausschnitte.'),
+    t('**Die Kachelleiste** enthält alles, was auf die Tafel kann: Fundangaben, Fotos, Messwerte, Verteilung, Sporen in einer Reihe und Bildausschnitte.'),
     t('**Das Blatt.** Ziehe etwas aus der Leiste darauf.'),
     t('**Die Einstellungen** für die ganze Tafel und für das, was du auf dem Blatt angeklickt hast: Beschriftung, Maßstab, Schriftgröße, Hintergrund.'),
     t('**Export** als PDF zum Drucken oder als JPG.'),
@@ -209,7 +209,6 @@ help_list([
     t('**Funde** zeigt alle Funde dieser Art mit Fotos, deine eigenen und die deiner Freunde, dazu ältere Fotos aus Bildarchiven ([[bildarchive]]). So vergleichst du schnell.'),
 ]);
 help_p(t('Hat der Fund noch keinen Namen, erscheint das Feld **„Art suchen“**. Du kannst dort beliebige Arten nachschlagen; am Fund ändert sich dadurch nichts.'));
-help_p(t('**Schlüsselweg:** Hast du mit einem gedruckten Buch bestimmt, klicke beim Fund auf das Buch-Zeichen und schreibe auf, welchen Weg du gegangen bist. Du siehst später, warum du dich für diese Art entschieden hast, und andere können es prüfen.'));
 
 /* ===== Whose find is it =================================================== */
 help_section('mitbesitz');
