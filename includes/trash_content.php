@@ -14,6 +14,34 @@ declare(strict_types=1);
 require_once __DIR__ . '/excursions.php';
 
 /**
+ * Which finds a submit of the trash form means.
+ *
+ * THE ROW'S BUTTON WINS OVER THE TICKS (24.12.2026). Rows and tick boxes
+ * share ONE form, so a row's button always sends the ticked rows along:
+ * `id` is the row that was pressed, `ids[]` whatever happens to be ticked
+ * elsewhere. Until that day `ids[]` was asked first. Whoever ticked one
+ * find and pressed „Endgültig" at another was asked about the one and lost
+ * the other, for good, with its photos in the cloud.
+ *
+ * So `id` decides as soon as it is THERE, not only when it is a usable
+ * number: a broken `id` means „nothing", never „then take the ticks". The
+ * bulk buttons carry no name and send no `id`; tests/trash.php holds both
+ * halves.
+ *
+ * It is decided here and not in the script, because this is the one action
+ * that cannot be taken back: a page still open from before sends the same
+ * fields, and what it means must not hang on which script it carries.
+ *
+ * @return list<int>
+ */
+function trash_ids(array $post): array
+{
+    $raw = array_key_exists('id', $post) ? [$post['id']] : (array) ($post['ids'] ?? []);
+
+    return array_values(array_unique(array_filter(array_map('intval', array_filter($raw, 'is_scalar')))));
+}
+
+/**
  * Restore or remove for good. Must run BEFORE any output.
  *
  * @return array|null  Message as [kind, text], or null
@@ -45,12 +73,8 @@ function trash_process(PDO $pdo, int $userId): ?array
             : ['error', t('Nichts zurückgeholt — die Ablage liegt nicht mehr im Papierkorb.')];
     }
 
-    // Single or several — the same path. A button in the row sends one id,
-    // the bulk action sends many.
-    $ids = array_values(array_unique(array_filter(array_map(
-        'intval',
-        isset($_POST['ids']) ? (array) $_POST['ids'] : [$_POST['id'] ?? 0]
-    ))));
+    // Single or several — the same path from here on.
+    $ids = trash_ids($_POST);
 
     if ($ids === []) {
         return ['hint', t('Nichts ausgewählt.')];
@@ -439,6 +463,9 @@ function trash_render(PDO $pdo, int $userId, ?array $message): void
 
     <input type="hidden" name="action" value="">
 
+    <?php /* THESE TWO CARRY NO NAME, and must not get one called `id`: an
+         `id` in the request means „this one row" and outranks every tick
+         (trash_ids()). */ ?>
     <div class="trash-collect-bar" id="bulk-bar" hidden>
         <span id="bulk-count"></span>
         <button class="button subtle" type="submit" onclick="this.form.elements.action.value='restore'">
@@ -504,6 +531,16 @@ all?.addEventListener('change', () => {
 });
 for (const k of boxes()) k.addEventListener('change', updateBar);
 
+/* ENTER ON A TICK BOX PRESSES NOTHING (24.12.2026). The browser answers it
+   with the form's FIRST submit button, and that is „Zurückholen" of the top
+   row. While the ticks were read first, that brought back the ticked finds
+   unasked; since the row's `id` wins it would be the top one, which nobody
+   touched. A disabled button in front does not help — for a tick box Chrome
+   skips it and takes the next. */
+form.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.type === 'checkbox') e.preventDefault();
+});
+
 /**
  * Ask before removing for good — and say what is at stake while doing so.
  *
@@ -511,10 +548,18 @@ for (const k of boxes()) k.addEventListener('change', updateBar);
  * confirmation states the count and, for a single point, its title:
  * "Endgültig entfernen?" alone does not answer what you are about to
  * lose.
+ *
+ * AFTER THE YES THE SAME BUTTON IS PRESSED AGAIN (requestSubmit), so it
+ * sends its own `id` and the bulk button sends none. Until 24.12.2026 a
+ * hidden `id` field was hung into the form instead, and it stayed there:
+ * where the page outlived the submit (no reception, the way back), the next
+ * bulk action would have carried the old row's `id` along.
  */
+let agreed = false;
 form.addEventListener('submit', async (e) => {
     const button = e.submitter;
     if (!button?.hasAttribute('data-purge')) return;
+    if (agreed) return;   // second pass: let through
 
     e.preventDefault();
 
@@ -546,17 +591,10 @@ form.addEventListener('submit', async (e) => {
     });
     if (!ok) return;
 
-    // In the single-item action, the triggering button carries the id; a
-    // programmatic submit() does not send it along.
-    if (single) {
-        const field = document.createElement('input');
-        field.type = 'hidden';
-        field.name = 'id';
-        field.value = button.value;
-        form.append(field);
-    }
     form.elements.action.value = 'purge';
-    form.submit();
+    agreed = true;
+    form.requestSubmit(button);   // runs the listener above before it returns
+    agreed = false;
 });
 
 updateBar();
