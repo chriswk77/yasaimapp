@@ -37,6 +37,7 @@ import * as photos from './photos.js';
 import * as galleryOriginals from './galleryoriginals.js';
 import { icon, iconHtml } from './icons.js';
 import { traitPicker, sporeFieldBind } from './findtraits.js';
+import { extraFieldValues, extraFieldsTouched } from './extrafields.js';
 import { shapePoint } from './shapes.js';
 import * as polygon from './polygon.js';
 import { mountCollection, COLLECTION_COPIED_FIELDS } from './collectionui.js';
@@ -3243,18 +3244,9 @@ export function mountPointWindow(host) {
         return proposed !== '' && String(target.value ?? '').trim() === proposed ? proposed : null;
     }
 
+    /** The find fields as they are stored — extrafields.js reads them, for a foreign find too (saveForeign). */
     function collectExtraFields() {
-        const values = {};
-        for (const e of extraAll('[data-field]')) {
-            // A tick stores its answer or nothing — never the box's „on".
-            // A spore print keeps its whole text beside the words it shows (findtraits.js, sporeFieldBind).
-            values[e.dataset.field] = e.type === 'checkbox' ? (e.checked ? e.dataset.tick : '') : (e.dataset.stored ?? e.value);
-        }
-        // Unticked, the field it reveals goes with it: no voucher, no number.
-        for (const e of extraAll('input[type="checkbox"][data-reveals]')) {
-            if (!e.checked && e.dataset.reveals in values) values[e.dataset.reveals] = '';
-        }
-        return values;
+        return extraFieldValues(extraAll('[data-field]'));
     }
 
     // ---------------------------------------------------------------------------
@@ -4282,16 +4274,9 @@ export function mountPointWindow(host) {
             }
         }
 
-        const extraNew = {};
-        for (const e of extraAll('[data-field]')) {
-            if (e.disabled) continue;
-            const old = point.extra?.[e.dataset.field];
-            const oldText = Array.isArray(old) ? old.join(', ') : String(old ?? '');
-            if (e.value.trim() !== oldText) {
-                extraNew[e.dataset.field] = e.value.trim();
-                times['extra.' + e.dataset.field] = nowIso;
-            }
-        }
+        // Read as at one's own find, never by the bare `value` (extrafields.js says what that cost).
+        const extraNew = extraFieldsTouched(extraAll('[data-field]'), point.extra);
+        for (const name of Object.keys(extraNew)) times['extra.' + name] = nowIso;
         if (Object.keys(extraNew).length > 0) change.extra = extraNew;
 
         // Nothing touched? Then saving is a closing — as with an own point,

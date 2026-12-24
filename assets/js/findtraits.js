@@ -168,8 +168,8 @@ export function sporePrintRead(value) {
  * Farbe"). The field keeps the whole text for statistics, but in the
  * window it shows only the words, a square of the colour before it — big
  * enough to hold against the field below while choosing. The whole value
- * rides on the input as data-stored, which collectExtraFields reads
- * (pointwindow.js); a word typed by hand replaces it and has no colour.
+ * rides on the input as data-stored, which extraFieldValue reads
+ * (extrafields.js); a word typed by hand replaces it and has no colour.
  */
 export function sporeFieldBind(input, swatch) {
     const show = () => {
