@@ -1084,9 +1084,9 @@ export function mountPhotoGallery(host) {
         preview.onerror = () => { preview.hidden = true; };
         if (address) preview.src = address; else preview.removeAttribute('src');
 
-        /* KERNBEREICH · GANZES BILD over the picture (04.12.2026: „dass ich
+        /* AUSSCHNITT · GANZES BILD beside the picture (04.12.2026: „dass ich
            da noch mal kurz hin und her schalten kann"): the microscope
-           hands both versions of a shot while its core area's circle shows
+           hands both versions of a shot while its crop frame stands
            (microscope.js, makeVersions), and the one in sight when the name
            is chosen is the one saved. The other's address is made on the
            first switch; both live as long as the window. */

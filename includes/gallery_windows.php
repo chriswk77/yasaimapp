@@ -225,8 +225,8 @@ function gallery_windows_render(): void
             <div class="photo-subject-frame" id="photo-subject-frame">
                 <img class="photo-subject-preview" id="photo-subject-preview" alt="" hidden>
             </div>
-            <?php /* FROM THE MICROSCOPE WITH ITS CORE AREA SHOWING: the shot cut
-                 to the circle or whole, to look at both before the name is
+            <?php /* FROM THE MICROSCOPE WITH A CROP FRAME STANDING: the shot cut
+                 to the frame or whole, to look at both before the name is
                  chosen — the one in sight is saved (04.12.2026,
                  photogallery.js askSubject). IN THE COLUMN ON THE RIGHT, at
                  its head (the same day: „dass wir die ganzen Bedienelemente
@@ -235,7 +235,7 @@ function gallery_windows_render(): void
             <div class="photo-subject-view" id="photo-subject-view" role="group"
                  aria-label="<?= h(t('Ausschnitt')) ?>" hidden>
                 <button type="button" class="button subtle small" data-view="cut" aria-pressed="false"
-                        title="<?= h(t('Nur den Kernbereich speichern')) ?>"><?= h(t('Kernbereich')) ?></button>
+                        title="<?= h(t('Nur den Ausschnitt speichern')) ?>"><?= h(t('Ausschnitt')) ?></button>
                 <button type="button" class="button subtle small" data-view="whole" aria-pressed="false"
                         title="<?= h(t('Das ganze Bild speichern')) ?>"><?= h(t('Ganzes Bild')) ?></button>
             </div>
@@ -416,8 +416,8 @@ function gallery_windows_render(): void
                          kleinen Block und dann einen extra Block drunter").
                          On top what measures — the statistic, the two tools,
                          the bucket at the foot —, below it the core area's
-                         circle and the cut that follows it: those mark and
-                         keep, they measure nothing. The measuring block needs
+                         circle and the crop frame: those mark and keep, they
+                         measure nothing. The measuring block needs
                          an objective with a scale (data-needs-scale) and goes
                          as a whole without one; the circle does not, and its
                          block then moves up alone (microscope.js). The id
@@ -436,17 +436,17 @@ function gallery_windows_render(): void
                             <button type="button" class="button subtle is-clear" data-quick="clear"
                                     title="<?= h(t('Messungen löschen')) ?>" aria-label="<?= h(t('Messungen löschen')) ?>"><?= icon('delete') ?></button>
                         </div>
-                        <?php /* THE CIRCLE MARKS, and on request the save cuts to it
-                             (28.11.2026; microscope.js, the core area): the cut's
-                             switch shows only while the circle does. Both words
-                             stay the same in either state — aria-pressed says on. */ ?>
+                        <?php /* THE CIRCLE MARKS, THE FRAME CUTS — two tools that know
+                             nothing of each other (24.12.2026; microscope.js, the
+                             core area and the crop frame). Both words stay the
+                             same in either state — aria-pressed says on. */ ?>
                         <div class="microscope-measure-rail">
                             <button type="button" class="button subtle" data-quick="zone" aria-pressed="false"
                                     title="<?= h(t('Kernbereich markieren — außen chromatische Aberration (Farbsäume)')) ?>"
                                     aria-label="<?= h(t('Kernbereich markieren — außen chromatische Aberration (Farbsäume)')) ?>"><?= icon('core-area') ?></button>
-                            <button type="button" class="button subtle" data-quick="zonecut" aria-pressed="false" hidden
-                                    title="<?= h(t('Beim Speichern auf den Kernbereich zuschneiden')) ?>"
-                                    aria-label="<?= h(t('Beim Speichern auf den Kernbereich zuschneiden')) ?>"><?= icon('crop') ?></button>
+                            <button type="button" class="button subtle" data-quick="crop" aria-pressed="false"
+                                    title="<?= h(t('Ausschnitt: Rahmen aufziehen, ein Klick entfernt ihn')) ?>"
+                                    aria-label="<?= h(t('Ausschnitt: Rahmen aufziehen, ein Klick entfernt ihn')) ?>"><?= icon('crop') ?></button>
                         </div>
                     </div>
                     <div class="microscope-measure-stats" id="microscope-measure-stats" hidden></div>

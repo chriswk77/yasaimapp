@@ -1238,7 +1238,7 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     background: var(--ground-3);
     border-radius: var(--radius);
 }
-/* KERNBEREICH · GANZES BILD at the head of the column on the right
+/* AUSSCHNITT · GANZES BILD at the head of the column on the right
    (photogallery.js askSubject), two halves like the kind's buttons, the
    chosen one as they are. Its row is there only while it is: hidden, the
    grid drops the row and its gap with it. */
@@ -1533,6 +1533,13 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     cursor: nwse-resize;
 }
 .microscope-zone.is-locked .microscope-zone-grab { pointer-events: none; }
+/* The crop frame's tool in hand (microscope.js, cropDraw): the pointer aims. */
+.microscope-stage.is-cropping,
+.microscope-stage.is-cropping.is-zoomed,
+.microscope-stage.is-cropping.is-zoomed:active { cursor: crosshair; touch-action: none; }
+/* Magnified with a frame standing, a drag moves the picture. */
+.microscope-stage.is-cropping.has-crop.is-zoomed { cursor: grab; }
+.microscope-stage.is-cropping.has-crop.is-zoomed:active { cursor: grabbing; }
 /* The white balance after an area (microscope.js, balanceArm): the pointer
    aims while the rectangle waits to be drawn, and the circle lets go. */
 .microscope-stage.is-balancing { cursor: crosshair; touch-action: none; }

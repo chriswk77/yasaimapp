@@ -4978,11 +4978,11 @@ return [
     'Länge × Breite, gebogen'
         => 'Length × breadth, bent',
     'Kernbereich markieren — außen chromatische Aberration (Farbsäume)' => 'Mark the core area — chromatic aberration (colour fringes) outside',
-    'Beim Speichern auf den Kernbereich zuschneiden' => 'Crop to the core area when saving',
-    'Ausschnitt' => 'Section',
-    'Kernbereich' => 'Core area',
+    'Ausschnitt: Rahmen aufziehen, ein Klick entfernt ihn' => 'Crop: draw a frame, a click removes it',
+    'Zieh einen Rahmen auf oder klicke zwei Ecken an.' => 'Draw a frame or click two corners.',
+    'Ausschnitt' => 'Crop',
     'Ganzes Bild' => 'Whole picture',
-    'Nur den Kernbereich speichern' => 'Save the core area only',
+    'Nur den Ausschnitt speichern' => 'Save the crop only',
     'Das ganze Bild speichern' => 'Save the whole picture',
     'Statistik zeigen'
         => 'Show statistics',

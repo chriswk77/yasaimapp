@@ -313,10 +313,10 @@ function readableExposure(us) {
  * @param {() => object[]} host.devices    the account's devices, the empty
  *        ones included (start.scale_devices: id, name, migration 0183)
  * @param {(file: File, scale: ?object, report: (text: string) => void, media: ?string[], versions: ?{cut: {file: File, scale: ?object}, whole: {file: File, scale: ?object}, start: string}) => Promise<void>} host.save
- *        `versions` is there while the core area's circle shows: the shot
- *        whole and cut to the circle, each with its own scale, and the one
- *        the switch beside the circle starts with — the host lets the
- *        subject window choose between them (makeVersions).
+ *        `versions` is there while a crop frame stands: the shot whole and
+ *        cut to the frame, each with its own scale, and the one to start
+ *        with — the host lets the subject window choose between them
+ *        (makeVersions).
  *        asks what the still shows and starts its upload; resolves once the
  *        question is answered, the upload carries on behind it. media: the
  *        ticked keys of media.js, or null
@@ -708,8 +708,8 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
             setTimeout(() => { mediumQuiet = false; }, 400);
         }
     }
-    /** A photo or a stack to the host — whole, and cut to the core area
-     *  where the circle shows (makeVersions). */
+    /** A photo or a stack to the host — whole, and cut to the crop frame
+     *  where one stands (makeVersions). */
     function saveVersions(file, cutFile, cut, scale) {
         const versions = makeVersions(file, cutFile, cut, scale);
         const start = versions?.[versions.start] ?? { file, scale };
@@ -1369,6 +1369,8 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         session = null;
         markLive();
         quickClear();
+        // The crop frame belonged to what lay under the lens.
+        if (quickReady) cropOff();
         // The next opening starts fitted.
         liveZoom?.reset();
         el('microscope-too-bright').hidden = true;
@@ -1776,7 +1778,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
             blob = await canvasJpeg(canvas, 0.92);
             const frame = { w: canvas.width, h: canvas.height };
             if (blob) blob = await stamped(s, blob, { captured: true, to: frame, micro: microOf(frame, null, scale, frame.w) });
-            cut = cutting && blob ? zoneCut(canvas.width, canvas.height) : null;
+            cut = cutting && blob ? cropCut(canvas.width, canvas.height) : null;
             if (cut) {
                 cutBlob = await cutJpeg(s, canvas, cut, { captured: true, micro: microOf(frame, cut, cutScale(scale, cut), cut.w) });
                 if (!cutBlob) cut = null;
@@ -1813,14 +1815,14 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
             if (cutting) {
                 try {
                     const bitmap = await createImageBitmap(blob);
-                    cut = zoneCut(bitmap.width, bitmap.height);
+                    cut = cropCut(bitmap.width, bitmap.height);
                     const frame = { w: bitmap.width, h: bitmap.height };
                     if (cut) cutBlob = await cutJpeg(s, bitmap, cut, { captured: true, micro: microOf(frame, cut, cutScale(scale, cut), cut.w) });
                     if (!cutBlob) cut = null;
                     bitmap.close();
                 } catch (e) {
                     // The whole picture rather than none.
-                    console.warn('Core area not cut:', e);
+                    console.warn('Crop frame not cut:', e);
                     cut = null;
                     cutBlob = null;
                 }
@@ -2093,9 +2095,9 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
             const frame = { w: canvas.width, h: canvas.height };
             const stackScale = scaleFor(p.preset);
             if (blob) blob = await stamped(s, blob, { layers: count, to: frame, micro: microOf(frame, null, stackScale, frame.w) });
-            /* The core area's cut beside it (zoneCut) — the series below
+            /* The crop frame's cut beside it (cropCut) — the series below
                keeps the whole stack, as it keeps the whole frames. */
-            cut = blob ? zoneCut(canvas.width, canvas.height) : null;
+            cut = blob ? cropCut(canvas.width, canvas.height) : null;
             const cutBlob = cut ? await cutJpeg(s, canvas, cut, { layers: count, micro: microOf(frame, cut, cutScale(stackScale, cut), cut.w) }) : null;
             if (!cutBlob) cut = null;
             canvas.width = canvas.height = 0;
@@ -2672,7 +2674,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
     const quickStats = el('microscope-measure-stats');
     const quickBanner = el('microscope-measure-banner');
     const quickButton = (name) => quickRail.querySelector(`[data-quick="${name}"]`);
-    let quickTool = null;           // 'line' | 'rect' | null
+    let quickTool = null;           // 'line' | 'rect' | 'crop' (the crop frame, below — it measures nothing) | null
     let quickPoints = [];           // the measure being set, µm
     let quickHover = null;          // the pointer, µm, while one is set
     const quickMeasures = [];       // {type, points}, µm
@@ -2731,7 +2733,8 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         quickRail.hidden = frame === null;
         for (const n of quickRail.querySelectorAll('[data-needs-scale]')) n.hidden = !there;
         zoneDraw(frame);
-        stage.classList.toggle('is-measuring', there && quickTool !== null);
+        cropDraw(frame);
+        stage.classList.toggle('is-measuring', there && quickTool !== null && quickTool !== 'crop');
         for (const name of ['line', 'rect']) quickButton(name).classList.toggle('is-active', quickTool === name);
         const stats = quickButton('stats');
         stats.classList.toggle('is-active', quickStatsShown);
@@ -2739,9 +2742,12 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         stats.title = statsWord;
         stats.setAttribute('aria-label', statsWord);
         quickButton('clear').disabled = quickMeasures.length === 0 && quickPoints.length === 0;
-        quickBanner.hidden = !there || quickTool === null;
+        // The crop frame needs no scale, and once it stands no word over the picture.
+        quickBanner.hidden = quickTool === 'crop' ? frame === null || cropFrame !== null : !there || quickTool === null;
         if (!quickBanner.hidden) {
-            quickBanner.textContent = quickTool === 'line'
+            quickBanner.textContent = quickTool === 'crop'
+                ? t('Zieh einen Rahmen auf oder klicke zwei Ecken an.')
+                : quickTool === 'line'
                 ? t('Klicke auf den Anfang, dann auf das Ende.')
                 : t('Vier Punkte: erst die Längsachse (2), dann die Breite (2) – je den äußersten Punkt links und rechts der Achse.');
         }
@@ -2809,34 +2815,18 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
        other draw cleanly in the middle only; the circle marks that middle,
        so a spore is brought INTO it before it is photographed or measured.
 
-       A MARK FOR THE EYE — and on request the picture's edge. It is in
-       no photo and no measure asks it; it lies on the page over the
-       picture. MARKED, NOT HIDDEN (28.11.2026: „Kernbereich ausblenden.
-       Das ist natürlich totaler Quatsch … Den blenden wir nicht aus. Das
-       ist das Wichtige"): the button says what the circle does, one word
-       in both states, and is-active / aria-pressed tell whether it is on —
-       a „hide" on the switch read as hiding the area itself.
-
-       CUT TO IT ON SAVING, AS AN OPTION (the same day: „außenrum ist
-       alles Müll, was wir aufnehmen … als extra Option anbieten"). A
-       second switch beside it, there only while the circle shows: on, a
-       photo and a stack are saved as the square around the circle,
-       clipped at the picture's edge (zoneCut).
-
-       THE SWITCH ONLY SETS WHERE THE SUBJECT WINDOW STARTS (04.12.2026:
-       „zwischen Ausschnitt … und das volle Bild, dass ich da noch mal
-       kurz hin und her schalten kann"). While the circle shows, every
-       photo and stack goes to the host twice — whole and cut, each with
-       its own scale (makeVersions) — and the window that asks for the
-       name shows the one the switch stands on, with „Kernbereich ·
-       Ganzes Bild" over the picture to look at the other. What is shown
-       there when the name is chosen is what is saved; the switch here
-       is not changed by it — one picture's look is no new habit. A circle, not a square,
-       would have to fill its corners with something — black is not
-       nothing in a micrograph, it would sit in every plate. Only while
-       the circle SHOWS: a cut one cannot see coming is a lost edge.
-       The calibration's still is never cut, nor a stack's raw series —
-       those are the camera's whole field by their nature.
+       A MARK FOR THE EYE, AND NOTHING ELSE. It is in no photo, no measure
+       asks it, no save is cut to it; it lies on the page over the picture.
+       From 28.11. to 24.12.2026 a second switch cut the photo to the
+       circle; it went („Ich würde die zwei Werkzeuge trennen. Ich würde
+       den Kernbereich nur noch als Anzeige nehmen, als Hinweis") — how far
+       the optics draw cleanly and what of the field one wants to keep are
+       two questions, and the second has the frame below. MARKED, NOT
+       HIDDEN (28.11.2026: „Kernbereich ausblenden. Das ist natürlich
+       totaler Quatsch … Den blenden wir nicht aus. Das ist das
+       Wichtige"): the button says what the circle does, one word in both
+       states, and is-active / aria-pressed tell whether it is on — a
+       „hide" on the switch read as hiding the area itself.
 
        IN FRACTIONS OF THE PICTURE — the centre of its width and height,
        the radius of its width — because the fault is the optics' and sits
@@ -2873,7 +2863,6 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
     function zoneKeep(z = null) {
         zoneKept = {
             on: zoneShown,
-            cut: zoneKept.cut === true,
             last: z ?? zoneKept.last ?? null,
             by: z ? { ...(zoneKept.by ?? {}), [zoneKey()]: z } : (zoneKept.by ?? {}),
         };
@@ -2883,10 +2872,6 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         const button = quickButton('zone');
         button.classList.toggle('is-active', zoneShown);
         button.setAttribute('aria-pressed', String(zoneShown));
-        const cutButton = quickButton('zonecut');
-        cutButton.hidden = !zoneShown;
-        cutButton.classList.toggle('is-active', zoneKept.cut === true);
-        cutButton.setAttribute('aria-pressed', String(zoneKept.cut === true));
         zoneLayer.classList.toggle('is-locked', quickTool !== null);
         if (!frame || !zoneShown) {
             zoneLayer.innerHTML = '';
@@ -2956,6 +2941,157 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
     stage.addEventListener('click', (e) => {
         if (zoneReleased || e.target.closest?.('[data-zone]')) e.stopPropagation();
     }, true);
+
+    // --- The crop frame: what of the picture a photo keeps ---------------------
+
+    /* A FRAME OF ITS OWN, DRAWN WHERE ONE NEEDS IT (24.12.2026: „das
+       Ausschneiden-Werkzeug einfach mit der Maus einen Rahmen ziehen …
+       so dass ich ganz schnell irgendwo einen Rahmen aufziehen kann").
+       While it stands, a photo and a stack are offered cut to it.
+
+       TWO WAYS TO DRAW IT, ONE TO LOSE IT: press, drag, release — or a
+       click for the first corner and a click for the second. With a frame
+       standing a click takes it away („dritter Klick löscht, vierter Klick
+       zieht noch einen neuen Rahmen auf"), a drag puts a new one in its
+       place at once: whoever drags has said where. A press becomes a drag
+       after CROP_SLACK pixels, or a trembling click would draw a speck.
+
+       MAGNIFIED, THE DRAG BELONGS TO THE PICTURE ONCE A FRAME STANDS (the
+       same day: „wir haben ja auch noch das Reinzoomen. Dafür brauchen wir
+       ja auch den Linksklick"). A click still removes the frame, so the
+       left button does what it always does there, and the hand says so.
+       Without a frame it draws; the wheel zooms to the pointer and the
+       middle button pans at any time.
+
+       THE BUTTON SAYS „CROPPING", NOT „TOOL IN HAND": lit while the tool is
+       in hand or a frame stands, and pressed while lit it ends both. So an
+       unlit button always means whole pictures. A measuring tool may be
+       taken up meanwhile, and Escape or a right click lay the crop tool
+       down (to pan, to move the circle): the frame stays, drawn, and goes
+       on cutting — what cuts is always in sight.
+
+       IN FRACTIONS OF THE PICTURE, like the circle: preview, still and
+       stack are the same field in different pixel counts, and the zoom
+       takes the frame along. NOT KEPT beyond the session — it belongs to
+       what lies under the lens right now.
+
+       THE SUBJECT WINDOW STILL HAS THE LAST WORD (04.12.2026: „zwischen
+       Ausschnitt … und das volle Bild, dass ich da noch mal kurz hin und
+       her schalten kann"): every shot goes to the host twice, whole and
+       cut, each with its own scale (makeVersions); it opens with the cut,
+       and what is shown when the name is chosen is saved. The
+       calibration's still is never cut, nor a stack's raw series — those
+       are the camera's whole field by their nature. */
+    const CROP_SLACK = 5;     // px the pointer may tremble within a click
+    const CROP_SMALLEST = 8;  // px on the stage: less is no frame
+    const cropLayer = document.createElementNS(SVG_SPACE, 'g');
+    quickSvg.append(cropLayer);
+    let cropFrame = null;     // {x, y, w, h} — what a photo is cut to
+    let cropFrom = null;      // [x, y] — the corner set, the other one open
+    let cropTo = null;        // [x, y] — the open corner, under the pointer
+    const cropBox = ([ax, ay], [bx, by]) => ({ x: Math.min(ax, bx), y: Math.min(ay, by), w: Math.abs(bx - ax), h: Math.abs(by - ay) });
+    /** The pointer in fractions of the picture, kept inside it: beside the
+     *  picture means up to its edge. */
+    function cropAt(e, f) {
+        const r = stage.getBoundingClientRect();
+        const inside = (v) => Math.min(1, Math.max(0, v));
+        return [inside((e.clientX - r.left - f.x0) / f.w), inside((e.clientY - r.top - f.y0) / f.h)];
+    }
+    function cropDraw(frame) {
+        const button = quickButton('crop');
+        const on = quickTool === 'crop' || cropFrame !== null;
+        button.classList.toggle('is-active', on);
+        button.setAttribute('aria-pressed', String(on));
+        stage.classList.toggle('is-cropping', frame !== null && quickTool === 'crop');
+        stage.classList.toggle('has-crop', cropFrame !== null);
+        const c = cropFrom ? cropBox(cropFrom, cropTo ?? cropFrom) : cropFrame;
+        if (!frame || !c) {
+            cropLayer.innerHTML = '';
+            return;
+        }
+        const at = `x="${(frame.x0 + c.x * frame.w).toFixed(1)}" y="${(frame.y0 + c.y * frame.h).toFixed(1)}"`
+            + ` width="${(c.w * frame.w).toFixed(1)}" height="${(c.h * frame.h).toFixed(1)}" fill="none"`;
+        // Black in a white seam, as the scale is: on a bright slide white on dark was a hairline. Unbroken, unlike the circle and the white balance.
+        cropLayer.innerHTML = `<rect ${at} stroke="#fff" stroke-width="5"/><rect ${at} stroke="#000" stroke-width="2.2"/>`
+            + (cropFrom ? `<circle cx="${(frame.x0 + cropFrom[0] * frame.w).toFixed(1)}" cy="${(frame.y0 + cropFrom[1] * frame.h).toFixed(1)}"
+                r="4" fill="#000" stroke="#fff" stroke-width="1.6"/>` : '');
+    }
+    /** Cropping ends: the frame and the tool. */
+    function cropOff() {
+        cropFrame = cropFrom = cropTo = null;
+        if (quickTool === 'crop') quickArm('crop');
+        else quickDraw();
+    }
+    // In the capture phase, as the circle and the measuring tools: the zoom must take the press for no pan.
+    stage.addEventListener('pointerdown', (e) => {
+        if (quickTool !== 'crop' || e.button !== 0 || e.target.closest?.('.microscope-measure-rail, button, input')) return;
+        const f = stageFrame();
+        if (!f) return;
+        // The zoom hears this press and pans; here only a click without a drag counts.
+        const pans = cropFrame !== null && (liveZoom?.state().s ?? 1) > 1.001;
+        if (!pans) {
+            e.stopPropagation();
+            e.preventDefault();
+        }
+        const second = cropFrom !== null;
+        const start = cropAt(e, f);
+        let dragged = false;
+        const move = (ev) => {
+            const now = stageFrame();
+            if (!now) return;
+            if (!dragged && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) <= CROP_SLACK) return;
+            dragged = true;
+            if (pans) return;
+            if (!second && !cropFrom) {
+                cropFrame = null;
+                cropFrom = start;
+            }
+            cropTo = cropAt(ev, now);
+            quickDraw();
+        };
+        const end = () => {
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', up);
+            window.removeEventListener('pointercancel', lost);
+        };
+        const lost = () => {
+            end();
+            cropFrom = cropTo = null;
+            quickDraw();
+        };
+        const up = (ev) => {
+            end();
+            // The tool was laid down while the button was held, or the picture was moved.
+            if (quickTool !== 'crop' || (pans && dragged)) return;
+            const now = stageFrame();
+            if (!now) {
+                lost();
+                return;
+            }
+            if (dragged || second) {
+                const c = cropFrom ? cropBox(cropFrom, dragged ? cropAt(ev, now) : start) : null;
+                // Two clicks on one spot are no frame.
+                cropFrame = c && c.w * now.w >= CROP_SMALLEST && c.h * now.h >= CROP_SMALLEST ? c : null;
+                cropFrom = cropTo = null;
+            } else if (cropFrame) {
+                cropFrame = null;
+            } else {
+                cropFrom = cropTo = start;
+            }
+            quickDraw();
+        };
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', up);
+        window.addEventListener('pointercancel', lost);
+    }, true);
+    // Between the two clicks the open corner follows the pointer.
+    stage.addEventListener('pointermove', (e) => {
+        if (quickTool !== 'crop' || !cropFrom || e.buttons !== 0) return;
+        const f = stageFrame();
+        if (!f) return;
+        cropTo = cropAt(e, f);
+        cropDraw(f);
+    });
 
     /* WHITE BALANCE AFTER A PART OF THE PICTURE (21.12.2026: „für den
        Weißabgleich … dass ich ein Rechteck ziehen kann und das an diesen
@@ -3059,17 +3195,15 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
     }, true);
     box.addEventListener('close', () => { if (balancePicking) balanceArm(false); });
 
-    /** The core area's part of a w × h picture: the square around the
-     *  circle, clipped at the edge — or null when there is none to offer
-     *  (the circle hidden, or nothing left to cut). Whether it is SAVED
-     *  the subject window decides (makeVersions). `from` is the width it
-     *  was cut from, for cutScale. */
-    function zoneCut(w, h) {
-        if (!zoneShown || !(w > 0 && h > 0)) return null;
-        const z = zoneNow();
-        const cx = z.x * w, cy = z.y * h, r = z.r * w;
-        const x0 = Math.max(0, Math.floor(cx - r)), y0 = Math.max(0, Math.floor(cy - r));
-        const x1 = Math.min(w, Math.ceil(cx + r)), y1 = Math.min(h, Math.ceil(cy + r));
+    /** The crop frame's part of a w × h picture, or null when there is
+     *  none to offer (no frame, or nothing left to cut). Whether it is
+     *  SAVED the subject window decides (makeVersions). `from` is the
+     *  width it was cut from, for cutScale. */
+    function cropCut(w, h) {
+        const c = cropFrame;
+        if (!c || !(w > 0 && h > 0)) return null;
+        const x0 = Math.max(0, Math.floor(c.x * w)), y0 = Math.max(0, Math.floor(c.y * h));
+        const x1 = Math.min(w, Math.ceil((c.x + c.w) * w)), y1 = Math.min(h, Math.ceil((c.y + c.h) * h));
         if (x1 - x0 < 16 || y1 - y0 < 16) return null;
         if (x0 === 0 && y0 === 0 && x1 === w && y1 === h) return null;
         return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, from: w };
@@ -3102,13 +3236,13 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         return blob;
     }
     /** Both versions of a shot for the subject window, or null where
-     *  there is no cut. The switch beside the circle names the start. */
+     *  there is no cut. It opens with the cut: the frame was drawn for it. */
     function makeVersions(file, cutFile, cut, scale) {
         if (!file || !cutFile || !cut) return null;
         return {
             whole: { file, scale },
             cut: { file: cutFile, scale: cutScale(scale, cut) },
-            start: zoneKept.cut === true ? 'cut' : 'whole',
+            start: 'cut',
         };
     }
 
@@ -3149,6 +3283,8 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         if (quickTool !== null && balancePicking) balanceArm(false);
         quickPoints = [];
         quickHover = null;
+        // A frame half drawn goes, one that stands stays.
+        cropFrom = cropTo = null;
         quickDraw();
     }
     function quickClear() {
@@ -3170,10 +3306,10 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
             zoneShown = !zoneShown;
             zoneKeep();
             quickDraw();
-        } else if (name === 'zonecut') {
-            zoneKept.cut = zoneKept.cut !== true;
-            zoneKeep();
-            quickDraw();
+        } else if (name === 'crop') {
+            // Lit, it ends the cropping; unlit, it takes the tool in hand.
+            if (quickTool === 'crop' || cropFrame) cropOff();
+            else quickArm('crop');
         } else if (name === 'line' || name === 'rect') {
             quickArm(name);
         } else if (name === 'clear') {
@@ -3184,7 +3320,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
        a tool in hand the left button places a point and pans nothing, and
        its clicks are no double tap. The middle button still pans. */
     stage.addEventListener('pointerdown', (e) => {
-        if (quickTool === null || e.button !== 0 || e.target.closest?.('.microscope-measure-rail, button, input')) return;
+        if (quickTool === null || quickTool === 'crop' || e.button !== 0 || e.target.closest?.('.microscope-measure-rail, button, input')) return;
         const f = quickFrame();
         if (!f) return;
         e.stopPropagation();
@@ -3214,14 +3350,15 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         e.preventDefault();
         quickArm(quickTool);
     });
-    // Escape: first the measure being set, then the tool — never the window.
+    // Escape: first the measure or frame being set, then the tool — never the window.
     document.addEventListener('keydown', (e) => {
         if (!box.open || e.key !== 'Escape' || quickTool === null) return;
         e.preventDefault();
         e.stopPropagation();
-        if (quickPoints.length > 0) {
+        if (quickPoints.length > 0 || cropFrom) {
             quickPoints = [];
             quickHover = null;
+            cropFrom = cropTo = null;
             quickDraw();
         } else {
             quickArm(quickTool);
