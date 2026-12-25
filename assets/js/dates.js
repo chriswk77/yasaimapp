@@ -11,7 +11,12 @@
  */
 export function readableDate(mysqlTime) {
     const d = new Date(mysqlTime.replace(' ', 'T'));
-    return Number.isNaN(d.getTime())
-        ? mysqlTime
-        : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    return Number.isNaN(d.getTime()) ? mysqlTime : DAY.format(d);
 }
+
+/* ONE FORMATTER FOR ALL OF THEM, not toLocaleDateString() with its options
+   at every call: that builds the browser's whole date machinery anew each
+   time. Measured on 25.12.2026 in the Fundbrowser with 2,900 finds, whose
+   every tile and search text carries a day: 145 ms of the 250 the page
+   stood still at loading, 91 of the 160 at the first letter of a search. */
+const DAY = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });

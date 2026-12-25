@@ -271,6 +271,10 @@ function page_header(string $title, array $options = []): void
         && ($entry = shell_area()) !== null) {
         echo shell_entry_script($entry);
     } ?>
+    <?php /* What a page asks for before anything else (pages/finds.php, its
+         list): ahead of the stylesheets, because a line of script behind one
+         waits until it has arrived. */ ?>
+    <?= $options['head_first'] ?? '' ?>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="color-scheme" content="dark light">
     <title><?= h($title) ?> · YASAIMAPP<?= IS_LOCAL ? ' (lokal)' : '' ?></title>

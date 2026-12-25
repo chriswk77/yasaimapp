@@ -376,7 +376,7 @@ function finds_foreign(PDO $pdo, int $userId): array
     require_once __DIR__ . '/container.php';
     if (container_ready($pdo)) {
         foreach (container_mine($pdo, $userId) as $c) {
-            foreach (container_points($pdo, (int) $c['id'], [], $userId) as $p) {
+            foreach (container_points($pdo, (int) $c['id'], [], $userId, true) as $p) {
                 $out[] = $p;
             }
         }

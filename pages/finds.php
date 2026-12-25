@@ -30,9 +30,22 @@ require_once __DIR__ . '/../includes/publication.php';
 
 /* THE PICTURE VIEWER'S AND THE PLATE EDITOR'S STYLES — this page is a host
    of both since 11.10.2026, as the map and Organisieren are of the viewer. */
+/* THE LIST IS ASKED FOR IN THE PAGE'S FIRST LINE (25.12.2026). It is what one
+   waits for here, and finds.js could only ask once all the scripts it imports
+   — over ninety — had arrived and run. Now both are on their way at once; finds.js
+   takes the answer up (load). The session is let go for the same reason: its
+   file is locked while a request runs, and the list would stand behind this
+   page. Everything below only reads it — the form token is made here, and a
+   ?lang= is remembered here. */
+csrf_token();
+lang_current();
+session_write_close();
 page_header(t('Fundbrowser'), [
     'wide'       => true,
     'tab'        => 'finds',
+    'head_first' => '<script>window.FINDS_LIST = fetch(' . json_encode(url('api/v1/finds.php'), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG)
+                  . ', { credentials: "same-origin", headers: { Accept: "application/json" } });'
+                  . ' window.FINDS_LIST.catch(() => {});</script>',
     'head_extra' => '<link rel="stylesheet" href="' . h(asset_url('assets/css/photowindow.css')) . '">'
                   . '<link rel="stylesheet" href="' . h(asset_url('assets/css/plates.css')) . '">'
                   . '<link rel="stylesheet" href="' . h(asset_url('assets/css/pointwindow.css')) . '">',

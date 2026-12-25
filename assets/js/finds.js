@@ -1727,6 +1727,27 @@ function choose(id, mark = true) {
     cultureBox.querySelector(`[data-id="${id}"]`)?.classList.add('is-active');
 }
 
+/* ASKED AT THE PRESS, NOT AT THE RELEASE (25.12.2026): between the two lie
+   some 100 ms, about what the server takes to answer — so the find's texts
+   are often there when the click opens it (loadDetail). Only the mouse: a
+   finger that comes down may as well be starting to scroll. One request, the
+   same one the click would send; a press that ends elsewhere wastes it, and
+   an old answer is not used, because the find may have changed since. */
+const AHEAD_MS = 2000;
+let ahead = null;   // { id, at, answer }
+function onPress(e) {
+    if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('.finds-to-map')) return;
+    const id = Number(e.target.closest('[data-id]')?.dataset.id ?? 0);
+    if (!byId.has(id) || opened !== null) return;
+    ahead = { id, at: performance.now(), answer: request(`finds.php?id=${id}`) };
+    ahead.answer.catch(() => {});   // said where it is used
+}
+function detailAsk(id) {
+    const early = ahead?.id === id && performance.now() - ahead.at < AHEAD_MS ? ahead.answer : null;
+    ahead = null;
+    return early ?? request(`finds.php?id=${id}`);
+}
+
 function onClick(e) {
     const item = e.target.closest('[data-id]');
     if (!item) return;
@@ -1784,6 +1805,7 @@ function onKey(e) {
 }
 
 for (const list of [grid, resultRows, cultureBox]) {
+    list.addEventListener('pointerdown', onPress);
     list.addEventListener('click', onClick);
     list.addEventListener('keydown', onKey);
 }
@@ -3213,7 +3235,7 @@ const by = (f) => (f.taken_by || (f.photographer_id != null && f.photographer_id
  */
 function loadDetail(f) {
     detail = null;
-    const load = request(`finds.php?id=${f.id}`)
+    const load = detailAsk(f.id)
         .then((d) => {
             if (current !== f) return null;
             detail = d;
@@ -3528,7 +3550,10 @@ function mountTools() {
 // --- Loading ------------------------------------------------------------------
 
 async function load() {
-    const response = await fetch(API, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+    // The page's head has asked already, long before this script ran (pages/finds.php) — its answer is good for once.
+    const asked = window.FINDS_LIST;
+    window.FINDS_LIST = null;
+    const response = await (asked ?? fetch(API, { credentials: 'same-origin', headers: { Accept: 'application/json' } }));
     let data = null;
     try { data = await response.json(); } catch { /* not JSON — handled below */ }
     if (!response.ok || data === null) {

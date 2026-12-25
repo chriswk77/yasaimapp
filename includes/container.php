@@ -1704,8 +1704,12 @@ function container_hidden_sql(PDO $pdo, ?int $viewerId, string $alias = 'p'): st
  * owner's nick and only the lists visible in the container.
  *
  * Optionally restricted to bucket keys (see includes/bucket.php).
+ *
+ * @param bool $tiles for the Fundbrowser's list (finds_foreign): without the
+ *        viewer's own points and prepared for a tile only, see
+ *        foreign_points_prepare()
  */
-function container_points(PDO $pdo, int $containerId, array $buckets = [], ?int $viewerId = null): array
+function container_points(PDO $pdo, int $containerId, array $buckets = [], ?int $viewerId = null, bool $tiles = false): array
 {
     $listIds = container_list_ids($pdo, $containerId);
     if ($listIds === []) {
@@ -1725,6 +1729,12 @@ function container_points(PDO $pdo, int $containerId, array $buckets = [], ?int 
         $bucketSpace = implode(',', array_fill(0, count($buckets), '?'));
         $where[]     = bucket_expression('p') . " IN ($bucketSpace)";
         $values      = array_merge($values, $buckets);
+    }
+
+    // The Fundbrowser has the viewer's own points already (finds_overview).
+    if ($tiles && $viewerId !== null) {
+        $where[]  = 'p.user_id <> ?';
+        $values[] = $viewerId;
     }
 
     /* A BLOCK HIDES TWO PEOPLE FROM EACH OTHER in a third person's list
@@ -1802,7 +1812,7 @@ function container_points(PDO $pdo, int $containerId, array $buckets = [], ?int 
         $mapping[(int) $z['point_id']][] = (int) $z['list_id'];
     }
 
-    return foreign_points_prepare($pdo, $points, $mapping);
+    return foreign_points_prepare($pdo, $points, $mapping, $tiles);
 }
 
 /**
@@ -1818,24 +1828,19 @@ function container_points(PDO $pdo, int $containerId, array $buckets = [], ?int 
  * @param array $points   the rows
  * @param array $mapping  point id => the list ids the viewer may see it
  *                        under (a hint has none)
+ * @param bool  $tiles    ONLY WHAT A TILE OF THE FUNDBROWSER SHOWS: the row
+ *                        as it stands, its owner and its photos — which is
+ *                        what finds_tile() reads. Everything below is looked
+ *                        up for the map's filters and the point window and
+ *                        cost most of the list's time (25.12.2026, a shared
+ *                        list of 2,400 finds: 174 ms with it, 50 without).
  */
-function foreign_points_prepare(PDO $pdo, array $points, array $mapping): array
+function foreign_points_prepare(PDO $pdo, array $points, array $mapping, bool $tiles = false): array
 {
     if ($points === []) {
         return [];
     }
     $ids = array_column($points, 'id');
-
-    // The sequences ride along for foreign points too (migration 0112):
-    // whoever sees the find sees its vouchers, with the sequencer's name.
-    require_once __DIR__ . '/sequences.php';
-    $sequences = sequences_for_points($pdo, array_map(static fn(array $p): int => (int) $p['id'], $points));
-
-    /* AND THE „BEARBEITET" MARK — a flat 0 stood here until 06.10.2026,
-       and Finn's micrographs on the finds he shares never reached
-       the maintainer's sidebar (cloud_recordings_for_points says the rest). */
-    require_once __DIR__ . '/cloud.php';
-    $recordings = cloud_recordings_for_points($pdo, $ids);
 
     // Photos per owner — photos_for_points is deliberately account-bound.
     $photos  = [];
@@ -1848,6 +1853,25 @@ function foreign_points_prepare(PDO $pdo, array $points, array $mapping): array
             $photos[$pointId] = $list;
         }
     }
+
+    if ($tiles) {
+        return array_map(static fn(array $p): array => [
+            'owner'    => $p['owner_name'],
+            'owner_id' => (int) $p['user_id'],
+            'photos'   => $photos[(int) $p['id']] ?? [],
+        ] + $p, $points);
+    }
+
+    // The sequences ride along for foreign points too (migration 0112):
+    // whoever sees the find sees its vouchers, with the sequencer's name.
+    require_once __DIR__ . '/sequences.php';
+    $sequences = sequences_for_points($pdo, array_map(static fn(array $p): int => (int) $p['id'], $points));
+
+    /* AND THE „BEARBEITET" MARK — a flat 0 stood here until 06.10.2026,
+       and a friend's micrographs on the finds he shares never reached
+       the maintainer's sidebar (cloud_recordings_for_points says the rest). */
+    require_once __DIR__ . '/cloud.php';
+    $recordings = cloud_recordings_for_points($pdo, $ids);
 
     // The threat status hangs on the species and not on the owner — one
     // lookup for all, as in points_load().

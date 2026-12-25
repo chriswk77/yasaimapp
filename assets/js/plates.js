@@ -183,6 +183,7 @@ export function mountPlates(host) {
     let pointId = 0;
     let plates = [];          // the find's plates as the server gave them
     let ready = false;        // the migration is in
+    let answeredFor = 0;      // the find the server has named the plates of (show)
     let cloudReady = false;   // a drawn page has a cloud to go to (plates.php GET, plate_images.php)
 
     // The open plate.
@@ -358,6 +359,7 @@ export function mountPlates(host) {
             faces.clear();
             row.textContent = '';
             row.hidden = true;
+            answeredFor = 0;
         }
         pointId = id;
         if (!id || id < 0 || !navigator.onLine) return;
@@ -379,6 +381,7 @@ export function mountPlates(host) {
         ready = answer?.ready === true;
         cloudReady = answer?.cloud === true;
         plates = answer?.plates ?? [];
+        answeredFor = id;
         drawRow();
     }
 
@@ -5677,7 +5680,10 @@ export function mountPlates(host) {
         list: () => plates,
         /** The plate open in the editor ({id: null} for a new one not yet saved), or null. */
         current: () => (win.open ? plate : null),
-        redraw: () => { if (pointId) drawRow(); },
+        /** Draw the row again — once the server has answered for this find:
+            before that „no plate" is not known, and the row would offer to
+            make one for a find that has it. The answer draws it anyway. */
+        redraw: () => { if (pointId && answeredFor === pointId) drawRow(); },
     };
 }
 

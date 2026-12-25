@@ -82,6 +82,7 @@ export function mountCockpit(start, host) {
         }
     }
     let openId = null;
+    let platesAskedFor = null;   // the find whose plates the page fetches itself (plates, below)
     const state = {
         points: new Store(),
         sharedPoints: new Map(),
@@ -363,7 +364,16 @@ export function mountCockpit(start, host) {
            tell the page that the pictures may have changed: a drag into
            another order, an upload that came through. The stage beside the
            window then draws them again (finds.js, syncStage). */
-        plates: { show: (id) => { host.tools.plates.show(id); host.picturesChanged?.(); } },
+        plates: { show: (id) => {
+            /* NOT RIGHT AFTER THE OPENING: the page has just asked for the
+               plates (finds.js, loadDetail), and the gallery's first drawing
+               asked a second time, for the same answer (25.12.2026). There
+               its pictures are all that is new — the row is drawn, not fetched. */
+            if (platesAskedFor === id) host.tools.plates.redraw?.();
+            else host.tools.plates.show(id);
+            platesAskedFor = null;
+            host.picturesChanged?.();
+        } },
         pointFiles,
         start,
         state,
@@ -463,6 +473,7 @@ export function mountCockpit(start, host) {
             savedSay('');
             const point = detail.point;
             openId = point.id;
+            platesAskedFor = point.id;
             state.selectedId = point.id;
             centre = { lat: point.lat, lng: point.lon };
             outlineDraft = undefined;
