@@ -88,7 +88,7 @@ const GLOBALS = new Set([
     'window', 'caches', 'createImageBitmap', 'OffscreenCanvas', 'DataView',
     'ArrayBuffer', 'Uint8Array', 'Uint8ClampedArray', 'Int8Array', 'Uint16Array',
     'Int16Array', 'Uint32Array', 'Int32Array', 'Float32Array', 'Float64Array',
-    'Canvas', 'Audio', 'AbortSignal', 'ImageData', 'Option',
+    'Canvas', 'Audio', 'AbortSignal', 'ImageData', 'Option', 'addEventListener',
     // Leaflet is included as a script, not imported.
     'L',
     // Keywords that look like a call.
@@ -213,6 +213,32 @@ function stripFrom(text, start, inExpression) {
     return { out, end: i };
 }
 
+/**
+ * The second name of a declaration and those after it: Y in
+ * "const X = (x) => x * a, Y = (y) => y * b;". Read up to the semicolon,
+ * and a comma counts only outside every bracket — the one between two
+ * arguments introduces nothing.
+ */
+function furtherNames(source) {
+    const names = [];
+    const next = /\s*([A-Za-z_$][\w$]*)\s*(?:=(?![=>])|,|;)/y;
+    for (const t of source.matchAll(/\b(?:const|let|var)\s+(?=[A-Za-z_$])/g)) {
+        let depth = 0;
+        for (let i = t.index + t[0].length; i < source.length; i++) {
+            const c = source[i];
+            if (c === '(' || c === '[' || c === '{') depth++;
+            else if (c === ')' || c === ']' || c === '}') { if (--depth < 0) break; }
+            else if (depth === 0 && c === ';') break;
+            else if (depth === 0 && c === ',') {
+                next.lastIndex = i + 1;
+                const name = next.exec(source);
+                if (name) names.push(name[1]);
+            }
+        }
+    }
+    return names;
+}
+
 /** Everything that introduces a name in this module. */
 function introduced(source) {
     const names = new Set();
@@ -225,11 +251,14 @@ function introduced(source) {
                 // the name this module works with. Without the colon the
                 // checker reported every renamed destructuring as a call
                 // to a function that exists nowhere.
-                const clean = name.trim()
+                // THE BRACES GO FIRST, before the blanks: in
+                // "const [{ a }, { b, c }] = …" they left a blank at the
+                // front of the name, and b stood here as introduced nowhere.
+                const clean = name.replace(/[{}]/g, ' ').trim()
                     .split(/\s+as\s+/).pop()
                     .split(':').pop()
                     .split('=')[0]
-                    .trim().replace(/[{}]/g, '');
+                    .trim();
                 if (clean) names.add(clean);
             }
         }
@@ -238,6 +267,7 @@ function introduced(source) {
     add(/\bfunction\s*\*?\s*([A-Za-z_$][\w$]*)/g);
     add(/\bclass\s+([A-Za-z_$][\w$]*)/g);
     add(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)/g);
+    for (const name of furtherNames(source)) names.add(name);
     // Imports: both { a, b as c } and the default name.
     add(/\bimport\s+\{([^}]*)\}/g);
     add(/\bimport\s+(?:\*\s+as\s+)?([A-Za-z_$][\w$]*)\s+from/g);
@@ -301,6 +331,7 @@ console.log('\nEvery module parses as a module\n');
 
 console.log('\nCalls that point into a void\n');
 
+const method = /\s*\([^()]*\)[ \t]*\{/y;   // the brackets and the body of a method written short
 
 for (const path of SCRIPTS) {
     const file   = basename(path);
@@ -339,6 +370,14 @@ for (const path of SCRIPTS) {
         // comes from the browser or from Leaflet — and that is not a
         // finding.
         if (/\bnew\s+$/.test(source.slice(Math.max(0, t.index - 8), t.index + t[1].length))) continue;
+        /* A METHOD WRITTEN SHORT IN THE MIDDLE OF A LINE is none either:
+           "GUEST ? { open() {} } : …". Behind "{" or "," and with a body
+           after its brackets — after a call that body would be an error in
+           the language. Only this spot is passed over; the name stays
+           unknown, so a real open() elsewhere in the file still speaks up. */
+        const at = t.index + t[1].length;
+        method.lastIndex = at + name.length;
+        if (/[{,]\s*(?:async\s+)?$/.test(source.slice(Math.max(0, at - 40), at)) && method.test(source)) continue;
         if (!open.has(name)) {
             open.set(name, source.slice(0, t.index).split('\n').length);
         }

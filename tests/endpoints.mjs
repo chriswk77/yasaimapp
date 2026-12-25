@@ -127,6 +127,10 @@ const PASSED_THROUGH = {
     // the created point, 'id' first among its keys (collectionui.js reads it
     // after „Art hinzufügen", 15.10.2026).
     points: ['id'],
+    // includes/cloud.php, cloud_upload_target(): every provider's way names
+    // itself, and action=target hands it on whole. The microscope sends it
+    // back with the calibration's picture (25.12.2026).
+    calibration: ['provider'],
 };
 const ASSIGN = /\bconst\s+([A-Za-z_$][\w$]*)\s*=\s*await\s+request\s*\(\s*[`']([a-z_]+)\.php/g;
 
