@@ -10178,8 +10178,11 @@ export function mountPhotoWindow(host) {
        the first point wants the bare outline as much as the last — and in a
        series the whole drawing would have flashed between two spores.
 
-         – THE NUMBERS GO, THE LINES LEAVE A BREATH (photowindow.css). Gone
-           altogether, a spore would be measured twice and nobody would know.
+         – THE WHOLE MEASURE GOES, frame and numbers (25.12.2026: „dass er
+           sich ausblendet, also komplett das Maß"). The first build left a
+           breath of the lines, so that no spore would be measured twice; it
+           still lay on the outline one wants to see. That it was measured
+           already shows on the way there and as soon as the pointer goes on.
          – NEAR IS NEAR A LINE OR A NUMBER, not inside a frame: the rim of a
            rectangle round half the picture is in nobody's way in its middle.
          – FROM THE FIRST CLICK ON the whole measure is kept clear, not only
