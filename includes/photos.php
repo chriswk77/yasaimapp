@@ -1654,7 +1654,7 @@ const PHOTO_TITLES_RENAMED = [
    menu would offer it beside its successors. Pictures keep the word and
    still count as micrographs (photo_titles_micro_retired, read by
    pictureIsMicro / pictureScale in photowindow.js). */
-const PHOTO_TITLES_RETIRED = ['Generative Hyphen', 'Skeletthyphen', 'Bindehyphen'];
+const PHOTO_TITLES_RETIRED = ['Generative Hyphen', 'Skeletthyphen', 'Bindehyphen', 'Hyphen Hutdeckschicht'];
 
 /** A list with every renamed stock word in its new form — once, in the old one's place — and no retired one. */
 function photo_titles_renamed(?array $list): ?array
@@ -1730,12 +1730,12 @@ function photo_titles_renamed(?array $list): ?array
    the mark one sets while measuring. Hence the same words as those
    layers: „Hyphen hymenial" right behind the basidia (gill or tube
    trama, „vielleicht allgemeiner auch für Röhrenpilze"), „Hyphen
-   Kontext" the cap's flesh, „Hyphen Stiel", „Myzel". „Hyphen
-   Hutdeckschicht" was left out at first, because „HDS (Hutdeckschicht)"
-   means its hyphae already — and came in on 25.12.2026, asked for under
-   the cap in place of the context („Es gibt beim Hut das Label Hyphen
-   Kontext. Das finde ich nicht gut"): the skin as a layer and its single
-   hyphae are two pictures. The three kinds went from the list (PHOTO_TITLES_RETIRED);
+   Kontext" the cap's flesh, „Hyphen Stiel", „Myzel". No „Hyphen
+   Hutdeckschicht" as a picture: „HDS (Hutdeckschicht)" already means its
+   hyphae. (Offered for an hour on 25.12.2026 and taken back: „das sind
+   zwei Sachen, die eigentlich das Gleiche bedeuten könnten". As a
+   measuring layer it stays, there single hyphae are measured.) The three
+   kinds went from the list (PHOTO_TITLES_RETIRED);
    pictures that carry them keep their name — nobody knows their place.
 
    THE CLAMPS BY THEIR PLACE TOO (22.11.2026: „merke dir auch, wo die
@@ -1810,7 +1810,7 @@ const PHOTO_TITLES_MICRO = [
     'Velum Hut', 'Velum Stiel',
     'Hymenium', 'Asci', 'Paraphysen', 'Randhaare', 'Excipulum', 'Schnallen',
     'Schnallen Hymenium', 'Schnallen Hut', 'Schnallen Stiel',
-    'Hyphen hymenial', 'Hyphen Hutdeckschicht', 'Hyphen Kontext', 'Hyphen Stiel', 'Myzel', 'Capillitium',
+    'Hyphen hymenial', 'Hyphen Kontext', 'Hyphen Stiel', 'Myzel', 'Capillitium',
     /* KRISTALLE (12.12.2026: „Kannst du mir bei den Motivnamen noch
        Kristalle dazu nehmen"): the crystals a mount shows — oxalate on
        the hyphae, the crust of an incrusted cystidium, the clusters in a
@@ -1850,8 +1850,10 @@ const PHOTO_TITLES_MICRO = [
    (below).
    The hyphae stand by their place (PHOTO_TITLES_MICRO says why) — under
    „Hyphen" all of them, and each again where it sits: hymenial under
-   Hymenium, Hutdeckschicht under Hut, Stiel under Stiel; the context
-   under „Hyphen" and the polypores only (25.12.2026). The polypores keep
+   Hymenium, Stiel under Stiel. NOT the context under Hut (25.12.2026:
+   „Hyphe-Kontext sehe ich einfach alles, was innerhalb des Pilzes liegt
+   … dass das eben nur bei dem Hut der Fall war", was misleading): it
+   stands under „Hyphen" and the polypores only. The polypores keep
    theirs and the clamps; mono-, di- or trimitic is the marks' business
    now.
    THE CLAMPS STAND WHEREVER ONE LOOKS FOR THEM (20.11.2026:
@@ -1898,13 +1900,13 @@ const PHOTO_TITLES_MICRO_GROUPS = [
            the cystidia and setae of the face, then the basidia and the
            spores they bear; the cheilocystidia, left unnamed in the
            dictation, beside their kin on the face. */
-        'cap'       => ['Hyphen Hutdeckschicht', 'Schnallen Hut', 'HDS (Hutdeckschicht)',
+        'cap'       => ['Schnallen Hut', 'HDS (Hutdeckschicht)',
                         'Exkreszenzen Hut', 'Gelatinierung Hut', 'Huthaare', 'Pileozystiden', 'Seten Hut', 'Velum Hut'],
         'hymenium'  => ['Hyphen hymenial', 'Schnallen Hymenium', 'Hymenium',
                         'Cheilozystiden', 'Pleurozystiden', 'Seten Hymenium', 'Basidien', 'Sporen'],
         'stem'      => ['Hyphen Stiel', 'Schnallen Stiel',
                         'Kaulozystiden', 'Exkreszenzen Stiel', 'Gelatinierung Stiel', 'Seten Stiel', 'Velum Stiel'],
-        'hyphae'    => ['Hyphen Hutdeckschicht', 'Hyphen Kontext', 'Hyphen hymenial', 'Hyphen Stiel', 'Myzel', 'Schnallen'],
+        'hyphae'    => ['Hyphen Kontext', 'Hyphen hymenial', 'Hyphen Stiel', 'Myzel', 'Schnallen'],
         /* A CRUST IS NAMED FROM THIS ONE GROUP (23.12.2026): hymenium,
            basidia and spores stand here again, so nobody walks to
            „Hymenium" and back for one mount. */

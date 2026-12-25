@@ -66,7 +66,7 @@ const SUBJECT_ICONS = {
     'kaulozystiden':            'subject-caulocystidia',
     'hds (hutdeckschicht)':     'subject-cuticle',
     'hds':                      'subject-cuticle',
-    // Its letters would read „Hh", as those of „Hyphen hymenial" do.
+    // Offered for an hour on 25.12.2026 (photos.php, PHOTO_TITLES_RETIRED); a picture named so keeps a sign.
     'hyphen hutdeckschicht':    'subject-cuticle',
     'asci':                     'subject-asci',
     'paraphysen':               'subject-paraphyses',
