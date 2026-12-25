@@ -66,6 +66,8 @@ const SUBJECT_ICONS = {
     'kaulozystiden':            'subject-caulocystidia',
     'hds (hutdeckschicht)':     'subject-cuticle',
     'hds':                      'subject-cuticle',
+    // Its letters would read „Hh", as those of „Hyphen hymenial" do.
+    'hyphen hutdeckschicht':    'subject-cuticle',
     'asci':                     'subject-asci',
     'paraphysen':               'subject-paraphyses',
     'randhaare':                'subject-marginal-hairs',
