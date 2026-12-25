@@ -57,7 +57,7 @@ help_table([
     [t('Taste'), t('Was sie tut')],
     ['{S}', t('setzt den Cursor in die Suche')],
     ['{Esc}', t('bricht das Setzen eines Punktes ab, schließt das oberste Fenster')],
-    ['{<}', t('zeigt eine Übersicht der Tasten, die gerade gelten')],
+    ['{<}', t('zeigt alle Tasten und Mausgriffe, die gerade gelten. Auf amerikanischen Tastaturen: {Umschalt} und {,}')],
     ['{^}', t('ersetzt {Esc} im Vollbild')],
 ]);
 

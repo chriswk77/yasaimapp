@@ -50,7 +50,7 @@ import { api, request } from './api.js';
 import { settings } from './settings.js';
 import { choose, confirm, prompt } from './dialogs.js';
 import * as imageZoom from './imagezoom.js';
-import { shortcutsProvide, typingIn, wheelStep, wheelWithCtrl } from './shortcuts.js';
+import { shortcutsProvide, zoomRows, panRow, windowCovered, typingIn, wheelStep, wheelWithCtrl } from './shortcuts.js';
 import { tickBox } from './tickbox.js';
 import * as measureDraw from './measuredraw.js';
 import { ASIDE_REACH, ASIDE_TOUCH, asideRun, runsNear, segmentDistance, insidePolygon } from './measureaside.js';
@@ -7150,8 +7150,8 @@ export function mountPhotoWindow(host) {
     });
 
     shortcutsProvide(() => {
-        if (!viewing() || (developMode && developTab === 'layers')) return [];
-        const out = [{ title: t('Foto'), rows: [['Y', t('einpassen')], [t('Leertaste halten'), t('Foto verschieben')],
+        if (!viewing() || windowCovered(photoWindow) || (developMode && developTab === 'layers')) return [];
+        const out = [{ title: t('Foto'), rows: [...zoomRows(), [t('Leertaste halten'), t('Foto verschieben')], panRow(),
             ['M', t('Zeichnungen aus- und einblenden')]] }];
         if (!developMode) {
             // Only the tools the layer offers (layerTools) — a key whose button is hidden does nothing.
@@ -7165,7 +7165,11 @@ export function mountPhotoWindow(host) {
             // The farthest point of a length on the right button (lengthSeeking) — named while one is being set.
             if (lengthPhase()) out[out.length - 1].rows.push([t('Rechte Maustaste halten'), t('weitesten Punkt suchen, Loslassen setzt ihn')]);
             // Enter belongs to the polyline (photoKeys) — named where that tool is offered.
-            if (offered(['2'])) out[out.length - 1].rows.push([t('Enter'), t('gebogene Länge abschließen')]);
+            if (offered(['2'])) {
+                out[out.length - 1].rows.push([t('Enter'), t('gebogene Länge abschließen')], [t('Doppelklick'), t('gebogene Länge abschließen')]);
+            }
+            // The right click lays the tool down — while a length is being set it seeks instead (above).
+            if (measureMode !== null && !lengthPhase()) out[out.length - 1].rows.push([t('Rechtsklick'), t('Werkzeug weglegen')]);
             return out;
         }
         out.push({ title: t('Bearbeiten'), rows: [[t('O halten'), t('das Original zeigen')], ['R', t('Zuschneiden, Drehen')],

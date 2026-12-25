@@ -36,6 +36,7 @@ import { developThumb } from './develop.js';
 import { settings } from './settings.js';
 import * as imageZoom from './imagezoom.js';
 import { cropFrame } from './cropframe.js';
+import { shortcutsProvide, zoomRows, panRow, windowCovered } from './shortcuts.js';
 import * as exif from './exif.js';
 import { subjectIcon } from './subjecticons.js';
 import { vocab, vocabStored } from './vocabulary.js';
@@ -897,6 +898,20 @@ export function mountPhotoGallery(host) {
     /* The shot's zoom in the subject window — bound the first time the
        microscope asks, reset for every shot. */
     let subjectZoom = null;
+    // The naming window's share in the overview „<" — from the microscope only, where the picture zooms and is cut.
+    shortcutsProvide(() => {
+        const win = document.getElementById('photo-subject-window');
+        if (!win?.open || !win.classList.contains('is-microscope') || windowCovered(win)) return [];
+        const framed = subjectCrop?.rect() != null;
+        return [
+            { title: t('Foto'), rows: [...zoomRows(), panRow(), [t('Leertaste'), t('Motivnamen übernehmen')], ['Esc', t('Foto nicht speichern')]] },
+            { title: t('Ausschnitt'), rows: [
+                [t('Klick'), framed ? t('Rahmen hierher setzen') : t('Rahmen setzen, so groß wie zuletzt')],
+                [t('Ziehen'), framed ? t('im Rahmen: verschieben, am Rand: Größe ändern') : t('neuen Rahmen aufziehen')],
+                ...(framed ? [[t('Shift + Mausrad'), t('Rahmen größer und kleiner')]] : []),
+            ] },
+        ];
+    });
     // The crop frame over it (cropframe.js), bound with it.
     let subjectCrop = null;
     /* The heads over the microscope's name groups (photos.php,

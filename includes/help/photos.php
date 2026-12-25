@@ -18,7 +18,7 @@ help_legend([
     t('**Die Statistik** aller Messungen dieses Funds ([[statistik]]).'),
     t('**Exportieren** und der **Papierkorb** für dieses Foto ([[exportieren]]).'),
 ]);
-help_p(t('Mit dem Mausrad oder zwei Fingern vergrößerst du. Mit gedrückter {Leertaste} verschiebst du das Foto, auch wenn du gerade ein Werkzeug benutzt. {Y} zeigt wieder das ganze Foto. {Esc} geht immer einen Schritt zurück, schließt das Fenster aber nicht. **{<} zeigt alle Tasten, die gerade gelten.**'));
+help_p(t('Mit dem Mausrad oder zwei Fingern vergrößerst du. Mit gedrückter {Leertaste} verschiebst du das Foto, auch wenn du gerade ein Werkzeug benutzt. {Y} zeigt wieder das ganze Foto. {Esc} geht immer einen Schritt zurück, schließt das Fenster aber nicht. **{<} zeigt alle Tasten und Mausgriffe, die gerade gelten.**'));
 help_hint(t('Steht links oben „Vorschaubild“, siehst du eine kleine Fassung. Am Computer lädt das Original von selbst, am Handy tippst du darauf. Motivname, Medium, Maßstab und Messungen werden sofort gespeichert; dafür brauchst du eine Verbindung.'));
 
 help_section('massstab');
@@ -197,6 +197,7 @@ help_p(
     t('**Objektiv eichen:** Klicke auf das Maßstab-Zeichen neben „Objektiv“, lege ein Objektmikrometer auf und folge den Schritten. Das machst du einmal je Objektiv. Danach haben alle Fotos gleich den richtigen Maßstab.'),
     t('**Der Kernbereich** ist ein Kreis, den du um den scharfen Teil des Bildes legst. Er ist nur ein Hinweis für dich, das Foto bleibt ganz.'),
     t('**Ausschneiden:** Das geht nach dem Aufnehmen, dort, wo du den Motivnamen wählst. Klicke im Foto auf die Stelle, die du behalten willst, zum Beispiel auf eine Spore. Der Rahmen hat die Größe vom letzten Mal. Für eine neue Größe zieh mit gedrückter Maustaste einen eigenen Rahmen auf. Den Rahmen kannst du verschieben und an den Linien und Ecken größer oder kleiner ziehen. Hältst du {Shift} und drehst das Mausrad, wird er gleichmäßig größer oder kleiner, und seine Mitte bleibt stehen. Am runden Knopf drehst du ihn, zum Beispiel entlang einer Zystide. Gespeichert wird dann nur, was im Rahmen liegt, und zwar gerade gestellt. „Ganzes Bild“ nimmt den Rahmen wieder weg.'),
+    t('**{<}** zeigt auch hier, was Tasten und Maus gerade tun.'),
     t('Zwischen „Mikroskop“ und „Fund“ kannst du wechseln, die Kamera läuft weiter. Öffnest du einen anderen Fund, gehen die nächsten Fotos dorthin.'),
 );
 help_hint(t('Messungen im Livebild sind nur zum schnellen Nachsehen und werden nicht gespeichert. Miss am gespeicherten Foto ([[messwerkzeuge]]). Mikrofotos werden auf 2048 Pixel verkleinert; das schaltest du unter „Maßstab-Vorlagen“ aus ([[messen]]).'));

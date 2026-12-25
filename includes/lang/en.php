@@ -11443,4 +11443,52 @@ return [
         => 'The others may change nothing on your finds.',
     'An deinen Funden dürfen die anderen: %s.'
         => 'On your finds the others may: %s.',
+    'Tasten und Maus'
+        => 'Keys and mouse',
+    'Mausrad'
+        => 'Mouse wheel',
+    'vergrößern und verkleinern'
+        => 'zoom in and out',
+    'Mittlere Maustaste halten'
+        => 'Hold the middle mouse button',
+    'Doppelklick'
+        => 'Double click',
+    'Rechtsklick'
+        => 'Right click',
+    'Werkzeug weglegen'
+        => 'put the tool down',
+    'Ausschnitt eines Fotos öffnen'
+        => 'open a photo\'s crop',
+    'Leertaste'
+        => 'Space',
+    'Motivnamen übernehmen'
+        => 'take over the subject name',
+    'Foto nicht speichern'
+        => 'do not save the photo',
+    'Klick'
+        => 'Click',
+    'Rahmen hierher setzen'
+        => 'put the frame here',
+    'Rahmen setzen, so groß wie zuletzt'
+        => 'set a frame, as large as last time',
+    'Ziehen'
+        => 'Drag',
+    'im Rahmen: verschieben, am Rand: Größe ändern'
+        => 'inside the frame: move it, at its edge: change the size',
+    'neuen Rahmen aufziehen'
+        => 'draw a new frame',
+    'Rahmen größer und kleiner'
+        => 'make the frame larger or smaller',
+    'aufnehmen'
+        => 'take a photo',
+    'Stapel aufnehmen'
+        => 'take a stack',
+    'angefangenes Maß verwerfen, dann Werkzeug weglegen'
+        => 'drop the measure begun, then put the tool down',
+    'Kernbereich'
+        => 'Core area',
+    'an der Linie: verschieben, am Quadrat: Größe ändern'
+        => 'at the line: move it, at the square: change the size',
+    'Messpunkt setzen'
+        => 'set a measuring point',
 ];

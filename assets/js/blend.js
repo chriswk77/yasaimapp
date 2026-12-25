@@ -154,7 +154,7 @@ import { tickBox } from './tickbox.js';
 import { settings } from './settings.js';
 import { spotLoopCloses, brushCore, brushOuter } from './develop.js';
 import { request, api } from './api.js';
-import { shortcutsProvide, typingIn, wheelStep, wheelWithCtrl } from './shortcuts.js';
+import { shortcutsProvide, zoomRows, panRow, typingIn, wheelStep, wheelWithCtrl } from './shortcuts.js';
 import { confirm } from './dialogs.js';
 import { uploadForPoint } from './cloudupload.js';
 import { readCamera, stampJpeg, jpegProfile } from './exifstamp.js';
@@ -2706,8 +2706,8 @@ export function mountBlend(host) {
         ['B', t('Malen')], ['E', t('Radieren')], ['G', t('Füllen')], ['X', t('Malen und Radieren wechseln')],
         [t('Option halten'), t('Malen und Radieren wechseln, solange gehalten')], [t('Shift + Mausrad'), t('Pinselgröße')],
         [t('Ctrl + Mausrad'), t('weiche Kante')], ['M', t('Maske zeigen')],
-        ['1–4', t('eine Ebene allein, noch einmal: das Ergebnis')], ['Y', t('einpassen')],
-        [t('Leertaste halten'), t('Foto verschieben')], [t('Cmd + Z'), t('Rückgängig')],
+        ['1–4', t('eine Ebene allein, noch einmal: das Ergebnis')], ...zoomRows(),
+        [t('Leertaste halten'), t('Foto verschieben')], panRow(), [t('Cmd + Z'), t('Rückgängig')],
         ['Shift', t('beim Nachjustieren: das andere Foto zeigen')],
     ] }] : []));
     stage.addEventListener('blur', () => {

@@ -12139,7 +12139,7 @@ document.addEventListener('keydown', (e) => {
         }
     }
 });
-shortcutsProvide(() => (modalOpen() ? [] : [{ title: t('Karte'), rows: [['S', t('in die Suche')]] }]));
+shortcutsProvide(() => (modalOpen() ? [] : [{ title: t('Karte'), rows: [['S', t('in die Suche')], [t('Mausrad'), t('vergrößern und verkleinern')]] }]));
 
 // ---------------------------------------------------------------------------
 // Go

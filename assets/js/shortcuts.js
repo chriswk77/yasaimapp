@@ -28,9 +28,23 @@
  *                      means what the panel in front of one offers
  *       <              this overview — the key left of Y, under the hand
  *
+ * THE MOUSE STANDS IN IT TOO (25.12.2026: „und vielleicht auch solche
+ * Maussteuerungen, dass wir das einheitlich überall haben"): the wheel, the
+ * right and the middle button are found by nobody who is not told. The same
+ * words everywhere for the same gesture, and only what works right now — a
+ * tool's gestures while the tool is in hand. A plain click on a button is no
+ * gesture and is not listed.
+ *
+ * „<" IS ON EVERY KEYBOARD, though not always as a key of its own
+ * (25.12.2026: „nur, dass es diese Taste auch gibt"): the European ones
+ * have the extra key beside the left Shift, whatever is printed on it; the
+ * American layout, common in the Netherlands and Poland too, lacks it and
+ * types „<" with Shift and the comma. Both are heard at the foot of this
+ * file — by the character and by the place.
+ *
  * WHO KNOWS WHICH KEYS COUNT: each part of the page that has keys says so
  * itself (shortcutsProvide) — the photo window, the layers, the plates,
- * the map — and says it only while it is in front, so the overview shows
+ * the map, the microscope, the naming window — and says it only while it is in front, so the overview shows
  * what works HERE, not a manual of everything.
  */
 
@@ -45,6 +59,20 @@ const providers = [];
  */
 export function shortcutsProvide(fn) {
     providers.push(fn);
+}
+
+/** What every zoomable picture answers to (imagezoom.js) — one wording for all of them. */
+export function zoomRows() {
+    return [['Y', t('einpassen')], [t('Mausrad'), t('vergrößern und verkleinern')]];
+}
+/** The middle button moves the picture everywhere, a tool in hand or not. */
+export function panRow() {
+    return [t('Mittlere Maustaste halten'), t('Foto verschieben')];
+}
+
+/** Whether another window lies over this one: then its keys are not the ones that count. */
+export function windowCovered(win) {
+    return [...document.querySelectorAll('dialog[open]')].some((d) => d !== win && d.matches(':modal') && !d.contains(win));
 }
 
 /**
@@ -151,7 +179,7 @@ function boxGet() {
     box.className = 'dialog shortcuts-window';
     box.innerHTML = `<h2 class="dialog-title"></h2><div class="shortcuts-body"></div>
         <div class="dialog-footer"><button type="button" class="button subtle"></button></div>`;
-    box.querySelector('.dialog-title').textContent = t('Tasten');
+    box.querySelector('.dialog-title').textContent = t('Tasten und Maus');
     const close = box.querySelector('.dialog-footer .button');
     close.textContent = t('Schließen');
     close.addEventListener('click', () => box.close());

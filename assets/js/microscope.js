@@ -46,6 +46,7 @@ import { MEDIA, MEDIA_INFO, mediaAlphabetical } from './media.js';
 import { scaleBarLength, scaleLabel, rectDims, valueLines } from './measurestats.js';
 import { ASIDE_REACH, ASIDE_TOUCH, asideRun, runsNear } from './measureaside.js';
 import * as imageZoom from './imagezoom.js';
+import { shortcutsProvide, zoomRows, panRow, windowCovered } from './shortcuts.js';
 import { readCamera, stampJpeg, microOf } from './exifstamp.js';
 import { cpuCanvas, canvasJpeg } from './cpucanvas.js';
 
@@ -3053,7 +3054,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
     }, true);
     // Escape lays it down — never the window.
     document.addEventListener('keydown', (e) => {
-        if (!box.open || e.key !== 'Escape' || !balancePicking) return;
+        if (!box.open || e.key !== 'Escape' || !balancePicking || windowCovered(box)) return;
         e.preventDefault();
         e.stopPropagation();
         balanceArm(false);
@@ -3276,7 +3277,8 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
     });
     // Escape: first the measure being set, then the tool — never the window.
     document.addEventListener('keydown', (e) => {
-        if (!box.open || e.key !== 'Escape' || quickTool === null) return;
+        // A window lying over it — the overview „<" — keeps its Escape.
+        if (!box.open || e.key !== 'Escape' || quickTool === null || windowCovered(box)) return;
         e.preventDefault();
         e.stopPropagation();
         if (quickPoints.length > 0) {
@@ -3331,6 +3333,22 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
             e.preventDefault();
             pressEnd();
         }
+    });
+    /* Its share in the overview „<" (shortcuts.js). The space bar is the
+       shutter here and not the hand that moves the picture, as it is
+       everywhere else — the one key worth looking up. */
+    shortcutsProvide(() => {
+        if (!box.open || view !== 'microscope' || windowCovered(box)) return [];
+        if (calibrating) return [{ title: t('Objektiv eichen'), rows: [[t('Leertaste'), t('aufnehmen')], ...zoomRows(), panRow()] }];
+        const out = [{ title: t('Mikroskop'), rows: [[t('Leertaste'), t('aufnehmen')], [t('Leertaste halten'), t('Stapel aufnehmen')],
+            ...zoomRows(), panRow()] }];
+        if (quickTool !== null) {
+            out.push({ title: t('Messen'), rows: [[t('Klick'), t('Messpunkt setzen')], [t('Rechtsklick'), t('Werkzeug weglegen')],
+                ['Esc', t('angefangenes Maß verwerfen, dann Werkzeug weglegen')]] });
+        } else if (zoneShown) {
+            out.push({ title: t('Kernbereich'), rows: [[t('Ziehen'), t('an der Linie: verschieben, am Quadrat: Größe ändern')]] });
+        }
+        return out;
     });
 
     box.addEventListener('close', () => {

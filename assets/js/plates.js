@@ -3299,7 +3299,8 @@ export function mountPlates(host) {
         if (!e.repeat) zoomTo(1);
     });
     shortcutsProvide(() => (plateInFront() ? [{ title: t('Tafel'), rows: [
-        ['Y', t('Seite einpassen')], [t('Leertaste halten'), t('Seite verschieben')], [t('Entf'), t('Gewähltes löschen')],
+        ['Y', t('Seite einpassen')], [t('Mausrad'), t('vergrößern und verkleinern')], [t('Leertaste halten'), t('Seite verschieben')],
+        [t('Doppelklick'), t('Ausschnitt eines Fotos öffnen')], [t('Entf'), t('Gewähltes löschen')],
         ['Enter', t('Ausschnitt schließen')],
     ] }] : []));
 
