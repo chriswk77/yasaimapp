@@ -7666,7 +7666,7 @@ export function mountPhotoWindow(host) {
            turns the picture (cropEnd). */
         if (geoTool === 'level') {
             el('rect', { x: 0, y: 0, width: pictureView.cw, height: pictureView.ch, fill: 'transparent',
-                class: 'photo-develop-grip', 'data-crop': 'level', style: 'cursor: crosshair' });
+                class: 'photo-develop-grip', 'data-crop': 'level', style: 'cursor: var(--aim-cursor)' });
         }
         el('rect', { x: x0, y: y0, width: w, height: h, fill: 'transparent', stroke: '#fff', 'stroke-width': 1.5 * u,
             ...(geoTool === 'crop' ? { class: 'photo-develop-grip', 'data-crop': 'move', style: 'cursor: move' } : {}) });

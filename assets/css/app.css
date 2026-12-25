@@ -5800,7 +5800,7 @@ h3 .help-number, h4 .help-number, h5 .help-number, h6 .help-number { font-weight
     justify-content: center;
     overflow: hidden;
     background: #000;
-    cursor: crosshair;
+    cursor: var(--aim-cursor);
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
@@ -6077,6 +6077,26 @@ input[type="color"]::-moz-color-swatch { border: 0; border-radius: calc(var(--ra
 .archive-filter-fault { color: var(--error); }
 .archives .is-failed { color: var(--error); }
 .archives-names input[type="text"] { width: 100%; min-width: 12rem; }
+
+/* THE POINTER THAT AIMS IS A PINK RING (25.12.2026: „ich sehe das sehr
+   schlecht … farbig machen, pink oder so"; the same day the ring was
+   chosen out of seven tried on a picture). The system's crosshair is a
+   hairline and drowns in a slide's own lines. The ring is found at once
+   and leaves the spot itself free: a disc behind the cross would have
+   laid a veil over the very edge being measured, and lines across the
+   whole picture run through everything else. Pink in a white seam, so it
+   reads on the bright ground, in a dark field and on a red stain alike.
+   One drawing for every hand that aims in a PICTURE, live or saved; the
+   map, the curves and the charts keep the system's cross.
+   THREE IN A ROW, and the second is no spare part: a browser drops a
+   pointer wider than 32 pixels as soon as it would reach past the
+   window's edge and takes the next one — so near the edge a small pink
+   cross stands in, not the hairline. The colour is no surface of the page
+   and must hold in every theme, hence written out. */
+:root {
+    --aim-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='61' height='61' viewBox='-30.5 -30.5 61 61'%3E%3Cg fill='none'%3E%3Ccircle r='24' stroke='%23fff' stroke-width='6'/%3E%3Ccircle r='24' stroke='%23f0a' stroke-width='3'/%3E%3Cpath d='M0-14V-5M0 5V14M-14 0H-5M5 0H14' stroke='%23fff' stroke-width='3'/%3E%3Cpath d='M0-14V-5M0 5V14M-14 0H-5M5 0H14' stroke='%23f0a' stroke-width='1.2'/%3E%3C/g%3E%3Cpath d='M-1.5-1.5h3v3h-3z' fill='%23fff'/%3E%3Cpath d='M-.5-.5h1v1h-1z' fill='%23f0a'/%3E%3C/svg%3E") 30 30,
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='31' height='31' viewBox='-15.5 -15.5 31 31'%3E%3Cg fill='none'%3E%3Cpath d='M0-15.5V-4.5M0 4.5V15.5M-15.5 0H-4.5M4.5 0H15.5' stroke='%23fff' stroke-width='6'/%3E%3Cpath d='M0-14.5V-5.5M0 5.5V14.5M-14.5 0H-5.5M5.5 0H14.5' stroke='%23f0a' stroke-width='3'/%3E%3C/g%3E%3Cpath d='M-1.5-1.5h3v3h-3z' fill='%23fff'/%3E%3Cpath d='M-.5-.5h1v1h-1z' fill='%23f0a'/%3E%3C/svg%3E") 15 15, crosshair;
+}
 
 /* --- A picture on its way -------------------------------------------------
 

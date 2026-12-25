@@ -1465,7 +1465,7 @@
 @keyframes photo-caret { 50% { opacity: 0; } }
 
 /* While calibrating, the frame aims instead of panning. */
-.photo-window-image.is-calibrating { cursor: crosshair; }
+.photo-window-image.is-calibrating { cursor: var(--aim-cursor); }
 /* The held space bar shows the hand — TWO classes, so it outranks the
    crosshair above whatever mode is armed (29.08.2026). */
 .photo-window-image.is-space-pan,
@@ -2488,7 +2488,7 @@
 .photo-window-zoom .photo-versions > .button:not(.square) { width: auto; padding: var(--button-padding); white-space: nowrap; }
 /* The white balance's frame (photowindow.js, wbPick): drawn over the
    picture while it is dragged, a crosshair while the tool waits. */
-.photo-window-image.is-wb-picking { cursor: crosshair; }
+.photo-window-image.is-wb-picking { cursor: var(--aim-cursor); }
 .photo-wb-rect {
     position: absolute;
     z-index: 8;
@@ -2513,7 +2513,7 @@
 /* The pipette's points (photowindow.js, castBlock): one chip each, the
    colour it found as a swatch — a picture's colour, so a literal one —,
    its number and brightness, the cross at its end. */
-.photo-window-image.is-cast-picking { cursor: crosshair; }
+.photo-window-image.is-cast-picking { cursor: var(--aim-cursor); }
 .photo-cast-picks { display: flex; flex-wrap: wrap; gap: .35rem; }
 .photo-cast-pick {
     display: inline-flex;
@@ -3126,7 +3126,7 @@
 /* „Nachjustieren" (blend.js, adjustStart): a cross to name a place with, and the places named as numbered pins.
    A pin is a small ring with its number beside it, white on a dark rim — it has to read on a pale cap and on dark moss alike,
    so it carries written-out values like the brush's rings, not the theme's. Open (its partner still to come): dashed. */
-.blend-stage.is-adjust { cursor: crosshair; }
+.blend-stage.is-adjust { cursor: var(--aim-cursor); }
 .blend-pins { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .blend-pin {
     position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; box-sizing: border-box;
