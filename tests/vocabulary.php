@@ -44,7 +44,7 @@ $stock = array_merge(PHOTO_TITLES_MICRO, ['Lamellen', 'Poren', 'Hyphen Hutdecksc
     'Ektalexcipulum', 'Medullarexcipulum', 'Chrysozystide', 'Gloeozystide', 'Lamprozystide', 'Leptozystide', 'Seta',
     'Generative Hyphe', 'Skeletthyphe', 'Bindehyphe', 'Setalhyphe', 'Exkreszenz']);
 $missing = array_values(array_filter(array_unique($stock),
-    static fn(string $w): bool => !array_key_exists($w, VOCABULARY) && !in_array($w, ['Velum', 'Hymenium', 'Asci', 'Excipulum', 'Capillitium', 'Seta'], true)));
+    static fn(string $w): bool => !array_key_exists($w, VOCABULARY) && !in_array($w, ['Velum', 'Hymenium', 'Asci', 'Excipulum', 'Capillitium', 'Seta', 'Pigment'], true)));
 check($missing === [], 'every micro word of the stock has a table entry' . ($missing ? ' — missing: ' . implode(', ', $missing) : ''));
 // The layers as photowindow.js lists them.
 $pw = (string) file_get_contents(__DIR__ . '/../assets/js/photowindow.js');

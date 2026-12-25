@@ -63,7 +63,11 @@ const WORDS = {
     'Gelatinierung': ['Gelatinization'],
     'Gelatinierung Hut': ['Gelatinization pileus'],
     'Gelatinierung Stiel': ['Gelatinization stipe'],
+    // „Pigment" is the same word everywhere and needs no row; its places do.
+    'Pigment Hut': ['Pigment pileus'],
+    'Pigment Stiel': ['Pigment stipe'],
     'HDS (Hutdeckschicht)': ['Pileipellis'],
+    'Hutrand': ['Pileus margin'],
     'Velum Hut': ['Velum pileus'],
     'Velum Stiel': ['Velum stipe'],
     'Paraphysen': ['Paraphyses'],

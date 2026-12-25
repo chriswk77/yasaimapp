@@ -1795,6 +1795,18 @@ function photo_titles_renamed(?array $list): ?array
    „… Hut" and „… Stiel" under their part, the plain word under
    „Allgemein" for the mount without a place.
 
+   „PIGMENT", BY ITS PLACE AS WELL, AND „HUTRAND" (25.12.2026, at a small
+   orange agaric whose cap hyphae wore a yellow crust: „wo man die
+   Pigmentierung sieht. Hier ist es ja oftmals so wichtig, vor allem bei
+   Entoloma, ob es intrazellulär oder extrazellulär ist"). WHERE THE
+   PIGMENT SITS IS NOT IN THE NAME: whoever takes the picture often sees it
+   only later, or both at once — and a crust of pigment is an incrusting
+   pigment, so „Encrustation" is no name of its own. Crystals have theirs.
+   „Hutrand", shown „Pileus margin": the skin's end cells at the edge look
+   different from those of the middle, and with a small cap the edge is the
+   mount. A wide word, so it stands right behind the skin. Picture names
+   only: what is measured there is the hyphae, and they have their layer.
+
    „ZYSTIDEN", PLAIN (23.12.2026, of crust fungi: „Dafür habe ich jetzt
    Pleurozystidia genommen. Aber eigentlich technisch gesehen ist es ja
    keine Pleurozystidia und keine Cheilozystidia. Da diese sich ja auf
@@ -1812,7 +1824,8 @@ const PHOTO_TITLES_MICRO = [
     'Kaulozystiden', 'Pileozystiden', 'Zystiden', 'Huthaare', 'Stielhaare', 'Seten', 'Seten Hymenium', 'Seten Hut', 'Seten Stiel',
     'Exkreszenzen', 'Exkreszenzen Hut', 'Exkreszenzen Stiel',
     'Gelatinierung', 'Gelatinierung Hut', 'Gelatinierung Stiel',
-    'HDS (Hutdeckschicht)', 'Velum',
+    'Pigment', 'Pigment Hut', 'Pigment Stiel',
+    'HDS (Hutdeckschicht)', 'Hutrand', 'Velum',
     'Velum Hut', 'Velum Stiel',
     'Hymenium', 'Asci', 'Paraphysen', 'Randhaare', 'Excipulum', 'Schnallen',
     'Schnallen Hymenium', 'Schnallen Hut', 'Schnallen Stiel',
@@ -1875,7 +1888,7 @@ const PHOTO_TITLES_MICRO = [
    plain word under „Allgemein". */
 const PHOTO_TITLES_MICRO_GROUPS = [
     'asco' => [
-        'general'   => ['Übersichtsschnitt', 'Konidien', 'Sklerotium', 'Kristalle'],
+        'general'   => ['Übersichtsschnitt', 'Konidien', 'Sklerotium', 'Kristalle', 'Pigment'],
         'hymenium'  => ['Hymenium', 'Asci', 'Paraphysen', 'Sporen'],
         'excipulum' => ['Excipulum', 'Randhaare'],
         // No clamps: ascomycetes have none.
@@ -1883,7 +1896,7 @@ const PHOTO_TITLES_MICRO_GROUPS = [
     ],
     'basidio' => [
         'general'   => ['Übersichtsschnitt', 'Konidien', 'Sklerotium', 'Schnallen', 'Velum', 'Seten',
-                        'Exkreszenzen', 'Gelatinierung', 'Kristalle'],
+                        'Exkreszenzen', 'Gelatinierung', 'Kristalle', 'Pigment'],
         /* TOP TO BOTTOM AS ON THE FRUIT BODY (04.12.2026: „ganz oben
            die Pelles, dann das Hymenophor und dann der Stiel … der
            Standardpilz eben mit Hut und Stiel sollte uns als Vorlage
@@ -1905,12 +1918,13 @@ const PHOTO_TITLES_MICRO_GROUPS = [
            the cystidia and setae of the face, then the basidia and the
            spores they bear; the cheilocystidia, left unnamed in the
            dictation, beside their kin on the face. */
-        'cap'       => ['Schnallen Hut', 'HDS (Hutdeckschicht)',
-                        'Exkreszenzen Hut', 'Gelatinierung Hut', 'Huthaare', 'Pileozystiden', 'Seten Hut', 'Velum Hut'],
+        'cap'       => ['Schnallen Hut', 'HDS (Hutdeckschicht)', 'Hutrand',
+                        'Exkreszenzen Hut', 'Gelatinierung Hut', 'Huthaare', 'Pigment Hut', 'Pileozystiden', 'Seten Hut', 'Velum Hut'],
         'hymenium'  => ['Hyphen hymenial', 'Schnallen Hymenium', 'Hymenium',
                         'Cheilozystiden', 'Pleurozystiden', 'Seten Hymenium', 'Basidien', 'Sporen'],
         'stem'      => ['Hyphen Stiel', 'Schnallen Stiel',
-                        'Kaulozystiden', 'Exkreszenzen Stiel', 'Gelatinierung Stiel', 'Stielhaare', 'Seten Stiel', 'Velum Stiel'],
+                        'Kaulozystiden', 'Exkreszenzen Stiel', 'Gelatinierung Stiel', 'Stielhaare', 'Pigment Stiel', 'Seten Stiel',
+                        'Velum Stiel'],
         'hyphae'    => ['Hyphen Kontext', 'Hyphen hymenial', 'Hyphen Stiel', 'Myzel', 'Schnallen'],
         /* A CRUST IS NAMED FROM THIS ONE GROUP (23.12.2026): hymenium,
            basidia and spores stand here again, so nobody walks to

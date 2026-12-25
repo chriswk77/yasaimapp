@@ -365,7 +365,7 @@ check($read['photo_titles_micro'] === PHOTO_TITLES_MICRO, 'The untouched micro l
 $oldMicro = measure_style_read(json_encode(['photo_titles_micro' => ['Sporen', 'Basidien', 'Mein Wort']]));
 check($oldMicro['photo_titles_micro'] === ['Sporen', 'Basidien', 'Mein Wort', 'Übersichtsschnitt', 'Konidien', 'Zystiden', 'Huthaare', 'Stielhaare', 'Seten', 'Seten Hymenium', 'Seten Hut', 'Seten Stiel',
                                           'Exkreszenzen', 'Exkreszenzen Hut', 'Exkreszenzen Stiel',
-                                          'Gelatinierung', 'Gelatinierung Hut', 'Gelatinierung Stiel', 'Velum', 'Velum Hut', 'Velum Stiel', 'Hymenium', 'Randhaare', 'Excipulum',
+                                          'Gelatinierung', 'Gelatinierung Hut', 'Gelatinierung Stiel', 'Pigment', 'Pigment Hut', 'Pigment Stiel', 'Hutrand', 'Velum', 'Velum Hut', 'Velum Stiel', 'Hymenium', 'Randhaare', 'Excipulum',
                                           'Schnallen Hymenium', 'Schnallen Hut', 'Schnallen Stiel',
                                           'Hyphen hymenial', 'Hyphen Kontext', 'Hyphen Stiel', 'Myzel', 'Capillitium', 'Kristalle', 'Sklerotium'],
     'A micro list saved before the ledger gets the names added since — the baseline is written out, not the stock');

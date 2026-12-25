@@ -540,12 +540,16 @@ function icon_stock_all(): array
         'subject-excrescences' => ['path' => '<path d="M2 14h20M2 18h20"/><path d="M4 14v-2.6a1.1 1.1 0 0 1 2.2 0V14M8.6 14V8.4a1.1 1.1 0 0 1 2.2 0V14M13.2 14v-3.4a1.1 1.1 0 0 1 2.2 0V14M17.8 14V9.2a1.1 1.1 0 0 1 2.2 0V14"/>'],
         // Gelatinierung: two hyphae in a sheath of gel
         'subject-gelatinized' => ['path' => '<rect x="2" y="6.5" width="20" height="11" rx="5.5" stroke-dasharray="2 1.8"/><path d="M4.5 10.5h15M4.5 13.5h15"/>'],
+        // Pigment: a hypha with grains in it and a crust on its wall — both places it can sit
+        'subject-pigment' => ['path' => '<path d="M2 9h20M2 17h20"/><path d="M6 13h0M10.5 14h0M14.5 12h0M18.5 13.6h0" stroke-width="2.4"/><path d="M4.5 5.8h0M8.5 5h0M12.5 5.8h0M16.5 5h0M20 5.8h0" stroke-width="2.4"/>'],
         // Kaulozystiden: the stem, the cystidia at its side
         'subject-caulocystidia' => ['path' => '<path d="M4 7.5a8 4.5 0 0 1 16 0Z"/><path d="M10.4 7.5V21M13.6 7.5V21"/><path transform="translate(13.6 11.5) rotate(90) scale(0.75)" d="M-1.7 0c0-2.3.8-3.1 1-4.5.1-.9 0-1.6.2-2.1.2-.6.8-.6 1 0 .2.5.1 1.2.2 2.1.2 1.4 1 2.2 1 4.5"/><path transform="translate(10.4 14.5) rotate(-90) scale(0.75)" d="M-1.7 0c0-2.3.8-3.1 1-4.5.1-.9 0-1.6.2-2.1.2-.6.8-.6 1 0 .2.5.1 1.2.2 2.1.2 1.4 1 2.2 1 4.5"/><path transform="translate(13.6 17.5) rotate(90) scale(0.75)" d="M-1.7 0c0-2.3.8-3.1 1-4.5.1-.9 0-1.6.2-2.1.2-.6.8-.6 1 0 .2.5.1 1.2.2 2.1.2 1.4 1 2.2 1 4.5"/>'],
         // Stielhaare: the stem, long hairs standing off its side
         'subject-stipe-hairs' => ['path' => '<path d="M4 7.5a8 4.5 0 0 1 16 0Z"/><path d="M10.4 7.5V21M13.6 7.5V21"/><path d="M13.6 13.4q3.2.2 6-2.6M13.6 18.6q3.2.2 6-2.6M10.4 13.4q-3.2.2-6-2.6M10.4 18.6q-3.2.2-6-2.6"/>'],
         // HDS: the cap in section, its uppermost layer
         'subject-cuticle' => ['path' => '<path d="M2.5 19h19"/><path d="M2.5 19a9.5 9.5 0 0 1 19 0"/><path d="M5 19a7 7 0 0 1 14 0"/><path d="M5.24 17.19L2.82 16.54M6.27 14.98L4.22 13.55M7.98 13.27L6.55 11.22M10.19 12.24L9.54 9.82M12.61 12.03L12.83 9.54M14.96 12.66L16.01 10.39M16.95 14.05L18.72 12.28M18.34 16.04L20.61 14.99"/>'],
+        // Hutrand: the cap, a ring round its edge
+        'subject-cap-margin' => ['path' => '<path d="M2 12.5a8 8 0 0 1 16 0Z"/><path d="M8.6 12.5V21M11.4 12.5V21"/><circle cx="18" cy="12.5" r="4"/>'],
         // Asci: a tube with its spores in a row
         'subject-asci' => ['path' => '<path d="M9 21V6a3 3 0 0 1 6 0v15"/><path d="M10.6 4.4h2.8"/><circle cx="12" cy="7.6" r="1.25"/><circle cx="12" cy="11" r="1.25"/><circle cx="12" cy="14.4" r="1.25"/><circle cx="12" cy="17.8" r="1.25"/>'],
         // Paraphysen: thin threads with clavate tips

@@ -64,7 +64,11 @@ const SUBJECT_ICONS = {
     'gelatinierung':            'subject-gelatinized',
     'gelatinierung hut':        'subject-gelatinized',
     'gelatinierung stiel':      'subject-gelatinized',
+    'pigment':                  'subject-pigment',
+    'pigment hut':              'subject-pigment',
+    'pigment stiel':            'subject-pigment',
     'kaulozystiden':            'subject-caulocystidia',
+    'hutrand':                  'subject-cap-margin',
     'hds (hutdeckschicht)':     'subject-cuticle',
     'hds':                      'subject-cuticle',
     // Offered for an hour on 25.12.2026 (photos.php, PHOTO_TITLES_RETIRED); a picture named so keeps a sign.
