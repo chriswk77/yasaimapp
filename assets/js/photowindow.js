@@ -53,6 +53,7 @@ import * as imageZoom from './imagezoom.js';
 import { shortcutsProvide, typingIn, wheelStep, wheelWithCtrl } from './shortcuts.js';
 import { tickBox } from './tickbox.js';
 import * as measureDraw from './measuredraw.js';
+import { ASIDE_REACH, ASIDE_TOUCH, asideRun, runsNear, segmentDistance, insidePolygon } from './measureaside.js';
 import { ARROW_WEIGHTS, TEXT_LEADING, TEXT_SIZES, textStep, arrowWordsGrip, arrowWeightSet, arrowWeightOf, arrowTextAt, arrowTextLook, boxLabel, boxNumber } from './measuredraw.js';
 import { icon, iconHtml } from './icons.js';
 import { readableDate } from './dates.js';
@@ -9757,8 +9758,6 @@ export function mountPhotoWindow(host) {
     /* THE FINISHED MEASURES STEP ASIDE WHERE ONE MEASURES (asideSync says
        how). Up here for the same reason as frameRect: drawOverlay() and
        toolChoiceSync() reach for it long before its code. */
-    const ASIDE_REACH = 60;     // how near the pointer is near, in screen pixels
-    const ASIDE_TOUCH = 6;      // … and how near what is already set: only what lies on it
     let drawnMeasures = [];     // what the overlay shows: [{ m, numbers, els, runs }]
     let asideAt       = null;   // the pointer over the picture, on the screen — null beside it and for a finger
     let asideFinger   = false;  // the last press was a finger's
@@ -10227,11 +10226,6 @@ export function mountPhotoWindow(host) {
         return measurePoints.length > 0 || frameRect !== null || boxDraw !== null || (calibrating?.length ?? 0) > 0;
     }
 
-    /** A run of points with the box round it: {pts, closed, x0, y0, x1, y1}. */
-    function asideRun(pts, closed = false) {
-        const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
-        return { pts, closed, x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
-    }
     /** What a drawn measure covers, in natural pixels: its lines and its numbers. */
     function asideRuns({ m, numbers }) {
         const across = measureAcross(m);
@@ -10276,26 +10270,6 @@ export function mountPhotoWindow(host) {
             zone.push(asideRun(rectGeometry(frameRect.m.points.map(([x, y]) => [x * across, y * across])).corners, true));
         }
         return zone;
-    }
-    function segmentsCross(a, b, c, d) {
-        const side = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
-        return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
-    }
-    function runsNear(zone, run, reach) {
-        if (run.x0 - reach > zone.x1 || run.x1 + reach < zone.x0
-            || run.y0 - reach > zone.y1 || run.y1 + reach < zone.y0) return false;
-        // Inside the cutout being measured into, however far from its rim.
-        if (zone.closed && insidePolygon(run.pts[0], zone.pts)) return true;
-        const edges = ({ pts, closed }) => (pts.length === 1 ? [[pts[0], pts[0]]]
-            : [...pts.slice(1).map((q, i) => [pts[i], q]), ...(closed ? [[pts[pts.length - 1], pts[0]]] : [])]);
-        const mine = edges(zone);
-        for (const [c, d] of edges(run)) {
-            for (const [a, b] of mine) {
-                if (Math.min(segmentDistance(a, c, d), segmentDistance(b, c, d),
-                    segmentDistance(c, a, b), segmentDistance(d, a, b)) <= reach || segmentsCross(a, b, c, d)) return true;
-            }
-        }
-        return false;
     }
     /** Which measures step back right now, said by their classes. */
     function asideSync() {
@@ -10370,28 +10344,6 @@ export function mountPhotoWindow(host) {
                 [a[0] + nx * o2, a[1] + ny * o2],
             ],
         };
-    }
-
-    /** Distance from a point to a segment — the hit test's yardstick. */
-    function segmentDistance(p, a, b) {
-        const dx = b[0] - a[0], dy = b[1] - a[1];
-        const lenSq = dx * dx + dy * dy;
-        const t = lenSq === 0 ? 0 : Math.max(0, Math.min(1,
-            ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / lenSq));
-        return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
-    }
-
-    /** Whether a point lies inside a convex polygon (a turned box). */
-    function insidePolygon(p, corners) {
-        let sign = 0;
-        for (let i = 0; i < corners.length; i++) {
-            const a = corners[i], b = corners[(i + 1) % corners.length];
-            const cross = (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
-            if (cross === 0) continue;
-            if (sign === 0) sign = Math.sign(cross);
-            else if (Math.sign(cross) !== sign) return false;
-        }
-        return true;
     }
 
     /**

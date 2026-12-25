@@ -44,6 +44,7 @@ import { startStack } from './focusstack.js';
 import { icon, iconHtml } from './icons.js';
 import { MEDIA, MEDIA_INFO, mediaAlphabetical } from './media.js';
 import { scaleBarLength, scaleLabel, rectDims, valueLines } from './measurestats.js';
+import { ASIDE_REACH, ASIDE_TOUCH, asideRun, runsNear } from './measureaside.js';
 import * as imageZoom from './imagezoom.js';
 import { readCamera, stampJpeg, microOf } from './exifstamp.js';
 import { cpuCanvas, canvasJpeg } from './cpucanvas.js';
@@ -2637,6 +2638,11 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
     let quickPoints = [];           // the measure being set, µm
     let quickHover = null;          // the pointer, µm, while one is set
     const quickMeasures = [];       // {type, points}, µm
+    /* What steps aside under the pointer (quickAside). In the stage's pixels. */
+    let quickRuns = [];             // per measure what it covers: its lines, its number
+    let quickAt = null;             // the pointer on the stage — null beside it and for a finger
+    let quickFinger = false;        // the last press was a finger's
+    let quickJust = null;           // the measure finished a moment ago: {m, at}
 
     /** Where the big picture stands on the stage and how many of its
      *  screen pixels make a micrometre — null where nothing may be measured. */
@@ -2713,13 +2719,20 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         const seamed = (tag, attrs, width = 1.6) =>
             `<${tag} ${attrs} fill="none" stroke="${dress.seam}" stroke-width="${width + 2}" stroke-linejoin="round"/>`
             + `<${tag} ${attrs} fill="none" stroke="${dress.colour}" stroke-width="${width}" stroke-linejoin="round"/>`;
+        let wordsRun = null;
         const words = (p, text) => {
             const [x, y] = at(p);
+            // Where the number stands, for quickAside: thirteen pixels high, about seven to a character.
+            const hw = text.length * 3.6;
+            wordsRun = asideRun([[x - hw, y - 11], [x + hw, y - 11], [x + hw, y + 3], [x - hw, y + 3]], true);
             return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="13" font-weight="600"
                 fill="${dress.colour}" stroke="${dress.seam}" stroke-width="3" paint-order="stroke">${text}</text>`;
         };
         let inner = '';
+        quickRuns = [];
         for (const m of quickMeasures) {
+            wordsRun = null;
+            inner += '<g class="quick-drawn">';
             if (m.type === 'line') {
                 inner += seamed('polyline', `points="${pts(m.points)}"`);
                 const [a, b] = m.points;
@@ -2732,6 +2745,9 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
                 const mid = [c.reduce((s, p) => s + p[0], 0) / 4, top[1] - 8 / f.pxPerUm];
                 if (d) inner += words(mid, `${quickNumber(d.L)} × ${quickNumber(d.B)} µm`);
             }
+            inner += '</g>';
+            const shape = m.type === 'line' ? asideRun(m.points.map(at)) : asideRun(quickCorners(m.points).map(at), true);
+            quickRuns.push(wordsRun ? [shape, wordsRun] : [shape]);
         }
         // The measure being set, with the pointer as its next point.
         const set = quickHover ? [...quickPoints, quickHover] : quickPoints;
@@ -2753,7 +2769,56 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
             inner += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="${dress.colour}" stroke="${dress.seam}" stroke-width="1.5"/>`;
         }
         measureLayer.innerHTML = inner;
+        quickAside(f);
     }
+
+    /* THE FINISHED MEASURES STEP ASIDE WHERE ONE MEASURES, as in the photo
+       window (25.12.2026: „das Ausblenden der Maße, wenn ich mit dem aktiven
+       Tool in die Nähe komme, funktioniert in der Live-Ansicht nicht"). Its
+       rule and its arithmetic (photowindow.js, asideSync; measureaside.js):
+       with a tool in hand a measure goes whole while the pointer is near its
+       lines or its number, or while something already set lies on it; the one
+       just finished stays until the pointer goes on; and since a finger has
+       no hover, there everything steps back from the first tap to the
+       finished measure. Only a class changes — the pointer's moves alone
+       draw nothing here. */
+    function quickAside(f = quickFrame()) {
+        const setting = quickPoints.length > 0;
+        if (quickJust !== null && (quickTool === null || setting || quickAt === null
+            || Math.hypot(quickAt[0] - quickJust.at[0], quickAt[1] - quickJust.at[1]) > ASIDE_REACH)) quickJust = null;
+        const zone = [];
+        if (f && quickTool !== null && !quickFinger) {
+            if (quickAt) zone.push({ ...asideRun([quickAt]), reach: ASIDE_REACH });
+            const set = [...quickPoints.map(([x, y]) => [f.x0 + x * f.pxPerUm, f.y0 + y * f.pxPerUm]), ...(quickAt ? [quickAt] : [])];
+            if (set.length > 1) zone.push(asideRun(set));
+        }
+        [...measureLayer.querySelectorAll('.quick-drawn')].forEach((g, i) => {
+            g.classList.toggle('is-aside', quickTool !== null && quickMeasures[i] !== quickJust?.m
+                && (quickFinger ? setting : quickRuns[i].some((run) => zone.some((z) => runsNear(z, run, z.reach ?? ASIDE_TOUCH)))));
+        });
+    }
+    let quickAsideQueued = false;
+    function quickAsideSoon() {
+        if (quickAsideQueued || quickTool === null || quickMeasures.length === 0) return;
+        quickAsideQueued = true;
+        requestAnimationFrame(() => { quickAsideQueued = false; quickAside(); });
+    }
+    function quickPointer(e) {
+        quickFinger = e.pointerType === 'touch';
+        const r = stage.getBoundingClientRect();
+        quickAt = quickFinger ? null : [e.clientX - r.left, e.clientY - r.top];
+    }
+    // Before the clicks' own listeners, so a finished measure knows where the pointer stood.
+    stage.addEventListener('pointerdown', quickPointer, true);
+    stage.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return;
+        quickPointer(e);
+        quickAsideSoon();
+    }, true);
+    stage.addEventListener('pointerleave', () => {
+        quickAt = null;
+        quickAsideSoon();
+    });
 
     // --- The core area: a circle one sets for oneself ------------------------
 
@@ -3185,7 +3250,9 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         quickPoints.push(quickUm(e, f));
         const need = quickTool === 'line' ? 2 : 4;
         if (quickPoints.length >= need) {
-            quickMeasures.push({ type: quickTool, points: quickPoints });
+            const done = { type: quickTool, points: quickPoints };
+            quickMeasures.push(done);
+            quickJust = quickAt && { m: done, at: quickAt };
             quickPoints = [];
             quickHover = null;
         }

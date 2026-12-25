@@ -1539,6 +1539,9 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     z-index: 2;
     pointer-events: none;
 }
+/* Where one measures the finished measures step aside, whole (microscope.js, quickAside). */
+.microscope-measures .quick-drawn { transition: opacity .12s; }
+.microscope-measures .quick-drawn.is-aside { opacity: 0; }
 /* THE CORE AREA'S CIRCLE (microscope.js, zone): the drawing lets every
    click through, as the measures do; only the circle's line and its size
    grip catch the pointer — the line in a band wider than it is drawn, so
