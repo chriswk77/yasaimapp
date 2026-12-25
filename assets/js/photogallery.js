@@ -1106,7 +1106,10 @@ export function mountPhotoGallery(host) {
            the window. */
         const address = file ? URL.createObjectURL(file) : null;
         preview.hidden = true;
-        preview.onload = () => { preview.hidden = false; };
+        preview.onload = () => {
+            preview.hidden = false;
+            if (microscope) subjectCrop.draw();   // the name finds its place under the picture
+        };
         preview.onerror = () => { preview.hidden = true; };
         if (address) preview.src = address; else preview.removeAttribute('src');
 
@@ -1152,6 +1155,8 @@ export function mountPhotoGallery(host) {
             const empty = free.value.trim() === '' && chosen === null;
             take.disabled = empty;
             take.classList.toggle('subtle', empty);
+            // What „Übernehmen" and the space bar would take now, under the frame (cropframe.js).
+            if (microscope) subjectCrop.name(free.value.trim() || (chosen === null ? '' : vocab(chosen)));
         };
         typed();
 

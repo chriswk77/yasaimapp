@@ -190,7 +190,7 @@ help_point(t('Mikroskopieren'));
 help_list([
     t('Öffne den Fund im Fundbrowser und wähle oben **„Mikroskop“**. Du siehst das Livebild.'),
     t('Wähle Objektiv und Medium. YASAIMAPP fragt von selbst danach, auch wenn du am Revolver drehst.'),
-    t('**„Aufnehmen“** oder die {Leertaste} macht ein Foto. Klicke dann auf den Motivnamen, und das Foto ist gespeichert.'),
+    t('**„Aufnehmen“** oder die {Leertaste} macht ein Foto. Klicke dann auf den Motivnamen, und das Foto ist gespeichert. Ein schon gewählter Motivname steht unter dem Foto oder unter deinem Rahmen. Passt er, drückst du nur noch einmal die {Leertaste}.'),
     t('**Stapeln:** Halte „Aufnehmen“ oder die {Leertaste} gedrückt und drehe dabei langsam am Feintrieb. Beim Loslassen rechnet YASAIMAPP daraus ein durchgehend scharfes Foto.'),
 ], true);
 help_p(

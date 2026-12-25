@@ -1262,6 +1262,23 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     height: 100%;
     pointer-events: none;
 }
+/* The name it will be saved by, under the frame (cropframe.js). It lies on a
+   photograph and not on the page, so its colours are written out. */
+.crop-frame-caption {
+    position: absolute;
+    transform: translateX(-50%);
+    max-width: calc(100% - 12px);
+    box-sizing: border-box;
+    padding: .2rem .6rem;
+    border-radius: var(--radius);
+    background: rgb(0 0 0 / .72);
+    color: #fff;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+}
 .crop-frame-grab { pointer-events: all; touch-action: none; }
 .crop-frame-word {
     font-size: 1.1rem;

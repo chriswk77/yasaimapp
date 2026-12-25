@@ -49,6 +49,14 @@
  * the frame stops growing instead of being pushed in. The wheel alone stays
  * the zoom's. The size reached is the next click's.
  *
+ * UNDER IT STANDS THE NAME IT WILL BE SAVED BY (25.12.2026: „weil ich oft mit
+ * Space einfach bestätige. Und dann hat man das beim Ausschnitt ziehen schon
+ * vor Augen, wo die Speicherung hingeht"). In the column on the right the
+ * chosen name is lit too, but the eye is on the spore. So it is the caption of
+ * whatever will be saved: under the frame and along with it, under the whole
+ * picture while none is set; where there is no room below, at the lower edge of
+ * what is in sight. It catches no pointer.
+ *
  * THE SIZE IS KEPT AS A SHARE OF THE PICTURE'S WIDTH, both edges: a still
  * and a stack show the same field in different pixel counts, and the same
  * share is the same stretch of slide. Whose size it is — the objective's —
@@ -87,7 +95,10 @@ export function cropFrame(frame, image, zoomState, changed) {
     const layer = document.createElementNS(SVG, 'svg');
     layer.setAttribute('class', 'crop-frame');
     layer.setAttribute('aria-hidden', 'true');
-    frame.append(layer);
+    const caption = document.createElement('div');
+    caption.className = 'crop-frame-caption';
+    caption.hidden = true;
+    frame.append(layer, caption);
 
     let live = false;
     let size = CROP_START;
@@ -152,11 +163,29 @@ export function cropFrame(frame, image, zoomState, changed) {
         return [-h - STEM, h + STEM].find(seen) ?? -Math.max(0, h - STEM);
     }
 
+    /** The name under what will be saved. */
+    function placeCaption(g, knob = 0) {
+        caption.hidden = !g || caption.textContent === '';
+        if (caption.hidden) return;
+        let x = g.x0 + g.p.w * g.k / 2, y = g.y0 + g.p.h * g.k;
+        if (box) {
+            const lows = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => spot(box, sx * box.w / 2, sy * box.h / 2)[1] * g.k);
+            // The knob hangs on a stem and may be the lowest: turned over, or no room above.
+            lows.push(spot(box, 0, knob / g.k)[1] * g.k);
+            x = g.x0 + box.cx * g.k;
+            y = g.y0 + Math.max(...lows);
+        }
+        const half = caption.offsetWidth / 2 + 6;
+        caption.style.left = `${between(x, half, Math.max(half, frame.clientWidth - half)).toFixed(1)}px`;
+        caption.style.top = `${between(y + 14, 6, Math.max(6, frame.clientHeight - caption.offsetHeight - 6)).toFixed(1)}px`;
+    }
+
     function draw() {
         const g = live && box ? place() : null;
         frame.style.cursor = g && press?.grab ? cursorOf(press.grab) : '';
         if (!g) {
             layer.innerHTML = '';
+            placeCaption(live ? place() : null);
             return;
         }
         const n = (v) => v.toFixed(1);
@@ -186,6 +215,7 @@ export function cropFrame(frame, image, zoomState, changed) {
             + grip('turn', 0, knob, 32, 32, `<title>${t('Drehen')}</title>`)
             + '</g>'
             + (word ? `<text x="${n(g.x0 + box.cx * g.k)}" y="${n(g.y0 + box.cy * g.k)}" class="crop-frame-word">${word}</text>` : '');
+        placeCaption(g, knob);
     }
 
     /** A frame of the kept size round a point of the picture, pushed in from the edge. */
@@ -383,6 +413,11 @@ export function cropFrame(frame, image, zoomState, changed) {
             draw();
         },
         draw,
+        /** The name the picture will be saved by; empty while there is none. */
+        name(text) {
+            caption.textContent = text;
+            draw();
+        },
         /** The buttons' way: the frame back as it was, or one in the middle of what is in sight; or the whole picture. */
         show(on) {
             if (!live || on === (box !== null)) return;
