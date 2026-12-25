@@ -42,6 +42,13 @@
  * where it would not fit. Straight is a notch too. The angle belongs to the
  * one picture, the next starts straight.
  *
+ * SHIFT AND THE WHEEL SCALE IT ROUND ITS MIDDLE (25.12.2026: „Shift und
+ * Mausrad skaliert die Rahmengröße ums Zentrum des Rahmens", however the
+ * frame came about) — the gesture that sizes the brush in „Bearbeiten". The
+ * middle does not move and the shape does not change: at the picture's edge
+ * the frame stops growing instead of being pushed in. The wheel alone stays
+ * the zoom's. The size reached is the next click's.
+ *
  * THE SIZE IS KEPT AS A SHARE OF THE PICTURE'S WIDTH, both edges: a still
  * and a stack show the same field in different pixel counts, and the same
  * share is the same stretch of slide. Whose size it is — the objective's —
@@ -49,6 +56,7 @@
  */
 
 import { t } from './i18n.js';
+import { wheelStep } from './shortcuts.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const SLACK = 5;        // px a click may tremble before it is a drag
@@ -57,6 +65,7 @@ const NOTCH = 12;       // px on the screen between the edges that still snap to
 const LEVEL = 2;        // degrees round upright that snap
 const STEM = 30;        // px from the frame's line to the knob that turns it
 const SMALLEST = 0.03;  // of the picture's width
+const WHEEL = 1.015;    // per step of the wheel; a mouse's notch is about six (wheelStep)
 export const CROP_START = { w: 0.375, h: 0.375 };   // half the height of a 4:3 picture, square
 
 /**
@@ -228,6 +237,16 @@ export function cropFrame(frame, image, zoomState, changed) {
         word = `${Math.round(a)}°`;
     }
 
+    /** Larger or smaller by k round the frame's own middle, as far as the picture goes. */
+    function scale(k, p) {
+        const [u, v] = axes(box.a);
+        const ex = Math.abs(u[0]) * box.w + Math.abs(v[0]) * box.h, ey = Math.abs(u[1]) * box.w + Math.abs(v[1]) * box.h;
+        const most = Math.max(1, Math.min(2 * Math.min(box.cx, p.w - box.cx) / ex, 2 * Math.min(box.cy, p.h - box.cy) / ey));
+        const least = Math.min(1, SMALLEST * p.w / Math.min(box.w, box.h));
+        const by = between(k, least, most);
+        box = { ...box, w: box.w * by, h: box.h * by };
+    }
+
     let fingers = 0;
     let press = null;
     function onDown(e) {
@@ -316,6 +335,19 @@ export function cropFrame(frame, image, zoomState, changed) {
         if ((grab === null || grab === 'move' || grab === 'draw') && start[0] >= 0 && start[1] >= 0 && start[0] <= p.w && start[1] <= p.h) put(start);
         else draw();
     }
+    function onWheel(e) {
+        if (!live || !box || !e.shiftKey) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const p = picture();
+        const step = p && !press?.grab ? wheelStep(e) : 0;
+        if (!step) return;
+        scale(WHEEL ** step, p);
+        size = { w: box.w / p.w, h: box.h / p.w };
+        resized?.(size);
+        draw();
+    }
+    frame.addEventListener('wheel', onWheel, { capture: true, passive: false });
     // In the capture phase: the zoom on the same frame must not take a press on the box for a pan …
     frame.addEventListener('pointerdown', onDown, true);
     window.addEventListener('pointermove', onMove);
