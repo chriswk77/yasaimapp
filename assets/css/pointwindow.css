@@ -1614,18 +1614,32 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     left: calc(var(--field-height) + 1.9rem);
     z-index: 3;
     max-width: min(26rem, calc(100% - var(--field-height) - 2.6rem));
-    padding: .5rem .7rem;
-    font-size: .9rem;
-    line-height: 1.45;
+    min-width: 11rem;
+    padding-bottom: .5rem;
+    overflow: hidden;   /* the heads run to the rounded edge */
     color: var(--text);
-    background: color-mix(in srgb, var(--ground-2) 88%, transparent);
+    background: color-mix(in srgb, var(--ground-2) 92%, transparent);
     border: 1px solid var(--border);
     border-radius: var(--radius);
+    font-variant-numeric: tabular-nums;
     pointer-events: none;
 }
-.microscope-measure-stats b { font-weight: 600; }
-.microscope-measure-stats .is-quiet { color: var(--text-quiet); }
-.microscope-measure-stats > div + b { display: block; margin-top: .35rem; }
+/* Three voices (microscope.js, quickStatsDraw): the house's group head with
+   the tool's sign, the value large, what is reckoned from it small. */
+.microscope-measure-stats .list-label {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    margin: 0 0 .4rem;
+    padding: .35rem .7rem;
+    font-size: .75rem;
+}
+.microscope-measure-stats .list-label .icon { font-size: 1rem; color: var(--text-quiet); }
+.microscope-measure-stats > div:not(:first-child).list-label { margin-top: .6rem; border-top: 1px solid var(--border); }
+.microscope-measure-value,
+.microscope-measure-more { padding: 0 .7rem; }
+.microscope-measure-value { font-size: 1.1rem; font-weight: 600; line-height: 1.35; }
+.microscope-measure-more { font-size: .85rem; line-height: 1.5; color: var(--text-quiet); }
 @media (max-width: 860px) {
     /* The arrow is the only way out here — .window-x goes at this width
        elsewhere, where a footer carries „Schließen". */
@@ -1809,6 +1823,21 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     border: 1px solid var(--border);
     border-radius: var(--radius);
     pointer-events: none;
+}
+/* Beside the statistic, which stands there from the first measure on
+   (25.12.2026): in the middle of what is left. Where the picture is as
+   narrow as a phone nothing is left beside it — the hint goes to the foot,
+   above the scale bar. */
+.microscope-stage.has-stats #microscope-measure-banner {
+    left: calc(var(--stats-edge) + .6rem);
+    right: .6rem;
+    width: fit-content;
+    max-width: none;
+    margin-inline: auto;
+    transform: none;
+}
+@media (max-width: 860px) {
+    .microscope-stage.has-stats #microscope-measure-banner { left: .6rem; top: auto; bottom: 3.2rem; }
 }
 .microscope-calibrate p { margin: 0; }
 .microscope-cal-length-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; }

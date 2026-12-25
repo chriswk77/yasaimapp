@@ -2607,9 +2607,12 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
        kurz irgendwas gemessen und den Messspeicher … wieder gelöscht und
        irgendwo anderes was gemessen. Ganz einfach für zwischendurch mal
        schnell was nachschauen"). A rail in the picture's upper left corner:
-       the statistic's switch on top — the statistic stands beside it, in
-       that corner („weil die Statistik dann auch oben links in der Ecke
-       angezeigt werden soll") —, the two tools, the bucket at the foot.
+       the two tools, the bucket at the foot — and beside it, in that corner,
+       the statistic („weil die Statistik dann auch oben links in der Ecke
+       angezeigt werden soll"). IT HAS NO SWITCH (25.12.2026: „Den würde ich
+       rausnehmen, stattdessen doch standardmäßig die Statistik einblenden"):
+       whoever measures wants the number, and with nothing measured there is
+       nothing to show.
 
        IN MICROMETRES OF THE SLIDE, not in pixels: the points are kept as
        µm from the picture's upper left corner, through the objective's
@@ -2634,7 +2637,6 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
     let quickPoints = [];           // the measure being set, µm
     let quickHover = null;          // the pointer, µm, while one is set
     const quickMeasures = [];       // {type, points}, µm
-    let quickStatsShown = settings.get('microscopeQuickStats', true) !== false;
 
     /** Where the big picture stands on the stage and how many of its
      *  screen pixels make a micrometre — null where nothing may be measured. */
@@ -2693,11 +2695,6 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         // From the first point on a line rides with the pointer; the pink ring steps back (app.css, --aim-cursor).
         stage.classList.toggle('is-line-held', quickPoints.length > 0);
         for (const name of ['line', 'rect']) quickButton(name).classList.toggle('is-active', quickTool === name);
-        const stats = quickButton('stats');
-        stats.classList.toggle('is-active', quickStatsShown);
-        const statsWord = quickStatsShown ? t('Statistik ausblenden') : t('Statistik zeigen');
-        stats.title = statsWord;
-        stats.setAttribute('aria-label', statsWord);
         quickButton('clear').disabled = quickMeasures.length === 0 && quickPoints.length === 0;
         quickBanner.hidden = !there || quickTool === null;
         if (!quickBanner.hidden) {
@@ -3092,34 +3089,59 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
     }
 
     /** The statistic in the upper left corner: the lines' span and mean,
-     *  length × breadth as the photo window states it (valueLines). */
+     *  length × breadth as the photo window states it (valueLines).
+     *
+     *  THREE VOICES (25.12.2026: „Momentan ist da alles in der gleichen
+     *  Schriftgröße, Farbe, Schwere"): the tool's name as a head with its
+     *  sign — the house's group head, so the block says which button it
+     *  belongs to —, the measured value large, and what is reckoned from it
+     *  (Q, mean, number) small and quiet beneath. */
+    let quickStatsKey = '';
     function quickStatsDraw(there) {
         const lines = quickMeasures.filter((m) => m.type === 'line').map((m) => quickLength(m.points));
         const rows = quickMeasures.filter((m) => m.type === 'rect')
             .map((m) => rectDims({ type: 'rect', points: m.points }, QUICK_SCALE)).filter(Boolean)
             .map((d) => ({ L: d.L, B: d.B, Q: d.L / d.B }));
-        quickStats.hidden = !there || !quickStatsShown || (lines.length === 0 && rows.length === 0);
+        quickStats.hidden = !there || (lines.length === 0 && rows.length === 0);
+        stage.classList.toggle('has-stats', !quickStats.hidden);
         if (quickStats.hidden) return;
+        // Asked on every move of the pointer, written only when a number changed.
+        const key = JSON.stringify([lines, rows]);
+        if (key === quickStatsKey) return;
+        quickStatsKey = key;
         quickStats.textContent = '';
-        const add = (tag, text, quiet = false) => {
-            const n = document.createElement(tag);
+        const head = (sign, text) => {
+            const n = document.createElement('div');
+            n.className = 'list-label';
+            n.append(icon(sign), text);
+            quickStats.append(n);
+        };
+        const say = (text, quiet = false) => {
+            const n = document.createElement('div');
+            n.className = quiet ? 'microscope-measure-more' : 'microscope-measure-value';
             n.textContent = text;
-            if (quiet) n.className = 'is-quiet';
             quickStats.append(n);
         };
         if (lines.length > 0) {
-            add('b', t('Strecke'));
+            head('measure-line', t('Strecke'));
             if (lines.length === 1) {
-                add('div', `${quickNumber(lines[0])} µm`);
+                say(`${quickNumber(lines[0])} µm`);
             } else {
-                add('div', `${quickNumber(Math.min(...lines))} – ${quickNumber(Math.max(...lines))} µm`);
-                add('div', `Ø ${quickNumber(lines.reduce((s, v) => s + v, 0) / lines.length)} µm · N = ${lines.length}`, true);
+                say(`${quickNumber(Math.min(...lines))} – ${quickNumber(Math.max(...lines))} µm`);
+                say(`Ø ${quickNumber(lines.reduce((s, v) => s + v, 0) / lines.length)} µm · N = ${lines.length}`, true);
             }
         }
         if (rows.length > 0) {
-            add('b', t('Länge × Breite'));
-            for (const line of valueLines(rows)) add('div', line.text, line.quiet);
+            head('measure-rect', t('Länge × Breite'));
+            for (const line of valueLines(rows)) {
+                // A single one comes as „L × B µm · Q ≈ …" in one line: the Q belongs beneath.
+                const [value, ...more] = line.quiet ? [line.text] : line.text.split(' · ');
+                say(value, line.quiet);
+                if (more.length > 0) say(more.join(' · '), true);
+            }
         }
+        // Where it ends: the tool's hint stands beside it, never under it (pointwindow.css, .has-stats).
+        stage.style.setProperty('--stats-edge', `${quickStats.offsetLeft + quickStats.offsetWidth}px`);
     }
 
     function quickArm(tool) {
@@ -3141,11 +3163,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         // The rail's clicks are no taps on the picture: the zoom's double tap would fit it.
         e.stopPropagation();
         const name = e.target.closest('[data-quick]')?.dataset.quick;
-        if (name === 'stats') {
-            quickStatsShown = !quickStatsShown;
-            settings.set('microscopeQuickStats', quickStatsShown);
-            quickDraw();
-        } else if (name === 'zone') {
+        if (name === 'zone') {
             zoneShown = !zoneShown;
             zoneKeep();
             quickDraw();

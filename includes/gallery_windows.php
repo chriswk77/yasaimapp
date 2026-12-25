@@ -407,14 +407,15 @@ function gallery_windows_render(): void
                          schnell was nachschauen"): a line and length × breadth,
                          kept nowhere, a simple statistic in the upper left
                          corner, the bucket empties it (microscope.js, quick
-                         measuring). The statistic's button on top, because
-                         the statistic stands at the top beside it. */ ?>
+                         measuring). No button for the statistic since
+                         25.12.2026: it stands there as soon as something
+                         is measured, and goes with the bucket. */ ?>
                     <svg class="microscope-measures" id="microscope-measures" aria-hidden="true"></svg>
                     <?php /* TWO BLOCKS ON THE LEFT (28.11.2026: „die Messwerkzeuge
                          … und eben das Ellipsentool und Zuschneidewerkzeug
                          getrennt halten … oben die Messwerkzeuge in einem
                          kleinen Block und dann einen extra Block drunter").
-                         On top what measures — the statistic, the two tools,
+                         On top what measures — the two tools,
                          the bucket at the foot —, below it the core area's
                          circle: it marks, it measures nothing. The measuring block needs
                          an objective with a scale (data-needs-scale) and goes
@@ -424,9 +425,6 @@ function gallery_windows_render(): void
                          click of either through it. */ ?>
                     <div class="microscope-rails" id="microscope-measure-rail" hidden>
                         <div class="microscope-measure-rail" data-needs-scale>
-                            <button type="button" class="button subtle" data-quick="stats"
-                                    title="<?= h(t('Statistik zeigen')) ?>" aria-label="<?= h(t('Statistik zeigen')) ?>"><?= icon('info') ?></button>
-                            <span class="microscope-measure-rail-line" aria-hidden="true"></span>
                             <button type="button" class="button subtle" data-quick="line"
                                     title="<?= h(t('Strecke')) ?>" aria-label="<?= h(t('Strecke')) ?>"><?= icon('measure-line') ?></button>
                             <button type="button" class="button subtle" data-quick="rect"

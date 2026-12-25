@@ -4983,10 +4983,6 @@ return [
     'Ausschnitt setzen — oder klicke ins Bild' => 'Set a crop — or click in the picture',
     'Der Ausschnitt ließ sich nicht machen, gespeichert wird das ganze Bild.' => 'The crop could not be made, the whole picture is saved.',
     'Das ganze Bild speichern' => 'Save the whole picture',
-    'Statistik zeigen'
-        => 'Show statistics',
-    'Statistik ausblenden'
-        => 'Hide statistics',
     'Messungen löschen'
         => 'Delete measurements',
     'Klicke auf den Anfang, dann auf das Ende.'
