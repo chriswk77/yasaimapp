@@ -9466,8 +9466,14 @@ return [
         => 'White balance …',
     'Weißabgleich gesetzt.'
         => 'White balance set.',
-    'Weißabgleich nach einem Bereich: Rechteck über eine helle, leere Stelle ziehen'
-        => 'White balance from an area: drag a rectangle over a bright, empty spot',
+    'Weißabgleich nach einem Bereich: Rechteck über eine helle, leere Stelle ziehen. Geht im Livebild auch direkt mit der rechten Maustaste.'
+        => 'White balance from an area: drag a rectangle over a bright, empty spot. In the live picture the right mouse button does it directly.',
+    'Rechte Maustaste ziehen'
+        => 'Drag with the right button',
+    'Weißabgleich nach diesem Bereich'
+        => 'white balance from this area',
+    '**Weißabgleich:** Zieh im Livebild mit der rechten Maustaste ein Rechteck über eine helle Stelle ohne Pilz. YASAIMAPP gleicht die Farben danach ab. Das geht mit Kameras, die über das kleine Programm laufen. Bei einer Webcam regelt die Kamera die Farben selbst.'
+        => '**White balance:** With the right mouse button, drag a rectangle over a bright spot without fungus in the live picture. YASAIMAPP then balances the colours by it. This works with cameras that run through the small program. A webcam balances its colours itself.',
     'Weißabgleich nach einem Bereich'
         => 'White balance from an area',
     'Zieh ein Rechteck über eine helle Stelle ohne Pilz. Esc bricht ab.'

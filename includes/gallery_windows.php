@@ -649,7 +649,7 @@ function gallery_windows_render(): void
                         <div class="button-row">
                             <button type="button" class="button subtle small" id="microscope-whitebalance"><?= h(t('Weißabgleich')) ?></button>
                             <button type="button" class="button subtle small" id="microscope-whitebalance-area" aria-pressed="false"
-                                    title="<?= h(t('Weißabgleich nach einem Bereich: Rechteck über eine helle, leere Stelle ziehen')) ?>"
+                                    title="<?= h(t('Weißabgleich nach einem Bereich: Rechteck über eine helle, leere Stelle ziehen. Geht im Livebild auch direkt mit der rechten Maustaste.')) ?>"
                                     aria-label="<?= h(t('Weißabgleich nach einem Bereich')) ?>"><?= icon('select-area') ?></button>
                         </div>
                     </fieldset>

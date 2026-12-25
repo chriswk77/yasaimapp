@@ -2971,7 +2971,18 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
        the stage's size do not matter; MicroCam maps it back onto its sensor
        (microscope_guide.txt, POST /api/whitebalance). In the capture phase
        like the circle's drag: the zoom must take the press for no pan and
-       the release for no tap. */
+       the release for no tap.
+
+       THE RIGHT BUTTON DRAWS IT WITHOUT ARMING (25.12.2026: „Hier könnte
+       ich mir vorstellen, dass wir den Weißabgleich einfach aufziehen"):
+       each reagent wants the balance anew, and the way to the sidebar was
+       the longest part of it. It used to pan like the left one, which
+       nobody needs twice. A right CLICK still lays the measuring tool
+       down; a drag leaves the tool in hand. Which of the two it was is
+       known only on release, and the Mac sends its `contextmenu` with the
+       press — so the click is judged here and not there (balanceRight).
+       Where there is no balance (a webcam, no camera), the button keeps
+       its old meaning. */
     const balanceLayer = document.createElementNS(SVG_SPACE, 'g');
     quickSvg.append(balanceLayer);
     const balanceBanner = el('microscope-balance-banner');
@@ -2979,6 +2990,8 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
     let balancePicking = false;
     let balanceDrag = null;   // {x, y, x2, y2} on the stage, px
     let balanceReleased = false;
+    let balanceRight = false;  // the last press was the right button's, and is judged on release
+    const balanceOffered = () => !light.hidden && !light.disabled;
     function balanceArm(on) {
         if (on && !stageFrame()) return;   // no picture to draw on
         if (on && quickTool !== null) quickArm(quickTool);
@@ -3003,9 +3016,13 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
             + `<rect ${at} stroke="#fff" stroke-width="1.4" stroke-dasharray="6 4"/>`;
     }
     stage.addEventListener('pointerdown', (e) => {
-        if (!balancePicking || e.button !== 0) return;
+        balanceRight = false;
+        const right = e.button === 2;
+        if (right ? !balanceOffered() || e.target.closest?.('.microscope-measure-rail, button, input')
+            : !balancePicking || e.button !== 0) return;
         const f = stageFrame();
         if (!f) return;
+        balanceRight = right;
         e.stopPropagation();
         e.preventDefault();
         const r = stage.getBoundingClientRect();
@@ -3019,6 +3036,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         const move = (ev) => {
             if (!balanceDrag) return;
             [balanceDrag.x2, balanceDrag.y2] = at(ev);
+            stage.classList.add('is-balancing');
             balanceDraw();
         };
         const up = () => {
@@ -3029,8 +3047,14 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
             setTimeout(() => { balanceReleased = false; }, 0);
             const d = balanceDrag;
             if (!d || Math.abs(d.x2 - d.x) < 6 || Math.abs(d.y2 - d.y) < 6) {
+                // A click. The right one lays down what is in hand — unless Escape has just ended the drag.
+                if (right && d) {
+                    balanceArm(false);
+                    if (quickTool !== null) quickArm(quickTool);
+                }
                 balanceDrag = null;
                 balanceDraw();
+                stage.classList.toggle('is-balancing', balancePicking);
                 return;
             }
             const four = (v) => Math.round(v * 10000) / 10000;
@@ -3052,12 +3076,13 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
     }, true);
     // Escape lays it down — never the window.
     document.addEventListener('keydown', (e) => {
-        if (!box.open || e.key !== 'Escape' || !balancePicking || windowCovered(box)) return;
+        if (!box.open || e.key !== 'Escape' || (!balancePicking && !balanceDrag) || windowCovered(box)) return;
         e.preventDefault();
-        e.stopPropagation();
+        // Immediate: the measuring tool's own Escape hangs on the document too, and a right drag leaves it in hand.
+        e.stopImmediatePropagation();
         balanceArm(false);
     }, true);
-    box.addEventListener('close', () => { if (balancePicking) balanceArm(false); });
+    box.addEventListener('close', () => { if (balancePicking || balanceDrag) balanceArm(false); });
 
     /* THE CUT IS MADE AFTER THE SHOT, when the name is chosen (24.12.2026;
        cropframe.js says why it left the live picture). The host gets the
@@ -3269,6 +3294,11 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
     });
     // A right click puts the tool down — the photo window's gesture.
     stage.addEventListener('contextmenu', (e) => {
+        // The right button is the white balance's here; it judges its click itself (balanceRight).
+        if (balanceRight) {
+            e.preventDefault();
+            return;
+        }
         if (quickTool === null) return;
         e.preventDefault();
         quickArm(quickTool);
@@ -3340,6 +3370,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         if (calibrating) return [{ title: t('Objektiv eichen'), rows: [[t('Leertaste'), t('aufnehmen')], ...zoomRows(), panRow()] }];
         const out = [{ title: t('Mikroskop'), rows: [[t('Leertaste'), t('aufnehmen')], [t('Leertaste halten'), t('Stapel aufnehmen')],
             ...zoomRows(), panRow()] }];
+        if (balanceOffered()) out[0].rows.push([t('Rechte Maustaste ziehen'), t('Weißabgleich nach diesem Bereich')]);
         if (quickTool !== null) {
             out.push({ title: t('Messen'), rows: [[t('Klick'), t('Messpunkt setzen')], [t('Rechtsklick'), t('Werkzeug weglegen')],
                 ['Esc', t('angefangenes Maß verwerfen, dann Werkzeug weglegen')]] });

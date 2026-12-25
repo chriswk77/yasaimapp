@@ -195,6 +195,7 @@ help_list([
 ], true);
 help_p(
     t('**Objektiv eichen:** Klicke auf das Maßstab-Zeichen neben „Objektiv“, lege ein Objektmikrometer auf und folge den Schritten. Das machst du einmal je Objektiv. Danach haben alle Fotos gleich den richtigen Maßstab.'),
+    t('**Weißabgleich:** Zieh im Livebild mit der rechten Maustaste ein Rechteck über eine helle Stelle ohne Pilz. YASAIMAPP gleicht die Farben danach ab. Das geht mit Kameras, die über das kleine Programm laufen. Bei einer Webcam regelt die Kamera die Farben selbst.'),
     t('**Der Kernbereich** ist ein Kreis, den du um den scharfen Teil des Bildes legst. Er ist nur ein Hinweis für dich, das Foto bleibt ganz.'),
     t('**Ausschneiden:** Das geht nach dem Aufnehmen, dort, wo du den Motivnamen wählst. Klicke im Foto auf die Stelle, die du behalten willst, zum Beispiel auf eine Spore. Der Rahmen hat die Größe vom letzten Mal. Für eine neue Größe zieh mit gedrückter Maustaste einen eigenen Rahmen auf. Den Rahmen kannst du verschieben und an den Linien und Ecken größer oder kleiner ziehen. Hältst du {Shift} und drehst das Mausrad, wird er gleichmäßig größer oder kleiner, und seine Mitte bleibt stehen. Am runden Knopf drehst du ihn, zum Beispiel entlang einer Zystide. Gespeichert wird dann nur, was im Rahmen liegt, und zwar gerade gestellt. „Ganzes Bild“ nimmt den Rahmen wieder weg.'),
     t('**{<}** zeigt auch hier, was Tasten und Maus gerade tun.'),
