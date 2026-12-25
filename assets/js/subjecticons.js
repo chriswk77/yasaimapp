@@ -51,6 +51,7 @@ const SUBJECT_ICONS = {
     'pileozystiden':            'subject-pileocystidia',
     'zystiden':                 'subject-cystidia',
     'huthaare':                 'subject-pileipellis-hairs',
+    'stielhaare':               'subject-stipe-hairs',
     // One drawing for every place, as the clamps have (below).
     'seten':                    'subject-setae',
     'seten hymenium':           'subject-setae',

@@ -1765,7 +1765,13 @@ function photo_titles_renamed(?array $list): ?array
    „HUTHAARE" (02.12.2026): the hairs of a hairy cap skin, which had been
    filed under „Pileozystiden" — the measuring layer of the same name
    says why (photowindow.js, MEASURE_COLUMNS). Under the cap, beside the
-   pileocystidia.
+   pileocystidia. „STIELHAARE" FOLLOWED on 25.12.2026 („manchmal gibt es
+   aber sowas, was man als Haare bezeichnet … Hyphen Stiel passt nicht so
+   gut zu irgendeiner Behaarung … und irgendwelche Kaulozystiden sind es
+   ja auch nicht"): fluff, tufts, single end cells standing off the stem.
+   The word says only that something stands off, not what it is. NO NAME
+   FOR SCALES: a scale is a macro character, and what it is made of has
+   its name — veil, cap skin, or a tuft of hairs.
 
    „SETEN" BY THEIR PLACE (the same day: „Seta kann ich jetzt aber nicht
    als Mikroskopiername wählen … wir würden das Pileocystidia nennen. Und
@@ -1803,7 +1809,7 @@ function photo_titles_renamed(?array $list): ?array
 const PHOTO_TITLES_MICRO = [
     'Übersichtsschnitt',
     'Sporen', 'Konidien', 'Basidien', 'Cheilozystiden', 'Pleurozystiden',
-    'Kaulozystiden', 'Pileozystiden', 'Zystiden', 'Huthaare', 'Seten', 'Seten Hymenium', 'Seten Hut', 'Seten Stiel',
+    'Kaulozystiden', 'Pileozystiden', 'Zystiden', 'Huthaare', 'Stielhaare', 'Seten', 'Seten Hymenium', 'Seten Hut', 'Seten Stiel',
     'Exkreszenzen', 'Exkreszenzen Hut', 'Exkreszenzen Stiel',
     'Gelatinierung', 'Gelatinierung Hut', 'Gelatinierung Stiel',
     'HDS (Hutdeckschicht)', 'Velum',
@@ -1894,8 +1900,7 @@ const PHOTO_TITLES_MICRO_GROUPS = [
            its hyphae, its clamps, the layer itself (the cap's skin, the
            hymenium) —, then the structures one looks for in a genus. At
            the cap and the stem those stand by the alphabet of the word one
-           READS (vocabulary.js — Excrescences, Gelatinization, Pileipellis
-           hairs …), so it holds only while the micro names are shown
+           READS (vocabulary.js — Excrescences, Gelatinization, Hairs …), so it holds only while the micro names are shown
            international. The hymenium keeps the order dictated for it:
            the cystidia and setae of the face, then the basidia and the
            spores they bear; the cheilocystidia, left unnamed in the
@@ -1905,7 +1910,7 @@ const PHOTO_TITLES_MICRO_GROUPS = [
         'hymenium'  => ['Hyphen hymenial', 'Schnallen Hymenium', 'Hymenium',
                         'Cheilozystiden', 'Pleurozystiden', 'Seten Hymenium', 'Basidien', 'Sporen'],
         'stem'      => ['Hyphen Stiel', 'Schnallen Stiel',
-                        'Kaulozystiden', 'Exkreszenzen Stiel', 'Gelatinierung Stiel', 'Seten Stiel', 'Velum Stiel'],
+                        'Kaulozystiden', 'Exkreszenzen Stiel', 'Gelatinierung Stiel', 'Stielhaare', 'Seten Stiel', 'Velum Stiel'],
         'hyphae'    => ['Hyphen Kontext', 'Hyphen hymenial', 'Hyphen Stiel', 'Myzel', 'Schnallen'],
         /* A CRUST IS NAMED FROM THIS ONE GROUP (23.12.2026): hymenium,
            basidia and spores stand here again, so nobody walks to

@@ -50,7 +50,9 @@ const WORDS = {
     'Kaulozystiden': ['Caulocystidia', 'Caulo'],
     'Pileozystiden': ['Pileocystidia', 'Pileo'],
     'Zystiden': ['Cystidia'],
-    'Huthaare': ['Pileipellis hairs'],
+    // By their part, as „Clamps pileus" (25.12.2026); „Pileipellis hairs" until then, which sounded like the whole skin.
+    'Huthaare': ['Hairs pileus'],
+    'Stielhaare': ['Hairs stipe'],
     'Seten': ['Setae'],
     'Seten Hymenium': ['Setae hymenium'],
     'Seten Hut': ['Setae pileus'],

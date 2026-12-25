@@ -12995,7 +12995,7 @@ export function mountPhotoWindow(host) {
     const MEASURE_COLUMNS = [
         ['macro', () => t('Makro'), ['Lamellen', 'Poren']],
         ['basidio', () => t('Basidiomyceten'), ['Velum', 'Pileozystiden', 'Huthaare', 'Basidien', 'Zystiden',
-            'Pleurozystiden', 'Cheilozystiden', 'Kaulozystiden', 'Capillitium']],
+            'Pleurozystiden', 'Cheilozystiden', 'Kaulozystiden', 'Stielhaare', 'Capillitium']],
         /* „ZYSTIDEN" WITHOUT A PLACE IN THE WORD (23.12.2026): for the crusts
            and polypores, which have no gill whose face or edge pleuro- and
            cheilo- could name (photos.php, PHOTO_TITLES_MICRO). The place is
@@ -13031,9 +13031,10 @@ export function mountPhotoWindow(host) {
            hairy cap skin — Crinipellis, Inocybe, Flammulina — are no
            cystidia; under „Pileozystiden" they mixed one span out of two
            structures and wore the wrong word on the plate. A place of its
-           own, shown „Pileipellis hairs" (vocabulary.js); not plain
+           own, shown „Hairs pileus" (vocabulary.js); not plain
            „Pileipellis", which is already the picture name of the cap's
-           skin. Stem hairs stay out until one is wanted. */
+           skin. „STIELHAARE" beside the caulocystidia since 25.12.2026,
+           for the same reason (photos.php, PHOTO_TITLES_MICRO). */
         /* TOP TO BOTTOM AS ON THE FRUIT BODY, NOT BY THE ALPHABET
            (04.12.2026, after the picture names' groups went cap, hymenium,
            stem — photos.php, PHOTO_TITLES_MICRO_GROUPS —: „die
@@ -13093,7 +13094,7 @@ export function mountPhotoWindow(host) {
         Cheilozystiden: CYSTIDIA_KINDS, Pleurozystiden: CYSTIDIA_KINDS,
         Kaulozystiden: CYSTIDIA_KINDS, Pileozystiden: CYSTIDIA_KINDS,
         Zystiden: CYSTIDIA_KINDS,
-        Huthaare: ['Seta'],
+        Huthaare: ['Seta'], Stielhaare: ['Seta'],
         'Hyphen hymenial': HYPHA_KINDS, 'Hyphen Hutdeckschicht': [...HYPHA_KINDS, EXCRESCENCE],
         'Hyphen Stiel': [...HYPHA_KINDS, EXCRESCENCE],
         'Hyphen Kontext': HYPHA_KINDS, Myzel: HYPHA_KINDS,
@@ -14521,6 +14522,7 @@ export function mountPhotoWindow(host) {
             Randhaare: ['cutout', 'line', 'path'],
             // Length by width like the pileocystidia, the long and wavy one with the path.
             Huthaare: ['rect', 'cutout', 'line', 'path'],
+            Stielhaare: ['rect', 'cutout', 'line', 'path'],
             'Hyphen hymenial': hyphae, 'Hyphen Hutdeckschicht': hyphae, 'Hyphen Stiel': hyphae,
             'Hyphen Kontext': hyphae, Myzel: hyphae,
         };
