@@ -39,6 +39,7 @@ import { cropFrame } from './cropframe.js';
 import { shortcutsProvide, zoomRows, panRow, windowCovered } from './shortcuts.js';
 import * as exif from './exif.js';
 import { subjectIcon } from './subjecticons.js';
+import { GROUP_HEADS } from './titlegroups.js';
 import { vocab, vocabStored } from './vocabulary.js';
 import { hoverPick } from './hoverpick.js';
 import { personName } from './names.js';
@@ -914,18 +915,6 @@ export function mountPhotoGallery(host) {
     });
     // The crop frame over it (cropframe.js), bound with it.
     let subjectCrop = null;
-    /* The heads over the microscope's name groups (photos.php,
-       PHOTO_TITLES_MICRO_GROUPS keys them). */
-    const GROUP_HEADS = {
-        general:   () => t('Allgemein'),
-        hymenium:  () => t('Hymenium'),
-        excipulum: () => t('Excipulum und Rand'),
-        cap:       () => t('Hut'),
-        stem:      () => t('Stiel'),
-        hyphae:    () => t('Hyphen'),
-        polypores: () => t('Porlinge und Rindenpilze'),
-        gasteroid: () => t('Bauchpilze'),
-    };
     /* THE GROUPS' SIGNS on the microscope window's rail (below) — each the
        symbol of a name that stands for its part. „Weitere" gathers what no
        group holds, a list. */

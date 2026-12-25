@@ -401,6 +401,16 @@
        edges; positioned fixed, it gets its width from the field. */
     right: auto;
 }
+/* A group's head in it (titlegroups.js) — a surface, as every list's head. */
+#photo-title-list li.is-head {
+    padding: .35rem .7rem;
+    background: color-mix(in srgb, var(--text) 8%, transparent);
+    color: var(--text-quiet);
+    font-size: .78rem;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    cursor: default;
+}
 .photo-topbar-scale select { width: auto; }
 
 /* THE „MESSUNG" MENU OF OUR OWN, at the desk only (photo_window.php,
@@ -539,6 +549,15 @@
    the group's ground around all of them. */
 .photo-pick-rows { display: block; column-gap: .7rem; column-rule: 1px solid color-mix(in srgb, var(--text) 14%, transparent); }
 .photo-pick-rows > * { display: flex; width: 100%; break-inside: avoid; }
+/* „MOTIVNAME" IN BLOCKS (25.12.2026, photowindow.js draw): two grounds one
+   above the other in a column, and the Basidiomyceten with their parts —
+   cap, hymenium, stem … — in two columns under one head, each part's own
+   head quiet above its words. */
+.photo-pick-columns.is-titles { align-items: start; }
+.photo-pick-stack { display: flex; flex-direction: column; gap: .35rem; }
+.photo-pick-parts { column-count: 2; column-gap: .7rem; column-rule: 1px solid color-mix(in srgb, var(--text) 14%, transparent); }
+.photo-pick-part { display: flex; flex-direction: column; break-inside: avoid; }
+.photo-pick-parts .photo-pick-head { margin-top: 0; padding-top: .4rem; border-top: 0; }
 /* EACH GROUP ON A FAINT GROUND OF ITS OWN (18.11.2026: „mit
    Hintergrundfarben etwas differenzieren oder Trennlinien, auch die Spalten
    voneinander dezent trennen, farblich. Das Gleiche dann natürlich auch bei

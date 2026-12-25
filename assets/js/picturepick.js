@@ -51,7 +51,7 @@ import { MEDIA, mediaAlphabetical } from './media.js';
 import { presetFit, presetFitKnown, presetScale } from './presetfit.js';
 import { readMicro } from './exifstamp.js';
 import { originalHead } from './originalcache.js';
-import { vocab } from './vocabulary.js';
+import { titleGroups } from './titlegroups.js';
 import { readableDate } from './dates.js';
 
 /** How many saves run side by side — the server and the cloud behind it belong to someone else. */
@@ -289,14 +289,10 @@ export function mountPicturePick(host) {
         nameSelect.textContent = '';
         option(nameSelect, KEEP, t('Nicht ändern'));
         option(nameSelect, CLEAR, t('Ohne Motivnamen'));
-        const style = host.measureStyle();
-        const groups = style.photo_titles_macro || style.photo_titles_micro
-            ? [[t('Makro'), style.photo_titles_macro], [t('Mikro'), style.photo_titles_micro]]
-            : [[t('Motivnamen'), style.photo_titles]];
-        for (const [label, words] of groups) {
-            if (!words?.length) continue;
-            const g = optgroup(nameSelect, label);
-            for (const w of words) option(g, w, vocab(w));
+        // Grouped as in the photo window's menu (titlegroups.js).
+        for (const group of titleGroups(host.measureStyle())) {
+            const g = optgroup(nameSelect, group.within ? `${group.within} · ${group.head}` : group.head);
+            for (const w of group.words) option(g, w, group.shown(w));
         }
     }
     /* ONE MEDIUM per dropdown: a series lies in one medium; whoever needs

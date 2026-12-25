@@ -1869,6 +1869,7 @@ return [
         => 'Devices and objectives',
     'Pilzgruppe' => 'Fungus group',
     'Basidiomyceten' => 'Basidiomycetes',
+    'Mikro allgemein' => 'Micro, general',
     'Hymenium' => 'Hymenium',
     'Excipulum und Rand' => 'Excipulum and margin',
     'Hut' => 'Cap',

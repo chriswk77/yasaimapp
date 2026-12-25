@@ -84,6 +84,7 @@ import { presetFit, presetFitKnown, presetScale } from './presetfit.js';
 import { hoverPick } from './hoverpick.js';
 import { personName } from './names.js';
 import { wordsOrSigns } from './wordsorsigns.js';
+import { titleGroups } from './titlegroups.js';
 import { vocab, vocabPhrase, vocabStored } from './vocabulary.js';
 import {
     measureLabel, measureMark, measurePart, measureRows, partRows, partLines, rowsMarked, valueLines, plotSvg, spreadText,
@@ -12527,7 +12528,6 @@ export function mountPhotoWindow(host) {
          * caret in the field, and the list would be gone before the finger
          * arrived. That is also why the choice is made on pointerdown.
          */
-        const words = () => (measureStyle.photo_titles ?? []);
         const closeList = () => {
             list.hidden = true;
             list.innerHTML = '';
@@ -12539,12 +12539,15 @@ export function mountPhotoWindow(host) {
             // Typing filters, empty shows everything: the field is mostly
             // empty, and then the whole list IS the answer.
             // Either word finds it — the shown („spo") and the stored („spor").
-            const hits = words().filter(w => typed === '' || w.toLowerCase().includes(typed) || vocab(w).toLowerCase().includes(typed));
+            const fits = (w, shown) => typed === '' || w.toLowerCase().includes(typed) || shown(w).toLowerCase().includes(typed);
             list.innerHTML = '';
-            if (hits.length === 0) { closeList(); return; }
-            for (const w of hits) {
+            const there = new Set();
+            const put = (w, shown) => {
+                // „Velum" stands in both lists and is one name; a filtered list says it once.
+                if (typed !== '' && there.has(w)) return;
+                there.add(w);
                 const row = document.createElement('li');
-                row.textContent = vocab(w);
+                row.textContent = shown(w);
                 row.addEventListener('pointerdown', (e) => {
                     e.preventDefault();          // the caret stays in the field
                     field.value = vocab(w);
@@ -12552,7 +12555,21 @@ export function mountPhotoWindow(host) {
                     closeList();
                 });
                 list.append(row);
+            };
+            // In the menu's groups, their heads only over the whole list: a few hits need none.
+            for (const { head, within, words, shown } of titleGroups(measureStyle)) {
+                const hits = words.filter((w) => fits(w, shown));
+                if (typed === '' && hits.length) {
+                    const row = document.createElement('li');
+                    row.className = 'is-head';
+                    row.setAttribute('role', 'presentation');
+                    row.textContent = within ? `${within} · ${head}` : head;
+                    row.addEventListener('pointerdown', (e) => e.preventDefault());
+                    list.append(row);
+                }
+                for (const w of hits) put(w, shown);
             }
+            if (there.size === 0) { closeList(); return; }
             list.hidden = false;
             field.setAttribute('aria-expanded', 'true');
             place();
@@ -13710,13 +13727,20 @@ export function mountPhotoWindow(host) {
        scrolls after all. Undone at each opening, so a taller window gets
        its single columns back. */
     function pickFold(menu) {
-        const lists = [...menu.querySelectorAll('.photo-pick-rows')];
+        const lists = [...menu.querySelectorAll('.photo-pick-rows, .photo-pick-parts')];
         for (const list of lists) list.style.columnCount = '';
-        const count = (list) => Number(list.style.columnCount) || 1;
+        // The parts of the Basidiomyceten stand in two from the start (photowindow.css).
+        const count = (list) => Number(list.style.columnCount) || (list.matches('.photo-pick-parts') ? 2 : 1);
         while (menu.scrollHeight > menu.clientHeight + 1) {
             const tallest = lists.filter((list) => count(list) < 4).sort((a, b) => b.offsetHeight - a.offsetHeight)[0];
             if (!tallest) break;
+            const before = tallest.style.columnCount;
             tallest.style.columnCount = String(count(tallest) + 1);
+            // Never wider than the window: a list that scrolls down is read, one that runs out at the side is not.
+            if (menu.offsetWidth > document.documentElement.clientWidth - 16) {
+                tallest.style.columnCount = before;
+                break;
+            }
         }
     }
     function pickMount(pick, { draw, choose }) {
@@ -13740,6 +13764,14 @@ export function mountPhotoWindow(host) {
             menu.hidden = !yes;
             button.setAttribute('aria-expanded', String(yes));
             if (yes) pickFold(menu);
+            /* A WIDE LIST STAYS IN THE WINDOW: from a button far right it moves
+               left as far as it must, else its last column hung over the edge. */
+            menu.style.marginLeft = '';
+            if (yes) {
+                const box = menu.getBoundingClientRect();
+                const over = Math.min(box.right - (document.documentElement.clientWidth - 8), box.left - 8);
+                if (over > 0) menu.style.marginLeft = `${-over}px`;
+            }
             if (yes) menu.querySelector('.is-active')?.scrollIntoView({ block: 'nearest' });
         };
         /* data-click: opened by a click only, never by passing over it —
@@ -14035,41 +14067,52 @@ export function mountPhotoWindow(host) {
         if (pick && field) {
             pickMount(pick, {
                 draw(menu) {
-                    /* TWO COLUMNS, MAKRO AND MIKRO, EACH ALPHABETICAL
-                       (15.11.2026: „zweispaltig … mit Makromotivnamen und
-                       Mikromotivnamen. Und die Reihenfolge dort bitte
-                       alphabetisch"). Until then one column in the order of
-                       the settings' lists — that order still sorts the
-                       gallery's groups (subjectGroups); only this menu, where
-                       one looks a name up, goes by the alphabet. An account
-                       from before the two lists has the one, in one column. */
-                    /* By the word one reads: the micro names international
-                       (vocabulary.js), the macro ones as stored — „Sklerotium"
-                       stands in both lists and is a German word in the one. */
-                    const abc = (words, shown) => [...words].sort((a, b) => shown(a).localeCompare(shown(b), 'de', { sensitivity: 'base', numeric: true }));
-                    const macro = measureStyle.photo_titles_macro;
-                    const micro = measureStyle.photo_titles_micro;
-                    const asIs = (w) => w;
-                    const groups = macro || micro ? [[t('Makro'), macro ?? [], asIs], [t('Mikro'), micro ?? [], vocab]]
-                        : [[null, measureStyle.photo_titles ?? [], vocab]];
-                    const columns = document.createElement('span');
-                    columns.className = 'photo-pick-columns';
-                    for (const [head, words, shown] of groups) {
-                        if (!words.length) continue;
-                        const column = document.createElement('span');
-                        column.className = 'photo-pick-column';
-                        if (head) pickRow(column, null, head);
-                        // The words in a box of their own, which pickFold may break into columns below the head.
-                        const rows = document.createElement('span');
-                        rows.className = 'photo-pick-rows';
-                        column.append(rows);
-                        for (const w of abc(words, shown)) {
+                    /* IN BLOCKS, AS THE MEASURING MENU HAS THEM (25.12.2026;
+                       titlegroups.js says which word stands where). From
+                       15.11.2026 on it had two columns, Makro and Mikro, each
+                       by the alphabet — good while Mikro was short, and with
+                       forty names an ascus stood between cap and stem. Four
+                       grounds side by side: Makro · the general micro names
+                       and one's own · the cup fungi and the hyphae · the
+                       Basidiomyceten, their parts under one head in two
+                       columns. */
+                    const blocks = titleGroups(measureStyle);
+                    const make = (cls, into) => {
+                        const el = document.createElement('span');
+                        el.className = cls;
+                        into.append(el);
+                        return el;
+                    };
+                    const fill = (rows, { words, shown }) => {
+                        for (const w of words) {
                             const row = pickRow(rows, 'word:' + w, shown(w));
                             if (titleOwn(w)) titleBin(row, w);
                         }
-                        columns.append(column);
+                    };
+                    const columns = make('photo-pick-columns is-titles', menu);
+                    const parts = blocks.filter((b) => b.within);
+                    for (const keys of [['all', 'macro'], ['micro', 'general', 'rest'], ['asco', 'hyphae']]) {
+                        const here = blocks.filter((b) => !b.within && keys.includes(b.key));
+                        if (!here.length) continue;
+                        const stack = make('photo-pick-stack', columns);
+                        for (const block of here) {
+                            const column = make('photo-pick-column', stack);
+                            if (block.key !== 'all') pickRow(column, null, block.head);
+                            // The words in a box of their own, which pickFold may break into columns below the head.
+                            fill(make('photo-pick-rows', column), block);
+                        }
                     }
-                    if (columns.childElementCount) menu.append(columns);
+                    if (parts.length) {
+                        const column = make('photo-pick-column', columns);
+                        pickRow(column, null, parts[0].within);
+                        const box = make('photo-pick-parts', column);
+                        for (const block of parts) {
+                            const part = make('photo-pick-part', box);
+                            pickRow(part, null, block.head);
+                            fill(part, block);
+                        }
+                    }
+                    if (!columns.childElementCount) columns.remove();
                     /* NO „NAMEN ENTFERNEN" (15.11.2026: „ein Bild
                        kann nicht ohne haben … jedes Bild braucht einen
                        Motivnamen"): the menu only ever swaps a name. */
