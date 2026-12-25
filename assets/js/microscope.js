@@ -44,7 +44,7 @@ import { startStack } from './focusstack.js';
 import { icon, iconHtml } from './icons.js';
 import { MEDIA, MEDIA_INFO, mediaAlphabetical } from './media.js';
 import { scaleBarLength, scaleLabel, rectDims, valueLines } from './measurestats.js';
-import { ASIDE_REACH, ASIDE_TOUCH, asideRun, runsNear } from './measureaside.js';
+import { ASIDE_GONE_ON, ASIDE_REACH, ASIDE_TOUCH, asideRun, runsNear } from './measureaside.js';
 import * as imageZoom from './imagezoom.js';
 import { shortcutsProvide, zoomRows, panRow, windowCovered } from './shortcuts.js';
 import { readCamera, stampJpeg, microOf } from './exifstamp.js';
@@ -2784,7 +2784,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
     function quickAside(f = quickFrame()) {
         const setting = quickPoints.length > 0;
         if (quickJust !== null && (quickTool === null || setting || quickAt === null
-            || Math.hypot(quickAt[0] - quickJust.at[0], quickAt[1] - quickJust.at[1]) > ASIDE_REACH)) quickJust = null;
+            || Math.hypot(quickAt[0] - quickJust.at[0], quickAt[1] - quickJust.at[1]) > ASIDE_GONE_ON)) quickJust = null;
         const zone = [];
         if (f && quickTool !== null && !quickFinger) {
             if (quickAt) zone.push({ ...asideRun([quickAt]), reach: ASIDE_REACH });

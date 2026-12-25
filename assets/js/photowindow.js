@@ -53,7 +53,7 @@ import * as imageZoom from './imagezoom.js';
 import { shortcutsProvide, zoomRows, panRow, windowCovered, typingIn, wheelStep, wheelWithCtrl } from './shortcuts.js';
 import { tickBox } from './tickbox.js';
 import * as measureDraw from './measuredraw.js';
-import { ASIDE_REACH, ASIDE_TOUCH, asideRun, runsNear, segmentDistance, insidePolygon } from './measureaside.js';
+import { ASIDE_GONE_ON, ASIDE_REACH, ASIDE_TOUCH, asideRun, runsNear, segmentDistance, insidePolygon } from './measureaside.js';
 import { ARROW_WEIGHTS, TEXT_LEADING, TEXT_SIZES, textStep, arrowWordsGrip, arrowWeightSet, arrowWeightOf, arrowTextAt, arrowTextLook, boxLabel, boxNumber } from './measuredraw.js';
 import { icon, iconHtml } from './icons.js';
 import { readableDate } from './dates.js';
@@ -10190,7 +10190,8 @@ export function mountPhotoWindow(host) {
            already shows on the way there and as soon as the pointer goes on.
          – NEAR IS NEAR A LINE OR A NUMBER, not inside a frame: the rim of a
            rectangle round half the picture is in nobody's way in its middle.
-         – THE POINTER ALONE HAS THE WIDE REACH (25.12.2026: „wurde mir die
+         – THE POINTER'S REACH IS THE CROSS'S OWN SIZE (ASIDE_REACH says
+           why it is that small), and it is THE POINTER'S ALONE (25.12.2026: „wurde mir die
            normale Polygonlinie immer ausgeblendet, obwohl ich mit dem Cursor
            nicht nah genug dran war"). Until then the measure in hand reached
            as far as the pointer, along its points and round its cutout — so a
@@ -10249,7 +10250,7 @@ export function mountPhotoWindow(host) {
         }
         return runs;
     }
-    /** What is to be kept clear, each run with its own reach: the pointer widely,
+    /** What is to be kept clear, each run with its own reach: the pointer by the size of its cross,
      *  a measure begun — its points up to the pointer, its cutout — only where something lies on it. */
     function asideZone() {
         const at = asideAt === null ? null : clientNatural(...asideAt)?.p ?? null;
@@ -10269,7 +10270,7 @@ export function mountPhotoWindow(host) {
         const tool = asideTool(), setting = tool && asideSetting();
         // Gone on: the next one begun, the tool down, the pointer away from where the last point was set.
         if (measuredJust !== null && (!tool || setting || asideAt === null || measuredJust.at === null
-            || Math.hypot(asideAt[0] - measuredJust.at[0], asideAt[1] - measuredJust.at[1]) > ASIDE_REACH)) measuredJust = null;
+            || Math.hypot(asideAt[0] - measuredJust.at[0], asideAt[1] - measuredJust.at[1]) > ASIDE_GONE_ON)) measuredJust = null;
         const zone = tool && !asideFinger ? asideZone() : [];
         const touch = screenUnits(ASIDE_TOUCH);
         for (const d of drawnMeasures) {

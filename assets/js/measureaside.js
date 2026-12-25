@@ -11,10 +11,19 @@
  * there, the stage's here —, and so are the reaches handed in.
  */
 
-/** How near the POINTER is near, in screen pixels … */
-export const ASIDE_REACH = 60;
+/** How near the POINTER is near, in screen pixels: as far as the cross
+ *  reaches (--aim-cursor, twelve to each side) and a hair more, so a measure
+ *  goes when the cross touches it. It was 60 for two days (25.12.2026: „fühlt
+ *  sich das komisch an, wenn die Maße schon zu weit weg verschwinden … ein
+ *  sehr enger Rand, sodass man eben, falls was im Weg ist, sich das frei
+ *  macht"). … */
+export const ASIDE_REACH = 14;
 /** … and how near what is already set: only what lies on it. */
 export const ASIDE_TOUCH = 6;
+/** How far the pointer goes from a measure just finished before that one may
+ *  step aside too. Its own number since the reach is narrow: the hand has to
+ *  be able to twitch without wiping away what it has just set. */
+export const ASIDE_GONE_ON = 60;
 
 /** Distance from a point to a segment — the hit test's yardstick. */
 export function segmentDistance(p, a, b) {
