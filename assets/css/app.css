@@ -6091,15 +6091,10 @@ input[type="color"]::-moz-color-swatch { border: 0; border-radius: calc(var(--ra
    spot it aims at, so the seam stays at its one pixel. One drawing for every
    hand that aims in a PICTURE, live or saved; the map, the curves and the
    charts keep the system's cross.
-   ONLY WHILE NOTHING HANGS AT THE POINTER (the same day, after the first
-   real measuring: „sobald man im Tool ist und das Tool eine
-   Verbindungslinie zum ersten Punkt zeichnet, ist der pinke Cursor
-   störend. Da war der alte besser"). The pink answers „where am I?", and
-   a line from the last click answers it better. So with a line, a
-   rectangle or an ellipse riding along the system's own cross is back
-   (.is-line-held, photowindow.js pointerQuiet, microscope.js quickDraw),
-   and the pink one returns for every first point: of the next measure, of
-   the polyline in a cutout, of its breadth.
+   IT STAYS WHILE A LINE HANGS AT THE POINTER. The thick one stood in the
+   way there and gave place to the system's cross from the first click on;
+   the fine one covers no more than that did, so the change of pointer in
+   mid-measure went the same day it came.
    The colour is no surface of the page and must hold in every theme, hence
    written out. An odd size, so that one whole pixel is the middle and the
    hot spot. */

@@ -1545,9 +1545,6 @@ body.detail-collapsed .detail { width: var(--grip-width); }
 .microscope-stage.is-measuring,
 .microscope-stage.is-measuring.is-zoomed,
 .microscope-stage.is-measuring.is-zoomed:active { cursor: var(--aim-cursor); }
-/* A line hangs at the pointer: it shows the place, the pink cross would only lie on it (app.css, --aim-cursor). */
-.microscope-stage.is-measuring.is-line-held,
-.microscope-stage.is-measuring.is-line-held.is-zoomed:active { cursor: crosshair; }
 .microscope-measures {
     position: absolute;
     inset: 0;
@@ -1577,7 +1574,6 @@ body.detail-collapsed .detail { width: var(--grip-width); }
 /* The white balance after an area (microscope.js, balanceArm): the pointer
    aims while the rectangle waits to be drawn, and the circle lets go. */
 .microscope-stage.is-balancing { cursor: var(--aim-cursor); touch-action: none; }
-.microscope-stage.is-balancing:active { cursor: crosshair; }   /* the rectangle hangs at the pointer */
 .microscope-stage.is-balancing .microscope-zone-grab { pointer-events: none; }
 #microscope-whitebalance-area.is-active { border-color: var(--accent); }
 /* Two blocks in one column: measuring on top, the circle beneath

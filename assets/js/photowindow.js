@@ -7672,7 +7672,7 @@ export function mountPhotoWindow(host) {
            turns the picture (cropEnd). */
         if (geoTool === 'level') {
             el('rect', { x: 0, y: 0, width: pictureView.cw, height: pictureView.ch, fill: 'transparent',
-                class: 'photo-develop-grip', 'data-crop': 'level', style: `cursor: ${cropDrag?.kind === 'level' ? 'crosshair' : 'var(--aim-cursor)'}` });
+                class: 'photo-develop-grip', 'data-crop': 'level', style: 'cursor: var(--aim-cursor)' });
         }
         el('rect', { x: x0, y: y0, width: w, height: h, fill: 'transparent', stroke: '#fff', 'stroke-width': 1.5 * u,
             ...(geoTool === 'crop' ? { class: 'photo-develop-grip', 'data-crop': 'move', style: 'cursor: move' } : {}) });
@@ -10009,18 +10009,7 @@ export function mountPhotoWindow(host) {
     /** The whole overlay, from state — called after every change AND on every
      *  zoom step, because the label size leans against the magnification. */
     function drawOverlay() {
-        pointerQuiet();
         inLayerColour(drawOverlayNow);
-    }
-    /* THE PINK CROSS ONLY WHERE NOTHING HANGS AT THE POINTER (app.css,
-       --aim-cursor says why): from the first click on a line, a rectangle or
-       an ellipse rides along and shows the place by itself. Asked here,
-       because every click, every Escape and every step of a cutout ends in
-       drawOverlay — so the pink is back by itself for the polyline's first
-       point after the frame's four clicks, and for the breadth after it. */
-    function pointerQuiet() {
-        photoFrame.classList.toggle('is-line-held', guiding() || boxDraw?.moved === true
-            || (measureMode === 'sector' && measurePoints.length > 0));
     }
     /* A FINGER OR THE WHEEL MOVED THE PICTURE (29.11.2026, on the phone:
        „beim Schieben und Ziehen ruckelt alles stark und es hängt"). The
@@ -11837,7 +11826,6 @@ export function mountPhotoWindow(host) {
         measureMode = mode;
         measurePoints = [];
         photoFrame.classList.add('is-calibrating');
-        pointerQuiet();   // another tool in mid-measure: nothing hangs at the pointer any more
         for (const [name, id] of Object.entries(MEASURE_BUTTONS)) {
             document.getElementById(id).classList.toggle('is-active', mode === name);
         }
@@ -11921,7 +11909,6 @@ export function mountPhotoWindow(host) {
         removeAnchor = null;
         calibrating = [];
         photoFrame.classList.add('is-calibrating');
-        pointerQuiet();
         calibrationHint(CALIBRATE_HINT());
         toolChoiceSync();
     }
