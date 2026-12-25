@@ -1624,6 +1624,45 @@ body.detail-collapsed .detail { width: var(--grip-width); }
         color: #fff;
     }
 }
+/* THE WHOLE PICTURE IN THE UPPER RIGHT CORNER while the live one is magnified
+   (liveoverview.js). Its width is a share of the stage, --overview-share per
+   cent — the script reads it here, the height follows the picture. No cap: a
+   large screen gets a large one. White with a dark seam and a dark veil, not
+   the accent: it lies in the picture (measures keep out of it likewise). */
+.microscope-stage { --overview-share: 22; }
+.microscope-overview {
+    position: absolute;
+    top: .6rem;
+    right: .6rem;
+    z-index: 3;
+    box-sizing: content-box;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--ground-3);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+    cursor: move;
+    touch-action: none;
+}
+.microscope-overview canvas { display: block; width: 100%; height: 100%; }
+.microscope-overview span {
+    position: absolute;
+    box-sizing: border-box;
+    border: 2px solid #fff;
+    outline: 1px solid rgba(0, 0, 0, .6);
+    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .45);
+    pointer-events: none;
+}
+/* The hints at the top keep clear of it: in the middle of what is left. */
+.microscope-stage.has-overview :is(#microscope-measure-banner, #microscope-balance-banner) {
+    left: calc(var(--field-height) + 1.9rem);
+    right: calc(var(--overview-share) * 1% + 1.4rem);
+    width: fit-content;
+    max-width: none;
+    margin-inline: auto;
+    transform: none;
+}
 .microscope-measure-stats {
     position: absolute;
     top: .6rem;
@@ -1852,8 +1891,9 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     margin-inline: auto;
     transform: none;
 }
+.microscope-stage.has-stats.has-overview #microscope-measure-banner { right: calc(var(--overview-share) * 1% + 1.4rem); }
 @media (max-width: 860px) {
-    .microscope-stage.has-stats #microscope-measure-banner { left: .6rem; top: auto; bottom: 3.2rem; }
+    .microscope-stage.has-stats.has-stats #microscope-measure-banner { left: .6rem; right: .6rem; top: auto; bottom: 3.2rem; }
 }
 .microscope-calibrate p { margin: 0; }
 .microscope-cal-length-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; }

@@ -700,7 +700,7 @@ muss. Bis er klickt, hängen die Anfragen der Seite einfach.
 | GET | `/api/events` | Server-Sent Events, siehe unten. Hält die Kamera an, solange die Verbindung offen ist. |
 | POST | `/api/settings` | Body JSON mit einem Teil der Einstellungen (siehe `settings`). Antwort: dasselbe JSON wie `/api/status`. |
 | POST | `/api/whitebalance` | Einmaliger automatischer Weißabgleich — ohne Body über das ganze Bild, mit `{"rect": …}` nur über diesen Bereich (siehe unten). Antwort 200, JSON. |
-| GET | `/api/frame.jpg` | *freiwillig:* ein einzelnes Vorschaubild. YASAIMAPP braucht es nicht, MicroCam hat es. |
+| GET | `/api/frame.jpg` | *empfohlen:* das neueste Bild des Livestroms als einzelnes JPEG, in derselben Größe und Spiegelung. YASAIMAPP holt es beim Stapeln, bis zu elfmal in der Sekunde, und viermal in der Sekunde für das kleine Übersichtsbild, wenn das Livebild vergrößert ist. Ohne diesen Pfad geht das Stapeln nicht, und das Übersichtsbild bleibt in Firefox stehen. |
 
 **Das Foto ist nie ein Bild aus dem Livestrom.** Die Maßstab-Vorlagen in
 YASAIMAPP rechnen in µm pro Pixel des vollen Sensors. Deshalb muss jedes Foto

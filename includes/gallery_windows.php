@@ -442,6 +442,12 @@ function gallery_windows_render(): void
                         </div>
                     </div>
                     <div class="microscope-measure-stats" id="microscope-measure-stats" hidden></div>
+                    <?php /* The whole picture with the part in sight, while the
+                         live picture is magnified (liveoverview.js). No stop
+                         for the tab key: the keyboard has Y and nothing to
+                         drag here. */ ?>
+                    <button type="button" class="microscope-overview" id="microscope-overview" tabindex="-1"
+                            aria-label="<?= h(t('Ganzes Bild mit dem sichtbaren Ausschnitt')) ?>" hidden><canvas></canvas><span></span></button>
                     <div class="microscope-cal-banner" id="microscope-measure-banner" hidden></div>
                     <div class="microscope-cal-banner" id="microscope-balance-banner" hidden><?= h(t('Zieh ein Rechteck über eine helle Stelle ohne Pilz. Esc bricht ab.')) ?></div>
                     <?php /* The still a calibration is drawn on, and the line

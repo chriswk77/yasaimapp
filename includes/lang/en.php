@@ -9470,6 +9470,10 @@ return [
         => 'White balance from an area: drag a rectangle over a bright, empty spot. In the live picture the right mouse button does it directly.',
     'Rechte Maustaste ziehen'
         => 'Drag with the right button',
+    'Ganzes Bild mit dem sichtbaren Ausschnitt'
+        => 'Whole picture with the part in sight',
+    '**Vergrößern:** Das Mausrad vergrößert das Livebild. Rechts oben siehst du dann klein das ganze Bild, und ein Rahmen zeigt, wo du gerade bist. Ziehst du den Rahmen, wandert das große Bild mit. {Y} zeigt wieder alles.'
+        => '**Magnifying:** The mouse wheel magnifies the live picture. At the top right you then see the whole picture in small, and a frame shows where you are. Drag the frame and the large picture moves along. {Y} shows everything again.',
     'Weißabgleich nach diesem Bereich'
         => 'white balance from this area',
     '**Weißabgleich:** Zieh im Livebild mit der rechten Maustaste ein Rechteck über eine helle Stelle ohne Pilz. YASAIMAPP gleicht die Farben danach ab. Das geht mit Kameras, die über das kleine Programm laufen. Bei einer Webcam regelt die Kamera die Farben selbst.'

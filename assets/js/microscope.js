@@ -49,6 +49,7 @@ import * as imageZoom from './imagezoom.js';
 import { shortcutsProvide, zoomRows, panRow, windowCovered } from './shortcuts.js';
 import { readCamera, stampJpeg, microOf } from './exifstamp.js';
 import { cpuCanvas, canvasJpeg } from './cpucanvas.js';
+import { liveOverview } from './liveoverview.js';
 
 const MICROCAM = 'http://127.0.0.1:47811';
 // How long a silent request may hang before the permission hint shows.
@@ -2590,17 +2591,61 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
        or hidden, the inset taken or left, the question put or answered —
        which the stage's own attributes tell, so no code path that switches
        one of them has to remember the bar. The bar's own switch is not
-       listened to, or it would wake itself for ever. */
+       listened to, or it would wake itself for ever.
+       NOR IS A SWITCH THAT CHANGES NOTHING (26.12.2026): writing `hidden =
+       true` on what is hidden already counts as a change to the observer,
+       and quickDraw does that at every pass — measured, the resting stage
+       redrew itself with every frame of the screen. */
     let barQueued = false;
     function queueScaleBar() {
         if (barQueued) return;
         barQueued = true;
-        requestAnimationFrame(() => { barQueued = false; drawScaleBar(); quickDraw(); });
+        requestAnimationFrame(() => { barQueued = false; drawScaleBar(); quickDraw(); overview.sync(); });
     }
     new MutationObserver((records) => {
-        if (records.some((r) => r.target !== scaleBar)) queueScaleBar();
-    }).observe(stage, { subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+        if (records.some((r) => r.target !== scaleBar && r.oldValue !== r.target.getAttribute(r.attributeName))) queueScaleBar();
+    }).observe(stage, { subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['hidden', 'class'] });
     new ResizeObserver(queueScaleBar).observe(stage);
+
+    /* THE WHOLE PICTURE IN THE CORNER WHILE MAGNIFIED (liveoverview.js). Not
+       while a stack grows: the live picture stands small in a corner then
+       anyway, and the camera program's frames belong to the stack.
+       FROM /api/frame.jpg, as the stack's (grab says why: Firefox hands a
+       canvas only the stream's first frame). A camera program without it
+       gives what the <img> gives, and is asked again after a while. */
+    const overview = liveOverview({
+        stage,
+        box: el('microscope-overview'),
+        frame: () => (stackView.hidden ? stageFrame() : null),
+        zoom: () => liveZoom,
+        paused: () => press !== null || take.disabled,
+        draw: async (g) => {
+            const s = session;
+            if (!s) return false;
+            const { canvas } = g;
+            if (s.stream) {
+                if (!(video.videoWidth > 0)) return false;
+                drawOriented(g, video, canvas.width, canvas.height);
+                return true;
+            }
+            if (!(s.noFrameUntil > performance.now())) {
+                try {
+                    const answer = await camFetch('/api/frame.jpg', {}, { signal: s.abort.signal });
+                    if (!answer.ok) throw new Error(String(answer.status));
+                    const bitmap = await createImageBitmap(await answer.blob());
+                    if (session === s) g.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+                    bitmap.close();
+                    return session === s;
+                } catch {
+                    if (session !== s) return false;
+                    s.noFrameUntil = performance.now() + 10000;
+                }
+            }
+            if (!(live.naturalWidth > 0)) return false;
+            g.drawImage(live, 0, 0, canvas.width, canvas.height);
+            return true;
+        },
+    });
 
     // --- Quick measuring on the live picture --------------------------------
 
@@ -3019,7 +3064,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         balanceRight = false;
         const right = e.button === 2;
         if (right ? !balanceOffered() || e.target.closest?.('.microscope-measure-rail, button, input')
-            : !balancePicking || e.button !== 0) return;
+            : !balancePicking || e.button !== 0 || e.target.closest?.('.microscope-overview')) return;
         const f = stageFrame();
         if (!f) return;
         balanceRight = right;
