@@ -1466,6 +1466,9 @@
 
 /* While calibrating, the frame aims instead of panning. */
 .photo-window-image.is-calibrating { cursor: var(--aim-cursor); }
+.photo-window-image.is-calibrating.is-framing { cursor: var(--frame-cursor); }
+/* A line hangs at the pointer: it shows the place, the ring would only lie on it (app.css, --aim-cursor). */
+.photo-window-image.is-calibrating.is-line-held { cursor: crosshair; }
 /* The held space bar shows the hand — TWO classes, so it outranks the
    crosshair above whatever mode is armed (29.08.2026). */
 .photo-window-image.is-space-pan,
@@ -2489,6 +2492,7 @@
 /* The white balance's frame (photowindow.js, wbPick): drawn over the
    picture while it is dragged, a crosshair while the tool waits. */
 .photo-window-image.is-wb-picking { cursor: var(--aim-cursor); }
+.photo-window-image.is-wb-picking:active:not(.is-space-pan) { cursor: crosshair; }   /* the frame hangs at the pointer */
 .photo-wb-rect {
     position: absolute;
     z-index: 8;

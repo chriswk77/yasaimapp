@@ -2690,6 +2690,8 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         for (const n of quickRail.querySelectorAll('[data-needs-scale]')) n.hidden = !there;
         zoneDraw(frame);
         stage.classList.toggle('is-measuring', there && quickTool !== null);
+        // From the first point on a line rides with the pointer; the pink ring steps back (app.css, --aim-cursor).
+        stage.classList.toggle('is-line-held', quickPoints.length > 0);
         for (const name of ['line', 'rect']) quickButton(name).classList.toggle('is-active', quickTool === name);
         const stats = quickButton('stats');
         stats.classList.toggle('is-active', quickStatsShown);

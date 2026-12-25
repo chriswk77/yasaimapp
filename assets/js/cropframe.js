@@ -116,7 +116,7 @@ export function cropFrame(frame, image, zoomState, changed) {
     // The grips: which way each pulls from the middle, and the way it points in degrees.
     const GRIPS = { n: [0, -1, 270], e: [1, 0, 0], s: [0, 1, 90], w: [-1, 0, 180], nw: [-1, -1, 225], ne: [1, -1, 315], se: [1, 1, 45], sw: [-1, 1, 135] };
     function cursorOf(grab) {
-        if (grab === 'draw') return 'var(--aim-cursor)';   // the pink ring (app.css)
+        if (grab === 'draw') return 'var(--frame-cursor)';   // the pink cross (app.css)
         if (grab === 'move') return 'move';
         if (grab === 'turn') return press ? 'grabbing' : 'grab';
         const way = Math.round((GRIPS[grab][2] + box.a + 360) % 180 / 45) % 4;
