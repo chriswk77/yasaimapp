@@ -10011,16 +10011,15 @@ export function mountPhotoWindow(host) {
         pointerQuiet();
         inLayerColour(drawOverlayNow);
     }
-    /* THE PINK RING ONLY WHERE NOTHING HANGS AT THE POINTER (app.css,
+    /* THE PINK CROSS ONLY WHERE NOTHING HANGS AT THE POINTER (app.css,
        --aim-cursor says why): from the first click on a line, a rectangle or
        an ellipse rides along and shows the place by itself. Asked here,
        because every click, every Escape and every step of a cutout ends in
-       drawOverlay — so the ring is back by itself for the polyline's first
+       drawOverlay — so the pink is back by itself for the polyline's first
        point after the frame's four clicks, and for the breadth after it. */
     function pointerQuiet() {
         photoFrame.classList.toggle('is-line-held', guiding() || boxDraw?.moved === true
             || (measureMode === 'sector' && measurePoints.length > 0));
-        photoFrame.classList.toggle('is-framing', measureMode === 'crop');
     }
     /* A FINGER OR THE WHEEL MOVED THE PICTURE (29.11.2026, on the phone:
        „beim Schieben und Ziehen ruckelt alles stark und es hängt"). The

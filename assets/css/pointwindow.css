@@ -1227,7 +1227,7 @@ body.detail-collapsed .detail { width: var(--grip-width); }
 #photo-subject-window.is-microscope .photo-subject-frame {
     grid-area: picture;
     position: relative;
-    cursor: var(--frame-cursor);   /* a click sets the crop frame (cropframe.js) */
+    cursor: var(--aim-cursor);   /* a click sets the crop frame (cropframe.js) */
     min-height: 0;
     overflow: hidden;
     touch-action: none;
@@ -1528,7 +1528,7 @@ body.detail-collapsed .detail { width: var(--grip-width); }
 .microscope-stage.is-measuring,
 .microscope-stage.is-measuring.is-zoomed,
 .microscope-stage.is-measuring.is-zoomed:active { cursor: var(--aim-cursor); }
-/* A line hangs at the pointer: it shows the place, the ring would only lie on it (app.css, --aim-cursor). */
+/* A line hangs at the pointer: it shows the place, the pink cross would only lie on it (app.css, --aim-cursor). */
 .microscope-stage.is-measuring.is-line-held,
 .microscope-stage.is-measuring.is-line-held.is-zoomed:active { cursor: crosshair; }
 .microscope-measures {
