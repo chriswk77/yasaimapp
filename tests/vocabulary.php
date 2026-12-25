@@ -44,7 +44,7 @@ $stock = array_merge(PHOTO_TITLES_MICRO, ['Lamellen', 'Poren', 'Hyphen Hutdecksc
     'Ektalexcipulum', 'Medullarexcipulum', 'Chrysozystide', 'Gloeozystide', 'Lamprozystide', 'Leptozystide', 'Seta',
     'Generative Hyphe', 'Skeletthyphe', 'Bindehyphe', 'Setalhyphe', 'Exkreszenz']);
 $missing = array_values(array_filter(array_unique($stock),
-    static fn(string $w): bool => !array_key_exists($w, VOCABULARY) && !in_array($w, ['Velum', 'Hymenium', 'Asci', 'Excipulum', 'Capillitium', 'Sklerotium', 'Seta'], true)));
+    static fn(string $w): bool => !array_key_exists($w, VOCABULARY) && !in_array($w, ['Velum', 'Hymenium', 'Asci', 'Excipulum', 'Capillitium', 'Seta'], true)));
 check($missing === [], 'every micro word of the stock has a table entry' . ($missing ? ' — missing: ' . implode(', ', $missing) : ''));
 // The layers as photowindow.js lists them.
 $pw = (string) file_get_contents(__DIR__ . '/../assets/js/photowindow.js');
@@ -66,8 +66,8 @@ check(count(array_unique($shown)) === count($shown)
 
 check(vocab('Sporen') === 'Spores' && vocab(' cheilozystiden ') === 'Cheilocystidia'
     && vocab('HDS (Hutdeckschicht)') === 'Pileipellis', 'a stock word is shown international, whatever its case');
-check(vocab('Belegfoto') === 'Belegfoto' && vocab('Sklerotium') === 'Sklerotium' && vocab('Mein Wort') === 'Mein Wort'
-    && vocab(null) === '', 'a macro name, a word of both lists and a word of one\'s own stand as they are');
+check(vocab('Belegfoto') === 'Belegfoto' && vocab('Sklerotium') === 'Sclerotium' && vocab('Mein Wort') === 'Mein Wort'
+    && vocab(null) === '', 'a macro name and a word of one\'s own stand as they are, the word of both lists in its Latin form');
 
 echo $failed ? "\n$failed failed.\n" : "\nAll good.\n";
 exit($failed ? 1 : 0);

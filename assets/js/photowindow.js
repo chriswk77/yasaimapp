@@ -12539,15 +12539,15 @@ export function mountPhotoWindow(host) {
             // Typing filters, empty shows everything: the field is mostly
             // empty, and then the whole list IS the answer.
             // Either word finds it — the shown („spo") and the stored („spor").
-            const fits = (w, shown) => typed === '' || w.toLowerCase().includes(typed) || shown(w).toLowerCase().includes(typed);
+            const fits = (w) => typed === '' || w.toLowerCase().includes(typed) || vocab(w).toLowerCase().includes(typed);
             list.innerHTML = '';
             const there = new Set();
-            const put = (w, shown) => {
+            const put = (w) => {
                 // „Velum" stands in both lists and is one name; a filtered list says it once.
                 if (typed !== '' && there.has(w)) return;
                 there.add(w);
                 const row = document.createElement('li');
-                row.textContent = shown(w);
+                row.textContent = vocab(w);
                 row.addEventListener('pointerdown', (e) => {
                     e.preventDefault();          // the caret stays in the field
                     field.value = vocab(w);
@@ -12557,8 +12557,8 @@ export function mountPhotoWindow(host) {
                 list.append(row);
             };
             // In the menu's groups, their heads only over the whole list: a few hits need none.
-            for (const { head, within, words, shown } of titleGroups(measureStyle)) {
-                const hits = words.filter((w) => fits(w, shown));
+            for (const { head, within, words } of titleGroups(measureStyle)) {
+                const hits = words.filter(fits);
                 if (typed === '' && hits.length) {
                     const row = document.createElement('li');
                     row.className = 'is-head';
@@ -12567,7 +12567,7 @@ export function mountPhotoWindow(host) {
                     row.addEventListener('pointerdown', (e) => e.preventDefault());
                     list.append(row);
                 }
-                for (const w of hits) put(w, shown);
+                for (const w of hits) put(w);
             }
             if (there.size === 0) { closeList(); return; }
             list.hidden = false;
@@ -13006,13 +13006,13 @@ export function mountPhotoWindow(host) {
        beneath. The menu keeps these lists as they stand. */
     const MEASURE_COLUMNS = [
         ['macro', () => t('Makro'), ['Lamellen', 'Poren']],
-        ['basidio', () => t('Basidiomycota'), ['Velum', 'Pileozystiden', 'Huthaare', 'Basidien', 'Zystiden',
+        ['basidio', () => t('Basidiomyceten'), ['Velum', 'Pileozystiden', 'Huthaare', 'Basidien', 'Zystiden',
             'Pleurozystiden', 'Cheilozystiden', 'Kaulozystiden', 'Capillitium']],
         /* „ZYSTIDEN" WITHOUT A PLACE IN THE WORD (23.12.2026): for the crusts
            and polypores, which have no gill whose face or edge pleuro- and
            cheilo- could name (photos.php, PHOTO_TITLES_MICRO). The place is
            still one — the hymenium's level face —, the kind is the mark. */
-        ['asco', () => t('Ascomycota'), ['Asci', 'Paraphysen', 'Randhaare', 'Excipulum']],
+        ['asco', () => t('Ascomyceten'), ['Asci', 'Paraphysen', 'Randhaare', 'Excipulum']],
         /* THE HYPHAE BY THEIR PLACE, THEIR KIND AS THE MARK
            (18.11.2026, after sorting it out: „Hyphenbreite in der Lamelle,
            Hyphenbreite an der Hutdeckschicht, Hyphen am Stiel, dann Hyphen,
@@ -14083,9 +14083,9 @@ export function mountPhotoWindow(host) {
                         into.append(el);
                         return el;
                     };
-                    const fill = (rows, { words, shown }) => {
+                    const fill = (rows, { words }) => {
                         for (const w of words) {
-                            const row = pickRow(rows, 'word:' + w, shown(w));
+                            const row = pickRow(rows, 'word:' + w, vocab(w));
                             if (titleOwn(w)) titleBin(row, w);
                         }
                     };

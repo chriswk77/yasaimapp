@@ -18,12 +18,14 @@
  * goes back through `vocabStored()`, so „Spores" typed is „Sporen" kept.
  *
  * WHAT STAYS NATIONAL: the macro picture names (Belegfoto, Hauptmotiv …,
- * the woods' words; a later English catalog may take them through t()) —
- * and so „Sklerotium", which stands in BOTH lists as one stored word: a
- * gallery head cannot tell a macro sclerotium from a micro one, and the
- * same picture must not be named two ways —,
+ * the woods' words; a later English catalog may take them through t()),
  * the tool words „Beschriftung" and „Ausschnitte", and the plate's
  * Fundangaben. A word somebody made up stands as it was typed.
+ *
+ * „SCLEROTIUM" STANDS IN BOTH LISTS as one stored word, and a gallery head
+ * cannot tell a macro sclerotium from a micro one: it can have one form
+ * only. Until 25.12.2026 that was the German one, the only one among forty
+ * international micro names; now it is the Latin one, in Makro too.
  *
  * THE SHORT FORM (22.11.2026, plateparts.js labelWord): the plate's label
  * may stand abbreviated — Cheilo, Pleuro, Caulo, Pileo. „Pileipellis" has
@@ -68,12 +70,13 @@ const WORDS = {
     'Schnallen Hymenium': ['Clamps hymenium'],
     'Schnallen Hut': ['Clamps pileus'],
     'Schnallen Stiel': ['Clamps stipe'],
-    'Hyphen hymenial': ['Hyphae hymenial'],
+    'Hyphen hymenial': ['Hyphae hymenium'],   // as „Clamps hymenium", „Setae hymenium" (25.12.2026)
     'Hyphen Kontext': ['Hyphae context'],
     'Hyphen Stiel': ['Hyphae stipe'],
     'Hyphen Hutdeckschicht': ['Hyphae pileipellis'],
     'Myzel': ['Mycelium'],
     'Kristalle': ['Crystals'],
+    'Sklerotium': ['Sclerotium'],
     'Lamellen': ['Lamellae'],
     'Poren': ['Pores'],
     // Retired layers that older measures still carry (photowindow.js, MEASURE_COLUMNS says why they went).
@@ -152,8 +155,7 @@ export const vocabPhrase = (name) => String(name ?? '').split(' · ').map(vocab)
  * for the underside, whether gills, tubes or spines. A word the table does
  * not know (one of one's own) stands as typed, as everywhere. „Velum",
  * „Detail", „Habitat" and „Arrangement" are the same word in both
- * languages and need no row; „Sklerotium" gets its Latin form here, where nobody has to tell a
- * macro picture from a micro one.
+ * languages and need no row; „Sklerotium" has its Latin form in WORDS.
  */
 const PLATE_MACRO = {
     'Belegfoto': 'Voucher',
@@ -169,7 +171,6 @@ const PLATE_MACRO = {
     'Sporenpulver': 'Spore print',
     'Makrochemie SPP': 'Macrochemistry spore print',
     'Exsikkat': 'Exsiccatum',
-    'Sklerotium': 'Sclerotium',
 };
 const PLATE_FORMS = new Map(Object.entries(PLATE_MACRO).map(([german, shown]) => [key(german), shown]));
 

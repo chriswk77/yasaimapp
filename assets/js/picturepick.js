@@ -52,6 +52,7 @@ import { presetFit, presetFitKnown, presetScale } from './presetfit.js';
 import { readMicro } from './exifstamp.js';
 import { originalHead } from './originalcache.js';
 import { titleGroups } from './titlegroups.js';
+import { vocab } from './vocabulary.js';
 import { readableDate } from './dates.js';
 
 /** How many saves run side by side — the server and the cloud behind it belong to someone else. */
@@ -292,7 +293,7 @@ export function mountPicturePick(host) {
         // Grouped as in the photo window's menu (titlegroups.js).
         for (const group of titleGroups(host.measureStyle())) {
             const g = optgroup(nameSelect, group.within ? `${group.within} · ${group.head}` : group.head);
-            for (const w of group.words) option(g, w, group.shown(w));
+            for (const w of group.words) option(g, w, vocab(w));
         }
     }
     /* ONE MEDIUM per dropdown: a series lies in one medium; whoever needs

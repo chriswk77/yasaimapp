@@ -34,33 +34,31 @@ export const GROUP_HEADS = {
     gasteroid: () => t('Bauchpilze'),
 };
 
-const asIs = (word) => String(word ?? '').trim();
-const abc = (words, shown) => [...words].sort((a, b) => shown(a).localeCompare(shown(b), 'de', { sensitivity: 'base', numeric: true }));
+const abc = (words) => [...words].sort((a, b) => vocab(a).localeCompare(vocab(b), 'de', { sensitivity: 'base', numeric: true }));
 
 /**
  * @param {object} style  the account's measure style
- * @returns {{key: string, head: string, within: ?string, words: string[], shown: (word: string) => string}[]}
- *          the groups that hold a name; `within` the head several share, `shown` how a word is written
+ * @returns {{key: string, head: string, within: ?string, words: string[]}[]}
+ *          the groups that hold a name, the words as stored; `within` the head several share
  */
 export function titleGroups(style) {
     const macro = style?.photo_titles_macro;
     const micro = style?.photo_titles_micro;
     // An account from before the two lists has the one.
     if (!macro && !micro) {
-        const words = abc(style?.photo_titles ?? [], vocab);
-        return words.length ? [{ key: 'all', head: t('Motivnamen'), within: null, words, shown: vocab }] : [];
+        const words = abc(style?.photo_titles ?? []);
+        return words.length ? [{ key: 'all', head: t('Motivnamen'), within: null, words }] : [];
     }
     const out = [];
-    const add = (key, head, words, { within = null, shown = vocab } = {}) => {
-        if (words.length) out.push({ key, head, within, words, shown });
+    const add = (key, head, words, within = null) => {
+        if (words.length) out.push({ key, head, within, words });
     };
-    // The macro names are German words, shown as they are stored.
-    add('macro', t('Makro'), abc(macro ?? [], asIs), { shown: asIs });
+    add('macro', t('Makro'), abc(macro ?? []));
 
     const asco = Object.entries(style.photo_titles_micro_groups?.asco ?? {});
     const basidio = Object.entries(style.photo_titles_micro_groups?.basidio ?? {});
     if (!asco.length && !basidio.length) {
-        add('micro', t('Mikro'), abc(micro ?? [], vocab));
+        add('micro', t('Mikro'), abc(micro ?? []));
         return out;
     }
     const left = new Set(micro ?? []);
@@ -74,11 +72,11 @@ export function titleGroups(style) {
     const cups = take(all(asco));
     const parts = basidio.map(([key, words]) => [key, take(words)]);
 
-    add('general', t('Mikro allgemein'), abc(general, vocab));
+    add('general', t('Mikro allgemein'), abc(general));
     add('hyphae', GROUP_HEADS.hyphae(), hyphae);
     add('asco', t('Ascomyceten'), cups);
-    for (const [key, words] of parts) add(key, GROUP_HEADS[key]?.() ?? key, words, { within: t('Basidiomyceten') });
+    for (const [key, words] of parts) add(key, GROUP_HEADS[key]?.() ?? key, words, t('Basidiomyceten'));
     // The account's own, and whatever the groups do not know.
-    add('rest', t('Weitere'), abc([...left], vocab));
+    add('rest', t('Weitere'), abc([...left]));
     return out;
 }
