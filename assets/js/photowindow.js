@@ -9757,7 +9757,8 @@ export function mountPhotoWindow(host) {
     /* THE FINISHED MEASURES STEP ASIDE WHERE ONE MEASURES (asideSync says
        how). Up here for the same reason as frameRect: drawOverlay() and
        toolChoiceSync() reach for it long before its code. */
-    const ASIDE_REACH = 60;     // how near is near, in screen pixels
+    const ASIDE_REACH = 60;     // how near the pointer is near, in screen pixels
+    const ASIDE_TOUCH = 6;      // … and how near what is already set: only what lies on it
     let drawnMeasures = [];     // what the overlay shows: [{ m, numbers, els, runs }]
     let asideAt       = null;   // the pointer over the picture, on the screen — null beside it and for a finger
     let asideFinger   = false;  // the last press was a finger's
@@ -10197,9 +10198,14 @@ export function mountPhotoWindow(host) {
            already shows on the way there and as soon as the pointer goes on.
          – NEAR IS NEAR A LINE OR A NUMBER, not inside a frame: the rim of a
            rectangle round half the picture is in nobody's way in its middle.
-         – FROM THE FIRST CLICK ON the whole measure is kept clear, not only
-           the pointer: everything along its points and the line to the
-           pointer, and round and in the cutout being measured into.
+         – THE POINTER ALONE HAS THE WIDE REACH (25.12.2026: „wurde mir die
+           normale Polygonlinie immer ausgeblendet, obwohl ich mit dem Cursor
+           nicht nah genug dran war"). Until then the measure in hand reached
+           as far as the pointer, along its points and round its cutout — so a
+           line lying a little above the cutout was gone for as long as one
+           measured in it, and nothing on the screen said why. What is set
+           already now drives away only what LIES ON IT (ASIDE_TOUCH): what
+           crosses its lines, and what stands in or across the cutout.
          – THE ONE JUST FINISHED STAYS until the pointer goes on (measuredJust),
            or one would never see whether it sits. Under M too, where every
            measure used to be gone the moment it was done.
@@ -10256,12 +10262,14 @@ export function mountPhotoWindow(host) {
         }
         return runs;
     }
-    /** What is to be kept clear: the pointer, and with a measure begun its points up to it and its cutout. */
+    /** What is to be kept clear, each run with its own reach: the pointer widely,
+     *  a measure begun — its points up to the pointer, its cutout — only where something lies on it. */
     function asideZone() {
         const at = asideAt === null ? null : clientNatural(...asideAt)?.p ?? null;
         const zone = [];
+        if (at) zone.push({ ...asideRun([at]), reach: screenUnits(ASIDE_REACH) });
         const line = [...(calibrating ?? measurePoints), ...(at ? [at] : [])];
-        if (line.length) zone.push(asideRun(line));
+        if (line.length > 1) zone.push(asideRun(line));
         if (boxDraw !== null) zone.push(asideRun([boxDraw.start, boxDraw.now]));
         if (frameRect !== null) {
             const across = measureAcross(frameRect.m);
@@ -10296,12 +10304,12 @@ export function mountPhotoWindow(host) {
         if (measuredJust !== null && (!tool || setting || asideAt === null || measuredJust.at === null
             || Math.hypot(asideAt[0] - measuredJust.at[0], asideAt[1] - measuredJust.at[1]) > ASIDE_REACH)) measuredJust = null;
         const zone = tool && !asideFinger ? asideZone() : [];
-        const reach = screenUnits(ASIDE_REACH);
+        const touch = screenUnits(ASIDE_TOUCH);
         for (const d of drawnMeasures) {
             const inHand = tool && (d.m === frameRect?.m || d.m === measuredJust?.m);
             const picked = !setting && d.m === measureFocus && d.m !== measuredLast;
             const aside = tool && !inHand && !picked && (asideFinger ? setting
-                : zone.length > 0 && (d.runs ??= asideRuns(d)).some((run) => zone.some((z) => runsNear(z, run, reach))));
+                : zone.length > 0 && (d.runs ??= asideRuns(d)).some((run) => zone.some((z) => runsNear(z, run, z.reach ?? touch))));
             for (const g of d.els) {
                 g.classList.toggle('is-aside', aside);
                 g.classList.toggle('is-in-hand', inHand);
