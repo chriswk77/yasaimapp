@@ -137,6 +137,15 @@ export function wheelWithCtrl(e) {
     return !!e.ctrlKey && controlDown;
 }
 
+/** Whether a turn came from a trackpad and not from a mouse (above). The unit is asked for first. */
+export function wheelFromPad(e) {
+    if (e.deltaMode !== 0) return false;
+    if (/Firefox\//.test(navigator.userAgent)) return true;
+    const raw = e.deltaY || e.deltaX;
+    const old = e.deltaY ? e.wheelDeltaY : e.wheelDeltaX;
+    return typeof old === 'number' && old !== 0 ? old === -3 * raw : !Number.isInteger(raw);
+}
+
 /**
  * The step a turn of the wheel gives a size or a soft edge: positive is
  * more. Ask it BEFORE anything reads e.deltaY (Firefox, above). 0 where a
@@ -146,14 +155,7 @@ export function wheelStep(e) {
     const mode = e.deltaMode;
     const raw = e.deltaY || e.deltaX;
     if (!raw) return 0;
-    let pad;
-    if (mode !== 0) pad = false;
-    else if (/Firefox\//.test(navigator.userAgent)) pad = true;
-    else {
-        const old = e.deltaY ? e.wheelDeltaY : e.wheelDeltaX;
-        pad = typeof old === 'number' && old !== 0 ? old === -3 * raw : !Number.isInteger(raw);
-    }
-    if (!pad) {
+    if (!wheelFromPad(e)) {
         /* THE MOUSE TWICE AS QUICK (13.11.2026: „wenn ich … Shift
            drücke und das Mausrad dabei drehe, ändert sich die Stiftgröße zu
            langsam … das musst du schneller machen"): a notch of 100 px six

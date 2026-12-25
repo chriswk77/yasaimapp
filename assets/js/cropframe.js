@@ -56,7 +56,7 @@
  */
 
 import { t } from './i18n.js';
-import { wheelStep } from './shortcuts.js';
+import { wheelStep, wheelFromPad } from './shortcuts.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const SLACK = 5;        // px a click may tremble before it is a drag
@@ -65,7 +65,15 @@ const NOTCH = 12;       // px on the screen between the edges that still snap to
 const LEVEL = 2;        // degrees round upright that snap
 const STEM = 30;        // px from the frame's line to the knob that turns it
 const SMALLEST = 0.03;  // of the picture's width
-const WHEEL = 1.015;    // per step of the wheel; a mouse's notch is about six (wheelStep)
+/* HOW MUCH A TURN GIVES (25.12.2026: „viel zu langsam. Ich drehe mir einen ab
+   am Mausrad"). It was 1.5 % a step, on the reckoning that a notch is six
+   steps — but a Mac hands over a slowly turned notch as a few pixels or one
+   line, and that is ONE step. So a notch gives 8 % here, and a quick turn or
+   the large notches of Windows, up to ten steps an event, grow by the root of
+   it: at most a good quarter at once. The trackpad sends its steps in a
+   stream and gets a smaller one. */
+const WHEEL_MOUSE = 1.08;
+const WHEEL_PAD = 1.03;
 export const CROP_START = { w: 0.375, h: 0.375 };   // half the height of a 4:3 picture, square
 
 /**
@@ -342,7 +350,7 @@ export function cropFrame(frame, image, zoomState, changed) {
         const p = picture();
         const step = p && !press?.grab ? wheelStep(e) : 0;
         if (!step) return;
-        scale(WHEEL ** step, p);
+        scale(wheelFromPad(e) ? WHEEL_PAD ** step : WHEEL_MOUSE ** (Math.sign(step) * Math.sqrt(Math.abs(step))), p);
         size = { w: box.w / p.w, h: box.h / p.w };
         resized?.(size);
         draw();
