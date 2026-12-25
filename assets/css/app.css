@@ -5197,6 +5197,31 @@ h3 .help-number, h4 .help-number, h5 .help-number, h6 .help-number { font-weight
     .toast.is-going { opacity: 0; }
 }
 
+/* A button's name and what it does (assets/js/tooltip.js). A surface of the
+   page and not a message over it, so it takes the theme's colours, in the
+   make of the microscope's media panel. It never catches the pointer: it
+   may lie over the neighbour one wants to reach next. */
+.tooltip-card {
+    position: fixed;
+    z-index: 4000;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(21rem, calc(100vw - 16px));
+    padding: .6rem .8rem .7rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--ground-2);
+    color: var(--text);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .45);
+    font-size: .88rem;
+    font-weight: 400;
+    line-height: 1.45;
+    text-align: left;
+    pointer-events: none;
+}
+.tooltip-card strong { display: block; }
+.tooltip-card p { margin: .2rem 0 0; }
+
 /* The containers a group is admitted to, above its members. Quieter than
    a member row — it is context, not something to act on here — and the
    icon carries the distinction so no heading has to. */

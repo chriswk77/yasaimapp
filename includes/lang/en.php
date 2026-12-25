@@ -4978,7 +4978,6 @@ return [
         => 'for bent things, along the midline',
     'Länge × Breite, gebogen'
         => 'Length × breadth, bent',
-    'Kernbereich markieren — außen chromatische Aberration (Farbsäume)' => 'Mark the core area — chromatic aberration (colour fringes) outside',
     'Ausschnitt' => 'Crop',
     'Ganzes Bild' => 'Whole picture',
     'Ausschnitt setzen — oder klicke ins Bild' => 'Set a crop — or click in the picture',
@@ -9466,8 +9465,6 @@ return [
         => 'White balance …',
     'Weißabgleich gesetzt.'
         => 'White balance set.',
-    'Weißabgleich nach einem Bereich: Rechteck über eine helle, leere Stelle ziehen. Geht im Livebild auch direkt mit der rechten Maustaste.'
-        => 'White balance from an area: drag a rectangle over a bright, empty spot. In the live picture the right mouse button does it directly.',
     'Rechte Maustaste ziehen'
         => 'Drag with the right button',
     'Ganzes Bild mit dem sichtbaren Ausschnitt'
@@ -11502,4 +11499,21 @@ return [
         => 'at the line: move it, at the square: change the size',
     'Messpunkt setzen'
         => 'set a measuring point',
+    /* The microscope's tooltips (assets/js/tooltip.js, 26.12.2026). */
+    'Kernbereich markieren'
+        => 'Mark the core area',
+    'Zwei Klicks, und du siehst die Länge. Nur zum schnellen Nachsehen: Die Messung wird nicht gespeichert.'
+        => 'Two clicks, and you see the length. Only for a quick look: the measurement is not saved.',
+    'Für Sporen und Zellen: zwei Klicks für die Länge, zwei für die Breite. Wird nicht gespeichert.'
+        => 'For spores and cells: two clicks for the length, two for the width. Not saved.',
+    'Nimmt alle Messungen aus dem Livebild. Deine gespeicherten Fotos bleiben, wie sie sind.'
+        => 'Takes all measurements off the live picture. Your saved photos stay as they are.',
+    'Bei manchen Objektiven bekommt alles am Bildrand farbige Säume (chromatische Aberration). Leg den Kreis um den sauberen Teil, dann siehst du, wo du gut messen und fotografieren kannst. Der Kreis ist nur eine Sichthilfe und kommt nicht mit aufs Foto.'
+        => 'With some objectives everything at the edge of the picture gets colour fringes (chromatic aberration). Put the circle round the clean part, and you see where you can measure and photograph well. The circle is only a visual aid and does not appear in the photo.',
+    'Legt den Maßstab für ein Objektiv fest. Du brauchst dafür ein Objektmikrometer. Einmal je Objektiv genügt, danach stimmt der Maßstab auf jedem Foto.'
+        => 'Sets the scale for an objective. You need a stage micrometer for it. Once per objective is enough, then the scale is right on every photo.',
+    'Zieh ein Rechteck über eine helle, leere Stelle, dann werden die Farben danach abgeglichen. Schneller geht es mit der rechten Maustaste direkt im Livebild.'
+        => 'Draw a rectangle over a bright, empty spot, and the colours are balanced after it. Quicker: with the right mouse button straight in the live picture.',
+    '**Der Kernbereich** ist ein Kreis. Bei manchen Objektiven bekommt alles am Bildrand farbige Säume. Leg den Kreis um den sauberen Teil, dann siehst du, wo du gut messen und fotografieren kannst. Er ist nur eine Sichthilfe, das Foto bleibt ganz.'
+        => '**The core area** is a circle. With some objectives everything at the edge of the picture gets colour fringes. Put the circle round the clean part, and you see where you can measure and photograph well. It is only a visual aid, the photo stays whole.',
 ];

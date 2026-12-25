@@ -422,23 +422,28 @@ function gallery_windows_render(): void
                          as a whole without one; the circle does not, and its
                          block then moves up alone (microscope.js). The id
                          stays on the frame round both: the script reads every
-                         click of either through it. */ ?>
-                    <div class="microscope-rails" id="microscope-measure-rail" hidden>
+                         click of either through it. What each tool does stands
+                         in its tooltip (tooltip.js), beside the rail: below
+                         lies the next tool. */ ?>
+                    <div class="microscope-rails" id="microscope-measure-rail" data-tip-side="right" hidden>
                         <div class="microscope-measure-rail" data-needs-scale>
                             <button type="button" class="button subtle" data-quick="line"
-                                    title="<?= h(t('Strecke')) ?>" aria-label="<?= h(t('Strecke')) ?>"><?= icon('measure-line') ?></button>
+                                    aria-label="<?= h(t('Strecke')) ?>"
+                                    data-tip="<?= h(t('Zwei Klicks, und du siehst die Länge. Nur zum schnellen Nachsehen: Die Messung wird nicht gespeichert.')) ?>"><?= icon('measure-line') ?></button>
                             <button type="button" class="button subtle" data-quick="rect"
-                                    title="<?= h(t('Länge × Breite')) ?>" aria-label="<?= h(t('Länge × Breite')) ?>"><?= icon('measure-rect') ?></button>
+                                    aria-label="<?= h(t('Länge × Breite')) ?>"
+                                    data-tip="<?= h(t('Für Sporen und Zellen: zwei Klicks für die Länge, zwei für die Breite. Wird nicht gespeichert.')) ?>"><?= icon('measure-rect') ?></button>
                             <span class="microscope-measure-rail-line" aria-hidden="true"></span>
                             <button type="button" class="button subtle is-clear" data-quick="clear"
-                                    title="<?= h(t('Messungen löschen')) ?>" aria-label="<?= h(t('Messungen löschen')) ?>"><?= icon('delete') ?></button>
+                                    aria-label="<?= h(t('Messungen löschen')) ?>"
+                                    data-tip="<?= h(t('Nimmt alle Messungen aus dem Livebild. Deine gespeicherten Fotos bleiben, wie sie sind.')) ?>"><?= icon('delete') ?></button>
                         </div>
                         <?php /* The word stays the same in either state —
                              aria-pressed says on. */ ?>
                         <div class="microscope-measure-rail">
                             <button type="button" class="button subtle" data-quick="zone" aria-pressed="false"
-                                    title="<?= h(t('Kernbereich markieren — außen chromatische Aberration (Farbsäume)')) ?>"
-                                    aria-label="<?= h(t('Kernbereich markieren — außen chromatische Aberration (Farbsäume)')) ?>"><?= icon('core-area') ?></button>
+                                    aria-label="<?= h(t('Kernbereich markieren')) ?>"
+                                    data-tip="<?= h(t('Bei manchen Objektiven bekommt alles am Bildrand farbige Säume (chromatische Aberration). Leg den Kreis um den sauberen Teil, dann siehst du, wo du gut messen und fotografieren kannst. Der Kreis ist nur eine Sichthilfe und kommt nicht mit aufs Foto.')) ?>"><?= icon('core-area') ?></button>
                         </div>
                     </div>
                     <div class="microscope-measure-stats" id="microscope-measure-stats" hidden></div>
@@ -539,7 +544,8 @@ function gallery_windows_render(): void
                         <legend class="microscope-side-head">
                             <span><?= icon('objective') ?><?= h(t('Objektiv')) ?></span>
                             <button type="button" class="button subtle small" id="microscope-calibrate-start"
-                                    title="<?= h(t('Objektiv eichen')) ?>" aria-label="<?= h(t('Objektiv eichen')) ?>"><?= icon('ruler') ?></button>
+                                    aria-label="<?= h(t('Objektiv eichen')) ?>"
+                                    data-tip="<?= h(t('Legt den Maßstab für ein Objektiv fest. Du brauchst dafür ein Objektmikrometer. Einmal je Objektiv genügt, danach stimmt der Maßstab auf jedem Foto.')) ?>"><?= icon('ruler') ?></button>
                         </legend>
                         <div class="microscope-objective-list" id="microscope-objectives"></div>
                         <p class="hint-text small" id="microscope-objectives-none" hidden><?= h(t('Noch kein Objektiv geeicht. Klicke rechts neben „Objektiv" auf das Maßstab-Zeichen. Dann bekommt jedes Foto gleich seinen Maßstab.')) ?></p>
@@ -655,8 +661,8 @@ function gallery_windows_render(): void
                         <div class="button-row">
                             <button type="button" class="button subtle small" id="microscope-whitebalance"><?= h(t('Weißabgleich')) ?></button>
                             <button type="button" class="button subtle small" id="microscope-whitebalance-area" aria-pressed="false"
-                                    title="<?= h(t('Weißabgleich nach einem Bereich: Rechteck über eine helle, leere Stelle ziehen. Geht im Livebild auch direkt mit der rechten Maustaste.')) ?>"
-                                    aria-label="<?= h(t('Weißabgleich nach einem Bereich')) ?>"><?= icon('select-area') ?></button>
+                                    aria-label="<?= h(t('Weißabgleich nach einem Bereich')) ?>"
+                                    data-tip="<?= h(t('Zieh ein Rechteck über eine helle, leere Stelle, dann werden die Farben danach abgeglichen. Schneller geht es mit der rechten Maustaste direkt im Livebild.')) ?>"><?= icon('select-area') ?></button>
                         </div>
                     </fieldset>
                 </div>

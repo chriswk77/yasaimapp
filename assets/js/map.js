@@ -40,6 +40,7 @@ import * as chat from './chat.js';
 import './autoheight.js';
 import './fullscreen.js';
 import './clock.js';
+import './tooltip.js';
 import { inShell, shellOpen, onShell } from './shellframe.js';
 import './scrollkeep.js';
 // The same kind: an X in every filled text field. It skips fields that

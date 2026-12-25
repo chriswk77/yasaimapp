@@ -530,7 +530,8 @@ function page_footer(array $options = []): void
                           'assets/js/toast.js', 'assets/js/folds.js', 'assets/js/clearable.js',
                           'assets/js/viewport.js', 'assets/js/droparea.js', 'assets/js/quietsave.js',
                           'assets/js/eszett.js', 'assets/js/headerchat.js', 'assets/js/scrollkeep.js',
-                          'assets/js/fullscreen.js', 'assets/js/shellframe.js', 'assets/js/clock.js'],
+                          'assets/js/fullscreen.js', 'assets/js/shellframe.js', 'assets/js/clock.js',
+                          'assets/js/tooltip.js'],
                          $options['scripts'] ?? []) as $file) {
         printf('<script type="module" src="%s"></script>' . "\n", h(asset_url($file)));
     }
