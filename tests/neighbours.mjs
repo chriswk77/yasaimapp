@@ -30,6 +30,9 @@
  *     (php admin/demodata.php --new)
  */
 
+// @for assets/css/*.css modules/*/assets/css/*.css | padding|margin|font-size|height|display|align|gap
+// @by-hand wants the local server, Chrome and anna from admin/demodata.php
+
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync, existsSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

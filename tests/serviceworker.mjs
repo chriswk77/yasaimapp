@@ -21,6 +21,9 @@
  * the real one drifted away.
  */
 
+// @for sw.js assets/js/legacy.js assets/js/areas.js
+// @for **.js **.php | \bcaches\b|STORE_NAME
+
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';

@@ -22,6 +22,8 @@
  * Everything created is removed again at the end.
  */
 
+// @for assets/css/app.css | organize-dialog-check
+
 declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli') {

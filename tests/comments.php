@@ -17,6 +17,8 @@
  * business; only one the browser would really receive counts.
  */
 
+// @for *.php pages/*.php includes/*.php admin/*.php api/v1/*.php cronjobs/*.php modules/**.php | <!--
+
 declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli') {

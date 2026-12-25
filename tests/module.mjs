@@ -34,6 +34,9 @@
  * — and a test you learn to look past is none.
  */
 
+// @for assets/js/*.js modules/*/assets/js/*.js
+// @names
+
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, basename } from 'node:path';

@@ -23,6 +23,9 @@
  * into the anchor computation.
  */
 
+// @for *.php includes/**.php pages/*.php admin/*.php api/**.php assets/js/*.js modules/**.php modules/**.js | <svg|viewBox|\bicon(Html|_\w+)?\(
+// @for includes/icons.php
+
 declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli') {

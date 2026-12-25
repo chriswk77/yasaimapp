@@ -21,6 +21,8 @@
  * the page stops at it (includes/help.php), and so does this test.
  */
 
+// @for includes/help.php includes/help/*.php admin/help_views.mjs assets/help/*
+
 declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli') {

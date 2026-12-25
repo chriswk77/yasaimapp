@@ -19,6 +19,8 @@
  * reader is the operator, and there the detail is the help.
  */
 
+// @for *.php api/v1/*.php pages/*.php includes/backup.php includes/*_content.php | getMessage
+
 declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli') {

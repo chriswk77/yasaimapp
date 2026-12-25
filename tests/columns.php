@@ -35,6 +35,9 @@
  * nowhere at all, which is exactly what a renamed column is.
  */
 
+// @for includes/*.php api/v1/*.php admin/*.php pages/*.php modules/**.php index.php login.php | \b(SELECT|INSERT|UPDATE|DELETE|REPLACE|FROM|JOIN|WHERE|SET|VALUES|ORDER BY|GROUP BY)\b|\b[a-z]{1,3}\.[a-z_]{2,}\b
+// @for migrations/*.sql
+
 declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli') {

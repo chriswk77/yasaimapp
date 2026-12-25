@@ -29,6 +29,8 @@
  * would need a parser, and a test with false alarms is worse than none.
  */
 
+// @for assets/js/*.js api/v1/*.php
+
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';

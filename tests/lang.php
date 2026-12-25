@@ -22,6 +22,8 @@
  * by token, because the loaded array has already lost the duplicate.
  */
 
+// @for includes/lang/*.php modules/*/lang/*.php
+
 declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli') {

@@ -23,6 +23,8 @@
  * will sooner or later write them differently.
  */
 
+// @for assets/css/*.css modules/*/assets/css/*.css | padding|font-size|height|--(button|field)
+
 declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli') {

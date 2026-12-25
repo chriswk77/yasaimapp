@@ -32,6 +32,9 @@
  * Against the demodata fixture (anna, ben). No configuration is changed.
  */
 
+// @for *.php pages/*.php includes/*.php admin/*.php api/v1/*.php cronjobs/*.php assets/js/*.js | [Mm]odule
+// @for includes/modules.php
+
 declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli') {

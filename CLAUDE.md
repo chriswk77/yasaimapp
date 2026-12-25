@@ -104,6 +104,17 @@ The scale:
 | logic inside one file | the test that belongs to that file, if there is one |
 | a contract — API fields, SQL, the service worker, migrations | the tests that cover it, and a measurement against reality |
 
+**`node tests/touched.mjs` PICKS THEM AND RUNS THEM** (25.12.2026: „nur die
+nötigsten Tests"), so nobody has to guess. It compares with origin/main,
+saved or not, reads out of the files which tests reach the changed lines —
+through the functions they call, the scripts they import —, always checks
+the syntax and says which changed files no test looks at. A changed comment
+or a colour runs nothing. `--list` only names them. NOTHING IS ENTERED
+ANYWHERE for a new file; only a test that goes through whole folders carries
+one line saying for which files it is there (`// @for …`), and the script
+reports a test that lacks it. What it cannot know is what no test covers:
+there a look at the thing itself stays the answer.
+
 **A test belongs to what it guards, not to the moment.** `tests/columns.php`
 matters when an SQL string was touched, `tests/serviceworker.mjs` when
 caching rules were or a script opens a store of its own (`caches.open`),
