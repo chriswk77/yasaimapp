@@ -1,7 +1,12 @@
 /**
  * Looks for calls that point into a void.
  *
- *   node tests/module.mjs
+ *   node tests/module.mjs                          every script
+ *   node tests/module.mjs microscope shortcuts     only these
+ *
+ * NAME THE FILES YOU TOUCHED (25.12.2026: „nur die, die die Dateien
+ * betreffen, die du geändert hast"). The question is asked of each file by
+ * itself, so the others have nothing to add to a change they are not in.
  *
  * WHY THIS HAS TO EXIST. This project has no build step: what sits in
  * assets/ goes to the browser as is. So there is also nothing that
@@ -49,6 +54,17 @@ if (existsSync(join(ROOT, 'modules'))) {
         SCRIPTS.push(...readdirSync(folder).filter(f => f.endsWith('.js')).sort().map(f => join(folder, f)));
     }
 }
+
+/* Only the named ones, by file name with or without .js or a path. A name
+   that fits nothing is an error — else a typo would read as „All good.". */
+const WANTED = process.argv.slice(2).map((a) => basename(a).replace(/\.js$/, ''));
+for (const w of WANTED) {
+    if (!SCRIPTS.some((f) => basename(f, '.js') === w)) {
+        console.log(`There is no script ${w}.js.`);
+        process.exit(1);
+    }
+}
+if (WANTED.length > 0) SCRIPTS.splice(0, SCRIPTS.length, ...SCRIPTS.filter((f) => WANTED.includes(basename(f, '.js'))));
 
 /* What the browser brings along. Deliberately kept tight: what is missing
    here speaks up on the first run and then gets added — better that way
@@ -107,10 +123,18 @@ function stripFrom(text, start, inExpression) {
     let i = start;
     const n = text.length;
     let depth = 0;
+    /* WHAT CAME LAST, whitespace dropped — enough for the longest keyword
+       asked about below. It is carried along: until 25.12.2026 every slash
+       trimmed the whole output so far, and on a script of a megabyte that
+       was nearly all of the three minutes this test took. */
+    let last = '';
+    let gap = false;
 
     while (i < n) {
         const c = text[i];
         const two = text.slice(i, i + 2);
+        // Comments, strings and patterns come out as blanks, and so does what they stood between.
+        if (c === '/' || c === '`' || c === '"' || c === "'") gap = true;
 
         if (two === '//') {
             while (i < n && text[i] !== '\n') { out += ' '; i++; }
@@ -127,9 +151,9 @@ function stripFrom(text, start, inExpression) {
         // the preceding character: after a value only division can
         // follow, after a bracket, a comma or an operator only a pattern.
         if (c === '/') {
-            const before = out.replace(/\s+$/, '').slice(-1);
+            const before = last.slice(-1);
             const patternPossible = before === '' || '(,=:[!&|?{};+-*%~^<>'.includes(before)
-                || /\b(return|typeof|case|in|of|do|else)$/.test(out.replace(/\s+$/, ''));
+                || /\b(return|typeof|case|in|of|do|else)$/.test(last);
             if (patternPossible) {
                 out += ' '; i++;
                 let inClass = false;
@@ -180,6 +204,11 @@ function stripFrom(text, start, inExpression) {
             }
         }
         out += c; i++;
+        if (/\s/.test(c)) gap = true;
+        else {
+            last = (last + (gap ? ' ' : '') + c).slice(-12);
+            gap = false;
+        }
     }
     return { out, end: i };
 }
