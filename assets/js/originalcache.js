@@ -47,12 +47,19 @@
  * makes the cache forget its order — an entry the index does not know is
  * found anyway, and one the cache lost is dropped from the index on the
  * next miss.
+ *
+ * WHAT IS MADE OF THE PICTURES LIES HERE TOO, since 27.12.2026 (asideKeep):
+ * the edges the AI filled for a plate's row (edgeshelf.js). The same tick,
+ * the same size, the same order of use — but they are no pictures and are
+ * not counted as such in Offline-Daten.
  */
 
 import { settings } from './settings.js';
 
 const STORE = 'yasaimapp-originals-v1';
 const INDEX_KEY = 'yasaimapp.originals.v1';
+// Where in the store lies what is made of the pictures (asideKeep).
+const ASIDE = `${location.origin}/__originals/aside/`;
 // Decimal, as the sizes are said on the page — 500 MB, not 512 (administration.js, bytesSaid).
 const GB = 1e9;
 /** The sizes a device may choose, in bytes. */
@@ -126,19 +133,35 @@ async function evict(store, index, room, extra = 0, spare = null) {
     }
 }
 
-/** What lies here: bytes and pictures, by the index. */
+/** What lies here: bytes — of everything —, and how many pictures, by the index. */
 export function originalCacheState() {
-    const entries = Object.values(indexRead());
-    return { bytes: entries.reduce((sum, v) => sum + (v.size || 0), 0), count: entries.length, budget: originalBudget() };
+    const entries = Object.entries(indexRead());
+    return {
+        bytes: entries.reduce((sum, [, v]) => sum + (v.size || 0), 0),
+        count: entries.filter(([key]) => !key.startsWith(ASIDE)).length,
+        budget: originalBudget(),
+    };
+}
+
+/* ONE CHANGE OF THE STORE AFTER THE OTHER (27.12.2026). Each reads the
+   index, waits for the store and writes the index back; a plate fetches its
+   originals four at a time, and of four that ended together only the last
+   one's entry was left. The other three lay there uncounted: past the
+   chosen size, and never thrown out. */
+let line = Promise.resolve();
+function inLine(job) {
+    const done = line.then(job);
+    line = done.catch(() => {});
+    return done;
 }
 
 /** Empty the store on this device. */
-export async function originalCacheClear() {
+export const originalCacheClear = () => inLine(async () => {
     try {
         await caches.delete(STORE);
     } catch { /* nothing to take */ }
     indexWrite({});
-}
+});
 
 /** Keep originals on this device, or not — not empties the store. */
 export async function originalKeepingSet(on) {
@@ -150,12 +173,13 @@ export async function originalKeepingSet(on) {
 export async function originalBudgetSet(bytes) {
     if (!ORIGINAL_BUDGETS.includes(bytes)) return;
     settings.set('originalsBudget', bytes);
-    try {
+    await inLine(async () => {
         const store = await caches.open(STORE);
+        const room = await budget();
         const index = indexRead();
-        await evict(store, index, await budget());
+        await evict(store, index, room);
         indexWrite(index);
-    } catch { /* the store will make room on its next keeping */ }
+    }).catch(() => { /* the store will make room on its next keeping */ });
 }
 
 /**
@@ -165,7 +189,8 @@ export async function originalBudgetSet(bytes) {
  * content for ever, and the part before the last slash is no recording but
  * a path of whatever page asked.
  */
-async function keep(key, blob, type, replaces = true) {
+const keep = (key, blob, type, replaces = true) => inLine(() => keepNow(key, blob, type, replaces));
+async function keepNow(key, blob, type, replaces) {
     const store = await caches.open(STORE);
     const index = indexRead();
     const prefix = key.slice(0, key.lastIndexOf('/') + 1);
@@ -192,8 +217,9 @@ async function keep(key, blob, type, replaces = true) {
 }
 
 /** The kept original of a picture, or null — no network. */
-export async function originalPeek(f, kind = 'cloud') {
-    const key = keyOf(f, kind);
+export const originalPeek = (f, kind = 'cloud') => peek(keyOf(f, kind));
+
+async function peek(key) {
     if (!key || !usable()) return null;
     try {
         const hit = await (await caches.open(STORE)).match(key);
@@ -204,6 +230,13 @@ export async function originalPeek(f, kind = 'cloud') {
     } catch {
         return null;
     }
+}
+
+/** Something made of a picture, by its name — or null (see the head of this file). */
+export const asidePeek = (name) => peek(ASIDE + name);
+/** … and laid down, in place of what lay there under this name. Nothing where this device keeps nothing. */
+export async function asideKeep(name, blob) {
+    if (usable()) await keep(ASIDE + name, blob, blob.type, false);
 }
 
 /**

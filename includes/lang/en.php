@@ -5041,6 +5041,8 @@ return [
     'Volle Fotos' => 'Full pictures',
     'Öffnest du am Computer ein Foto, holt YASAIMAPP es in voller Größe. Damit es beim nächsten Öffnen nicht wieder über das Internet kommen muss, bleibt es auf diesem Gerät liegen. Wird der Platz knapp, fallen die Fotos heraus, die du am längsten nicht mehr geöffnet hast. Auf dem Handy bleibt nichts liegen.'
         => 'When you open a picture on a computer, YASAIMAPP fetches it in full size. So that it does not have to come over the internet again next time, it stays on this device. When space runs short, the pictures you have not opened for longest drop out. Nothing is kept on a phone.',
+    'Hier liegt auch, was das KI-Werkzeug in deinen Tafeln an den Fotorändern ergänzt hat. So muss es das nicht jedes Mal neu ausrechnen.'
+        => 'What the AI tool has added at the edges of the pictures in your plates is kept here too. So it does not have to work it out anew each time.',
     'Auf diesem Gerät bleiben keine vollen Fotos liegen. Das geht nur am Computer.' => 'No full pictures are kept on this device. That only works on a computer.',
     '%s auf diesem Gerät · %d Fotos' => '%s on this device · %d pictures',
     'nichts auf diesem Gerät' => 'nothing on this device',

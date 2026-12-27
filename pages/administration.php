@@ -410,6 +410,10 @@ page_header(t('Verwaltung'), [
         <p class="hint-text">
             <?= h(t('Öffnest du am Computer ein Foto, holt YASAIMAPP es in voller Größe. Damit es beim nächsten Öffnen nicht wieder über das Internet kommen muss, bleibt es auf diesem Gerät liegen. Wird der Platz knapp, fallen die Fotos heraus, die du am längsten nicht mehr geöffnet hast. Auf dem Handy bleibt nichts liegen.')) ?>
         </p>
+        <?php /* What else lies in this store has to be said where its size is chosen (edgeshelf.js, 27.12.2026). */ ?>
+        <p class="hint-text">
+            <?= h(t('Hier liegt auch, was das KI-Werkzeug in deinen Tafeln an den Fotorändern ergänzt hat. So muss es das nicht jedes Mal neu ausrechnen.')) ?>
+        </p>
         <div id="originals-cache"><p class="hint-text"><?= h(t('wird nachgesehen …')) ?></p></div>
 
     </section>

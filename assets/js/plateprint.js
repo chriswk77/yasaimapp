@@ -40,7 +40,7 @@ import {
 } from './plateparts.js';
 import { icon } from './icons.js';
 import { sporeImagePxPerUm } from './measurestats.js';
-import { edgePatch, edgeFillsDone, edgeNamed } from './edgefill.js';
+import { edgePatch, edgeFillsDone, edgeNamed, edgeOf } from './edgefill.js';
 import { originalBlob } from './originalcache.js';
 import { mediaLabel } from './media.js';
 import { noteShapes, drawNotes } from './plateannot.js';
@@ -343,7 +343,9 @@ async function previewOf(pic, work) {
     const since = performance.now();
     const preview = await within(loadForDone(pic, pic.src));
     work.times.pictures += performance.now() - since;
-    return preview?.ready ? preview : null;
+    if (!preview?.ready) return null;
+    edgeOf(preview.img, pic.key);
+    return preview;
 }
 /** A picture's original for this one drawing, developed where it is — or null. */
 async function originalOf(pic, work) {
@@ -353,6 +355,7 @@ async function originalOf(pic, work) {
         /* ITS NAME, so the edges a row filled at the last drawing serve this
            one (edgefill.js). Not while a removed place still lacks its patch:
            those pixels are not the picture's last word. */
+        if (use) edgeOf(use.img, pic.key);
         if (use && !lacksPatch(use.img)) edgeNamed(use.img, JSON.stringify([pic.original, pic.size ?? 0, use.w, use.h, pic.develop ?? null]));
         return use;
     })().catch(() => null));

@@ -57,7 +57,7 @@ import { renderPage, jpegBytes, pdfBlob, fileBase } from './plateprint.js';
 import { noteLayers, measureLayers, noteShapes, noteSvg } from './plateannot.js';
 import { ARROW_WEIGHTS, arrowWeightOf, arrowWeightSet, arrowTextLook, arrowWordsGrip, textStep } from './measuredraw.js';
 import { subjectIcon } from './subjecticons.js';
-import { edgePatch, edgeModelNow, edgeModelAsked } from './edgefill.js';
+import { edgePatch, edgeOf, edgeModelNow, edgeModelAsked } from './edgefill.js';
 import * as inpaint from './inpaint.js';
 import { vocab, vocabPhrase } from './vocabulary.js';
 import { hoverPick } from './hoverpick.js';
@@ -2795,6 +2795,7 @@ export function mountPlates(host) {
             const src = ctx.thumbs ? r.obj.thumb : r.obj.src;
             const e = loadFor(r.obj, src, asked.has(src) ? undefined : () => relayoutSoon(el, ctx));
             asked.add(src);
+            if (e.ready && fills) edgeOf(e.img, r.obj.key);
             return e.ready ? e.img : null;
         }, fills ? edge : null);
         const b = unscaled ? null : cell.barOver ? rowBarOver(cell, geo, rows.length, ctx.mm)

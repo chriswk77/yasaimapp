@@ -1125,8 +1125,10 @@ function drawOriginals() {
     name.textContent = t('Volle Fotos');
     const line = document.createElement('div');
     line.className = state.bytes > 0 ? 'item-here' : 'item-data';
+    // No picture is counted where only a plate's filled edges lie here (edgeshelf.js).
     line.textContent = state.bytes > 0
-        ? (state.count === 1 ? t('%s auf diesem Gerät · 1 Foto', bytesSaid(state.bytes))
+        ? (state.count === 0 ? t('%s auf diesem Gerät', bytesSaid(state.bytes))
+            : state.count === 1 ? t('%s auf diesem Gerät · 1 Foto', bytesSaid(state.bytes))
             : t('%s auf diesem Gerät · %d Fotos', bytesSaid(state.bytes), state.count))
         : t('nichts auf diesem Gerät');
     left.append(name, line);

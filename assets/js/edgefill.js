@@ -15,15 +15,20 @@
  * past the edge — it was clicked on the picture.
  *
  * ONLY ON THE PLATE. The photo window, the statistics' tiles and the
- * strip's small previews draw as before; nothing is stored, nothing goes
- * into the picture or its edits.
+ * strip's small previews draw as before; nothing goes into the picture or
+ * its edits.
  *
  * IN THE PICTURE'S PIXELS, NOT THE TILE'S. A patch is a square of the
  * picture round the measure's middle, its side rounded up to a few fixed
  * sizes (SIDES) — so a tile that grows or shrinks with the plate's layout
  * finds the patch it had and nothing is computed again. One per picture
  * element (a preview and the original are different pixels), kept for as
- * long as that element lives (WeakMap) — the visit, not the device.
+ * long as that element lives (WeakMap).
+ *
+ * AND ON THE DEVICE, since 27.12.2026 (edgeshelf.js says why there and not
+ * in the cloud): a square is asked for there before the model is, so a page
+ * loaded anew finds the fills of the last visit and the engine does not even
+ * start. Which picture an element shows, edgeOf says.
  *
  * AN ORIGINAL IS KNOWN BY ITS NAME (edgeNamed, 26.12.2026). The printed
  * page loads an original anew for every drawing and lets it go, so by its
@@ -53,6 +58,7 @@
  */
 
 import * as inpaint from './inpaint.js';
+import { shelfLay, shelfTake, signOf } from './edgeshelf.js';
 
 /* The patch's side in picture pixels — the next of these at or above the
    circle the tile can reach. */
@@ -75,6 +81,11 @@ let patches = new WeakMap();
 let named = new Map();
 let names = new WeakMap();       // img -> its name
 const NAMED_MAX = 24e6;
+const pictures = new WeakMap();  // img -> the picture it shows, in whatever state (edgeOf)
+/* PART OF A KEPT FILL'S ADDRESS: raise the number when patchMake asks the
+   model differently, or what lies on the devices goes on being shown. A
+   model exchanged says so by its bytes. */
+const RECIPE = `1-${inpaint.TOTAL_BYTES}`;
 let model = null;                // null: not asked yet; a promise of whether the files lie here
 let here = null;                 // its answer once it came — for whoever cannot wait (edgeModelNow)
 
@@ -121,6 +132,10 @@ export const edgeModelAsked = () => (gaveUp ? Promise.resolve(false) : modelHere
  */
 export function edgeNamed(img, name) {
     names.set(img, name);
+}
+/** Say which picture an element shows ('photo:12', 'cloud:34') — in what state does not matter, the kept fills see that themselves. */
+export function edgeOf(img, picture) {
+    if (picture) pictures.set(img, picture);
 }
 /** The patches of a picture — by its name where it has one, else by its element. */
 function patchesOf(img) {
@@ -235,7 +250,7 @@ export async function edgeFillsDone(images) {
     return true;
 }
 
-/** Compute one patch: the square into the model, its answer drawn only where the picture is not.
+/** One patch: the square kept on the device, else out of the model — drawn only where the picture is not.
  *  Only with the model on the device — edgePatch has asked. */
 async function patchMake(img, x, y, side) {
     const S = inpaint.SIDE;
@@ -250,6 +265,45 @@ async function patchMake(img, x, y, side) {
     if (ix1 <= ix0 || iy1 <= iy0) return null;
     sg.drawImage(img, ix0, iy0, ix1 - ix0, iy1 - iy0, (ix0 - x) * k, (iy0 - y) * k, (ix1 - ix0) * k, (iy1 - iy0) * k);
     const image = sg.getImageData(0, 0, S, S);
+
+    /* Back at the picture's scale, and only outside the picture — but
+       reaching TUCK picture pixels under its edge: the picture is drawn
+       turned and smoothed, its last row of pixels half transparent, and
+       with the fill ending exactly there the row's ground shone through
+       both as a fine light line along the edge. Under the picture the
+       fill is never seen; the picture covers it. */
+    const patchCut = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = side;
+        const g = canvas.getContext('2d');
+        const tuck = (a, b) => (a > b ? TUCK : 0);
+        const ex0 = ix0 - x + tuck(ix0, x), ey0 = iy0 - y + tuck(iy0, y);
+        const ex1 = ix1 - x - tuck(x + side, ix1), ey1 = iy1 - y - tuck(y + side, iy1);
+        g.beginPath();
+        g.rect(0, 0, side, side);
+        if (ex1 > ex0 && ey1 > ey0) g.rect(ex0, ey0, ex1 - ex0, ey1 - ey0);
+        g.clip('evenodd');
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(square, 0, 0, side, side);
+        return { canvas, x, y, side };
+    };
+
+    const picture = pictures.has(img) ? `${pictures.get(img)}/${RECIPE}` : null;
+    const place = [x, y, side, nw, nh].join();
+    const sign = picture && signOf(image);
+    if (picture) {
+        try {
+            const kept = await shelfTake(picture, place, sign);
+            if (kept) {
+                const drawn = await createImageBitmap(kept);
+                sg.clearRect(0, 0, S, S);
+                sg.drawImage(drawn, 0, 0);
+                drawn.close();
+                return patchCut();
+            }
+        } catch { /* a kept one that cannot be read is computed again */ }
+    }
+
     // The picture's rectangle in the model's square, shrunk by the seam.
     const px0 = (ix0 - x) * k + (ix0 > x ? SEAM : 0), py0 = (iy0 - y) * k + (iy0 > y ? SEAM : 0);
     const px1 = (ix1 - x) * k - (ix1 < x + side ? SEAM : 0), py1 = (iy1 - y) * k - (iy1 < y + side ? SEAM : 0);
@@ -264,23 +318,19 @@ async function patchMake(img, x, y, side) {
        picture its pixels had none, and fill() keeps a pixel's own alpha. */
     for (let i = 3; i < filled.data.length; i += 4) filled.data[i] = 255;
     sg.putImageData(filled, 0, 0);
-    /* Back at the picture's scale, and only outside the picture — but
-       reaching TUCK picture pixels under its edge: the picture is drawn
-       turned and smoothed, its last row of pixels half transparent, and
-       with the fill ending exactly there the row's ground shone through
-       both as a fine light line along the edge. Under the picture the
-       fill is never seen; the picture covers it. */
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = side;
-    const g = canvas.getContext('2d');
-    const tuck = (a, b) => (a > b ? TUCK : 0);
-    const ex0 = ix0 - x + tuck(ix0, x), ey0 = iy0 - y + tuck(iy0, y);
-    const ex1 = ix1 - x - tuck(x + side, ix1), ey1 = iy1 - y - tuck(y + side, iy1);
-    g.beginPath();
-    g.rect(0, 0, side, side);
-    if (ex1 > ex0 && ey1 > ey0) g.rect(ex0, ey0, ex1 - ex0, ey1 - ey0);
-    g.clip('evenodd');
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(square, 0, 0, side, side);
-    return { canvas, x, y, side };
+    const patch = patchCut();
+
+    /* LAID DOWN FOR THE NEXT TIME — without the picture's own part of the
+       square, which is most of it and stands in the picture. What stays
+       reaches far enough under the edge that the drawing above, smoothed
+       from it, comes out pixel for pixel the same. In the background: the
+       plate waits for the fill, not for its keeping. */
+    if (picture) {
+        const under = (TUCK + 4) * k + 8;
+        const cx0 = Math.ceil((ix0 - x) * k + (ix0 > x ? under : 0)), cy0 = Math.ceil((iy0 - y) * k + (iy0 > y ? under : 0));
+        const cx1 = Math.floor((ix1 - x) * k - (ix1 < x + side ? under : 0)), cy1 = Math.floor((iy1 - y) * k - (iy1 < y + side ? under : 0));
+        if (cx1 > cx0 && cy1 > cy0) sg.clearRect(cx0, cy0, cx1 - cx0, cy1 - cy0);
+        square.toBlob((png) => { if (png) shelfLay(picture, place, sign, png).catch(() => {}); }, 'image/png');
+    }
+    return patch;
 }
