@@ -72,7 +72,7 @@ function plate_image_name(PDO $pdo, array $point, int $page, int $pages): string
  * The pages' images of some plates, by plate: [plate id => [{page, hash, width, height}]].
  *
  * @param list<int> $plateIds
- * @return array<int, list<array{page: int, hash: string, width: int, height: int}>>
+ * @return array<int, list<array{page: int, hash: string, width: int, height: int, made: string}>>
  */
 function plate_images_of(PDO $pdo, array $plateIds): array
 {
@@ -80,7 +80,7 @@ function plate_images_of(PDO $pdo, array $plateIds): array
         return [];
     }
     $marks = implode(',', array_fill(0, count($plateIds), '?'));
-    $stmt = $pdo->prepare("SELECT plate_id, page, hash, width, height FROM map_plate_images
+    $stmt = $pdo->prepare("SELECT plate_id, page, hash, width, height, updated_at FROM map_plate_images
                             WHERE plate_id IN ($marks) ORDER BY plate_id, page");
     $stmt->execute(array_map('intval', $plateIds));
     $out = [];
@@ -88,6 +88,8 @@ function plate_images_of(PDO $pdo, array $plateIds): array
         $out[(int) $r['plate_id']][] = [
             'page' => (int) $r['page'], 'hash' => (string) $r['hash'],
             'width' => (int) $r['width'], 'height' => (int) $r['height'],
+            // When it was laid — beside the plate's own updated_at it says whether the page is old (plates.js, keptCurrent).
+            'made' => (string) $r['updated_at'],
         ];
     }
     return $out;
@@ -198,8 +200,10 @@ function plate_image_store(PDO $pdo, int $userId, int $plateId, int $page, strin
         @file_put_contents($path . '.tmp', $preview) !== false && @rename($path . '.tmp', $path);
     }
 
+    $q = $pdo->prepare('SELECT updated_at FROM map_plate_images WHERE plate_id = ? AND page = ?');
+    $q->execute([$plateId, $page]);
     return ['stored' => true, 'page' => $page, 'hash' => $hash, 'name' => $name,
-            'width' => (int) $info[0], 'height' => (int) $info[1]];
+            'width' => (int) $info[0], 'height' => (int) $info[1], 'made' => (string) $q->fetchColumn()];
 }
 
 /**

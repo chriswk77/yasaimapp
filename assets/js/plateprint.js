@@ -15,6 +15,16 @@
  * is drawn: a 6000-pixel stack decodes to about a hundred megabytes, and
  * ten of them held at once would bring the tab down.
  *
+ * DECODED ONE BY ONE, BUT FETCHED TOGETHER (26.12.2026: „Gerade wurde sie
+ * gerendert, nach 2 Minuten … Ich will … nicht warten müssen"). Every
+ * original was asked for only when its cell's turn came, over the network
+ * each time — a row of spores from twelve recordings was twelve downloads
+ * in single file, and the next drawing the same twelve again. Now a page
+ * asks for all it will need at the start (fetchAhead), a few at a time,
+ * and holds them as files, which are small; unpacked they are still one by
+ * one. And they come from the desk's store of originals where they lie
+ * there (originalcache.js), the one the photo window fills and reads.
+ *
  * THE PDF IS WRITTEN HERE, by hand — one JPEG per A4 page, a few hundred
  * bytes of structure around them. A library for that would be a
  * dependency the project does not want (no build step, no package.json),
@@ -24,26 +34,46 @@
 import { t } from './i18n.js';
 import {
     notePtOf, PT_MM, LINE_ITEM, LINE_TILE, BOX_PAD_X, BOX_PAD_Y, PAGE_FONT,
-    loadForDone, developImage, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, rowMediaLabel, rowLabel, drawMedia, detailsRows,
+    loadForDone, developImage, lacksPatch, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, rowMediaLabel, rowLabel, drawMedia, detailsRows,
     rowsFor, valuesRows, keyingRows, blockPlotInner, plotGroundRect, plotGroundOpacity, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, writeOnCanvas, rowWriting,
     DETAIL_ICONS, EDGE_MM, softRect, softOnCanvas, plotSoft, softStrength,
 } from './plateparts.js';
 import { icon } from './icons.js';
 import { sporeImagePxPerUm } from './measurestats.js';
-import { edgePatch, edgeFillsDone } from './edgefill.js';
+import { edgePatch, edgeFillsDone, edgeNamed } from './edgefill.js';
+import { originalBlob } from './originalcache.js';
 import { mediaLabel } from './media.js';
 import { noteShapes, drawNotes } from './plateannot.js';
 
 export const DPI = 300;
 const A4_PT = [595.28, 841.89];   // A4 in PDF points
 
+/* NO PICTURE IS WAITED FOR WITHOUT END (26.12.2026). A download that hangs
+   gives neither a picture nor an error, and one of them held the page back
+   for good. After this long it counts as one that did not come. */
+const PATIENCE_MS = 60000;
+/** `job`, or `instead` where it takes longer than PATIENCE_MS. */
+function within(job, instead = null) {
+    let timer;
+    return Promise.race([job, new Promise((resolve) => { timer = setTimeout(() => resolve(instead), PATIENCE_MS); })])
+        .finally(() => clearTimeout(timer));
+}
+
 /**
  * Draw one page into a canvas at `dpi`.
+ *
+ * `missing` counts the cells whose pictures did not come, `lost` names
+ * those pictures; `filled` is false where the AI tool fell silent and the
+ * rows' edges stayed bare; `times` says where the seconds went. `whole`:
+ * a page with a hole is of no use to the caller — it stops at the first.
+ * `stopped`: asked between the cells whether the drawing is still wanted;
+ * where it is not, null comes back.
+ *
  * @param {{layout: object, page: object, pics: Map, values: object, style: ?object,
- *          say?: (done: number, total: number) => void}} o
- * @returns {Promise<{canvas: HTMLCanvasElement, missing: number}>}
+ *          say?: (done: number, total: number) => void, whole?: boolean, stopped?: () => boolean}} o
+ * @returns {Promise<?{canvas: HTMLCanvasElement, missing: number, lost: object[], filled: boolean, times: object}>}
  */
-export async function renderPage({ layout, page, pics, values, style = null, dpi = DPI, say = () => {} }) {
+export async function renderPage({ layout, page, pics, values, style = null, dpi = DPI, say = () => {}, whole = false, stopped = () => false }) {
     const mm = dpi / 25.4;
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(210 * mm);
@@ -62,11 +92,80 @@ export async function renderPage({ layout, page, pics, values, style = null, dpi
     let missing = 0;
     // An inset's frame: the colour and width of the lines between the cells.
     const frame = { w: (layout.gutter ?? 0) * mm, color: layout.gutterColor ?? '#ffffff' };
+    // What the cells share while the page is drawn: the originals on their way, and what came of it.
+    const work = { originals: originalsFetch(), lost: new Set(), filled: true, times: { pictures: 0, edges: 0 } };
+    const at = { pics, values, style, mm, frame, notePt: notePtOf(layout, style), work };
+    fetchAhead(boxes, at);
     for (const [i, box] of boxes.entries()) {
+        if (stopped()) return null;
         say(i, boxes.length);
-        if (!await drawCell(g, box, { pics, values, style, mm, frame, notePt: notePtOf(layout, style) })) missing++;
+        if (!await drawCell(g, box, at)) missing++;
+        if (missing > 0 && whole) break;
     }
-    return { canvas, missing };
+    if (stopped()) return null;
+    return { canvas, missing, lost: [...work.lost], filled: work.filled, times: work.times };
+}
+
+/* A FEW AT A TIME: the browser opens about six lines to one server, and the
+   page's previews want some of them too. */
+const FETCH_LINES = 4;
+/** The page's originals as files — each fetched once, in the order asked. Resolves with the Blob, or null. */
+function originalsFetch() {
+    const jobs = new Map();   // address -> Promise<?Blob>
+    const waiting = [];
+    let running = 0;
+    const next = () => {
+        while (running < FETCH_LINES && waiting.length > 0) {
+            running++;
+            waiting.shift()().finally(() => { running--; next(); });
+        }
+    };
+    return (pic) => {
+        if (!jobs.has(pic.original)) {
+            jobs.set(pic.original, new Promise((resolve) => {
+                const [kind, id] = String(pic.key).split(':');
+                waiting.push(() => originalBlob({ id: Number(id), size: pic.size }, pic.original, kind).then(resolve, () => resolve(null)));
+                next();
+            }));
+        }
+        return jobs.get(pic.original);
+    };
+}
+
+/**
+ * Ask for every original the page will need, before the first cell is
+ * drawn. It decides as the drawing does (needsOriginal, rowPlan) and
+ * draws nothing; what it gets wrong is only fetched later or not at all.
+ */
+function fetchAhead(boxes, at) {
+    const cell = ({ cell, w, h, x, y }) => {
+        if (cell.info) return;
+        if (cell.block) {
+            if (cell.block.kind === 'plot') return;
+            const { rows, geo } = rowPlan(cell, w, h, at);
+            if (!geo) return;
+            for (const r of new Map(rows.map(r => [r.obj.key, r])).values()) {
+                if (!r.obj.original) continue;
+                loadForDone(r.obj, r.obj.src).then((e) => {
+                    if (rowNeedsOriginal(e.ready ? e : null, r, geo)) at.work.originals(r.obj);
+                });
+            }
+        } else if (cell.pic && at.pics.has(cell.pic)) {
+            const pic = at.pics.get(cell.pic);
+            if (pic.original) {
+                loadForDone(pic, pic.src).then((e) => {
+                    if (needsOriginal(pic, e.ready ? e : null, w, h, cell)) at.work.originals(pic);
+                });
+            }
+        }
+        for (const item of cell.items ?? []) if (item.kind === 'inset') box(insetBox({ x, y, w, h }, item));
+    };
+    const box = (b) => {
+        try {
+            cell(b);
+        } catch { /* the drawing itself says what is wrong with a cell */ }
+    };
+    boxes.forEach(box);
 }
 
 /**
@@ -116,7 +215,7 @@ async function drawCell(g, box, at) {
         ok = await drawBlock(g, cell, box, at);
     } else if (cell.pic && pics.has(cell.pic)) {
         const pic = pics.get(cell.pic);
-        picture = await sharpest(pic, w, h, cell);
+        picture = await sharpest(pic, w, h, cell, at.work);
         if (picture) {
             geo = cutout(cell, w, h, aspectOf(pic, picture));
             g.drawImage(picture.img, x + geo.left, y + geo.top, geo.pw, geo.ph);
@@ -146,6 +245,7 @@ async function drawCell(g, box, at) {
             if (!await drawLying(g, box, at, inkOf)) ok = false;
         } else {
             ok = false;
+            at.work.lost.add(pic);
         }
     }
     // Items stand on paper where there is no picture to read.
@@ -192,17 +292,20 @@ async function drawLying(g, box, at, inkOf) {
     return ok;
 }
 
+/** Where an inset stands on the page. */
+const insetBox = (box, item) => ({
+    cell: item.cell,
+    x: Math.round(box.x + item.x * box.w), y: Math.round(box.y + item.y * box.h),
+    w: Math.round(item.w * box.w), h: Math.round(item.h * box.h),
+});
+
 /**
  * An INSET (07.10.2026): a cell of its own in a smaller box, drawn by
  * drawCell itself, on a frame in the colour and width of the page's
  * lines. False where its picture would not load.
  */
 async function drawInset(g, box, at, item) {
-    const inner = {
-        cell: item.cell,
-        x: Math.round(box.x + item.x * box.w), y: Math.round(box.y + item.y * box.h),
-        w: Math.round(item.w * box.w), h: Math.round(item.h * box.h),
-    };
+    const inner = insetBox(box, item);
     // Its frame where it keeps one (item.frame, 09.11.2026).
     if (at.frame?.w > 0 && item.frame !== false) {
         g.fillStyle = at.frame.color;
@@ -223,15 +326,38 @@ async function drawInset(g, box, at, item) {
  * The preview, or the original where the preview would be blown up —
  * the cutout's full width at this resolution against the file's pixels.
  */
-async function sharpest(pic, w, h, cell) {
+async function sharpest(pic, w, h, cell, work) {
     // As developed (0190) — the preview from the page's store, the original rendered for this drawing.
-    const preview = await loadForDone(pic, pic.src);
-    const usable = preview.ready ? preview : null;
-    if (!pic.original) return usable;
-    const need = cutout(cell, w, h, aspectOf(pic, usable)).pw;
-    if (usable && usable.w >= need * .95) return usable;
-    const original = await developedOnce(pic, await loadOnce(pic.original));
-    return original ?? usable;
+    const usable = await previewOf(pic, work);
+    if (!needsOriginal(pic, usable, w, h, cell)) return usable;
+    return await originalOf(pic, work) ?? usable;
+}
+/** Whether a cutout at this size wants more pixels than the preview has. */
+function needsOriginal(pic, usable, w, h, cell) {
+    if (!pic.original) return false;
+    return !(usable && usable.w >= cutout(cell, w, h, aspectOf(pic, usable)).pw * .95);
+}
+
+/** A picture's preview, or null where it does not come. */
+async function previewOf(pic, work) {
+    const since = performance.now();
+    const preview = await within(loadForDone(pic, pic.src));
+    work.times.pictures += performance.now() - since;
+    return preview?.ready ? preview : null;
+}
+/** A picture's original for this one drawing, developed where it is — or null. */
+async function originalOf(pic, work) {
+    const since = performance.now();
+    const made = await within((async () => {
+        const use = await developedOnce(pic, await loadOnce(await work.originals(pic)));
+        /* ITS NAME, so the edges a row filled at the last drawing serve this
+           one (edgefill.js). Not while a removed place still lacks its patch:
+           those pixels are not the picture's last word. */
+        if (use && !lacksPatch(use.img)) edgeNamed(use.img, JSON.stringify([pic.original, pic.size ?? 0, use.w, use.h, pic.develop ?? null]));
+        return use;
+    })().catch(() => null));
+    work.times.pictures += performance.now() - since;
+    return made;
 }
 
 /** A picture loaded for one drawing, its development laid over it where it has one. */
@@ -241,26 +367,47 @@ async function developedOnce(pic, loaded) {
     return img ? { img, ready: true, w: img.naturalWidth, h: img.naturalHeight, temporary: true } : loaded;
 }
 
-/** A picture loaded for one drawing only — not kept in the page's store. */
-function loadOnce(src) {
+/** A file unpacked for one drawing only — not kept in the page's store. */
+function loadOnce(blob) {
+    if (!blob) return null;
     return new Promise((resolve) => {
         const img = new Image();
+        const url = URL.createObjectURL(blob);
         img.decoding = 'async';
-        img.onload = () => resolve({ img, ready: true, w: img.naturalWidth, h: img.naturalHeight, temporary: true });
-        img.onerror = () => resolve(null);
-        img.src = src;
+        img.onload = () => {
+            URL.revokeObjectURL(url);
+            resolve({ img, ready: true, w: img.naturalWidth, h: img.naturalHeight, temporary: true });
+        };
+        img.onerror = () => {
+            URL.revokeObjectURL(url);
+            resolve(null);
+        };
+        img.src = url;
     });
 }
+
+/** What a row of measures lays into w × h: its measures, its dress, its places — null as `geo` where there is nothing to lay. */
+function rowPlan(cell, w, h, { pics, style, mm }) {
+    const rows = rowsFor(pics, cell.block, style);
+    const look = rowLook(cell.block, style);
+    // Cutouts without a common scale stand alike and carry no bar.
+    const unscaled = rows[0]?.unscaled === true;
+    const barOwn = !unscaled && !cell.barOver;
+    const strips = rowStripsOf(cell, rows, mm, barOwn);
+    return { rows, look, unscaled, strips, geo: rowGeometry(rows, w, h, look, mm, barOwn ? cell.bar : 'off', strips) };
+}
+/** Whether the row's scale asks more of a picture than its preview has. */
+const rowNeedsOriginal = (use, r, geo) => !use || sporeImagePxPerUm(use.img, r) < geo.pxPerUm * .95;
 
 /**
  * A measures' block: the distribution as its SVG drawn into the page, or
  * the row with each picture as sharp as the row's scale asks — the
  * original only where the preview would be blown up, let go afterwards.
  */
-async function drawBlock(g, cell, box, { pics, style, mm, beneath = null }) {
+async function drawBlock(g, cell, box, { pics, style, mm, work, beneath = null }) {
     const { x, y, w, h } = box;
-    const rows = rowsFor(pics, cell.block, style);
     if (cell.block.kind === 'plot') {
+        const rows = rowsFor(pics, cell.block, style);
         // A structure's cloud, or a part's curve (blockPlotInner).
         const drawn = blockPlotInner(cell.block, rows, w, h, mm, beneath);
         if (drawn === '') return true;
@@ -279,26 +426,21 @@ async function drawBlock(g, cell, box, { pics, style, mm, beneath = null }) {
             URL.revokeObjectURL(url);
         }
     }
-    const look = rowLook(cell.block, style);
+    const { rows, look, unscaled, strips, geo } = rowPlan(cell, w, h, { pics, style, mm });
     g.fillStyle = look.ground;
     g.fillRect(x, y, w, h);
-    // Cutouts without a common scale stand alike and carry no bar.
-    const unscaled = rows[0]?.unscaled === true;
-    const barOwn = !unscaled && !cell.barOver;
-    const strips = rowStripsOf(cell, rows, mm, barOwn);
-    const geo = rowGeometry(rows, w, h, look, mm, barOwn ? cell.bar : 'off', strips);
     if (!geo) return true;
     const images = new Map();   // picture key -> {img, temporary}
     let ok = true;
     for (const r of rows) {
         const key = r.obj.key;
         if (images.has(key)) continue;
-        const preview = await loadForDone(r.obj, r.obj.src);
-        let use = preview.ready ? preview : null;
-        if (r.obj.original && (!use || sporeImagePxPerUm(use.img, r) < geo.pxPerUm * .95)) {
-            use = (await developedOnce(r.obj, await loadOnce(r.obj.original))) ?? use;
+        let use = await previewOf(r.obj, work);
+        if (r.obj.original && rowNeedsOriginal(use, r, geo)) use = await originalOf(r.obj, work) ?? use;
+        if (!use) {
+            ok = false;
+            work.lost.add(r.obj);
         }
-        if (!use) ok = false;
         images.set(key, use);
     }
     /* THE EDGE FILLED (edgefill.js): a first pass on a canvas of no
@@ -306,7 +448,9 @@ async function drawBlock(g, cell, box, { pics, style, mm, beneath = null }) {
        and the real pass finds them all — a printed page draws once. */
     const imageOf = r => images.get(r.obj.key)?.img ?? null;
     drawSporeRow(document.createElement('canvas').getContext('2d'), rows, cell.block.sort, geo, imageOf, edgePatch);
-    await edgeFillsDone();
+    const since = performance.now();
+    if (!await edgeFillsDone([...images.values()].map(e => e?.img).filter(Boolean))) work.filled = false;
+    work.times.edges += performance.now() - since;
     g.save();
     g.translate(x, y);
     drawSporeRow(g, rows, cell.block.sort, geo, imageOf, edgePatch);

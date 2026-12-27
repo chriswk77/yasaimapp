@@ -1285,6 +1285,21 @@
 .plate-mini { pointer-events: none; }
 /* A page kept as a picture in the cloud (plate_images.php) — it IS the page, edge to edge. */
 .plate-mini-image { display: block; width: 100%; height: 100%; object-fit: contain; background: #fff; }
+/* What is happening to the page, on a face that shows an old or a provisional
+   one (plates.js, faceSay) — over the paper, so in its own dark, as the counts below. */
+.plate-face-said {
+    position: absolute;
+    left: 50%;
+    bottom: .8rem;
+    transform: translateX(-50%);
+    padding: .3rem .7rem;
+    border-radius: var(--radius);
+    background: rgba(0, 0, 0, .7);
+    color: #fff;
+    font-size: .85rem;
+    white-space: nowrap;
+    pointer-events: none;
+}
 .plate-tile-count,
 .plate-tile-by {
     position: absolute;

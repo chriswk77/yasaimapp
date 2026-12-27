@@ -7888,7 +7888,7 @@ body.page-content:has(.finds-fund:not([hidden])) > main.content { padding-top: 0
 .finds-face-plates { flex: none; display: flex; flex-direction: column; gap: 8px; }
 .finds-face-line { display: flex; gap: 8px; }
 .finds-face-line > * { flex: none; }
-.finds-face .finds-face-item { cursor: pointer; }
+.finds-face .finds-face-item { position: relative; cursor: pointer; }
 /* The last column — the one place over here that may still scroll, where a
    find carries more files than the window is high. */
 .finds-face-side { flex: 1 1 auto; min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1.2rem; }

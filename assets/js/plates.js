@@ -40,19 +40,19 @@
 import { t } from './i18n.js';
 import { iconHtml } from './icons.js';
 import { shortcutsProvide, typingIn } from './shortcuts.js';
-import { confirm, ask } from './dialogs.js';
+import { confirm, ask, popupMenu } from './dialogs.js';
 import { toast } from './toast.js';
 import { settings } from './settings.js';
 import { subjectGroups } from './gallerysort.js';
 import {
     detailLabels, DETAIL_GAP, notePtOf, PT_MM, LINE_ITEM, LINE_TILE, BOX_PAD_X, BOX_PAD_Y, TILE_PAD, clamp, esc,
-    load, loadFor, picView, pictureOf, measureBack, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, pictureMarks, rowMediaLabel, rowLabelSubs, rowLabel, drawMedia, detailsHtml,
+    load, loadAnew, loadFor, picView, pictureOf, measureBack, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, pictureMarks, rowMediaLabel, rowLabelSubs, rowLabel, drawMedia, detailsHtml,
     ROW_AIR_MIN_CROP, labelShortens, layersOf, partsOf, cropsOf, countsOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, keyingRows, blockPlotInner, plotEvenSize, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, ROW_PAD_THIN, EDGE_MM,
     inkFor, softRect, softWanted, softStrength, writeOnCanvas, rowWriting, SOFT_FEATHER, SOFT_FEATHER_Y, SOFT_BLUR,
 } from './plateparts.js';
 import { valueLines, lengthStraight, CROP_LAYER, cropBlock } from './measurestats.js';
 import { mediaLabel } from './media.js';
-import { developThumb } from './develop.js';
+import { developEmpty, developThumb } from './develop.js';
 import { renderPage, jpegBytes, pdfBlob, fileBase } from './plateprint.js';
 import { noteLayers, measureLayers, noteShapes, noteSvg } from './plateannot.js';
 import { ARROW_WEIGHTS, arrowWeightOf, arrowWeightSet, arrowTextLook, arrowWordsGrip, textStep } from './measuredraw.js';
@@ -443,6 +443,7 @@ export function mountPlates(host) {
             // The plate standing in the editor is marked — in the Fundbrowser's tab it stays open beside the row.
             tile.classList.toggle('is-current', win.open && plate !== null && plate.id !== null && plate.id === p.id);
             tile.addEventListener('click', () => openPlate(p));
+            renderMenu(tile, p);
             row.append(tile);
         }
     }
@@ -466,7 +467,8 @@ export function mountPlates(host) {
             mini.textContent = '';
             mini.shown = 'live';   // what stands here, for the face that asks whether to draw again (faceSettle)
             /* The face draws from the pictures' large files, the row's tiles from their previews (below). */
-            const ctx = { layout: p.layout, page: p.layout.pages[0], mm: width / 210, byKey, details, style: styleNow(), thumbs: width < 160, editable: false };
+            const ctx = { layout: p.layout, page: p.layout.pages[0], mm: width / 210, byKey, details, style: styleNow(), thumbs: width < 160, editable: false,
+                          standIn: live === 'meanwhile' || (live === false && canLay(p)) };
             /* A find's face is a page to read (face, below) and is set
                large like the reading page; the strip's tiles, 64 px wide,
                show no readable word anyway and stay as they are — a page
@@ -480,17 +482,19 @@ export function mountPlates(host) {
         };
         const kept = (p.images ?? []).find(x => x.page === 1);
         // `old`: a kept page that is no longer current is shown all the same — its new one is on the way (face).
-        if (live || !kept || (!old && !keptCurrent(p, kept, byKey, details))) {
+        const current = !live && !!kept && keptCurrent(p, kept, byKey, details);
+        if (!current && (live || !kept || !old)) {
             draw();
             return mini;
         }
-        mini.shown = 'kept:' + kept.hash;
+        mini.shown = keptTag(kept);
+        mini.old = !current;
         const img = document.createElement('img');
         img.className = 'plate-mini-image';
         img.alt = '';
         img.draggable = false;
         img.addEventListener('error', draw, { once: true });
-        const address = `${window.START_DATA.baseUrl}pages/plate_image.php?id=${p.id}&page=1&v=${kept.hash}`;
+        const address = keptAddress(p, kept);
         img.src = address;
         mini.append(img);
         /* THE FACE IN FULL (18.11.2026: „bei der Übersicht, bei
@@ -503,13 +507,20 @@ export function mountPlates(host) {
            preview: 64 px show no more of a large one. */
         if (width >= 160) {
             const large = new Image();
-            large.addEventListener('load', () => {
-                if (img.isConnected) img.src = large.src;
-            }, { once: true });
             large.src = address + '&large=1';
+            // Unpacked before it takes the place: swapped in at „load", the page stood white until it was.
+            large.decode().then(() => { if (img.isConnected) img.src = large.src; }, () => {});
         }
         return mini;
     }
+
+    /* A KEPT PAGE'S ADDRESS, NEW EACH TIME IT IS LAID (26.12.2026). It carried
+       the hash alone, and the browser keeps such an address for good — so a
+       page rendered again from the same plate („Tafel rendern") came back
+       as the one it was to replace. `made`, the moment it was laid, joins it. */
+    const keptTag = (kept) => `kept:${kept.hash}.${kept.made ?? ''}`;
+    const keptAddress = (p, kept) => `${window.START_DATA.baseUrl}pages/plate_image.php?id=${p.id}&page=${kept.page}`
+        + `&v=${kept.hash}${kept.made ? '.' + kept.made.replace(/\D/g, '') : ''}`;
 
     /* A KEPT PAGE IS SHOWN ONLY WHILE IT IS THE PLATE AS IT STANDS
        (13.12.2026: after a plate was worked on at two computers, the
@@ -520,10 +531,14 @@ export function mountPlates(host) {
        the page is hashed as the editor hashes it (imagesEnsureRun), and a
        page whose hash is not the kept one is drawn here from the pictures,
        as where none is kept; imagesEnsure lays the right one down meanwhile.
-       Somebody else's plate is hashed in another drawing style, so its
-       kept page is taken as it is. */
+       Somebody else's plate is hashed in another drawing style; there the
+       two moments decide — a page laid before the plate was last saved is
+       old, and the plate is drawn from its pictures (26.12.2026: until
+       then it was taken as it was, and only its maker's own computer could
+       ever bring a new one). */
     function keptCurrent(p, kept, byKey, details) {
-        if (p.may_edit !== true || !desk.matches) return true;
+        if (!desk.matches) return true;
+        if (p.may_edit !== true) return !kept.made || String(kept.made) >= String(p.updated_at ?? '');
         const lay = JSON.parse(JSON.stringify(p.layout));
         lay.pages.forEach(page => adopt(page.root));
         const plain = bare(lay);
@@ -758,14 +773,55 @@ export function mountPlates(host) {
        seconds. A page whose hash the server already holds is not drawn at
        all — the hash is what the page is drawn FROM (pageHash), so a
        measurement made in the viewer makes the page old although its
-       layout stayed. One run at a time, in the background; it says
-       nothing when it works and nothing when it fails — the page is a
-       convenience, made anew at the next rest. */
+       layout stayed. One run at a time, in the background.
+
+       THE NEWEST WINS (26.12.2026: „Gerade wurde sie gerendert, nach
+       2 Minuten. Ich dachte eigentlich alle 15 Sekunden bei Stillstand").
+       A run on its way finished its page first, however old the plate was
+       by then: a plate worked on while it was drawn got a page the server
+       refused as outdated, and only afterwards the one that counted. Now a
+       run whose plate has been saved again stops at the next cell
+       (imagesDrop), and so does any run when a page is forced
+       (plateRender). `imagingNo` is the run that counts. */
     const IMAGE_DPI = 200;
     const IMAGE_REST_MS = 15000;
     let imagesTimer = null;
-    let imaging = null;
+    let imaging = null;       // the run on its way, a promise
+    let imagingFor = null;    // whose pages it draws: {id, since}
+    let imagingNo = 0;
     let imagesAgain = false;  // asked while a run was on its way — one more run after it
+    let uploading = null;     // a page on its way into the cloud, a promise that never fails
+    /** Start a run over `from`; whatever ran before no longer counts. */
+    function imagesRun(from) {
+        from.no = ++imagingNo;
+        imagingFor?.drop?.();
+        // A run that is dropped ends for whoever waits for it at once, not when its picture has come.
+        const left = new Promise((resolve) => {
+            from.drop = () => {
+                from.dropped = true;
+                resolve(0);
+            };
+        });
+        const run = Promise.race([imagesDraw(from), left])
+            .catch((e) => console.warn('Tafel nicht in die Cloud gelegt:', e))
+            .finally(() => {
+                from.drop = null;   // done — a run after it drops nothing
+                if (imaging !== run) return;
+                faceSay(from.id, null);
+                imagesDone();
+            });
+        imagingFor = from;
+        return imaging = run;
+    }
+    /** The run on its way is for a version that is no longer the plate's. */
+    function imagesDrop(id, since) {
+        if (!imaging || imagingFor?.id !== id || imagingFor.since === since) return;
+        imagingNo++;
+        imaging = null;
+        imagesAgain = false;
+        imagingFor.drop?.();
+        faceSay(id, null);
+    }
     function imagesSoon() {
         clearTimeout(imagesTimer);
         if (cloudReady && editable && plate?.id) imagesTimer = setTimeout(imagesNow, IMAGE_REST_MS);
@@ -800,8 +856,10 @@ export function mountPlates(host) {
     const ROW_DRAWING = 2;
     function pageHash(lay, i, from, filled = false) {
         const pictures = [...from.pics.values()].map(p => [p.key, p.w, p.h, p.scale ?? null, p.measures ?? []]);
+        const looks = pageLooks(lay.pages[i].root, from.pics);
         const text = JSON.stringify([lay.pages[i], lay.pages.length, lay.gutter, lay.gutterColor, lay.notePt ?? null,
-            pictures, from.values, from.style, ...(rowsOn(lay.pages[i].root) ? [ROW_DRAWING, filled === true] : [])]);
+            pictures, from.values, from.style, ...(rowsOn(lay.pages[i].root) ? [ROW_DRAWING, filled === true] : []),
+            ...(looks.length > 0 ? [looks] : [])]);
         // cyrb53 — enough to tell one drawing from the next, not a secret.
         let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
         for (let k = 0; k < text.length; k++) {
@@ -812,6 +870,38 @@ export function mountPlates(host) {
         h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
         h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
         return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+    }
+    /**
+     * WHAT THE PAGE'S PICTURES LOOK LIKE, beyond their measures (26.12.2026):
+     * how each is developed, and its medium and name where the page writes
+     * them. A picture brightened in „Bearbeiten" changed on the plate and
+     * left the kept page as it was — for good, since nothing in the hash
+     * knew of it. Only pictures the page shows, and only what is set, so a
+     * page without any of it keeps the hash it has and is not laid anew.
+     */
+    function pageLooks(root, all) {
+        const keys = new Set();
+        let row = false, medium = false, name = false;
+        (function walk(node) {
+            if (!node) return;
+            if (node.t === 'split') { (node.kids ?? []).forEach(walk); return; }
+            if (node.pic) keys.add(node.pic);
+            if (node.block && node.block.kind !== 'plot') row = true;
+            if (node.med && node.med !== 'off') medium = true;
+            if (node.label && node.label !== 'off') name = true;
+            for (const item of node.items ?? []) if (item.kind === 'inset') walk(item.cell);
+        })(root);
+        // One order of the fields, whoever wrote them: the viewer's own object and the server's answer are the same settings.
+        const steady = (v) => (Array.isArray(v) ? v.map(steady) : v && typeof v === 'object'
+            ? Object.fromEntries(Object.keys(v).sort().map(k => [k, steady(v[k])])) : v);
+        const out = [];
+        for (const p of all.values()) {
+            if (!row && !keys.has(p.key)) continue;
+            const look = { develop: developEmpty(p.develop) ? null : steady(p.develop),
+                           media: medium && p.media?.length ? p.media : null, title: name && p.title ? p.title : null };
+            if (look.develop || look.media || look.title) out.push([p.key, look]);
+        }
+        return out;
     }
     /** Whether a page's tree holds a row — a cell's block that is no plot, an inset's cell included. */
     function rowsOn(node) {
@@ -847,13 +937,27 @@ export function mountPlates(host) {
         }
         if (!cloudReady || !editable || !plate?.id) return null;
         // What the SERVER holds — the page count the store checks against — with the pictures as they are now.
-        const from = { id: plate.id, since: plate.updated_at, layout: JSON.parse(savedJson), pics, values, style: styleNow(),
-                       stored: new Map((plate.images ?? []).map(x => [x.page, x.hash])) };
-        imaging = imagesDraw(from).catch((e) => console.warn('Tafel nicht in die Cloud gelegt:', e))
-            .finally(imagesDone);
+        const from = imagesFromEditor();
+        const run = imagesRun(from);
         // Saved elsewhere meanwhile (plate_image_store, stale): the editor looks for the newer version.
-        imaging.then(() => { if (from.stale) catchUp(true); });
-        return imaging;
+        run.then(() => { if (from.stale) catchUp(true); });
+        return run;
+    }
+    /** What the pages of the plate in the editor are drawn from: its saved version. */
+    const imagesFromEditor = () => ({ id: plate.id, since: plate.updated_at, layout: JSON.parse(savedJson), pics, values, style: styleNow(),
+                                      stored: new Map((plate.images ?? []).map(x => [x.page, x.hash])) });
+    /** The same for a plate that is not open there. */
+    function imagesFromRecord(p) {
+        /* THE LAYOUT AS THE EDITOR HASHES IT — adopted (its defaults filled
+           in) and bare (its ids taken off), the way open() and saveNow make
+           savedJson. Hashed raw, as the server sent it, the same page gave
+           another hash, and the editor and the face drew it over each other
+           in turn (measured 18.11.2026). */
+        const lay = JSON.parse(JSON.stringify(p.layout));
+        lay.pages.forEach(page => adopt(page.root));
+        return { id: p.id, since: p.updated_at, layout: bare(lay), pics: new Map(picturesOf(pointId).map(x => [x.key, x])),
+                 values: host.details(pointId), style: styleNow(),
+                 stored: new Map(imagesOf(p).map(x => [x.page, x.hash])) };
     }
 
     function imagesDone() {
@@ -900,22 +1004,11 @@ export function mountPlates(host) {
     }
     async function imagesEnsureRun(p) {
         while (imaging) await imaging;
-        /* THE LAYOUT AS THE EDITOR HASHES IT — adopted (its defaults filled
-           in) and bare (its ids taken off), the way open() and saveNow make
-           savedJson. Hashed raw, as the server sent it, the same page gave
-           another hash, and the editor and the face drew it over each other
-           in turn (measured 18.11.2026). */
-        const lay = JSON.parse(JSON.stringify(p.layout));
-        lay.pages.forEach(page => adopt(page.root));
-        const from = { id: p.id, since: p.updated_at, layout: bare(lay), pics: new Map(picturesOf(pointId).map(x => [x.key, x])),
-                       values: host.details(pointId), style: styleNow(),
-                       stored: new Map(imagesOf(p).map(x => [x.page, x.hash])) };
+        const from = imagesFromRecord(p);
         await edgeModelAsked();   // a page drawn without the AI tool is old where the tool lies (pageCurrent)
         if (from.layout.pages.every((_, i) => pageCurrent(from.stored.get(i + 1), from.layout, i, from))) return false;
-        let laid = 0;
-        imaging = imagesDraw(from).then((n) => { laid = n; }).catch((e) => console.warn('Tafel nicht in die Cloud gelegt:', e))
-            .finally(imagesDone);
-        await imaging;
+        while (imaging) await imaging;
+        const laid = await imagesRun(from) ?? 0;
         /* THE FACE HELD AN OLD VERSION (plate_image_store, stale): the
            plates are fetched anew, and the face, drawn again, takes the
            newer record (newestOf). Once per plate and visit — should the
@@ -943,21 +1036,42 @@ export function mountPlates(host) {
         return true;
     }
 
-    /** Draw the pages of `from` whose hash the server does not hold and lay them into the cloud; how many were laid. */
+    /**
+     * Draw the pages of `from` whose hash the server does not hold and lay
+     * them into the cloud; how many were laid. `from.force`: every page,
+     * whatever the server holds (plateRender) — the user asked for it, so
+     * what goes wrong is said each time (from.failed), and a page with a
+     * hole is his to decide about (from.holes).
+     */
     async function imagesDraw(from) {
         let laid = 0;
+        const dropped = () => from.no !== imagingNo;
+        const failed = (text) => (from.force ? (from.failed = text) : imagesFailed(from.id, text));
         await edgeModelAsked();
-        for (let i = 0; i < from.layout.pages.length; i++) {
-            if (pageCurrent(from.stored.get(i + 1), from.layout, i, from)) continue;
-            const hash = pageHashHere(from.layout, i, from);
+        const pages = from.layout.pages.length;
+        for (let i = 0; i < pages; i++) {
+            if (dropped()) return laid;
+            if (!from.force && pageCurrent(from.stored.get(i + 1), from.layout, i, from)) continue;
+            faceSay(from.id, pages > 1 ? t('Seite %d von %d wird gerendert …', i + 1, pages) : t('Wird gerendert …'));
+            const began = performance.now();
             const drawn = await renderPage({ layout: from.layout, page: from.layout.pages[i], pics: from.pics,
-                values: from.values, style: from.style, dpi: IMAGE_DPI });
-            // A picture that would not load makes a page with a hole — that one is not kept.
-            if (drawn.missing > 0) {
-                imagesFailed(from.id, t('Die Tafel liegt nicht in deiner Cloud: Ein Foto auf Seite %d lädt gerade nicht. Ohne dieses Bild kann sie auch nicht veröffentlicht werden.', i + 1));
+                values: from.values, style: from.style, dpi: IMAGE_DPI, whole: !from.force, stopped: dropped });
+            if (!drawn || dropped()) return laid;
+            // Where the seconds go, for whoever wonders — a slow cloud and a slow AI tool feel the same.
+            const seconds = (ms) => Math.round(ms / 100) / 10;
+            console.info(`Tafel ${from.id}, Seite ${i + 1}: gerendert in ${seconds(performance.now() - began)} s`
+                + ` (Fotos ${seconds(drawn.times.pictures)} s, Ränder ${seconds(drawn.times.edges)} s)`);
+            // A picture that would not load makes a page with a hole — that one is not kept, unless the user says so.
+            if (drawn.missing > 0 && !(from.force && await from.holes(i + 1, drawn))) {
+                if (!from.force) failed(t('Die Tafel liegt nicht in deiner Cloud: Ein Foto auf Seite %d lädt gerade nicht. Ohne dieses Bild kann sie auch nicht veröffentlicht werden.', i + 1));
                 continue;
             }
+            if (!drawn.filled) from.bare = true;
+            // After the drawing: only now is it known whether the AI tool answered (edgefill.js, gaveUp).
+            // An „x" before it where a picture is missing: such a page is never current, so it is drawn anew by itself once the picture comes.
+            const hash = (drawn.missing > 0 ? 'x' : '') + pageHashHere(from.layout, i, from);
             const { bytes } = await jpegBytes(drawn.canvas, IMAGE_DPI);
+            drawn.canvas.width = drawn.canvas.height = 0;
             const form = new FormData();
             form.append('action', 'image');
             form.append('id', String(from.id));
@@ -966,10 +1080,19 @@ export function mountPlates(host) {
             if (from.since) form.append('since', String(from.since));
             form.append('image', new Blob([bytes], { type: 'image/jpeg' }), 'tafel.jpg');
             let answer;
+            faceSay(from.id, t('Wird in deine Cloud gelegt …'));
+            /* ONE UPLOAD AFTER THE OTHER: a dropped run's page may still be on
+               its way up, taken by the server while it was current. Sent
+               beside it, the newer page could arrive first and be written
+               over by the older one. */
+            while (uploading) await uploading;
+            if (dropped()) return laid;
             try {
-                answer = await host.request('plates.php', { method: 'POST', body: form });
+                const sent = host.request('plates.php', { method: 'POST', body: form });
+                const mine = uploading = sent.then(() => {}, () => {}).then(() => { if (uploading === mine) uploading = null; });
+                answer = await sent;
             } catch (e) {
-                imagesFailed(from.id, t('Die Tafel ließ sich nicht in deine Cloud legen: %s', e.message || t('Es ist ein Fehler aufgetreten.')));
+                if (!dropped()) failed(t('Die Tafel ließ sich nicht in deine Cloud legen: %s', e.message || t('Es ist ein Fehler aufgetreten.')));
                 return laid;
             }
             if (answer?.stale === true) {
@@ -981,7 +1104,7 @@ export function mountPlates(host) {
                 return laid;
             }
             laid++;
-            const kept = { page: answer.page, hash: answer.hash, width: answer.width, height: answer.height };
+            const kept = { page: answer.page, hash: answer.hash, width: answer.width, height: answer.height, made: answer.made ?? '' };
             laidPages.set(`${from.id}/${kept.page}`, kept);
             for (const p of [plate, ...plates]) {
                 if (p?.id !== from.id) continue;
@@ -1011,6 +1134,109 @@ export function mountPlates(host) {
         if (imagesFailedSaid.has(id)) return;
         imagesFailedSaid.add(id);
         toast(text, 'error');
+    }
+
+    /**
+     * „TAFEL RENDERN", by the right mouse button on a plate (26.12.2026:
+     * „mit rechter Maustaste Tafel rendern muss ich das erzwingen können …
+     * Ich will ein erzwungenes Rendern und nicht warten müssen"). At once:
+     * no rest is waited for, a run on its way is dropped, every page is
+     * drawn whatever the server holds. What is drawn is the plate as it
+     * stands: the one in the editor with its last changes saved first, any
+     * other fetched anew. The face shows it from its pictures until the
+     * page is there, so the old one is gone with the click.
+     *
+     * WORKED ON MEANWHILE, it starts over with each save (imagesDrop) —
+     * whoever asked for the page wants the plate as it is in the end, not
+     * the rest of fifteen seconds he asked to be rid of.
+     */
+    let rendering = null;     // the plate being rendered by force, its id
+    async function plateRender(p) {
+        if (rendering !== null) {
+            toast(t('Die Tafel wird schon gerendert.'), 'warning');
+            return;
+        }
+        if (!cloudReady) {
+            toast(t('Zum Rendern brauchst du eine verbundene Cloud. Dort wird das Bild der Tafel abgelegt.'), 'error');
+            return;
+        }
+        rendering = p.id;
+        clearTimeout(imagesTimer);
+        const inEditor = () => win.open && editable && plate?.id === p.id;
+        const find = pointId;
+        try {
+            faceSay(p.id, t('Wird gerendert …'));
+            loadAnew();
+            for (let stale = 0, from = null; ;) {
+                if (find !== pointId) return;   // on to another find meanwhile
+                if (inEditor()) {
+                    clearTimeout(autosaveTimer);
+                    if (dirty() && !await save()) return;   // save() has said why
+                    if (stale > 0) await catchUp(true);
+                    if (!inEditor()) return;
+                    // As the pictures are now: measured or developed since the plate was opened (refresh).
+                    pics = new Map(picturesOf(pointId).map(x => [x.key, x]));
+                    values = host.details(pointId);
+                    from = imagesFromEditor();
+                } else {
+                    if (!await platesFetch()) {
+                        if (find === pointId) toast(t('Der Server antwortet gerade nicht. Versuch es gleich noch einmal.'), 'error');
+                        return;
+                    }
+                    const now = plates.find(x => x.id === p.id);
+                    if (!now) {
+                        toast(t('Diese Tafel ist nicht deine — oder es gibt sie nicht mehr.'), 'error');
+                        return;
+                    }
+                    from = imagesFromRecord(now);
+                }
+                Object.assign(from, { force: true, holes: renderHoles });
+                faceMeanwhile(p.id);
+                const laid = await imagesRun(from) ?? 0;
+                if (from.dropped) continue;
+                // Saved on another device in between: once more, from that version.
+                if (from.stale && stale++ === 0) continue;
+                if (from.failed) toast(from.failed, 'error');
+                else if (from.stale) toast(t('Die Tafel wird gerade auf einem anderen Gerät bearbeitet. Versuch es gleich noch einmal.'), 'error');
+                else if (!cloudReady) toast(t('Zum Rendern brauchst du eine verbundene Cloud. Dort wird das Bild der Tafel abgelegt.'), 'error');
+                else if (laid === from.layout.pages.length) {
+                    toast(from.bare
+                        ? t('Die Tafel ist gerendert. Das KI-Werkzeug hat nicht geantwortet, darum blieben Ecken am Rand der Fotos leer.')
+                        : t('Die Tafel ist gerendert.'), from.bare ? 'warning' : 'success');
+                }
+                return;
+            }
+        } finally {
+            rendering = null;
+            faceSay(p.id, null);
+            faceSettle(p.id);
+        }
+    }
+    /** A forced page with pictures that will not come: the user decides. */
+    async function renderHoles(page, drawn) {
+        const names = [...new Set(drawn.lost.map(x => (x.title ? vocab(x.title) : t('Foto ohne Namen'))))].join(', ');
+        return await ask({
+            title: t('Ein Foto lädt nicht'),
+            text: t('Auf Seite %d lädt gerade nicht: %s. Die Stelle bliebe weiß. Trotzdem rendern?', page, names),
+            buttons: [
+                { label: t('Abbrechen'), value: 'no', subtle: true },
+                { label: t('Trotzdem rendern'), value: 'yes' },
+            ],
+        }) === 'yes';
+    }
+    /** The right mouse button on a plate's picture — the overview's face and the row's tile. Only its maker renders a plate, and only at the desk. */
+    function renderMenu(el, p) {
+        el.oncontextmenu = (e) => {
+            if (p.may_edit !== true || !p.id || !desk.matches) return;
+            e.preventDefault();
+            // The menu opens at the pointer: a point of no size stands there as its anchor.
+            const at = document.createElement('span');
+            Object.assign(at.style, { position: 'fixed', left: e.clientX + 'px', top: e.clientY + 'px' });
+            document.body.append(at);
+            popupMenu({ anchor: at, entries: [{ value: 'render', label: t('Tafel rendern') }] })
+                .then((choice) => { if (choice === 'render') plateRender(p); })
+                .finally(() => at.remove());
+        };
     }
 
     const AUTOSAVE_MS = 1000;
@@ -1176,6 +1402,7 @@ export function mountPlates(host) {
                 }
                 const saved = answer.plate;
                 plate = saved;
+                imagesDrop(saved.id, saved.updated_at);
                 // The find's head says anew where it stands on the public site (findpublish.js) — a first plate, or somebody's picture added.
                 document.dispatchEvent(new CustomEvent('plates:saved', { detail: { pointId } }));
                 savedJson = JSON.stringify(bare(saved.layout));
@@ -1520,7 +1747,7 @@ export function mountPlates(host) {
         // A hair of grey around it, so the paper's edge shows where it ends.
         const h = Math.max(100, Math.min(readFrame.clientHeight - 16, (readFrame.clientWidth - 16) * 297 / 210));
         const w = h * 210 / 297;
-        const what = `${plate?.id}/${pageAt}/${kept?.hash ?? '-'}/${Math.round(w)}`;
+        const what = `${plate?.id}/${pageAt}/${kept ? keptTag(kept) : '-'}/${Math.round(w)}`;
         if (what === readWhat) return;
         const samePage = readWhat.split('/').slice(0, 3).join('/') === what.split('/').slice(0, 3).join('/');
         readWhat = what;
@@ -1539,7 +1766,7 @@ export function mountPlates(host) {
         img.className = 'plate-read-image';
         img.alt = t('Tafel, Seite %d', pageAt + 1);
         img.draggable = false;
-        const address = `${window.START_DATA.baseUrl}pages/plate_image.php?id=${plate.id}&page=${pageAt + 1}&v=${kept.hash}`;
+        const address = keptAddress(plate, kept);
         // Where even the preview will not come, the page is drawn after all.
         img.addEventListener('error', () => {
             if (!img.isConnected) return;
@@ -2559,12 +2786,17 @@ export function mountPlates(host) {
             refill = true;
             relayoutSoon(el, ctx);
         }, ctx.editable ? edgeAsk : null);
+        /* NOT IN A TILE AS WIDE AS A THUMB, and not in a face that stands in
+           for the page being rendered (miniPage): the tool fills one square
+           after the other, and theirs stood in the line before the page's
+           own (26.12.2026). */
+        const fills = !ctx.thumbs && ctx.standIn !== true;
         drawSporeRow(g, rows, cell.block.sort, geo, (r) => {
             const src = ctx.thumbs ? r.obj.thumb : r.obj.src;
             const e = loadFor(r.obj, src, asked.has(src) ? undefined : () => relayoutSoon(el, ctx));
             asked.add(src);
             return e.ready ? e.img : null;
-        }, edge);
+        }, fills ? edge : null);
         const b = unscaled ? null : cell.barOver ? rowBarOver(cell, geo, rows.length, ctx.mm)
             : barGeometry(cell, W, H, ctx.mm, 1 / geo.pxPerUm);
         rowWords(g, cell, rows, W, H, ctx.mm, b, look, strips);
@@ -5559,9 +5791,44 @@ export function mountPlates(host) {
        two plates only the second ever learned that its page had been
        laid; the first stayed drawn from its pictures. */
     const faces = new Map();
+    /* WHAT IS HAPPENING TO A PLATE'S PAGE, written on its face while it
+       does (26.12.2026: „Das zeigt noch einen alten Stand, obwohl die Tafel
+       eigentlich viel weiter ist … Ich kann machen, was ich will"). Without
+       it an old page looked like the last word. */
+    const facesSaid = new Map();   // plate id -> the words
+    function faceSay(id, text) {
+        if (text === null) facesSaid.delete(id);
+        else facesSaid.set(id, text);
+        const el = faces.get(id)?.el;
+        if (!el) return;
+        let line = el.querySelector('.plate-face-said');
+        if (text === null) {
+            line?.remove();
+            return;
+        }
+        if (!line) {
+            line = document.createElement('span');
+            line.className = 'plate-face-said';
+            el.append(line);
+        }
+        line.textContent = text;
+    }
+    /* AN OLD PAGE STANDS FOUR SECONDS AT MOST (26.12.2026). Since 20.12. it
+       stood until the new one was laid — and that took two minutes, or as
+       long as something hung. After that the plate is drawn from its
+       pictures, as it is now, and the page takes its place when it comes. */
+    const FACE_OLD_MS = 4000;
+    const facesOld = new Map();    // plate id -> since when its old page stands
+    const facesFetched = new Set();   // addresses of kept pages that have come (faceSettle)
+    /** The face drawn from the pictures while its page is on the way. */
+    function faceMeanwhile(id) {
+        const at = faces.get(id);
+        if (at?.el.isConnected && !String(at.mini.shown).startsWith('live')) face(at.el, at.width, at.p, 'meanwhile');
+    }
     /**
-     * `live`: drawn from the pictures whatever is kept — the fallback
-     * faceSettle falls to when no current page could be laid.
+     * `live`: drawn from the pictures whatever is kept — 'final', the
+     * fallback faceSettle falls to when no current page could be laid, or
+     * 'meanwhile', while one is on its way.
      *
      * IN THE OVERVIEW STANDS THE KEPT PAGE, AND IT IS MADE EARLY
      * (20.12.2026: „teilweise wird mir aber auch in der Übersicht das
@@ -5595,13 +5862,23 @@ export function mountPlates(host) {
         if (p?.id) p = newestOf(p);
         if (!p?.layout.pages?.[0]) return false;
         const pictures = picturesOf(pointId);
-        const mini = miniPage(el, p, width, new Map(pictures.map(x => [x.key, x])), host.details(pointId), live, !live && canLay(p));
+        const oldSince = facesOld.get(p.id) ?? performance.now();
+        // Rendered by force: the old page is what the user wants gone — not a second of it.
+        const patience = rendering === p.id ? 0 : FACE_OLD_MS - (performance.now() - oldSince);
+        const mini = miniPage(el, p, width, new Map(pictures.map(x => [x.key, x])), host.details(pointId), live, !live && canLay(p) && patience > 0);
+        if (mini.old) {
+            facesOld.set(p.id, oldSince);
+            setTimeout(() => { if (faces.get(p.id)?.mini === mini) faceMeanwhile(p.id); }, patience);
+        } else if (String(mini.shown).startsWith('kept:')) facesOld.delete(p.id);
         /* A page missing or old is drawn and laid down now, and the face
            shows it — the face AS IT STANDS THEN (faceSettle): the
            Fundbrowser draws its overview more than once while it loads,
            and the element of the first call is gone by the time the page
            is laid. */
-        if (p.id) faces.set(p.id, { el, width, p, mini });
+        if (p.id) {
+            faces.set(p.id, { el, width, p, mini });
+            if (facesSaid.has(p.id)) faceSay(p.id, facesSaid.get(p.id));
+        }
         if (!live && p.id) {
             (win.open && plate?.id === p.id ? lay() : imagesEnsure(p)).then(() => faceSettle(p.id), () => {});
         }
@@ -5609,6 +5886,7 @@ export function mountPlates(host) {
            tab), there. On the box and not the page: .plate-mini takes no
            pointer (plates.css), it is a picture of a page. */
         el.onclick = () => (host.showPlate ? host.showPlate(p) : openPlate(p));
+        renderMenu(el, p);
         return true;
     }
     /** Whether a page of this plate can be laid down from here: one's own, at the desk, with a cloud. */
@@ -5632,9 +5910,22 @@ export function mountPlates(host) {
         q.images = imagesOf(q);
         const kept = q.images.find(x => x.page === 1);
         const byKey = new Map(picturesOf(pointId).map(x => [x.key, x]));
-        const want = kept && keptCurrent(q, kept, byKey, host.details(pointId)) ? 'kept:' + kept.hash : 'live';
+        const want = kept && keptCurrent(q, kept, byKey, host.details(pointId)) ? keptTag(kept) : 'live';
         if (want === at.mini.shown && q === at.p) return;
-        face(at.el, at.width, q, want === 'live');
+        /* THE NEW PAGE IS FETCHED FIRST, and takes the place once it can be
+           drawn — until then what stands there stays (26.12.2026). Set at
+           once, the face was a white sheet for as long as it was on its way. */
+        const address = want === 'live' ? null : keptAddress(q, kept);
+        if (address && want !== at.mini.shown && !facesFetched.has(address)) {
+            const page = new Image();
+            page.src = address;
+            page.decode().catch(() => {}).then(() => {
+                facesFetched.add(address);
+                faceSettle(id);
+            });
+            return;
+        }
+        face(at.el, at.width, q, want === 'live' ? 'final' : false);
     }
 
     /**

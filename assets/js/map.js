@@ -3688,8 +3688,8 @@ const plates = mountPlates({
                     key: `cloud:${f.id}`, title: f.title ?? null, order: f.sort_order ?? undefined,
                     w: f.width ?? 0, h: f.height ?? 0, scale: f.scale ?? null, measures: f.measures ?? [], media: f.media ?? null, develop: f.develop ?? null,
                     src: cloudPhotoUrl(f), thumb: f.preview,
-                    // The recording itself — the printed page fetches it where a cutout needs it.
-                    original: `${start.baseUrl}pages/cloud_thumb.php?id=${f.id}&original=1`,
+                    // The recording itself — the printed page fetches it where a cutout needs it; its size names it in the desk's store (originalcache.js).
+                    original: `${start.baseUrl}pages/cloud_thumb.php?id=${f.id}&original=1`, size: f.size ?? null,
                     by: by(f),
                 });
             }

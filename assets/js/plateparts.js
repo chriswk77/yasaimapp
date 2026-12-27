@@ -105,9 +105,26 @@ export const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<'
 /* --- Pictures: loading, shape, ink ---------------------------------------- */
 const loaded = new Map();   // src -> {img, ready, failed, w, h, g, k}
 
+/* A PICTURE THAT DID NOT COME IS ASKED FOR AGAIN (26.12.2026). „Failed" was
+   kept for the page's whole life, and at the desk that is days: one hiccup
+   of the cloud, and no page with that picture on it was rendered again
+   until somebody loaded the application anew. Now it counts as failed for
+   half a minute — so a drawing does not ask in a circle — and the next one
+   after that tries again. */
+const FAILED_FOR = 30000;
+const failedLong = (e) => e?.failed === true && performance.now() - (e.failedAt ?? 0) > FAILED_FOR;
+
+/** Forget what did not come, or has not come yet — whoever forces a drawing wants it asked for now (plates.js, plateRender). */
+export function loadAnew() {
+    for (const store of [loaded, developedStore]) {
+        for (const [key, e] of store) if (!e.ready) store.delete(key);
+    }
+}
+
 /** A picture by its address, loaded once for the whole page's life. */
 export function load(src, onReady) {
     let e = loaded.get(src);
+    if (failedLong(e)) e = undefined;
     if (!e) {
         e = { img: new Image(), ready: false, failed: false, waiters: [] };
         e.img.decoding = 'async';
@@ -117,6 +134,7 @@ export function load(src, onReady) {
         };
         e.img.onerror = () => {
             e.failed = true;
+            e.failedAt = performance.now();
             for (const waiter of e.waiters.splice(0)) waiter();
         };
         e.img.src = src;
@@ -146,6 +164,8 @@ function developerGet() {
 }
 
 const unfilled = new WeakSet();   // developed images that lack a patch — kept by no store
+/** Whether a developed image still lacks a patch. */
+export const lacksPatch = (img) => unfilled.has(img);
 
 /**
  * A loaded picture with settings laid over it, as a new <img> — null where
@@ -260,6 +280,7 @@ export function loadFor(pic, src, onReady) {
     if (developEmpty(pic?.develop)) return load(src, onReady);
     const key = src + '#' + JSON.stringify(pic.develop);
     let e = developedStore.get(key);
+    if (failedLong(e)) e = undefined;
     if (!e) {
         e = { img: null, ready: false, failed: false, waiters: [] };
         developedStore.set(key, e);
@@ -268,6 +289,7 @@ export function loadFor(pic, src, onReady) {
             const base = load(src);
             if (base.failed) {
                 e.failed = true;
+                e.failedAt = performance.now();
                 return done();
             }
             const out = await developImage(base.img, pic.develop, pic.key);

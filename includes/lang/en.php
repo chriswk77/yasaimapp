@@ -10882,6 +10882,27 @@ return [
         => 'The plate is not in your cloud: a photo on page %d does not load right now. Without that picture it cannot be published either.',
     'Die Tafel ließ sich nicht in deine Cloud legen: %s'
         => 'The plate could not be put into your cloud: %s',
+    // „Tafel rendern", by the right mouse button on a plate (plates.js, plateRender; 26.12.2026)
+    'Tafel rendern' => 'Render plate',
+    'Klick: im Reiter Tafeln öffnen · Rechtsklick: Tafel rendern' => 'Click: open in the Plates tab · Right click: render plate',
+    'Wird gerendert …' => 'Rendering …',
+    'Wird in deine Cloud gelegt …' => 'Being put into your cloud …',
+    'Seite %d von %d wird gerendert …' => 'Rendering page %d of %d …',
+    'Die Tafel ist gerendert.' => 'The plate has been rendered.',
+    'Die Tafel ist gerendert. Das KI-Werkzeug hat nicht geantwortet, darum blieben Ecken am Rand der Fotos leer.'
+        => 'The plate has been rendered. The AI tool did not answer, so some corners at the edge of the photos stayed empty.',
+    'Die Tafel wird schon gerendert.' => 'The plate is already being rendered.',
+    'Die Tafel wird gerade auf einem anderen Gerät bearbeitet. Versuch es gleich noch einmal.'
+        => 'The plate is being edited on another device right now. Try again in a moment.',
+    'Zum Rendern brauchst du eine verbundene Cloud. Dort wird das Bild der Tafel abgelegt.'
+        => 'Rendering needs a connected cloud. The picture of the plate is put there.',
+    'Ein Foto lädt nicht' => 'A photo does not load',
+    'Auf Seite %d lädt gerade nicht: %s. Die Stelle bliebe weiß. Trotzdem rendern?'
+        => 'On page %d this does not load right now: %s. The spot would stay white. Render anyway?',
+    'Trotzdem rendern' => 'Render anyway',
+    'Foto ohne Namen' => 'photo without a name',
+    'Der Server antwortet gerade nicht. Versuch es gleich noch einmal.'
+        => 'The server is not answering right now. Try again in a moment.',
     'Noch nicht zu sehen: Der Fund liegt im Papierkorb.'
         => 'Not visible yet: the find is in the trash.',
     'Noch nicht zu sehen: Ein Fundbuch zeigt nur Funde, die in deiner eigenen Liste liegen. Dieser Fund gehört jemand anderem.'

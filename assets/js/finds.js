@@ -2720,7 +2720,7 @@ function drawFace() {
     for (const p of tools.plates.list()) {
         const box = document.createElement('div');
         box.className = 'finds-face-item';
-        box.title = t('Im Reiter Tafeln öffnen');
+        box.title = p.may_edit === true ? t('Klick: im Reiter Tafeln öffnen · Rechtsklick: Tafel rendern') : t('Im Reiter Tafeln öffnen');
         box._plate = p;
         platesBox.append(box);
         // Drawn once at a trial width: its height there gives the page's proportion.
@@ -3485,8 +3485,8 @@ function mountTools() {
                     key: `cloud:${f.id}`, title: f.title ?? null, order: f.sort_order ?? undefined,
                     w: f.width ?? 0, h: f.height ?? 0, scale: f.scale ?? null, measures: f.measures ?? [], media: f.media ?? null, develop: f.develop ?? null,
                     src: viewer.cloudPhotoUrl(f), thumb: f.preview,
-                    // The recording itself — the printed page fetches it where a cutout needs it.
-                    original: `${START.baseUrl}pages/cloud_thumb.php?id=${f.id}&original=1`,
+                    // The recording itself — the printed page fetches it where a cutout needs it; its size names it in the desk's store (originalcache.js).
+                    original: `${START.baseUrl}pages/cloud_thumb.php?id=${f.id}&original=1`, size: f.size ?? null,
                     by: by(f),
                 });
             }

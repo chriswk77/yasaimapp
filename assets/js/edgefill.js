@@ -25,6 +25,12 @@
  * element (a preview and the original are different pixels), kept for as
  * long as that element lives (WeakMap) — the visit, not the device.
  *
+ * AN ORIGINAL IS KNOWN BY ITS NAME (edgeNamed, 26.12.2026). The printed
+ * page loads an original anew for every drawing and lets it go, so by its
+ * element it was a stranger each time and every edge of a row was computed
+ * again — seconds per tile, for the same pixels. Reported that day: „Gerade
+ * wurde sie gerendert, nach 2 Minuten."
+ *
  * AUTOMATIC, BUT NEVER A DOWNLOAD FROM HERE: whoever has the model on the
  * device gets the fill; whoever has not sees the rows as before — this
  * file fetches nothing, 95 MB do not come because a plate was drawn.
@@ -63,8 +69,19 @@ const TUCK = 2;
    every later caller that wants to know (edgePatch's `missing`), since
    the first to ask for a patch may have been a view that does not. */
 let patches = new WeakMap();
+/* The same for pictures that carry a name: name -> Map, the oldest name
+   first. Bounded by the pixels it holds (NAMED_MAX, about a hundred
+   megabytes); the oldest names go whole. */
+let named = new Map();
+let names = new WeakMap();       // img -> its name
+const NAMED_MAX = 24e6;
 let model = null;                // null: not asked yet; a promise of whether the files lie here
 let here = null;                 // its answer once it came — for whoever cannot wait (edgeModelNow)
+
+/* THE TOOL STOPPED ANSWERING (edgeFillsDone ran out of patience): for the
+   rest of the visit the plate draws without it, instead of waiting for it
+   again at every page. The next visit, or the files coming anew, tries again. */
+let gaveUp = false;
 
 inpaint.onRemove(() => {
     model = null;
@@ -76,7 +93,9 @@ inpaint.onRemove(() => {
 inpaint.onArrive(() => {
     model = null;
     here = true;
+    gaveUp = false;
     patches = new WeakMap();
+    named = new Map();
 });
 
 /** Whether the quick model lies on this device — asked once per visit. */
@@ -93,8 +112,37 @@ function modelHere() {
  * true, false, or null while nobody has asked yet —, `edgeModelAsked`
  * waits for the answer.
  */
-export const edgeModelNow = () => here;
-export const edgeModelAsked = () => modelHere();
+export const edgeModelNow = () => (gaveUp ? false : here);
+export const edgeModelAsked = () => (gaveUp ? Promise.resolve(false) : modelHere());
+
+/**
+ * Say which picture an element shows, in which state: two elements of one
+ * name hold the same pixels, and share their fills.
+ */
+export function edgeNamed(img, name) {
+    names.set(img, name);
+}
+/** The patches of a picture — by its name where it has one, else by its element. */
+function patchesOf(img) {
+    const name = names.get(img);
+    const store = name === undefined ? patches : named;
+    const key = name ?? img;
+    let mine = store.get(key);
+    if (!mine) mine = new Map();
+    else if (name === undefined) return mine;
+    else named.delete(name);   // used now: it goes to the end of the line
+    store.set(key, mine);
+    return mine;
+}
+function namedTrim() {
+    const size = (m) => [...m.values()].reduce((sum, e) => sum + (e.canvas ? e.side * e.side : 0), 0);
+    let total = [...named.values()].reduce((sum, m) => sum + size(m), 0);
+    for (const [name, m] of named) {
+        if (total <= NAMED_MAX || named.size === 1) return;
+        total -= size(m);
+        named.delete(name);
+    }
+}
 
 /**
  * The fill for the square of `img` round (cx, cy) that a tile reaching
@@ -117,8 +165,7 @@ export function edgePatch(img, cx, cy, reach, ready = null, missing = null) {
     const x = Math.round(cx - side / 2), y = Math.round(cy - side / 2);
     // The whole square inside the picture: nothing to fill.
     if (x >= 0 && y >= 0 && x + side <= nw && y + side <= nh) return null;
-    let mine = patches.get(img);
-    if (!mine) patches.set(img, mine = new Map());
+    const mine = patchesOf(img);
     const key = `${x},${y},${side}`;
     const there = mine.get(key);
     if (there?.canvas) return there;
@@ -137,6 +184,7 @@ export function edgePatch(img, cx, cy, reach, ready = null, missing = null) {
         if (missing) there.missing.add(missing);
         return null;
     }
+    if (gaveUp) return null;
     const entry = { waiting: new Set(ready ? [ready] : []), missing: new Set(missing ? [missing] : []) };
     mine.set(key, entry);
     entry.done = modelHere().then(async (here) => {
@@ -147,17 +195,44 @@ export function edgePatch(img, cx, cy, reach, ready = null, missing = null) {
         }
         const patch = await patchMake(img, x, y, side);
         mine.set(key, patch ?? { none: true });
+        namedTrim();
         if (patch) for (const fn of entry.waiting) fn();
     }).catch(() => { mine.set(key, { none: true }); });
-    pending.add(entry.done);
+    pending.set(entry.done, img);
     entry.done.finally(() => pending.delete(entry.done));
     return null;
 }
 
-const pending = new Set();
-/** Wait for every fill asked for so far — the printed page draws once they are in. */
-export async function edgeFillsDone() {
-    while (pending.size > 0) await Promise.all([...pending]);
+const pending = new Map();   // a fill on its way -> the picture it is for
+/* HOW LONG THE TOOL MAY BE SILENT, between one fill and the next: the first
+   one starts the engine, and on a processor alone a square takes its time. */
+const SILENT_MS = 90000;
+/**
+ * Wait for every fill asked for so far for these pictures — the printed
+ * page draws once they are in; what the editor asked for its own drawing
+ * is not its business. BUT NOT FOR EVER (26.12.2026): a graphics card that goes away
+ * under the model answers nothing at all, no error either, and the page
+ * waited behind it without end while the overview showed the one from
+ * before. False where the tool fell silent; the page is then drawn without
+ * what is missing, and the plate does without it for this visit (gaveUp).
+ */
+export async function edgeFillsDone(images) {
+    const mine = new Set(images);
+    while ([...pending.values()].some((img) => mine.has(img))) {
+        let timer;
+        // Any fill that comes is a sign of life: they stand in one line, and ours may be behind another's.
+        const answered = await Promise.race([
+            Promise.race([...pending.keys()]).then(() => true),
+            new Promise((resolve) => { timer = setTimeout(() => resolve(false), SILENT_MS); }),
+        ]);
+        clearTimeout(timer);
+        if (!answered) {
+            gaveUp = true;
+            pending.clear();
+            return false;
+        }
+    }
+    return true;
 }
 
 /** Compute one patch: the square into the model, its answer drawn only where the picture is not.
