@@ -6996,13 +6996,39 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
     .area-switch .button:not(.is-active):hover { background: var(--border); color: var(--text); }
 }
 .area-switch .button.is-active { background: color-mix(in srgb, var(--text) 20%, transparent); color: var(--text); cursor: default; }
-/* BEFORE THE SPECIES' NAME, ON TRIAL (28.12.2026: „wieder ganz nach links
-   vor dem Namen"; pages/finds.php tells its way through the bar). At the
-   desk the bar is a grid: arrow, switch, name and the buttons in the first
-   row, the facts in the second. ONLY THE NAME MOVES IN, THE FACTS STAY AT
-   THE LEFT, from where the switch begins (27.11.2026, when it stood here
-   the first time: „die Informationszeile … ganz nach links wieder rücken.
-   Nur der Artenname soll dann etwas eingerückt sein durch die Buttons").
+/* AND A FRAME IN THE ACCENT ROUND THE AREA IN SIGHT (28.12.2026: „nur
+   einen Rahmen, keine Hintergrundänderung. Den Hintergrund weiter so hell
+   lassen"). The accent as a fill was too loud here (30.11., above), as a
+   hairline it says at a glance which of the three is on. NOT FOR „Funde |
+   Kultur | …" over the tiles, which wear the same dress: asked for were the
+   three in the find's head.
+   IT LIES ON THE LINES THAT ARE THERE — the frame round all three and the
+   hairlines between them —, one pixel outside the part's own box, so
+   nothing moves and no second line stands beside the first. For that the
+   row gives up its clipping, and the outer parts round their own corners;
+   the last one IN SIGHT, because Mikroskop and Bestimmung may be missing. */
+.area-switch:not(.finds-mode) { overflow: visible; }
+.area-switch:not(.finds-mode) .button:first-child { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+.area-switch:not(.finds-mode) .button:not([hidden]):not(:has(~ .button:not([hidden]))) { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+.area-switch:not(.finds-mode) .button.is-active { position: relative; }
+.area-switch:not(.finds-mode) .button.is-active::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: 1;   /* over the next part's hairline */
+    border: 1px solid var(--accent);
+    border-radius: inherit;
+    pointer-events: none;
+}
+/* BEFORE THE SPECIES' NAME (28.12.2026: „wieder ganz nach links vor dem
+   Namen", first on trial, the same day „lass das so"; pages/finds.php
+   tells its way through the bar, and the photo window's two modes follow
+   it, photowindow.css). At the desk the bar is a grid: arrow, switch, name
+   and the buttons in the first row, the facts in the second. ONLY THE NAME
+   MOVES IN, THE FACTS STAY AT THE LEFT, from where the switch begins
+   (27.11.2026, when it stood here the first time: „die Informationszeile …
+   ganz nach links wieder rücken. Nur der Artenname soll dann etwas
+   eingerückt sein durch die Buttons").
    The heading's box dissolves (display: contents) so its name and its
    facts take a row each. NO COLUMN GAP, MARGINS INSTEAD: a hidden switch
    (a find with no microscope, no key) leaves its column at nought, and a
@@ -7026,7 +7052,7 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
 /* THE CAMERA RUNS while the window stands aside (microscope.js, markLive):
    a dot on the row's „Mikroskop" — green, because it says „on", and it is
    the way back to it. INSIDE the part's corner since the row became one
-   framed button: the frame clips whatever stands outside it. */
+   framed button, whose frame a dot across it would break. */
 .area-switch [data-area="microscope"] { position: relative; }
 body.is-microscope-live .area-switch [data-area="microscope"]::after {
     content: "";
@@ -7540,6 +7566,11 @@ body.page-content:has(.finds-fund:not([hidden])) > main.content { padding-top: 0
     background: none;
 }
 .finds-viewer > .photo-window:not(:modal) :is(.photo-window-rail, #photo-close, #photo-close-top) { display: none !important; }
+/* No X here to keep away from: the two modes begin where the tool rail's
+   buttons begin beneath them (its padding, photowindow.css). */
+@media (min-width: 861px) {
+    .finds-viewer > .photo-window:not(:modal) .photo-phone-bar { margin-left: .35rem; }
+}
 .finds-viewer-empty { margin: auto; }
 .finds-viewer:has(> .photo-window[open]:not(:modal)) > .finds-viewer-empty { display: none; }
 

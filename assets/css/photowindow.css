@@ -260,8 +260,10 @@
 }
 
 /* THE HEAD AT THE DESK: the close X at the top left, then the tool row,
-   set apart from the X by a wider gap (04.10.2026: „die beiden
-   Button noch ein bisschen optisch von dem Schließen X trennen"). Ground
+   set apart from the X by a gap (04.10.2026: „die beiden
+   Button noch ein bisschen optisch von dem Schließen X trennen" — a wide
+   one then; since the modes stand first, 28.12.2026, the small one that
+   parts the arrow from the switch in the find's bar). Ground
    and rule are the head's, so the strip keeps its height while the
    measuring part is hidden (a guest, a picture nobody can measure). On the
    phone the head dissolves, see below. */
@@ -277,7 +279,7 @@
     .photo-phone-bar {
         flex: 1;
         min-width: 0;
-        margin-left: 1.4rem;
+        margin-left: .8rem;
         padding: .45rem .8rem .45rem 0;
     }
     /* „Messung" keeps its word at the desk — there is room for it. */
@@ -334,12 +336,13 @@
     .photo-presets,
     .photo-window-top,
     .photo-window.is-measure-open .photo-window-top { display: contents; }
-    .photo-phone-bar > .photo-mode { order: 0; }
-    /* THE MOTIVNAME FIRST, THEN THE MODES (27.11.2026, tried in the
-       preview: „wenn der Motivname ganz links wäre und dann erst die 2
-       Modi" — „Ich finde es so auch besser"). The name heads the picture
-       and stands where the eye starts; the modes and „Messung" are tools
-       and now stand together, the measuring mode beside what it measures. */
+    /* THE MODES FIRST, THEN THE MOTIVNAME (28.12.2026: „bei den Fotos
+       bitte genauso, die 2 Modi noch vor dem Motivnamen") — as in the
+       find's bar (pages/finds.php): the way out alone, a small gap, the
+       switch as one block, then the name. From 27.11. on the name had
+       stood in front; names differ in length, and the switch stood at
+       another place with every picture. */
+    .photo-phone-bar > .photo-mode { order: -2; }
     .photo-window-top > .photo-topbar-scale:has(#photo-title) { order: -1; margin-right: .4rem; }
     .photo-phone-bar > .photo-topbar-scale:has(#photo-stats-label) { order: 2; }
     .photo-phone-bar > .photo-layer-chips { order: 3; }
@@ -2265,7 +2268,7 @@
 @media (min-width: 861px) {
     .photo-mode {
         display: inline-flex;
-        margin-right: .6rem;
+        margin-right: .2rem;   /* the name beside it brings air of its own */
         border: 1px solid var(--border);
         border-radius: 8px;
         overflow: hidden;

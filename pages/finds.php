@@ -181,19 +181,22 @@ page_header(t('Fundbrowser'), [
                  anzeigen"); the word stays as tooltip and for the screen reader. */ ?>
             <button type="button" class="symbol-button small" id="finds-back"
                     title="<?= h(t('Zurück')) ?>" aria-label="<?= h(t('Zurück')) ?>"><?= icon('arrow-left') ?></button>
-            <?php /* BEFORE THE SPECIES' NAME, right after the arrow — ON TRIAL
+            <?php /* BEFORE THE SPECIES' NAME, right after the arrow
                  (28.12.2026: „testhalberweise doch mal … wieder ganz nach
                  links vor dem Namen … der Dreierblock soll schon
                  zusammenbleiben und der Button zurück soll einzeln bleiben
-                 und dann den Namen"). The arrow stands alone, a small gap,
-                 the three as one block, then the name. It stood here for an
-                 hour on 27.11.2026, with words on it; as three signs it then
-                 went behind the name, and from 30.11. into the middle of the
+                 und dann den Namen" — and after a look: „lass das so").
+                 The arrow stands alone, a small gap, the three as one
+                 block, then the name. It stood here for an hour on
+                 27.11.2026, with words on it; as three signs it then went
+                 behind the name, and from 30.11. into the middle of the
                  room there — where every find's name put it at another
                  place. Here the hand finds it blindly. The bar's grid keeps
                  the facts line at the left, under the switch (app.css). The
                  microscope window's head follows the same order
-                 (gallery_windows.php).
+                 (gallery_windows.php), and the photo window's two modes
+                 stand before the Motivname for the same reason
+                 (photowindow.css).
 
                  FUND · MIKROSKOP · SCHLÜSSEL, ONE ROW FOR ALL THREE
                  (24.11.2026: „eine einheitliche Kopfzeile mit den 3

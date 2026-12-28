@@ -321,7 +321,7 @@ function gallery_windows_render(): void
                         title="<?= h(t('Schließen')) ?>" aria-label="<?= h(t('Schließen')) ?>"><?= icon('arrow-left') ?></button>
                 <?php /* FUND · MIKROSKOP · SCHLÜSSEL — THE SAME ROW AS IN THE
                      FIND'S BAR, and like there BEFORE THE SPECIES' NAME, right after the
-                     arrow (28.12.2026, on trial; pages/finds.php says why; 24.11.2026: „eine
+                     arrow (28.12.2026; pages/finds.php says why; 24.11.2026: „eine
                      einheitliche Kopfzeile mit den 3 Buttons"). It began
                      here on 05.11.2026 as the window's own three views
                      („ich brauche einen weg zwischen mikroskopieren Bilder
