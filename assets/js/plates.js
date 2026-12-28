@@ -784,8 +784,8 @@ export function mountPlates(host) {
        the row's tile and the Fundbrowser show that picture instead of
        building the page from every picture again. AT REST, NOT AT EVERY
        SAVE: fifteen seconds after the last save, and at once when the
-       editor closes; drawing a page loads the originals of a row and takes
-       seconds. A page whose hash the server already holds is not drawn at
+       editor closes; drawing a page loads the originals of all its pictures
+       and takes seconds. A page whose hash the server already holds is not drawn at
        all — the hash is what the page is drawn FROM (pageHash), so a
        measurement made in the viewer makes the page old although its
        layout stayed. One run at a time, in the background.
@@ -1588,7 +1588,7 @@ export function mountPlates(host) {
                         ? t('Seite %d von %d, Kachel %d von %d …', n + 1, indexes.length, done + 1, total)
                         : t('Kachel %d von %d wird gezeichnet …', done + 1, total);
                 };
-                const drawn = await renderPage({ layout, page: layout.pages[i], pics, values, style: styleNow(), originals: true, say });
+                const drawn = await renderPage({ layout, page: layout.pages[i], pics, values, style: styleNow(), say });
                 missing += drawn.missing;
                 coarse += drawn.coarse;
                 out.push(await jpegBytes(drawn.canvas));

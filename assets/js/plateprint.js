@@ -26,21 +26,21 @@
  *    export has sharpened after shrinking since its first day, the plate
  *    had not.
  *
- * THE EXPORT TAKES THE ORIGINALS, NEVER A PREVIEW (the same day: „die
- * Vorschau soll nicht genommen werden. Die Tafel soll aus den Originalen
- * gebaut werden. Beim Export. Wir verkleinern selber. Wir verlassen uns
+ * EVERY PAGE IS BUILT FROM THE ORIGINALS, NEVER FROM A PREVIEW (the same
+ * day: „die Vorschau soll nicht genommen werden. Die Tafel soll aus den
+ * Originalen gebaut werden … Wir verkleinern selber. Wir verlassen uns
  * nicht auf pCloud oder andere Vorschauen … wir haben noch andere
- * Cloud-Services … Das ist unsicher") — `originals` below. How sharp a
- * provider's preview is, is the provider's affair and differs from one to
- * the next. An original that does not come leaves its cell white, and the
- * editor says so; the one exception is a file no browser can open (TIFF,
- * HEIC): there the preview is the only picture there is, and that is said
- * too (`coarse`).
+ * Cloud-Services … Das ist unsicher"). How sharp a provider's preview is,
+ * is the provider's affair and differs from one to the next. That was said
+ * of the export; the pages laid into the cloud in the background (plates.js,
+ * imagesDraw) went on taking a preview half as large again as its place,
+ * to be done sooner, until the question was put: „Ja, auch die Tafelbilder
+ * in der Cloud aus den Originalen bauen".
  *
- * THE PAGES DRAWN INTO THE CLOUD in the background (plates.js, imagesDraw)
- * keep taking a preview where it is clearly larger than its place
- * (PREVIEW_ROOM): they are drawn after every change, and nobody should
- * have to wait for them.
+ * An original that does not come leaves its cell white, and the editor
+ * says so; the one exception is a file no browser can open (TIFF, HEIC):
+ * there the preview is the only picture there is, and the export says that
+ * too (`coarse`).
  *
  * An original is let go again as soon as its cell is drawn: a 6000-pixel
  * stack decodes to about a hundred megabytes, and ten of them held at once
@@ -80,12 +80,6 @@ import { developFile } from './develop.js';
 
 /** The page's pixels per inch of A4: what A3 has at 300 — 3508 × 4961 (see the head of this file). */
 export const DPI = 300 * Math.SQRT2;
-/* HOW MUCH LARGER THAN ITS PLACE A PREVIEW MUST BE to stand in for the
-   original on a page drawn in the background. Measured on six photos, the
-   fine detail a preview gives against the original's: 60 to 70 per cent at
-   1.1 times the place, 85 at 1.5, 92 at 1.65 — and no better from there on,
-   for a preview is a compressed copy. */
-const PREVIEW_ROOM = 1.5;
 /* SHARPENED AFTER SHRINKING, as the photo export does ('light' there is .4,
    'strong' .8): in full only where a picture was made clearly smaller, less
    towards its own size, nothing where it is blown up — there was no detail
@@ -124,9 +118,6 @@ function within(job, patience = PATIENCE_MS, alive = () => 0) {
 /**
  * Draw one page into a canvas at `dpi`.
  *
- * `originals`: every picture from its own file, none from a preview — the
- * export (see the head of this file).
- *
  * `missing` counts the cells whose pictures did not come, `lost` names
  * those pictures; `coarse` counts the pictures whose original no browser
  * opens and that stand there from their preview all the same; `filled` is
@@ -136,10 +127,10 @@ function within(job, patience = PATIENCE_MS, alive = () => 0) {
  * where it is not, null comes back.
  *
  * @param {{layout: object, page: object, pics: Map, values: object, style: ?object,
- *          say?: (done: number, total: number) => void, whole?: boolean, originals?: boolean, stopped?: () => boolean}} o
+ *          say?: (done: number, total: number) => void, whole?: boolean, stopped?: () => boolean}} o
  * @returns {Promise<?{canvas: HTMLCanvasElement, missing: number, lost: object[], coarse: number, filled: boolean, times: object}>}
  */
-export async function renderPage({ layout, page, pics, values, style = null, dpi = DPI, say = () => {}, whole = false, originals = false, stopped = () => false }) {
+export async function renderPage({ layout, page, pics, values, style = null, dpi = DPI, say = () => {}, whole = false, stopped = () => false }) {
     const mm = dpi / 25.4;
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(210 * mm);
@@ -159,7 +150,7 @@ export async function renderPage({ layout, page, pics, values, style = null, dpi
     // An inset's frame: the colour and width of the lines between the cells.
     const frame = { w: (layout.gutter ?? 0) * mm, color: layout.gutterColor ?? '#ffffff' };
     // What the cells share while the page is drawn: the originals on their way, and what came of it.
-    const work = { onlyOriginals: originals, arrived: 0, lost: new Set(), coarse: new Set(), unreadable: new Set(), filled: true, times: { pictures: 0, edges: 0 } };
+    const work = { arrived: 0, lost: new Set(), coarse: new Set(), unreadable: new Set(), filled: true, times: { pictures: 0, edges: 0 } };
     work.originals = originalsFetch(() => { work.arrived = performance.now(); });
     const at = { pics, values, style, mm, frame, notePt: notePtOf(layout, style), work };
     fetchAhead(boxes, at);
@@ -206,8 +197,8 @@ function originalsFetch(arrived) {
 
 /**
  * Ask for every original the page will need, before the first cell is
- * drawn. It decides as the drawing does (needsOriginal, rowPlan) and
- * draws nothing; what it gets wrong is only fetched later or not at all.
+ * drawn. It draws nothing; what it misses is fetched when its cell's turn
+ * comes.
  */
 function fetchAhead(boxes, at) {
     const cell = ({ cell, w, h, x, y }) => {
@@ -216,25 +207,9 @@ function fetchAhead(boxes, at) {
             if (cell.block.kind === 'plot') return;
             const { rows, geo } = rowPlan(cell, w, h, at);
             if (!geo) return;
-            for (const r of new Map(rows.map(r => [r.obj.key, r])).values()) {
-                if (!r.obj.original) continue;
-                if (at.work.onlyOriginals) {
-                    at.work.originals(r.obj);
-                    continue;
-                }
-                loadForDone(r.obj, r.obj.src).then((e) => {
-                    if (rowNeedsOriginal(e.ready ? e : null, r, geo)) at.work.originals(r.obj);
-                });
-            }
-        } else if (cell.pic && at.pics.has(cell.pic)) {
-            const pic = at.pics.get(cell.pic);
-            if (pic.original && at.work.onlyOriginals) {
-                at.work.originals(pic);
-            } else if (pic.original) {
-                loadForDone(pic, pic.src).then((e) => {
-                    if (needsOriginal(pic, e.ready ? e : null, w, h, cell)) at.work.originals(pic);
-                });
-            }
+            for (const r of rows) if (r.obj.original) at.work.originals(r.obj);
+        } else if (at.pics.get(cell.pic)?.original) {
+            at.work.originals(at.pics.get(cell.pic));
         }
         for (const item of cell.items ?? []) if (item.kind === 'inset') box(insetBox({ x, y, w, h }, item));
     };
@@ -293,7 +268,7 @@ async function drawCell(g, box, at) {
         ok = await drawBlock(g, cell, box, at);
     } else if (cell.pic && pics.has(cell.pic)) {
         const pic = pics.get(cell.pic);
-        picture = await sharpest(pic, w, h, cell, at.work);
+        picture = await fileOf(pic, at.work, (use) => use.w >= cutout(cell, w, h, aspectOf(pic, use)).pw);
         if (picture) {
             geo = cutout(cell, w, h, aspectOf(pic, picture));
             drawPicture(g, picture, geo, x, y);
@@ -446,42 +421,28 @@ function drawPicture(g, picture, geo, x, y) {
 }
 
 /**
- * The preview, or the original where the preview is not clearly larger
- * than the cutout (PREVIEW_ROOM) — the cutout's full width at this
- * resolution against the file's pixels.
+ * A picture for the page: its original, or null where it did not come —
+ * and only where no browser opens the file, its preview. A voucher photo
+ * has no `original`: its `src` is the file itself. `enough` says whether a
+ * developed picture's pixels do for its place (developedOnce).
  */
-async function sharpest(pic, w, h, cell, work) {
-    const enough = (use) => use.w >= cutout(cell, w, h, aspectOf(pic, use)).pw;
-    if (pic.original && work.onlyOriginals) return onlyOriginal(pic, work, enough);
-    // As developed (0190) — the preview from the page's store, the original rendered for this drawing.
-    const usable = await previewOf(pic, work);
-    if (!needsOriginal(pic, usable, w, h, cell)) return usable;
-    return larger(await originalOf(pic, work, enough), usable);
-}
-/** A picture for the export: its original, or null where it did not come — and only where no browser opens the file, its preview. */
-async function onlyOriginal(pic, work, enough) {
+async function fileOf(pic, work, enough) {
+    if (!pic.original) return loadedOf(pic, work);
     const made = await originalOf(pic, work, enough);
     if (made || !work.unreadable.has(pic.original)) return made;
-    const preview = await previewOf(pic, work);
+    const preview = await loadedOf(pic, work);
     if (preview) work.coarse.add(pic.original);
     return preview;
 }
-/** The original where it came and has more to give; a cloud may hold a file no larger than its preview. */
-const larger = (made, usable) => (made && !(usable && usable.w > made.w) ? made : usable ?? made);
-/** Whether a cutout at this size wants more pixels than the preview has. */
-function needsOriginal(pic, usable, w, h, cell) {
-    if (!pic.original) return false;
-    return !(usable && usable.w >= cutout(cell, w, h, aspectOf(pic, usable)).pw * PREVIEW_ROOM);
-}
 
-/** A picture's preview, or null where it does not come. */
-async function previewOf(pic, work) {
+/** What the page has loaded of a picture (pic.src), or null where it does not come. */
+async function loadedOf(pic, work) {
     const since = performance.now();
-    const preview = await within(loadForDone(pic, pic.src));
+    const there = await within(loadForDone(pic, pic.src));
     work.times.pictures += performance.now() - since;
-    if (!preview?.ready) return null;
-    edgeOf(preview.img, pic.key);
-    return preview;
+    if (!there?.ready) return null;
+    edgeOf(there.img, pic.key);
+    return there;
 }
 /** A picture's original for this one drawing, developed where it is — or null. `enough` says whether its pixels do for the place. */
 async function originalOf(pic, work, enough) {
@@ -563,13 +524,9 @@ function rowPlan(cell, w, h, { pics, style, mm }) {
     const strips = rowStripsOf(cell, rows, mm, barOwn);
     return { rows, look, unscaled, strips, geo: rowGeometry(rows, w, h, look, mm, barOwn ? cell.bar : 'off', strips) };
 }
-/** Whether the row's scale asks more of a picture than its preview has. */
-const rowNeedsOriginal = (use, r, geo) => !use || sporeImagePxPerUm(use.img, r) < geo.pxPerUm * PREVIEW_ROOM;
-
 /**
  * A measures' block: the distribution as its SVG drawn into the page, or
- * the row with each picture as sharp as the row's scale asks — the
- * original only where the preview would be blown up, let go afterwards.
+ * the row out of its pictures' originals, let go afterwards.
  */
 async function drawBlock(g, cell, box, { pics, style, mm, work, beneath = null }) {
     const { x, y, w, h } = box;
@@ -602,14 +559,7 @@ async function drawBlock(g, cell, box, { pics, style, mm, work, beneath = null }
     for (const r of rows) {
         const key = r.obj.key;
         if (images.has(key)) continue;
-        const enough = (e) => sporeImagePxPerUm(e.img, r) >= geo.pxPerUm;
-        let use;
-        if (r.obj.original && work.onlyOriginals) {
-            use = await onlyOriginal(r.obj, work, enough);
-        } else {
-            use = await previewOf(r.obj, work);
-            if (r.obj.original && rowNeedsOriginal(use, r, geo)) use = larger(await originalOf(r.obj, work, enough), use);
-        }
+        const use = await fileOf(r.obj, work, (e) => sporeImagePxPerUm(e.img, r) >= geo.pxPerUm);
         if (!use) {
             ok = false;
             work.lost.add(r.obj);
