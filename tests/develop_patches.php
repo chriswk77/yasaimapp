@@ -61,6 +61,10 @@ $develop = ['spots' => [
                   ['id' => 'cccc3333dddd4444', 'box' => [0, 0, .5, .5], 'a' => .5, 'b' => 1]]],
 ]];
 check(develop_patch_ids($develop) === ['aaaa1111bbbb2222', 'cccc3333dddd4444'], 'the ids are the AI pieces\' — a heal names none');
+check(develop_patch_ids(['spots' => [['mode' => 'heal', 'pieces' => [['id' => 'aaaa1111bbbb2222', 'grain' => 'gaaaa1111bbbb2222']],
+    'other' => [['id' => 'cccc3333dddd4444', 'grain' => 'gcccc3333dddd4444']]]]])
+    === ['aaaa1111bbbb2222', 'gaaaa1111bbbb2222', 'cccc3333dddd4444', 'gcccc3333dddd4444'],
+    'the maps of the grain are named too (28.12.2026) — else the tidying would take them for left over');
 check(develop_patch_ids(null) === [] && develop_patch_ids(['exposure' => 10]) === [], 'no develop, no AI spot: no ids');
 $twoFills = ['spots' => [['mode' => 'ai', 'path' => [[.1, .1]], 'strong' => true,
     'pieces' => [['id' => 'eeee5555ffff6666', 'box' => [0, 0, .5, .5]]],

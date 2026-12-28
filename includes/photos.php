@@ -614,12 +614,18 @@ function photo_develop_clean(mixed $d): ?array
                 if (count($box) !== 4 || array_filter($box, static fn($v) => !is_numeric($v)) !== []) continue;
                 $box = array_map(static fn($v) => round(max(0, min(1, (float) $v)), 5), $box);
                 if ($box[2] <= 0 || $box[3] <= 0) continue;
-                $pieces[] = [
+                $piece = [
                     'id'  => (string) $pc['id'],
                     'box' => $box,
                     'a'   => is_numeric($pc['a'] ?? null) ? round(max(0, min(1, (float) $pc['a'])), 5) : 0.0,
                     'b'   => is_numeric($pc['b'] ?? null) ? round(max(0, min(1, (float) $pc['b'])), 5) : 1.0,
                 ];
+                // The map its grain is taken by, a second PNG beside the patch (28.12.2026, grain.js) — its name begins with a „g".
+                $grain = $pc['grain'] ?? null;
+                if (is_string($grain) && $grain !== '' && $grain[0] === 'g' && preg_match(PHOTO_DEVELOP_AI_PATCH_ID, $grain)) {
+                    $piece['grain'] = $grain;
+                }
+                $pieces[] = $piece;
             }
             return $pieces;
         };
@@ -2833,7 +2839,13 @@ function measure_develop_help(): array
                 . 'within radius × (1 + feather/200) of its stretch — radius × (1 + feather/50) where wide: true —: '
                 . 'fully up to "radius", fading out beyond it, '
                 . 'times opacity. A later piece lies over an earlier one. With fill: true the inside is filled as '
-                . 'well and the spot has a single piece.',
+                . 'well and the spot has a single piece. '
+                . 'grain (on a piece whose box is larger than 512 pixels): the "id" of a second PNG of 512 × 512 '
+                . 'over the same box. It is not a picture but a map: for each of its opaque pixels it names another '
+                . 'pixel of the same 512 × 512, x = 2 × red + bit 6 of blue, y = 2 × green + bit 7 of blue. Take the '
+                . 'original minus the original reduced to 512 × 512 and enlarged again, read it at the named place, and '
+                . 'add it to the enlarged PNG of "id" — the filled place then has the grain of its surroundings. '
+                . 'Without it the place is filled as well, only softer.',
             'radials'    => 'Elliptical masks, each with an adjustment of its own. x, y: the centre as shares of W and H. '
                 . 'rx, ry: the two radii, BOTH as shares of W. angle: the ellipse turned clockwise, in degrees. '
                 . 'feather: 0 to 100, the soft rim as a share of the radius — full effect inside, none outside the '

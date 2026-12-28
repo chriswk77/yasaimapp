@@ -24,6 +24,7 @@
  */
 
 import { t } from './i18n.js';
+import { grainBand, grainNamed, grainRead } from './grain.js';
 
 /** The sidebar's groups and sliders. Colour stands on top (07.11.2026 — „Farben oben,
  *  also über Licht"), then light and details. KONTRAST BELONGS TO „FARBE" (11.11.2026:
@@ -1506,11 +1507,14 @@ function spotPiece(ctx, W, H, pts, r, ox, oy, heal, feather, opacity, fill = fal
  * picture never asks for its whole box at once.
  */
 export function spotsApply(ctx, W, H, spots) {
+    // What lies under the next place, as one word — a grain worked out over the same is not worked out again (aiGrain).
+    let under = '';
     for (const s of spots) {
         if (s.mode === 'ai') {
-            for (const piece of s.pieces ?? []) aiPieceApply(ctx, W, H, s, piece);
-            continue;
+            for (const piece of s.pieces ?? []) aiPieceApply(ctx, W, H, s, piece, 0, 0, under);
         }
+        under += JSON.stringify(s);
+        if (s.mode === 'ai') continue;
         const r = Math.max(.75, (Number(s.radius) || .01) * W);
         const ox = Math.round((Number(s.dx) || 0) * W), oy = Math.round((Number(s.dy) || 0) * H);
         const rot = Number(s.rot) || 0;
@@ -1618,7 +1622,10 @@ function aiPiecesClean(pieces, room) {
         if (!p || !AI_PATCH_ID.test(String(p.id ?? '')) || !Array.isArray(p.box) || p.box.length !== 4) continue;
         const box = p.box.map(share);
         if (box[2] <= 0 || box[3] <= 0) continue;
-        out.push({ id: String(p.id), box, a: share(p.a), b: share(p.b ?? 1) });
+        const one = { id: String(p.id), box, a: share(p.a), b: share(p.b ?? 1) };
+        // The map its grain is taken by, where the square was larger than the model's (grain.js).
+        if (AI_PATCH_ID.test(String(p.grain ?? '')) && grainNamed(p.grain)) one.grain = String(p.grain);
+        out.push(one);
     }
     return out;
 }
@@ -1626,13 +1633,19 @@ function aiPiecesClean(pieces, room) {
 /* WHERE THE PATCHES LIVE (step 3, 11.11.2026): in the picture's cloud,
    in „Bearbeitung" beside the sidecar (includes/develop_patches.php). Here
    they are only held for drawing — the ones made on this visit, and the
-   ones fetched for the pictures one looks at (aiPatchesLoad). `stored`
+   ones fetched for the pictures one looks at (aiPatchesFetch). `stored`
    says which of them the cloud holds already: what is not, rides with the
    next save of the settings (photowindow.js, developQueue).
 
    A PATCH IS TRANSPARENT outside the place it fills (aiPatchCut) — that
    keeps the PNG small, and aiPieceApply takes the picture's own pixels
-   wherever the patch has none. */
+   wherever the patch has none.
+
+   THE GRAIN'S MAPS LIE AMONG THEM (28.12.2026, grain.js): a piece whose
+   square was larger than the model's carries `grain`, the name of a second
+   PNG of the same size. It is kept, fetched, saved and tidied exactly like
+   a patch — but it is never waited for: without it the place is filled
+   all the same, only softer. */
 const aiPatches = new Map();         // id -> a canvas or bitmap of AI_SIDE × AI_SIDE
 const aiStored = new Set();          // ids the cloud holds
 const aiLoading = new Map();         // id -> the fetch under way
@@ -1653,10 +1666,13 @@ export const aiPatchStored = (id) => aiStored.add(id);
 /** Does the cloud hold the patch `id`? */
 export const aiPatchIsStored = (id) => aiStored.has(id);
 
+/** The files these pieces name: their patches, and the maps of their grain. */
+export const aiPieceIds = (pieces) => (pieces ?? []).flatMap((p) => [p?.id, p?.grain]).filter(Boolean);
+
 /** Every patch id the settings SHOW — what a drawing needs. */
 export function aiPatchIds(develop) {
     const ids = [];
-    for (const s of develop?.spots ?? []) if (s?.mode === 'ai') for (const p of s.pieces ?? []) if (p?.id) ids.push(p.id);
+    for (const s of develop?.spots ?? []) if (s?.mode === 'ai') ids.push(...aiPieceIds(s.pieces));
     // The filled border of a crop past the picture is stored the same way (geo.fill).
     const fill = geoFill(develop);
     for (const p of fill?.pieces ?? []) if (p?.id) ids.push(p.id);
@@ -1669,7 +1685,7 @@ export function aiPatchIds(develop) {
  *  fills a place keeps while it is shown as „Angleichen" or „Kopieren" (one tool, 14.11.2026). */
 export function aiPatchIdsAll(develop) {
     const ids = [];
-    for (const s of develop?.spots ?? []) for (const p of [...(s?.pieces ?? []), ...(s?.other ?? [])]) if (p?.id) ids.push(p.id);
+    for (const s of develop?.spots ?? []) ids.push(...aiPieceIds(s?.pieces), ...aiPieceIds(s?.other));
     const fill = develop?.geo?.fill;
     for (const o of [fill, ...(fill?.fine ?? [])]) for (const p of o?.pieces ?? []) if (p?.id) ids.push(p.id);
     return ids;
@@ -1711,17 +1727,17 @@ export async function aiPatchPng(id) {
     return btoa(text);
 }
 
-/**
- * Fetch the patches these settings name and are not here yet; `urlOf(id)`
- * names the address (pages/develop_patch.php). Resolves to true when at
- * least one came — the caller draws again. A patch that does not come
- * leaves its place unfilled, and the next look asks again.
- */
-export async function aiPatchesLoad(develop, urlOf) {
-    return aiPatchesFetch(aiPatchIds(develop), urlOf);
+/** A stored PNG as a bitmap. A map's colours are numbers: read as they stand, never fitted to the screen's colours. */
+export function aiPatchDecode(id, blob) {
+    return grainNamed(id) ? createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }) : createImageBitmap(blob);
 }
 
-/** The same for a list of ids — the kept fill of one spot, before it is switched to (aiSpotSwitch). */
+/**
+ * Fetch the patches of these ids that are not here yet; `urlOf(id)` names
+ * the address (pages/develop_patch.php). Resolves to true when at least
+ * one came — the caller draws again. A patch that does not come leaves its
+ * place unfilled, and the next look asks again.
+ */
 export async function aiPatchesFetch(ids, urlOf) {
     const wanted = ids.filter((id) => !aiPatches.has(id));
     if (!wanted.length) return false;
@@ -1731,7 +1747,7 @@ export async function aiPatchesFetch(ids, urlOf) {
                 try {
                     const answer = await fetch(urlOf(id), { credentials: 'same-origin' });
                     if (!answer.ok) return false;
-                    const bitmap = await createImageBitmap(await answer.blob());
+                    const bitmap = await aiPatchDecode(id, await answer.blob());
                     if (bitmap.width !== AI_SIDE || bitmap.height !== AI_SIDE) return false;
                     aiPatchKeep(id, bitmap, true);
                     return true;
@@ -1768,13 +1784,16 @@ export function aiPatchUrl(of) {
 /**
  * Fetch whatever patches these settings name for the picture `of`, and say
  * whether all of them are here now. False means a place stays unfilled in
- * what is drawn next — the caller keeps no copy of that for long.
+ * what is drawn next — the caller keeps no copy of that for long. The
+ * maps of the grain come along but are not asked after: a place without
+ * its grain is filled. `small`: for a thumbnail, which is coarser than
+ * the fills themselves and needs none of them.
  */
-export async function aiPatchesFor(d, of) {
-    const ids = aiPatchIds(d);
+export async function aiPatchesFor(d, of, small = false) {
+    const ids = aiPatchIds(d), needed = ids.filter((id) => !grainNamed(id));
     if (!ids.length) return true;
-    if (/^(photo|cloud):\d+$/.test(String(of ?? ''))) await aiPatchesLoad(d, aiPatchUrl(of));
-    return ids.every((id) => aiPatches.has(id));
+    if (/^(photo|cloud):\d+$/.test(String(of ?? ''))) await aiPatchesFetch(small ? needed : ids, aiPatchUrl(of));
+    return needed.every((id) => aiPatches.has(id));
 }
 
 /** Make a fresh patch transparent outside `keep` (aiHole, grown a little) — what is stored and drawn alike. */
@@ -1915,8 +1934,10 @@ export function aiHole(spot, piece, NW, NH, grow = 0) {
  * W × H, its top left corner at (−ox, −oy) of the context — the whole
  * picture (spotsApply), or one square of it (the viewer, making the next
  * piece's input). Softly, within the radius of the piece's own stretch.
+ * `under`: what the context has had laid into it so far, where the caller
+ * draws the same picture again and again (spotsApply).
  */
-export function aiPieceApply(ctx, W, H, spot, piece, ox = 0, oy = 0) {
+export function aiPieceApply(ctx, W, H, spot, piece, ox = 0, oy = 0, under = null) {
     const patch = aiPatches.get(piece.id);
     const opacity = Math.min(100, Math.max(0, Number(spot.opacity ?? 100))) / 100;
     if (!patch || !opacity) return;
@@ -1940,14 +1961,47 @@ export function aiPieceApply(ctx, W, H, spot, piece, ox = 0, oy = 0) {
     lc.drawImage(patch, X0 - x0, Y0 - y0, BW, BH);
     const P = lc.getImageData(0, 0, tw, th).data;
     const out = T.data;
+    // Read out of the picture BEFORE anything is laid into it.
+    const grain = aiGrain(piece, out, tw, th, X0 - x0, Y0 - y0, BW, BH, under === null ? null : `${W}x${H}#${under}`);
     for (let n = 0; n < m.length; n++) {
         if (m[n] <= 0) continue;
         // Where the patch is transparent (aiPatchCut) the picture keeps its own pixels.
         const k = m[n] * opacity * P[n * 4 + 3] / 255;
         if (k <= 0) continue;
-        for (let c = 0; c < 3; c++) out[n * 4 + c] += (P[n * 4 + c] - out[n * 4 + c]) * k;
+        let g = -1;
+        if (grain) {
+            const gx = n % tw - grain.x, gy = ((n / tw) | 0) - grain.y;
+            if (gx >= 0 && gy >= 0 && gx < grain.w && gy < grain.h) g = (gy * grain.w + gx) * 3;
+        }
+        for (let c = 0; c < 3; c++) out[n * 4 + c] += (P[n * 4 + c] + (g < 0 ? 0 : grain.data[g + c]) - out[n * 4 + c]) * k;
     }
     ctx.putImageData(T, x0, y0);
+}
+
+/* THE GRAIN OF A PIECE (grain.js), kept while the same picture is drawn
+   again: a slider of the soft edge or the opacity draws all places anew
+   with every step, and a large one's grain takes some tenths of a second.
+   The oldest go once they weigh too much together. */
+const GRAIN_KEPT = 64 * 1024 * 1024;
+const aiGrains = new Map();          // piece's map id -> { key, band }
+function aiGrain(piece, T, tw, th, X, Y, BW, BH, key) {
+    const image = piece.grain ? aiPatches.get(piece.grain) : null;
+    if (!image) return null;
+    const had = key === null ? null : aiGrains.get(piece.grain);
+    if (had?.key === key) return had.band;
+    const band = grainBand(grainRead(image), T, tw, th, X, Y, BW, BH);
+    if (key !== null) {
+        aiGrains.delete(piece.grain);
+        aiGrains.set(piece.grain, { key, band });
+        let bytes = 0;
+        for (const one of aiGrains.values()) bytes += one.band?.data.length ?? 0;
+        for (const [id, one] of aiGrains) {
+            if (bytes <= GRAIN_KEPT || id === piece.grain) break;
+            bytes -= one.band?.data.length ?? 0;
+            aiGrains.delete(id);
+        }
+    }
+    return band;
 }
 
 /**
@@ -3060,7 +3114,7 @@ async function thumbMake(src, d, of, key) {
     /* The AI's patches before drawing (step 4) — a tile without them shows
        the removed thing again. Missing ones leave this tile drawn without
        them, and it is not kept: the next drawing asks again. */
-    if (!await aiPatchesFor(d, of)) setTimeout(() => thumbsMade.delete(key), 0);
+    if (!await aiPatchesFor(d, of, true)) setTimeout(() => thumbsMade.delete(key), 0);
     const drawer = thumbDrawerGet();
     if (!drawer || !drawer.r.setImage(base)) return null;
     drawer.r.render(d);

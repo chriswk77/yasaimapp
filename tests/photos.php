@@ -754,6 +754,15 @@ check(count($ai) === 1
                                 ['id' => 'abcd1234eh', 'box' => [0.0, 0.2, 1.0, 0.3], 'a' => 0.5, 'b' => 1.0]],
                    'dx' => 0.5, 'dy' => 0.0],
     'an AI spot keeps valid pieces (a patch name, a box inside the picture) and the source it had before; without pieces it is gone');
+/* The grain of a filled place (28.12.2026): the piece names a second PNG, its map. */
+$grains = photo_develop_clean(['spots' => [['mode' => 'ai', 'path' => [[.5, .5]], 'pieces' => [
+    ['id' => 'abcd1234ef', 'box' => [0, 0, 1, 1], 'grain' => 'g0123456789abcdef'],
+    ['id' => 'abcd1234ea', 'box' => [0, 0, 1, 1], 'grain' => 'abcd1234ef'],
+    ['id' => 'abcd1234eb', 'box' => [0, 0, 1, 1], 'grain' => 'g/../../evil'],
+    ['id' => 'abcd1234ec', 'box' => [0, 0, 1, 1], 'grain' => ['g0123456789abcdef']]]]]])['spots'][0]['pieces'] ?? [];
+check(count($grains) === 4 && ($grains[0]['grain'] ?? '') === 'g0123456789abcdef'
+    && !isset($grains[1]['grain']) && !isset($grains[2]['grain']) && !isset($grains[3]['grain']),
+    'a piece keeps the map of its grain, by a name that begins with a „g" — anything else is dropped, the piece stays');
 $round = photo_develop_clean(['spots' => [
     ['mode' => 'ai', 'path' => [[.1, .1], [.2, .1], [.15, .2], [.1, .1]], 'fill' => 1, 'pieces' => [['id' => 'abcd1234ef', 'box' => [0, 0, .5, .5]]]],
     ['mode' => 'heal', 'path' => [[.5, .5]], 'fill' => 1],

@@ -92,6 +92,10 @@ function develop_patch_ids(?array $develop): array
             if (is_array($piece) && is_string($piece['id'] ?? null)) {
                 $ids[] = $piece['id'];
             }
+            // The map of its grain (28.12.2026, assets/js/grain.js): a second PNG of the same size, kept and tidied as the patch is.
+            if (is_array($piece) && is_string($piece['grain'] ?? null)) {
+                $ids[] = $piece['grain'];
+            }
         }
     }
     // „Erweitern" (15.11.2026): the filled border of a crop past the picture lies here in the same squares (geo.fill).

@@ -63,12 +63,13 @@ import { DEVELOP_GROUPS, DEVELOP_TRACKS, MIX_COLOURS, MIX_KINDS, mixTrack, mixSe
     castMeasure, castPickRead, castFromPicks, CAST_PICKS_MAX, geoView, geoSet, geoMirrorShown, wbFromPixels, wbToSliders, developWBFold, cropFit, cropWhole, developFile, linearNew, developThumb, developThumbsRefresh,
     SPOTS_MAX, PATH_POINTS_MAX, spotRadiusOf, spotSizeOf, spotSourceFind, BRUSHES_MAX, brushNew, brushField, masksOf,
     spotsOf, AI_SIDE, AI_PIECES_MAX, aiPieces, aiReachShare, aiOuterRadius, aiHole, aiPieceApply, aiPatchKeep, aiPatchCut,
-    aiPatchesUnstored, aiPatchPng, aiPatchStored, aiPatchesFor, spotLoopCloses, pointInPath, spotSourceMap, brushCore, brushOuter, SPOT_RADIUS_MAX,
+    aiPatchesUnstored, aiPatchPng, aiPieceIds, aiPatchDecode, aiPatchStored, aiPatchesFor, spotLoopCloses, pointInPath, spotSourceMap, brushCore, brushOuter, SPOT_RADIUS_MAX,
     aiSpotSwitch, aiPatchesFetch, aiPatchUrl, aiPatchHas, aiPatchIsStored, geoSig, geoFill, cropOutside, FILL_PIECES_MAX,
     fillAreas, fillAreaMask, fillWithout, fillImage, fillKey
 } from './develop.js';
 import { editSavesStart, editSaveFailed, editSaveDone, editSaveWaiting, editSavesWaiting, editSavesIds, editSavesKept, editSavesRetryNow, editSavesHint } from './editsaves.js';
 import * as inpaint from './inpaint.js';
+import { grainFind, grainWorth } from './grain.js';
 import { strongFill, strongSeed } from './inpaintstrong.js';
 import { expandJob, expandJobArea, expandFill, expandCountAreas, expandSteps, expandMask, expandImage, expandPieces, Halted as ExpandHalted,
     EXPAND_LEVELS, EXPAND_LEVEL_DEFAULT, EXPAND_STRENGTH } from './expand.js';
@@ -5135,7 +5136,7 @@ export function mountPhotoWindow(host) {
         }
         const subject = developOf;
         const ids = spot.pieces.map((piece) => piece.id);
-        (ids.every((id) => aiPatchHas(id)) ? Promise.resolve() : aiPatchesFetch(ids, aiPatchUrl(developKey(subject)))).then(() => {
+        (aiPieceIds(spot.pieces).every((id) => aiPatchHas(id)) ? Promise.resolve() : aiPatchesFetch(aiPieceIds(spot.pieces), aiPatchUrl(developKey(subject)))).then(() => {
             if (developOf !== subject || !spotsList().includes(spot) || spot.mode === 'ai') return;
             if (!ids.every((id) => aiPatchHas(id))) {
                 // The kept fill is gone from the cloud: made anew.
@@ -5262,7 +5263,7 @@ export function mountPhotoWindow(host) {
         if (!!spot.strong === strong || !(spot.other ?? []).length || spot.busy) return;
         const subject = developOf;
         const ids = spot.other.map((piece) => piece.id);
-        if (!ids.every((id) => aiPatchHas(id))) await aiPatchesFetch(ids, aiPatchUrl(developKey(subject)));
+        await aiPatchesFetch(aiPieceIds(spot.other), aiPatchUrl(developKey(subject)));
         if (developOf !== subject || !spotsList().includes(spot)) return;
         if (!ids.every((id) => aiPatchHas(id))) {
             host.status(t('Die andere Füllung ließ sich nicht laden.'), true);
@@ -5759,7 +5760,7 @@ export function mountPhotoWindow(host) {
             async restorePatch(id, png) {
                 try {
                     const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
-                    aiPatchKeep(id, await createImageBitmap(new Blob([bytes], { type: 'image/png' })), false);
+                    aiPatchKeep(id, await aiPatchDecode(id, new Blob([bytes], { type: 'image/png' })), false);
                 } catch {
                     // A patch that cannot be read again: its place stays unfilled until the cloud has it.
                 }
@@ -5854,12 +5855,14 @@ export function mountPhotoWindow(host) {
      * stands before this place, at AI_SIDE. `img` is the job's original,
      * `before` its earlier places, `working()` the picture with those
      * mended (made only when a heal or clone lies in the square).
+     * `S`: the square's side — larger than the model's for the grain,
+     * which needs to see what the shrinking takes away.
      */
-    function aiInput(spot, piece, done, img, before, working) {
+    function aiInput(spot, piece, done, img, before, working, S = AI_SIDE) {
         const NW = img.width, NH = img.height;
         const [bx, by, bw, bh] = piece.box;
         const c = document.createElement('canvas');
-        c.width = c.height = AI_SIDE;
+        c.width = c.height = S;
         const ctx = c.getContext('2d', { willReadFrequently: true });
         ctx.imageSmoothingQuality = 'high';
         const inBox = (x) => {
@@ -5869,7 +5872,7 @@ export function mountPhotoWindow(host) {
                 && Math.max(...ys) + r > by * NH && Math.min(...ys) - r < (by + bh) * NH;
         };
         // The whole picture in this square's pixels, and where the square sits in it.
-        const W2 = AI_SIDE / bw, H2 = AI_SIDE / bh, ox = bx * W2, oy = by * H2;
+        const W2 = S / bw, H2 = S / bh, ox = bx * W2, oy = by * H2;
         /* FROM THE ORIGINAL, at its own sharpness — unless a mended place
            lies in the square. A heal or a clone can only be redone on the
            whole picture, so then a mended copy is cut instead (at most
@@ -5877,15 +5880,15 @@ export function mountPhotoWindow(host) {
            laid in again: its patch is here. */
         const work = before.some((x) => x.mode !== 'ai' && inBox(x)) ? working() : null;
         if (work) {
-            ctx.drawImage(work.canvas, bx * work.W, by * work.H, bw * work.W, bh * work.H, 0, 0, AI_SIDE, AI_SIDE);
+            ctx.drawImage(work.canvas, bx * work.W, by * work.H, bw * work.W, bh * work.H, 0, 0, S, S);
         } else {
-            ctx.drawImage(img, bx * NW, by * NH, bw * NW, bh * NH, 0, 0, AI_SIDE, AI_SIDE);
+            ctx.drawImage(img, bx * NW, by * NH, bw * NW, bh * NH, 0, 0, S, S);
             for (const x of before) if (x.mode === 'ai' && inBox(x)) for (const pc of x.pieces) aiPieceApply(ctx, W2, H2, x, pc, ox, oy);
         }
         // This place's pieces so far, filled whole — the model sees the stretch before as done, not half.
         const whole = { ...spot, opacity: 100, feather: 0 };
         for (const pc of done) aiPieceApply(ctx, W2, H2, whole, pc, ox, oy);
-        return ctx.getImageData(0, 0, AI_SIDE, AI_SIDE);
+        return ctx.getImageData(0, 0, S, S);
     }
 
     /* --- THE KI FILLS A PLACE (14.11.2026: one job for both models) --------
@@ -6009,6 +6012,24 @@ export function mountPhotoWindow(host) {
                 patch.getContext('2d').putImageData(aiPatchCut(out, aiHole(as, piece, NW, NH, 4)), 0, 0);
                 piece.id = aiId();
                 aiPatchKeep(piece.id, patch);
+                delete piece.grain;
+                /* A SQUARE LARGER THAN THE MODEL'S comes back softer than
+                   the picture: its grain is sought in the surroundings
+                   (28.12.2026, grain.js). 1536 pixels tell sharp from
+                   blurred just as well as all of them. */
+                const large = Math.max(piece.box[2] * NW, piece.box[3] * NH);
+                if (grainWorth(large)) {
+                    const fine = aiInput(as, piece, done, img, before, working, Math.min(1536, Math.round(large)));
+                    const map = await grainFind(input, out, hole, fine);
+                    if (!wanted()) return;
+                    if (map) {
+                        const kept = document.createElement('canvas');
+                        kept.width = kept.height = AI_SIDE;
+                        kept.getContext('2d').putImageData(map, 0, 0);
+                        piece.grain = 'g' + aiId();
+                        aiPatchKeep(piece.grain, kept);
+                    }
+                }
                 done.push(piece);
             }
             if (strong) {
