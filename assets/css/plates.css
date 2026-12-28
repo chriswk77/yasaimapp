@@ -117,6 +117,29 @@
 }
 .plate-export-text { display: flex; flex-direction: column; line-height: 1.2; }
 .plate-export-hint { font-size: .75rem; font-weight: 400; color: var(--text-quiet); }
+/* HOW THE EXPORT STANDS (plates.js, pagesOut), where the menu had been. The
+   sheen that runs over the bar says „at work" while the bar itself stands
+   still — one large original, one cell with many cutouts. It is moved by
+   transform alone: the browser goes on drawing that while the page's
+   script is busy with the pixels, which a moving width would not survive. */
+.plate-export-progress { gap: .55rem; min-width: 23rem; padding: .8rem .9rem .7rem; }
+.plate-export-title { margin: 0; font-weight: 600; }
+.plate-export-progress .area-bar { flex: none; position: relative; height: 8px; border-radius: 4px; }
+.plate-export-progress .area-bar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--text) 45%, transparent), transparent);
+    transform: translateX(-100%);
+    animation: plate-export-sheen 1.4s linear infinite;
+}
+@keyframes plate-export-sheen { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+    .plate-export-progress .area-bar::after { animation-duration: 6s; }
+}
+.plate-export-foot { display: flex; align-items: center; justify-content: space-between; gap: .8rem; font-size: .85rem; color: var(--text-quiet); }
+.plate-export-foot > span { font-variant-numeric: tabular-nums; }
+.plate-export-foot > .button { flex: none; }
 
 .plate-main {
     /* THE STRIP'S WIDTH IS THE USER'S (plates.js writes --plate-strip-width

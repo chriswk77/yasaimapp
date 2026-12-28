@@ -97,9 +97,9 @@ const A4_PT = [595.28, 841.89];   // A4 in PDF points
    for good. After this long it counts as one that did not come. */
 const PATIENCE_MS = 60000;
 /* …BUT ORIGINALS ARE LARGE, and a page of twelve waits in one queue for
-   them (FETCH_LINES): counted is the time since the last one of them came
-   (work.arrived), or a slow line would leave the last cells white although
-   everything was on its way. */
+   them (FETCH_LINES): counted is the time since the last piece of one of
+   them came (work.arrived), or a slow line would leave the last cells white
+   although everything was on its way. */
 const PATIENCE_ORIGINALS_MS = 120000;
 /** `job`, or null where nothing has moved for `patience` — counted from now, or from `alive()` where that is later. */
 function within(job, patience = PATIENCE_MS, alive = () => 0) {
@@ -124,10 +124,13 @@ function within(job, patience = PATIENCE_MS, alive = () => 0) {
  * false where the AI tool fell silent and the rows' edges stayed bare; `times` says where the seconds went. `whole`:
  * a page with a hole is of no use to the caller — it stops at the first.
  * `stopped`: asked between the cells whether the drawing is still wanted;
- * where it is not, null comes back.
+ * where it is not, null comes back. `say` hears how the page stands
+ * (standing below), at every cell and with every piece of a download. At a
+ * cell's start (`step`) what it returns is waited for, so the caller can
+ * have its bar painted before the next stretch of work holds the page.
  *
  * @param {{layout: object, page: object, pics: Map, values: object, style: ?object,
- *          say?: (done: number, total: number) => void, whole?: boolean, stopped?: () => boolean}} o
+ *          say?: (state: {share: number, cell: number, cells: number, came: number, pictures: number, edges?: boolean}, step?: boolean) => ?Promise, whole?: boolean, stopped?: () => boolean}} o
  * @returns {Promise<?{canvas: HTMLCanvasElement, missing: number, lost: object[], coarse: number, filled: boolean, times: object}>}
  */
 export async function renderPage({ layout, page, pics, values, style = null, dpi = DPI, say = () => {}, whole = false, stopped = () => false }) {
@@ -151,17 +154,43 @@ export async function renderPage({ layout, page, pics, values, style = null, dpi
     const frame = { w: (layout.gutter ?? 0) * mm, color: layout.gutterColor ?? '#ffffff' };
     // What the cells share while the page is drawn: the originals on their way, and what came of it.
     const work = { arrived: 0, lost: new Set(), coarse: new Set(), unreadable: new Set(), filled: true, times: { pictures: 0, edges: 0 } };
-    work.originals = originalsFetch(() => { work.arrived = performance.now(); });
+    let cell = 0;
+    const originals = originalsFetch(() => {
+        work.arrived = performance.now();
+        say(standing(originals.load, cell, boxes.length));
+    });
+    work.originals = originals.get;
+    // The AI tool at a row's edges, the one stretch inside a cell that can take long (drawBlock).
+    work.edging = (on) => say({ ...standing(originals.load, cell, boxes.length), edges: on });
     const at = { pics, values, style, mm, frame, notePt: notePtOf(layout, style), work };
     fetchAhead(boxes, at);
     for (const [i, box] of boxes.entries()) {
+        cell = i;
+        await say(standing(originals.load, i, boxes.length), true);
         if (stopped()) return null;
-        say(i, boxes.length);
         if (!await drawCell(g, box, at)) missing++;
         if (missing > 0 && whole) break;
     }
     if (stopped()) return null;
     return { canvas, missing, lost: [...work.lost], coarse: work.coarse.size, filled: work.filled, times: work.times };
+}
+
+/* HOW MUCH OF A PAGE IS DONE, as a share. Two thirds of it are the
+   originals, counted in bytes: over a network they are nearly all of the
+   wait. The cells are the rest — with the originals on the device the
+   first two thirds are there at once, and the cells carry the bar. */
+const LOAD_SHARE = 2 / 3;
+/** A picture whose size nobody knows counts as this many bytes. */
+const SIZE_GUESS = 8e6;
+/** What `say` hears: the share done, the cell in work, and how many of the originals have come. */
+function standing(load, cell, cells) {
+    let all = 0, got = 0, came = 0;
+    for (const one of load.values()) {
+        all += one.size;
+        got += one.done ? one.size : Math.min(one.got, one.size);
+        if (one.done) came++;
+    }
+    return { share: LOAD_SHARE * (all > 0 ? got / all : 1) + (1 - LOAD_SHARE) * cell / cells, cell: cell + 1, cells, came, pictures: load.size };
 }
 
 /* A FEW AT A TIME: the browser opens about six lines to one server, and the
@@ -170,10 +199,13 @@ const FETCH_LINES = 4;
 /**
  * The page's originals as files — each fetched once, in the order asked,
  * and asked for a second time where the first did not bring it: a cloud's
- * hiccup must not cost the page a picture. Resolves with the Blob, or null.
+ * hiccup must not cost the page a picture. `get` resolves with the Blob, or
+ * null; `load` says how each download stands, and `moved` is called
+ * whenever one of them got further.
  */
-function originalsFetch(arrived) {
+function originalsFetch(moved) {
     const jobs = new Map();   // address -> Promise<?Blob>
+    const load = new Map();   // address -> {size, got, done}
     const waiting = [];
     let running = 0;
     const next = () => {
@@ -182,17 +214,27 @@ function originalsFetch(arrived) {
             waiting.shift()().finally(() => { running--; next(); });
         }
     };
-    return (pic) => {
+    const get = (pic) => {
         if (!jobs.has(pic.original)) {
+            const one = { size: pic.size > 0 ? pic.size : SIZE_GUESS, got: 0, done: false };
+            load.set(pic.original, one);
             jobs.set(pic.original, new Promise((resolve) => {
                 const [kind, id] = String(pic.key).split(':');
-                const get = () => originalBlob({ id: Number(id), size: pic.size }, pic.original, kind);
-                waiting.push(() => get().catch(get).then(resolve, () => resolve(null)).finally(arrived));
+                const ask = () => originalBlob({ id: Number(id), size: pic.size }, pic.original, kind, (bytes) => {
+                    // A second try starts over; the bar does not go back for it.
+                    one.got = Math.max(one.got, bytes);
+                    moved();
+                });
+                waiting.push(() => ask().catch(ask).then(resolve, () => resolve(null)).finally(() => {
+                    one.done = true;
+                    moved();
+                }));
                 next();
             }));
         }
         return jobs.get(pic.original);
     };
+    return { get, load };
 }
 
 /**
@@ -572,7 +614,9 @@ async function drawBlock(g, cell, box, { pics, style, mm, work, beneath = null }
     const imageOf = r => images.get(r.obj.key)?.img ?? null;
     drawSporeRow(document.createElement('canvas').getContext('2d'), rows, cell.block.sort, geo, imageOf, edgePatch);
     const since = performance.now();
+    work.edging(true);
     if (!await edgeFillsDone([...images.values()].map(e => e?.img).filter(Boolean))) work.filled = false;
+    work.edging(false);
     work.times.edges += performance.now() - since;
     /* FINER AND SHARPENED AS A CELL'S PICTURE (finer): the row is many
        cutouts, each turned and scaled by itself, so the whole row is drawn

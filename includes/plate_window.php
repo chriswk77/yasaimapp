@@ -86,6 +86,17 @@ function plate_window_render(): void
                         <button type="button" class="button subtle" id="plate-pdf"><?= icon('file') ?><span class="plate-export-text"><?= h(t('PDF')) ?><span class="plate-export-hint"><?= h(t('Alle Seiten, scharf bis A3')) ?></span></span></button>
                         <button type="button" class="button subtle" id="plate-image"><?= icon('photo') ?><span class="plate-export-text"><?= h(t('Bild')) ?><span class="plate-export-hint"><?= h(t('Nur diese Seite, scharf bis A3')) ?></span></span></button>
                     </div>
+                    <?php /* HOW THE EXPORT STANDS, in the place the menu had
+                         (28.12.2026; plates.js, pagesOut) — with the bar of the
+                         offline downloads (app.css, .area-bar). */ ?>
+                    <div class="plate-export-menu plate-export-progress" id="plate-export-progress" hidden>
+                        <p class="plate-export-title" id="plate-export-title"></p>
+                        <div class="area-bar" role="progressbar" aria-labelledby="plate-export-title" aria-valuemin="0" aria-valuemax="100"><div id="plate-export-bar"></div></div>
+                        <div class="plate-export-foot">
+                            <span id="plate-export-said"></span>
+                            <button type="button" class="button subtle small" id="plate-export-stop"><?= h(t('Abbrechen')) ?></button>
+                        </div>
+                    </div>
                 </div>
                 <?php /* QUIET UNTIL THE POINTER IS ON IT, then red, as „Foto
                      löschen" in the viewer (30.10.2026); the

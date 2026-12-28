@@ -279,21 +279,53 @@ export async function originalHead(f, url, kind = 'cloud', bytes = 512 * 1024) {
 /* ONE DOWNLOAD PER PICTURE AT A TIME: the window and its statistics' tiles
    ask for the same voucher photo in the same moment — measured, twice the
    megabytes on the first opening. A second asking waits for the first. */
-const pending = new Map();   // url -> Promise<Blob>
+const downloads = new Map();   // url -> {blob: Promise<Blob>, heard: Set, got: number}
 
-export function originalBlob(f, url, kind = 'cloud') {
-    if (!pending.has(url)) {
-        pending.set(url, originalFetch(f, url, kind).finally(() => pending.delete(url)));
+/**
+ * `heard`: called with the bytes that have come so far, for whoever shows
+ * how a download stands (the plate's export). One that joins a download
+ * under way hears of it too — unless the one that began it did not ask:
+ * then the body is taken in one piece, and there is only its end to hear.
+ */
+export function originalBlob(f, url, kind = 'cloud', heard = null) {
+    let one = downloads.get(url);
+    if (!one) {
+        one = { heard: new Set(), got: 0 };
+        const tell = (bytes) => {
+            one.got = bytes;
+            for (const fn of one.heard) fn(bytes);
+        };
+        one.blob = originalFetch(f, url, kind, heard ? tell : null).finally(() => downloads.delete(url));
+        downloads.set(url, one);
     }
-    return pending.get(url);
+    if (heard) {
+        one.heard.add(heard);
+        if (one.got > 0) heard(one.got);
+    }
+    return one.blob;
 }
 
-async function originalFetch(f, url, kind) {
+/** An answer's body as a Blob, telling as it comes how much of it is here. */
+async function bodyHeard(answer, heard) {
+    const reader = answer.body?.getReader();
+    if (!reader) return answer.blob();
+    const parts = [];
+    let got = 0;
+    for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parts.push(value);
+        heard(got += value.length);
+    }
+    return new Blob(parts, { type: answer.headers.get('Content-Type') ?? '' });
+}
+
+async function originalFetch(f, url, kind, heard = null) {
     const kept = await originalPeek(f, kind);
     if (kept) return kept;
     const answer = await fetch(url, { credentials: 'same-origin' });
     if (!answer.ok) throw new Error(String(answer.status));
-    const blob = await answer.blob();
+    const blob = heard ? await bodyHeard(answer, heard) : await answer.blob();
     const key = keyOf(f, kind);
     if (key && usable()) {
         // In the background: the picture is wanted now, the bookkeeping can follow.
@@ -330,6 +362,7 @@ export function originalTouchAddress(url) {
     return true;
 }
 
+const pending = new Map();   // address -> Promise, a picture being laid down (originalKeepAddress)
 /**
  * Lay the picture at `url` down for the next time. It has just been shown,
  * so the browser's own cache answers this asking (force-cache) and the

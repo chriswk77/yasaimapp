@@ -1533,8 +1533,7 @@ export function mountPlates(host) {
     /* --- Out of the window: PDF and picture, under „Export" ------------------
        THE PAGE IN WORK IS WHAT GOES OUT, saved or not — the plate one looks
        at is the plate one gets. Drawn page by page from the originals, fine
-       enough for A3 (plateprint.js); the line at the foot says where the drawing is,
-       because a page with originals to fetch takes its seconds.
+       enough for A3 (plateprint.js).
        NO PRINTER OF ITS OWN since 07.10.2026 („wir bieten kein
        Drucken an") — the PDF is the way onto paper, its line says so. */
     const exportToggle = document.getElementById('plate-export');
@@ -1555,7 +1554,7 @@ export function mountPlates(host) {
        click that often follows the hover does not shut what just opened. */
     const exportBox = exportToggle.closest('.plate-export');
     exportBox.addEventListener('pointerenter', (e) => {
-        if (e.pointerType !== 'mouse') return;
+        if (e.pointerType !== 'mouse' || exporting) return;
         clearTimeout(exportLeaveTimer);
         if (exportMenu.hidden) exportMenuShow(true);
     });
@@ -1576,28 +1575,87 @@ export function mountPlates(host) {
     }, true);
     win.addEventListener('close', () => exportMenuShow(false));
 
+    /* HOW THE EXPORT STANDS (28.12.2026: „vielleicht einen Fortschritts-
+       balken, wenn nicht, dann eine Sanduhr … weil gerade passiert einfach
+       gar nichts für eine gewisse Zeit. Nichts geht auf und irgendwann
+       kommt dann das browsereigene Fenster zum Speichern"). Since the
+       pages are built from the originals an export may take a minute on a
+       slow line, and all it said was a small grey line in the head. Now a
+       card opens where the menu had been, under the button just pressed: a
+       bar that counts the megabytes and the cells (plateprint.js,
+       standing), a line saying what is being done, and a way to stop.
+       Beside the page and not over it: whoever works on meanwhile changes
+       nothing of the export, which draws the plate as it stood at the
+       click. */
+    const exportCard = document.getElementById('plate-export-progress');
+    const exportBar = document.getElementById('plate-export-bar');
+    const exportSaid = document.getElementById('plate-export-said');
+    let exporting = null;   // the export on its way: {stopped, stop}
+    /** The card's title, bar and line; the bar never goes back. */
+    function exportSay(share, text, title = null) {
+        const now = Math.max(Number(exportBar.dataset.share) || 0, Math.min(1, share));
+        exportBar.dataset.share = String(now);
+        exportBar.style.width = `${(now * 100).toFixed(1)}%`;
+        exportBar.parentElement.setAttribute('aria-valuenow', String(Math.round(now * 100)));
+        if (exportSaid.textContent !== text) exportSaid.textContent = text;
+        if (title !== null) document.getElementById('plate-export-title').textContent = title;
+    }
+    /** Until the browser has drawn what was just said — in a tab nobody sees, not at all. */
+    const painted = () => new Promise((resolve) => {
+        if (document.hidden) return resolve();
+        requestAnimationFrame(() => setTimeout(resolve));
+        setTimeout(resolve, 100);
+    });
+    document.getElementById('plate-export-stop').addEventListener('click', () => exporting?.stop());
+
+    /** The pages at these places as JPEGs — null where the export was stopped. */
     async function pagesOut(indexes) {
+        // The plate as it stands now, whatever is changed or opened while it is drawn.
+        const lay = structuredClone(layout), from = { pics, values, style: styleNow() };
+        const mine = exporting = { stopped: false, stop: () => {} };
+        const stop = new Promise((resolve) => {
+            mine.stop = () => {
+                mine.stopped = true;
+                resolve(null);
+            };
+        });
         exportButtons.forEach(b => { b.disabled = true; });
-        const before = note.textContent;
+        exportBar.dataset.share = '0';
+        exportSay(0, t('Einen Moment …'), t('Tafel wird exportiert'));
+        exportCard.hidden = false;
         const out = [];
         let missing = 0, coarse = 0;
         try {
+            await painted();
             for (const [n, i] of indexes.entries()) {
-                const say = (done, total) => {
-                    note.textContent = indexes.length > 1
-                        ? t('Seite %d von %d, Kachel %d von %d …', n + 1, indexes.length, done + 1, total)
-                        : t('Kachel %d von %d wird gezeichnet …', done + 1, total);
+                // A page's drawing, then its file: the last twentieth of its share.
+                const share = (part) => (n + part) / indexes.length;
+                if (indexes.length > 1) exportSay(share(0), t('Einen Moment …'), t('Tafel wird exportiert: Seite %d von %d', n + 1, indexes.length));
+                const say = (state, step = false) => {
+                    if (mine.stopped) return null;
+                    exportSay(share(state.share * .95), state.edges ? t('Fehlende Ränder werden gefüllt')
+                        : state.came < state.pictures
+                        ? t('Fotos werden geladen: %d von %d', state.came, state.pictures)
+                        : t('Kachel %d von %d wird gezeichnet', state.cell, state.cells));
+                    return step ? painted() : null;
                 };
-                const drawn = await renderPage({ layout, page: layout.pages[i], pics, values, style: styleNow(), say });
+                const drawn = await Promise.race([stop, renderPage({ layout: lay, page: lay.pages[i], ...from, say, stopped: () => mine.stopped })]);
+                if (!drawn || mine.stopped) return null;
                 missing += drawn.missing;
                 coarse += drawn.coarse;
-                out.push(await jpegBytes(drawn.canvas));
+                exportSay(share(.95), t('Datei wird erstellt'));
+                await painted();
+                const page = await Promise.race([stop, jpegBytes(drawn.canvas)]);
                 // Seventy megabytes of pixels per page — let go at once.
                 drawn.canvas.width = drawn.canvas.height = 0;
+                if (!page) return null;
+                out.push(page);
+                exportSay(share(1), t('Datei wird erstellt'));
             }
         } finally {
+            exporting = null;
             exportButtons.forEach(b => { b.disabled = false; });
-            note.textContent = before;
+            exportCard.hidden = true;
         }
         if (missing > 0) {
             toast(missing === 1
@@ -1628,7 +1686,8 @@ export function mountPlates(host) {
         exportMenuShow(false);
         try {
             const base = fileBase(values, plateNumber());
-            hand(pdfBlob(await pagesOut(allPages()), base), base + '.pdf');
+            const pages = await pagesOut(allPages());
+            if (pages) hand(pdfBlob(pages, base), base + '.pdf');
         } catch (e) {
             console.warn('Tafel nicht gerechnet:', e);
             toast(t('Die Tafel ließ sich nicht rechnen.'), 'error');
@@ -1637,9 +1696,10 @@ export function mountPlates(host) {
     document.getElementById('plate-image').addEventListener('click', async () => {
         exportMenuShow(false);
         try {
-            const [page] = await pagesOut([pageAt]);
+            // The name first: another page or plate may stand here once the file is done.
             const name = fileBase(values, plateNumber()) + (layout.pages.length > 1 ? ' ' + t('Seite %d', pageAt + 1) : '');
-            hand(new Blob([page.bytes], { type: 'image/jpeg' }), name + '.jpg');
+            const pages = await pagesOut([pageAt]);
+            if (pages) hand(new Blob([pages[0].bytes], { type: 'image/jpeg' }), name + '.jpg');
         } catch (e) {
             console.warn('Tafel nicht gerechnet:', e);
             toast(t('Die Tafel ließ sich nicht rechnen.'), 'error');

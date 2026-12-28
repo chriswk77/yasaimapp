@@ -8135,10 +8135,18 @@ return [
     'unscharf'
         => 'blurred',
     // Plates on paper — PDF, picture, printer (plateprint.js; 06.10.2026)
-    'Seite %d von %d, Kachel %d von %d …'
-        => 'Page %d of %d, cell %d of %d …',
-    'Kachel %d von %d wird gezeichnet …'
-        => 'Drawing cell %d of %d …',
+    'Tafel wird exportiert'
+        => 'Exporting the plate',
+    'Tafel wird exportiert: Seite %d von %d'
+        => 'Exporting the plate: page %d of %d',
+    'Fotos werden geladen: %d von %d'
+        => 'Loading photos: %d of %d',
+    'Kachel %d von %d wird gezeichnet'
+        => 'Drawing cell %d of %d',
+    'Fehlende Ränder werden gefüllt'
+        => 'Filling the missing edges',
+    'Datei wird erstellt'
+        => 'Making the file',
     'Ein Foto ließ sich nicht laden — seine Kachel blieb weiß.'
         => 'A picture could not be loaded — its cell stayed white.',
     '%d Fotos ließen sich nicht laden — ihre Kacheln blieben weiß.'
