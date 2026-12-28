@@ -1813,9 +1813,12 @@ function photo_titles_renamed(?array $list): ?array
    Lamellen beziehen"). Pleuro- and cheilo- say face or edge of a gill,
    and a crust has neither; its literature says „cystidia" and tells them
    apart by their kind. NOT „Hymenialzystiden": some rise from the
-   subhymenium or the trama and only pass through. It stands under the
-   polypores and crusts ALONE — under „Hymenium" or „Allgemein" the vague
-   word would be picked for an agaric, where the place is the character.
+   subhymenium or the trama and only pass through. UNDER „ALLGEMEIN" since
+   28.12.2026 („das will ich nicht bei Porling, sondern beim Fruchtkörper
+   allgemein"): it names no place, like the plain clamps, setae and veil
+   there, and it is wanted for any fruit body whose cystidium has none yet.
+   Until then it stood under the polypores and crusts alone, for fear the
+   vague word would be picked for an agaric.
    A measuring layer of the same name goes with it (photowindow.js,
    MEASURE_COLUMNS). */
 const PHOTO_TITLES_MICRO = [
@@ -1895,7 +1898,7 @@ const PHOTO_TITLES_MICRO_GROUPS = [
         'hyphae'    => ['Hyphen Stiel', 'Myzel'],
     ],
     'basidio' => [
-        'general'   => ['Übersichtsschnitt', 'Konidien', 'Sklerotium', 'Schnallen', 'Velum', 'Seten',
+        'general'   => ['Übersichtsschnitt', 'Konidien', 'Sklerotium', 'Schnallen', 'Velum', 'Zystiden', 'Seten',
                         'Exkreszenzen', 'Gelatinierung', 'Kristalle', 'Pigment'],
         /* TOP TO BOTTOM AS ON THE FRUIT BODY (04.12.2026: „ganz oben
            die Pelles, dann das Hymenophor und dann der Stiel … der
@@ -1928,9 +1931,11 @@ const PHOTO_TITLES_MICRO_GROUPS = [
         'hyphae'    => ['Hyphen Kontext', 'Hyphen hymenial', 'Hyphen Stiel', 'Myzel', 'Schnallen'],
         /* A CRUST IS NAMED FROM THIS ONE GROUP (23.12.2026): hymenium,
            basidia and spores stand here again, so nobody walks to
-           „Hymenium" and back for one mount. */
+           „Hymenium" and back for one mount. The plain „Zystiden" is the
+           one word left out: it stands under „Allgemein"
+           (PHOTO_TITLES_MICRO says why). */
         'polypores' => ['Hyphen Kontext', 'Hyphen hymenial', 'Schnallen', 'Hymenium',
-                        'Zystiden', 'Seten Hymenium', 'Basidien', 'Sporen'],
+                        'Seten Hymenium', 'Basidien', 'Sporen'],
         'gasteroid' => ['Capillitium'],
     ],
 ];
