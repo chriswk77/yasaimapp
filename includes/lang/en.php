@@ -4750,6 +4750,8 @@ return [
         => 'No cutout yet. Choose “Picture cutout” and set four points.',
     'Einige dieser Ausschnitte liegen auf Fotos, die du nicht ändern darfst. Deshalb wurde nichts umbenannt.'
         => 'Some of these cutouts lie on pictures you may not change. So nothing was renamed.',
+    'Der neue Name ließ sich nicht speichern. Versuche es bitte noch einmal.'
+        => 'The new name could not be saved. Please try again.',
     'Die Ausschnitte heißen jetzt „%s", aber die Tafeln ließen sich nicht anpassen. Lege die Reihe dort neu an.'
         => 'The cutouts are now called “%s”, but the plates could not be adjusted. Lay the row down there again.',
     'Umbenannt. Die Ausschnitte heißen jetzt „%s".'

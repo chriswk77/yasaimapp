@@ -15014,47 +15014,77 @@ export function mountPhotoWindow(host) {
      * use joins the two rows into one. Where one of the pictures is not the viewer's to change,
      * nothing is renamed: half a row under the old name and half under the
      * new would leave the plate's row short without a word.
+     *
+     * THE NAME STANDS AT ONCE, THE SAVING COMES AFTER (29.12.2026: „Das
+     * möchte ich auch beenden können, also übernehmen können, wenn ich Enter
+     * drücke"). Enter had always been heard, but the field stood there with
+     * its caret until every picture was stored — over the network a second
+     * and more, and for good where it failed —, so the key seemed to do
+     * nothing. Now the field closes on the key; a picture that could not be
+     * stored takes its old name back and says so (cropRenameStore).
      */
-    async function cropRename(from, to) {
-        const layer = CROP_LAYER;
+    let cropRenaming = Promise.resolve();   // one renaming is stored after the other, or an older list could land last
+    /** The statistics drawn anew, and the row on view stays on view under its other name. */
+    function cropTabFollow(from, to) {
+        if (statsLabel === CROP_LAYER && cropOfTab(statsTabs.get(CROP_LAYER) ?? null) === from) statsTabSet(cropTab(to));
+        else { statsRefresh(); drawOverlay(); }
+    }
+    function cropRename(from, to) {
         // A row always has a name (cropTabEnsure): an emptied field renames nothing.
         if (to === '' || to === from) return;
-        const followTab = () => {
-            if (statsLabel === CROP_LAYER && cropOfTab(statsTabs.get(CROP_LAYER) ?? null) === from) statsTabSet(cropTab(to));
-            else { statsRefresh(); drawOverlay(); }
-        };
         const may = (src) => (src.kind === 'cloud' ? src.obj.mine !== false : host.mayEditPhotos());
         const hits = statsSources().map(src => ({ src, ms: (src.obj.measures ?? [])
-            .filter(m => m.type === 'crop' && measureLabel(m) === layer && measureCrop(m) === from) }))
+            .filter(m => m.type === 'crop' && measureLabel(m) === CROP_LAYER && measureCrop(m) === from)
+            .map(m => ({ m, name: m.name, label: m.label })) }))
             .filter(h => h.ms.length > 0);
         // A name no cutout carries yet — the one the next will get — is only the choice (cropTabEnsure).
-        if (hits.length === 0) { followTab(); return; }
+        if (hits.length === 0) { cropTabFollow(from, to); return; }
         if (hits.some(h => !may(h.src))) {
             host.status(t('Einige dieser Ausschnitte liegen auf Fotos, die du nicht ändern darfst. Deshalb wurde nichts umbenannt.'), true);
             layerChipsSync();
+            statsRefresh();
             return;
         }
         for (const { ms } of hits) {
-            for (const m of ms) {
+            for (const { m } of ms) {
                 m.name = to;
                 // Written in today's place, or an older one left without a name would take its layer's again (measureCrop).
                 m.label = CROP_LAYER;
             }
         }
         const pid = statsPointId();
-        try {
-            await Promise.all(hits.map(({ src }) => measureSaveRequest({ kind: src.kind, obj: src.obj, pointId: pid })));
-        } catch {
-            host.status(t('Die Messungen ließen sich nicht speichern.'), true);
+        cropTabFollow(from, to);
+        cropRenaming = cropRenaming.then(() => cropRenameStore(hits, pid, from, to));
+    }
+    /** The renamed cutouts of these pictures to the server, then the find's plates. */
+    async function cropRenameStore(hits, pid, from, to) {
+        const answers = await Promise.allSettled(hits.map(({ src }) => measureSaveRequest({ kind: src.kind, obj: src.obj, pointId: pid })));
+        const lost = hits.filter((_, i) => answers[i].status === 'rejected');
+        if (lost.length > 0) {
+            /* What was not stored carries its old name again — unless it has
+               been given a third one since. The plates wait: named once more,
+               the rest follows and they with it. */
+            for (const { ms } of lost) {
+                for (const { m, name, label } of ms) {
+                    if (m.name !== to) continue;
+                    if (name === undefined) delete m.name;
+                    else m.name = name;
+                    m.label = label;
+                }
+            }
+            if (statsPointId() === pid) {
+                if (lost.length === hits.length) cropTabFollow(to, from);
+                else { statsRefresh(); drawOverlay(); }
+            }
+            host.status(t('Der neue Name ließ sich nicht speichern. Versuche es bitte noch einmal.'), true);
             return;
         }
-        followTab();
         if (pid == null || pid < 0) return;
         try {
             const done = await request('plates.php', { method: 'POST',
-                body: JSON.stringify({ action: 'crop_rename', point_id: pid, layer, from, to }) });
+                body: JSON.stringify({ action: 'crop_rename', point_id: pid, layer: CROP_LAYER, from, to }) });
             document.dispatchEvent(new CustomEvent('cropsrenamed',
-                { detail: { point: pid, layer, from, to, plates: done?.plates ?? [] } }));
+                { detail: { point: pid, layer: CROP_LAYER, from, to, plates: done?.plates ?? [] } }));
         } catch {
             host.status(t('Die Ausschnitte heißen jetzt „%s", aber die Tafeln ließen sich nicht anpassen. Lege die Reihe dort neu an.', to), true);
             return;
