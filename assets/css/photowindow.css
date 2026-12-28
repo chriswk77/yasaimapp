@@ -181,6 +181,7 @@
 @media (min-width: 861px) {
     .photo-phone-tools { display: none; }
     .photo-tool-rail {
+        --rail-button: var(--field-height);
         flex: none;
         display: flex;
         flex-direction: column;
@@ -199,8 +200,10 @@
     .photo-tool-rail:focus-within { z-index: 8; }
     .photo-tool-rail .button {
         position: relative;
-        width: var(--field-height);
-        height: var(--field-height);
+        flex: none;
+        width: var(--rail-button);
+        height: var(--rail-button);
+        min-height: 0;
         padding: 0;
         justify-content: center;
     }
@@ -211,6 +214,7 @@
     /* The groups part at a line — „Auswählen" alone on top, then Messen,
        Beschriften, Für die Tafel, as the menu's heads part them. */
     .photo-tool-rail-line {
+        flex: none;
         height: 1px;
         margin: .2rem .15rem;
         background: var(--border);
@@ -219,6 +223,36 @@
        whoever misses the last tool does not land on it. Quiet until the
        pointer is on it, then red — like the delete buttons below. */
     .photo-tool-rail-clear { margin-top: auto; }
+    /* A LOW WINDOW GETS SMALLER BUTTONS, THEN TWO COLUMNS (28.12.2026:
+       „behebe das mit der Werkzeugleiste bitte auch"). Eleven tools and
+       the clearing stand 530 px tall; on a laptop the photo has 390, and
+       the rail ran on over the line beneath the picture — „Ausschnitt" lay
+       below the screen's edge altogether. photowindow.js (railFit) takes
+       the first of the steps that fits. NO SCROLLING: it would hide tools,
+       and a scroll box clips the words that unfold beside the rail. In two
+       columns the groups go on parting at their lines, and the clearing
+       keeps the foot — out of the grid, its room held by the padding. THE
+       LAST STEP, three columns without the lines, is for a small laptop
+       whose browser is set to a larger view: a photo 200 px tall. */
+    .photo-tool-rail.is-tight { --rail-button: var(--field-height-small); gap: .15rem; }
+    .photo-tool-rail.is-double {
+        display: grid;
+        grid-template-columns: repeat(2, auto);
+        align-content: start;
+        padding-bottom: calc(var(--rail-button) + .85rem);
+    }
+    .photo-tool-rail.is-double .photo-tool-rail-line { grid-column: 1 / -1; }
+    /* The words beside the RAIL, not beside their button: there the next
+       column stood, and its button lay over them. So the button is no
+       reference box here — the rail is —, and the height comes from where
+       the words would stand in the button, its middle. */
+    .photo-tool-rail.is-double .button { position: static; }
+    .photo-tool-rail.is-double .photo-tool-text { top: auto; transform: none; }
+    .photo-tool-rail.is-packed { grid-template-columns: repeat(3, auto); }
+    .photo-tool-rail.is-packed .photo-tool-rail-line { display: none; }
+    .photo-tool-rail.is-double .photo-tool-rail-clear { position: absolute; left: .35rem; bottom: .35rem; }
+    .photo-tool-rail.is-measured > .button[hidden] { display: inline-flex !important; }
+    .photo-tool-rail.is-measured:not(.is-packed) > .photo-tool-rail-line[hidden] { display: block !important; }
     @media (hover: hover) {
         .photo-tool-rail-clear:hover {
             background: var(--error);

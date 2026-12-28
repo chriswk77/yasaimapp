@@ -335,7 +335,7 @@ function gallery_windows_render(): void
                      (microscope.js, stepAside). */ ?>
                 <div class="area-switch microscope-views" id="microscope-views" role="group" aria-label="<?= h(t('Bereich')) ?>">
                     <button type="button" class="button subtle small" data-area="find" aria-pressed="false"
-                            title="<?= h(t('Fund')) ?>" aria-label="<?= h(t('Fund')) ?>"><?= icon('photo') ?></button>
+                            title="<?= h(t('Fund')) ?>" aria-label="<?= h(t('Fund')) ?>"><?= icon('mushrooms') ?></button>
                     <button type="button" class="button subtle small is-active" data-area="microscope" aria-pressed="true"
                             title="<?= h(t('Mikroskop')) ?>" aria-label="<?= h(t('Mikroskop')) ?>"><?= icon('microscope') ?></button>
                     <?php /* The third only where the page behind has a key area

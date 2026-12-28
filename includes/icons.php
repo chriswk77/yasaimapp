@@ -56,7 +56,18 @@ declare(strict_types=1);
  */
 function icon_stock_all(): array
 {
-    return [
+    /* PUT TOGETHER ONCE PER REQUEST: icon() asks for the whole stock at
+       every call, hundreds of times a page, and since one drawing comes from
+       the shapes („mushrooms") the table is no constant any more. The shapes
+       are loaded here and not at the file's head, because this file belongs
+       to every request and most of the API draws nothing. */
+    static $stock = null;
+    if ($stock !== null) {
+        return $stock;
+    }
+    require_once __DIR__ . '/shapes.php';
+
+    return $stock = [
         // --- Paths and tools ---------------------------------------------
         //
         // A folded map sheet. The previous 🗺️ was a font glyph: drawn
@@ -444,6 +455,21 @@ function icon_stock_all(): array
             'path'   => '<rect x="3" y="7.5" width="18" height="12" rx="2.4"/>'
                       . '<circle cx="12" cy="13.5" r="3.4"/><path d="M8.8 7.5 10 5.2h4l1.2 2.3"/>',
             'stroke' => 2,
+        ],
+
+        /* THE FIND ITSELF, in the switch Fund · Mikroskop · Bestimmung
+           (28.12.2026: „für den Fund den Doppelpilz, die 2 Pilzchen, die wir
+           schon als SVG irgendwo haben"). The camera stood there and said
+           „pictures", which is one tab of the find and not the find.
+           THE DRAWING IS THE LISTS' „PILZ" ITSELF, fetched from the shapes
+           and not copied: one pair of mushrooms in the project. As lines,
+           in the stroke of the microscope and the key beside it, it was
+           drawn and shown too — „ausgefüllt gefällt mir am besten". A
+           mushroom among the interface's signs is a deliberate exception to
+           the neutral content, like the name of the application. */
+        'mushrooms' => [
+            'path'   => shape_geometry('mushroom'),
+            'filled' => true,
         ],
 
         // The microscope: the „bearbeitet" mark on a find — cloud

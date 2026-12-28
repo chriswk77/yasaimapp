@@ -16048,6 +16048,34 @@ export function mountPhotoWindow(host) {
         const railClearSync = () => { railClear.hidden = measureClear.hidden; };
         new MutationObserver(railClearSync).observe(measureClear, { attributes: true, attributeFilter: ['hidden'] });
         railClearSync();
+        /* THE RAIL FITS ITS HEIGHT (28.12.2026; the stylesheet says why, at
+           .is-tight): as it is, smaller buttons, two columns, both, three
+           columns without the lines — the first that fits, else the last.
+           MEASURED WITH EVERYTHING IT CAN HOLD, the tools a layer hides and
+           the clearing too (is-measured shows them for the measuring; nothing
+           is painted in between). So its shape hangs on the window's height
+           alone: asked for what is in sight, the rail would have gone from
+           one column to two — and the picture beside it have moved — with
+           every other layer and with the first measure of a picture. */
+        const railSteps = [[], ['is-tight'], ['is-double'], ['is-double', 'is-tight'],
+            ['is-double', 'is-tight', 'is-packed']];
+        let railHeight = 0;
+        const railFit = () => {
+            // Put away (editing, a picture nobody measures, the phone) there is nothing to measure.
+            if (!rail.clientHeight || rail.clientHeight === railHeight) return;
+            railHeight = rail.clientHeight;
+            rail.classList.add('is-measured');
+            for (const step of railSteps) {
+                for (const name of ['is-tight', 'is-double', 'is-packed']) rail.classList.toggle(name, step.includes(name));
+                const room = rail.getBoundingClientRect().bottom - parseFloat(getComputedStyle(rail).paddingBottom);
+                // In two columns the clearing stands in that padding, not among the tools.
+                const standing = [...rail.children].filter((el) => (el !== railClear || !step.includes('is-double'))
+                    && el.getClientRects().length);
+                if (Math.max(...standing.map((el) => el.getBoundingClientRect().bottom)) <= room + .5) break;
+            }
+            rail.classList.remove('is-measured');
+        };
+        if ('ResizeObserver' in window) new ResizeObserver(railFit).observe(rail);
         /* A tap into the picture walks away from the menu, exactly as it does
            from the peek on the map. The frame's own handlers are untouched by
            this — it only listens. */
