@@ -1363,11 +1363,6 @@ body.detail-collapsed .detail { width: var(--grip-width); }
    list head, a little air above each but the first. */
 #photo-subject-window.is-microscope .photo-subject-head { flex: none; margin: .7rem 0 .05rem; }
 #photo-subject-window.is-microscope .photo-subject-head:first-child { margin-top: 0; }
-#photo-subject-window.is-microscope .photo-subject-choices .button:focus-visible,
-#photo-subject-window.is-microscope .dialog-footer .button:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
-    outline-offset: -2px;
-}
 #photo-subject-window.is-microscope > form > .field { grid-area: own; margin: 0; }
 /* Its grid gives the foot its place already — the pinned foot's sticking,
    ground and padding (app.css, .pinned-footer) are not for this layout. */
@@ -1518,11 +1513,11 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     box-shadow: -.5rem 0 1rem rgb(0 0 0 / .35);
 }
 .microscope-side { min-height: 0; overflow-y: auto; }
-/* A ring drawn INSIDE the control: the column scrolls, and a scroll area
-   cuts off whatever reaches past its edge — the browser's own ring, drawn
-   outside, lost its left side at the white balance
-   (26.10.2026), and in the browser's blue and white it fit no theme. */
-.microscope-window :is(.button, input):focus-visible {
+/* A ring drawn INSIDE the slider too: the column scrolls, and a scroll area
+   cuts off whatever reaches past its edge (26.10.2026, at the white
+   balance). The buttons have it from the one rule for all (app.css,
+   :where(:focus-visible)); a field's own focus rule would win over that. */
+.microscope-window input:focus-visible {
     outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
     outline-offset: -2px;
 }

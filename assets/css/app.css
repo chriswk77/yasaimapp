@@ -432,6 +432,34 @@ a { color: var(--accent-light); }
     a:hover { color: #a8dc8c; }
 }
 
+/* --- THE FOCUS RING: ONE FOR EVERYTHING, AND NOT THE BROWSER'S -------------
+ * (28.12.2026, at the keys' overview: „eine weiße Linie, eine blaue Linie
+ * und unseren normalen Rahmen darum … eine Fokuseinstellung vom Browser").
+ * Whatever the keyboard reaches is ringed by the browser in its own blue and
+ * white, outside our frame, in all seven themes alike. It had been mended
+ * twice, in the microscope's window and in the naming window — each time
+ * there alone, and every other button kept it.
+ *
+ * NOT SWITCHED OFF: whoever walks with the Tab key has nothing else to see
+ * where he is. One line in the accent instead, drawn ON the element's frame,
+ * so it never adds a second one and no scroll area cuts it off. Round what
+ * has no frame, a word or a tick box, it stands outside.
+ *
+ * NONE FOR THE MOUSE: `is-pointer-focus` comes from focusring.js, which says
+ * why :focus-visible alone does not know. And none round a whole window or
+ * an area only a script can focus (tabindex -1): that marks nothing.
+ *
+ * :where() WITHOUT ANY WEIGHT, so every rule that says something of its own
+ * — the fields below, a slider's knob, an `outline: none` — still wins. So
+ * whoever writes a ring of his own with weight gets it for the mouse too. */
+:where(:focus-visible) {
+    outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
+    outline-offset: -2px;
+}
+:where(a:not(.button):focus-visible, input:is([type="checkbox"], [type="radio"]):focus-visible) { outline-offset: 2px; }
+:where(:root.is-pointer-focus :focus-visible, dialog:focus-visible,
+       [tabindex="-1"]:not(a, button, input, select, textarea):focus-visible) { outline: none; }
+
 h1 { font-size: 1.6rem; margin: 0 0 .3em; }
 h2 { font-size: 1.2rem; margin: 1.6em 0 .5em; }
 
@@ -995,7 +1023,6 @@ input:focus, select:focus, textarea:focus {
 @media (hover: hover) {
     .field-clear:hover { color: var(--text); }
 }
-.field-clear:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 /* Quiet on purpose (22.08.2026: the X must step back): small,
    thin-stroked, in the quiet colour above. The stroke-width in CSS beats
    the attribute the icon library writes — thinner only here, not for
@@ -1700,11 +1727,7 @@ code.code-badge {
     .tab [role="tab"].attention:hover { color: var(--warn); }
 }
 
-.tab [role="tab"]:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: -2px;
-    border-radius: 6px 6px 0 0;
-}
+.tab [role="tab"]:focus-visible { border-radius: 6px 6px 0 0; }
 
 /* --- List rows: label and status left, the buttons right ------------------
  *
@@ -2062,7 +2085,6 @@ details[open] > summary .collapse-triangle {
     cursor: col-resize;
     z-index: 2;
 }
-.organize-splitter:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* BOTH HEADER ROWS EXTEND TO THE DIVIDER, and at their height it becomes
    the NEGATIVE: the surfaces butt from left and right against a black
@@ -6778,7 +6800,6 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
     padding: 0 .3rem; border-radius: 3px;
     background: rgba(0, 0, 0, .6); color: #fff; font-size: .75rem;
 }
-.finds-tile:focus-visible, .finds-result:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: -2px; }
 
 /* THE SEARCH'S ANSWER: one row per find, a head that stays, the stripes
    counted only among the rows that are shown. */
@@ -8422,6 +8443,8 @@ a.chat-flyout-row { color: var(--text); text-decoration: none; white-space: nowr
    form, so it carries the same itself; the group heads reach to its edges. */
 .shortcuts-window[open] { width: min(32rem, calc(100vw - 2rem)); padding: 1.1rem; display: flex; flex-direction: column; gap: .9rem; }
 .shortcuts-body { max-height: min(70vh, 40rem); overflow-y: auto; margin: 0 -1.1rem; }
+/* It holds the focus so the arrow keys scroll it (shortcuts.js); a ring round the whole text says nothing. */
+.shortcuts-body:focus { outline: none; }
 .shortcuts-body .list-label { margin: 1rem 0 0; }
 .shortcuts-body .list-label:first-child { margin-top: 0; }
 /* One column for the keys in every group, so they stand under each other. */

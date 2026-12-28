@@ -33,6 +33,8 @@
  * pointer has left the button. The keyboard gets it on a visible focus.
  */
 
+import { focusRinged } from './focusring.js';
+
 const PATIENCE = 500;
 /* Within this time after one tip the next opens at once: whoever goes along
    a rail reading is reading already. */
@@ -113,7 +115,7 @@ document.addEventListener('pointermove', (e) => {
     const at = e.target instanceof Element ? e.target.closest('[data-tip]') : null;
     if (pressed && at !== pressed) pressed = null;
     if (at === null) {
-        if (anchor && !anchor.matches(':focus-visible')) hide();
+        if (anchor && !focusRinged(anchor)) hide();
         return;
     }
     if (at !== pressed) wait(at);
@@ -128,7 +130,7 @@ document.addEventListener('focusin', (e) => {
     const at = e.target instanceof Element ? e.target.closest('[data-tip]') : null;
     if (!at) return;
     at.setAttribute('aria-description', at.dataset.tip);
-    if (at.matches(':focus-visible')) wait(at);
+    if (focusRinged(at)) wait(at);
 });
 document.addEventListener('focusout', hide);
 

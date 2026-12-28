@@ -2902,7 +2902,8 @@ body.sidebar-collapsed .move-bar { left: 0; }
    keyboard keeps working, only the mark goes. Every other control on
    this map keeps its ring, in the accent (app.css). */
 .leaflet-container:focus,
-.leaflet-container:focus-visible { outline: none; }
+.leaflet-container:focus-visible,
+.maplibregl-canvas:focus-visible { outline: none; }
 
 /* Let the right-hand controls step aside while the detail window is
    open — otherwise zoom and layer choice lie underneath it and are

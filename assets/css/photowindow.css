@@ -283,7 +283,7 @@
         pointer-events: none;
     }
     .photo-tool-rail .button:hover .photo-tool-text,
-    .photo-tool-rail .button:focus-visible .photo-tool-text { display: flex; }
+    :root:not(.is-pointer-focus) .photo-tool-rail .button:focus-visible .photo-tool-text { display: flex; }
 }
 
 /* An open menu says so on its button, the same accent every chosen state

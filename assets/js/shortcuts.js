@@ -187,6 +187,10 @@ function boxGet() {
     close.addEventListener('click', () => box.close());
     // A click on the backdrop closes, as every window does.
     box.addEventListener('click', (e) => { if (e.target === box) box.close(); });
+    /* THE TEXT TAKES THE FOCUS, said outright: the arrow keys scroll it at
+       once. Left to itself the browser picked it only where the text is
+       longer than the window, and „Schließen" where it is not. */
+    box.querySelector('.shortcuts-body').tabIndex = 0;
     document.body.append(box);
     return box;
 }
@@ -220,7 +224,10 @@ function overviewShow() {
         body.append(list);
     }
     // Over whatever is open — a picture shown in the page or in its own window.
-    if (!win.open) win.showModal();
+    if (!win.open) {
+        win.showModal();
+        body.scrollTop = 0;
+    }
 }
 
 /* „<" — the key left of Y on a German keyboard (IntlBackslash: the same
