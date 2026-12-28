@@ -236,10 +236,11 @@ export function flatCanvas(src) {
  * the picture plus `amount` times its difference to a slightly blurred copy
  * (a 3 × 3 binomial blur). A picture shrunk to a fifth looks soft; this
  * brings the edges back, as every photo program does on export for screens.
- * 'light' and 'strong' are 0.4 and 0.8.
+ * 'light' and 'strong' are 0.4 and 0.8; a number is taken as it is (the
+ * plates', plateprint.js).
  */
 export function sharpenCanvas(canvas, strength) {
-    const amount = { light: .4, strong: .8 }[strength] ?? 0;
+    const amount = typeof strength === 'number' ? strength : { light: .4, strong: .8 }[strength] ?? 0;
     if (!amount) return canvas;
     const g = canvas.getContext('2d', { willReadFrequently: true });
     const { width: w, height: h } = canvas;

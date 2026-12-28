@@ -1,19 +1,50 @@
 /**
- * THE PLATE ON PAPER — a page drawn at 300 dpi, as JPEG and as PDF
+ * THE PLATE ON PAPER — a page drawn fine enough for A3, as JPEG and as PDF
  * (06.10.2026, step 2 of the plates; the editor is plates.js).
  *
  * THE SAME PAGE, NOT A SECOND ONE: every cutout, bar and line of details
  * comes from plateparts.js, the arithmetic the screen draws from — only
- * the target differs, a canvas of 2480 × 3508 pixels instead of the DOM.
+ * the target differs, a canvas of 3508 × 4961 pixels instead of the DOM.
  * What one laid out is what the printer gets.
  *
- * THE BEST PIXELS A CELL NEEDS, AND NO MORE. A cloud recording is shown
- * from its 2048-pixel preview; a half page at 300 dpi is 1240 pixels
- * wide, so the preview carries most cells — but a cutout zoomed in four
- * times wants the original. The original is fetched only where the
- * preview would have to be blown up, and let go again as soon as its cell
- * is drawn: a 6000-pixel stack decodes to about a hundred megabytes, and
- * ten of them held at once would bring the tab down.
+ * ONE FILE, AND THAT ONE SHARP (28.12.2026: „Die Bilder sind verwaschen,
+ * die sonst im Original scharf waren. Und ich möchte beim Export auswählen
+ * können, ob A4 oder A3", and a moment later „eventuell brauchen wir auch
+ * nur eine Version, aber die dann halt schön scharf mit vielen
+ * Bildpunkten"). So there is no choice of paper: the page carries the
+ * pixels A3 wants at 300 dpi, and on A4 the same file is simply finer
+ * than a printer needs. Three things had made it soft, measured on six
+ * photos of 14 to 20 megapixels in Firefox and Chromium:
+ *  - THE PREVIEW STOOD IN FOR THE ORIGINAL wherever it had just enough
+ *    pixels. A cloud's preview of a 4:3 photo is 1365 wide, made small and
+ *    compressed by somebody else: in a cell of 1240 it held 60 to 70 per
+ *    cent of the fine detail the original gives there.
+ *  - ONE JUMP FROM 5000 PIXELS TO 1200: Firefox reads four pixels for
+ *    each one it draws and skips the rest — the picture shimmers. Now it
+ *    is halved step by step (finer).
+ *  - NOTHING WAS SHARPENED. A picture averaged down looks soft; the photo
+ *    export has sharpened after shrinking since its first day, the plate
+ *    had not.
+ *
+ * THE EXPORT TAKES THE ORIGINALS, NEVER A PREVIEW (the same day: „die
+ * Vorschau soll nicht genommen werden. Die Tafel soll aus den Originalen
+ * gebaut werden. Beim Export. Wir verkleinern selber. Wir verlassen uns
+ * nicht auf pCloud oder andere Vorschauen … wir haben noch andere
+ * Cloud-Services … Das ist unsicher") — `originals` below. How sharp a
+ * provider's preview is, is the provider's affair and differs from one to
+ * the next. An original that does not come leaves its cell white, and the
+ * editor says so; the one exception is a file no browser can open (TIFF,
+ * HEIC): there the preview is the only picture there is, and that is said
+ * too (`coarse`).
+ *
+ * THE PAGES DRAWN INTO THE CLOUD in the background (plates.js, imagesDraw)
+ * keep taking a preview where it is clearly larger than its place
+ * (PREVIEW_ROOM): they are drawn after every change, and nobody should
+ * have to wait for them.
+ *
+ * An original is let go again as soon as its cell is drawn: a 6000-pixel
+ * stack decodes to about a hundred megabytes, and ten of them held at once
+ * would bring the tab down.
  *
  * DECODED ONE BY ONE, BUT FETCHED TOGETHER (26.12.2026: „Gerade wurde sie
  * gerendert, nach 2 Minuten … Ich will … nicht warten müssen"). Every
@@ -44,36 +75,71 @@ import { edgePatch, edgeFillsDone, edgeNamed, edgeOf } from './edgefill.js';
 import { originalBlob } from './originalcache.js';
 import { mediaLabel } from './media.js';
 import { noteShapes, drawNotes } from './plateannot.js';
+import { sharpenCanvas } from './exportmark.js';
+import { developFile } from './develop.js';
 
-export const DPI = 300;
+/** The page's pixels per inch of A4: what A3 has at 300 — 3508 × 4961 (see the head of this file). */
+export const DPI = 300 * Math.SQRT2;
+/* HOW MUCH LARGER THAN ITS PLACE A PREVIEW MUST BE to stand in for the
+   original on a page drawn in the background. Measured on six photos, the
+   fine detail a preview gives against the original's: 60 to 70 per cent at
+   1.1 times the place, 85 at 1.5, 92 at 1.65 — and no better from there on,
+   for a preview is a compressed copy. */
+const PREVIEW_ROOM = 1.5;
+/* SHARPENED AFTER SHRINKING, as the photo export does ('light' there is .4,
+   'strong' .8): in full only where a picture was made clearly smaller, less
+   towards its own size, nothing where it is blown up — there was no detail
+   averaged away, and only the noise would gain. */
+const SHARPEN = .5;
+const sharpenFor = (ratio) => SHARPEN * Math.min(1, Math.max(0, (ratio - 1) / .5));
+/** The renderer behind the plates works at most this wide (develop.js, EDGE_MAX). */
+const DEVELOPED_EDGE = 4096;
+/** No canvas larger than this for a drawing on its way to being made smaller — twice an A3 page each way still fits. */
+const FINE_PIXELS = 80e6;
 const A4_PT = [595.28, 841.89];   // A4 in PDF points
 
 /* NO PICTURE IS WAITED FOR WITHOUT END (26.12.2026). A download that hangs
    gives neither a picture nor an error, and one of them held the page back
    for good. After this long it counts as one that did not come. */
 const PATIENCE_MS = 60000;
-/** `job`, or `instead` where it takes longer than PATIENCE_MS. */
-function within(job, instead = null) {
+/* …BUT ORIGINALS ARE LARGE, and a page of twelve waits in one queue for
+   them (FETCH_LINES): counted is the time since the last one of them came
+   (work.arrived), or a slow line would leave the last cells white although
+   everything was on its way. */
+const PATIENCE_ORIGINALS_MS = 120000;
+/** `job`, or null where nothing has moved for `patience` — counted from now, or from `alive()` where that is later. */
+function within(job, patience = PATIENCE_MS, alive = () => 0) {
+    const since = performance.now();
     let timer;
-    return Promise.race([job, new Promise((resolve) => { timer = setTimeout(() => resolve(instead), PATIENCE_MS); })])
-        .finally(() => clearTimeout(timer));
+    return Promise.race([job, new Promise((resolve) => {
+        const look = () => {
+            const left = Math.max(since, alive()) + patience - performance.now();
+            if (left <= 0) resolve(null);
+            else timer = setTimeout(look, left);
+        };
+        look();
+    })]).finally(() => clearTimeout(timer));
 }
 
 /**
  * Draw one page into a canvas at `dpi`.
  *
+ * `originals`: every picture from its own file, none from a preview — the
+ * export (see the head of this file).
+ *
  * `missing` counts the cells whose pictures did not come, `lost` names
- * those pictures; `filled` is false where the AI tool fell silent and the
- * rows' edges stayed bare; `times` says where the seconds went. `whole`:
+ * those pictures; `coarse` counts the pictures whose original no browser
+ * opens and that stand there from their preview all the same; `filled` is
+ * false where the AI tool fell silent and the rows' edges stayed bare; `times` says where the seconds went. `whole`:
  * a page with a hole is of no use to the caller — it stops at the first.
  * `stopped`: asked between the cells whether the drawing is still wanted;
  * where it is not, null comes back.
  *
  * @param {{layout: object, page: object, pics: Map, values: object, style: ?object,
- *          say?: (done: number, total: number) => void, whole?: boolean, stopped?: () => boolean}} o
- * @returns {Promise<?{canvas: HTMLCanvasElement, missing: number, lost: object[], filled: boolean, times: object}>}
+ *          say?: (done: number, total: number) => void, whole?: boolean, originals?: boolean, stopped?: () => boolean}} o
+ * @returns {Promise<?{canvas: HTMLCanvasElement, missing: number, lost: object[], coarse: number, filled: boolean, times: object}>}
  */
-export async function renderPage({ layout, page, pics, values, style = null, dpi = DPI, say = () => {}, whole = false, stopped = () => false }) {
+export async function renderPage({ layout, page, pics, values, style = null, dpi = DPI, say = () => {}, whole = false, originals = false, stopped = () => false }) {
     const mm = dpi / 25.4;
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(210 * mm);
@@ -93,7 +159,8 @@ export async function renderPage({ layout, page, pics, values, style = null, dpi
     // An inset's frame: the colour and width of the lines between the cells.
     const frame = { w: (layout.gutter ?? 0) * mm, color: layout.gutterColor ?? '#ffffff' };
     // What the cells share while the page is drawn: the originals on their way, and what came of it.
-    const work = { originals: originalsFetch(), lost: new Set(), filled: true, times: { pictures: 0, edges: 0 } };
+    const work = { onlyOriginals: originals, arrived: 0, lost: new Set(), coarse: new Set(), unreadable: new Set(), filled: true, times: { pictures: 0, edges: 0 } };
+    work.originals = originalsFetch(() => { work.arrived = performance.now(); });
     const at = { pics, values, style, mm, frame, notePt: notePtOf(layout, style), work };
     fetchAhead(boxes, at);
     for (const [i, box] of boxes.entries()) {
@@ -103,14 +170,18 @@ export async function renderPage({ layout, page, pics, values, style = null, dpi
         if (missing > 0 && whole) break;
     }
     if (stopped()) return null;
-    return { canvas, missing, lost: [...work.lost], filled: work.filled, times: work.times };
+    return { canvas, missing, lost: [...work.lost], coarse: work.coarse.size, filled: work.filled, times: work.times };
 }
 
 /* A FEW AT A TIME: the browser opens about six lines to one server, and the
    page's previews want some of them too. */
 const FETCH_LINES = 4;
-/** The page's originals as files — each fetched once, in the order asked. Resolves with the Blob, or null. */
-function originalsFetch() {
+/**
+ * The page's originals as files — each fetched once, in the order asked,
+ * and asked for a second time where the first did not bring it: a cloud's
+ * hiccup must not cost the page a picture. Resolves with the Blob, or null.
+ */
+function originalsFetch(arrived) {
     const jobs = new Map();   // address -> Promise<?Blob>
     const waiting = [];
     let running = 0;
@@ -124,7 +195,8 @@ function originalsFetch() {
         if (!jobs.has(pic.original)) {
             jobs.set(pic.original, new Promise((resolve) => {
                 const [kind, id] = String(pic.key).split(':');
-                waiting.push(() => originalBlob({ id: Number(id), size: pic.size }, pic.original, kind).then(resolve, () => resolve(null)));
+                const get = () => originalBlob({ id: Number(id), size: pic.size }, pic.original, kind);
+                waiting.push(() => get().catch(get).then(resolve, () => resolve(null)).finally(arrived));
                 next();
             }));
         }
@@ -146,13 +218,19 @@ function fetchAhead(boxes, at) {
             if (!geo) return;
             for (const r of new Map(rows.map(r => [r.obj.key, r])).values()) {
                 if (!r.obj.original) continue;
+                if (at.work.onlyOriginals) {
+                    at.work.originals(r.obj);
+                    continue;
+                }
                 loadForDone(r.obj, r.obj.src).then((e) => {
                     if (rowNeedsOriginal(e.ready ? e : null, r, geo)) at.work.originals(r.obj);
                 });
             }
         } else if (cell.pic && at.pics.has(cell.pic)) {
             const pic = at.pics.get(cell.pic);
-            if (pic.original) {
+            if (pic.original && at.work.onlyOriginals) {
+                at.work.originals(pic);
+            } else if (pic.original) {
                 loadForDone(pic, pic.src).then((e) => {
                     if (needsOriginal(pic, e.ready ? e : null, w, h, cell)) at.work.originals(pic);
                 });
@@ -218,7 +296,7 @@ async function drawCell(g, box, at) {
         picture = await sharpest(pic, w, h, cell, at.work);
         if (picture) {
             geo = cutout(cell, w, h, aspectOf(pic, picture));
-            g.drawImage(picture.img, x + geo.left, y + geo.top, geo.pw, geo.ph);
+            drawPicture(g, picture, geo, x, y);
             const toFile = (px, py) => [(px - geo.left) / geo.pw * picture.w, (py - geo.top) / geo.ph * picture.h];
             const b = barGeometry(cell, w, h, mm, umPerShownPx(pic, geo.pw, picture));
             if (cell.notes?.length || cell.measures?.length) {
@@ -253,10 +331,7 @@ async function drawCell(g, box, at) {
     // Items stand on paper where there is no picture to read.
     if (!picture && !await drawLying(g, box, at, () => '#000')) ok = false;
     // An original fetched for this cell alone is let go at once.
-    if (picture?.temporary) {
-        picture.img.src = '';
-        picture.img = null;
-    }
+    letGo(picture);
     g.restore();
     return ok;
 }
@@ -325,19 +400,78 @@ async function drawInset(g, box, at, item) {
 }
 
 /**
- * The preview, or the original where the preview would be blown up —
- * the cutout's full width at this resolution against the file's pixels.
+ * DRAWN FINER AND MADE SMALLER: `draw` lays its picture into a canvas of
+ * w × h times a power of two — the finest at which it is still shrunk, not
+ * blown up —, and halving brings it down, so every pixel of the file is
+ * read along the way. `ratio` is how many of the file's pixels come to
+ * one of the page. The caller lets the canvas go (width 0).
+ * @param {(g: CanvasRenderingContext2D) => void} draw  in the page's pixels, from 0, 0
+ */
+function finer(w, h, ratio, draw) {
+    let steps = Math.max(0, Math.floor(Math.log2(Math.max(1, ratio))));
+    while (steps > 0 && w * h * 4 ** steps > FINE_PIXELS) steps--;
+    let canvas = null;
+    for (let k = 2 ** steps; k >= 1; k /= 2) {
+        const next = document.createElement('canvas');
+        next.width = w * k;
+        next.height = h * k;
+        const g = next.getContext('2d');
+        g.imageSmoothingEnabled = true;
+        g.imageSmoothingQuality = 'high';
+        if (canvas) {
+            g.drawImage(canvas, 0, 0, next.width, next.height);
+            canvas.width = canvas.height = 0;
+        } else {
+            g.scale(k, k);
+            draw(g);
+        }
+        canvas = next;
+    }
+    return canvas;
+}
+
+/** A cell's cutout onto the page: as it is where it is blown up, else shrunk cleanly and sharpened (finer, sharpenFor). */
+function drawPicture(g, picture, geo, x, y) {
+    const ratio = picture.w / geo.pw;
+    if (!(ratio > 1)) {
+        g.drawImage(picture.img, x + geo.left, y + geo.top, geo.pw, geo.ph);
+        return;
+    }
+    // Only the part the cell shows — a cutout zoomed in would otherwise push the whole file through every step.
+    const k = picture.w / geo.pw, l = picture.h / geo.ph;
+    const canvas = finer(geo.W, geo.H, ratio, (c) =>
+        c.drawImage(picture.img, -geo.left * k, -geo.top * l, geo.W * k, geo.H * l, 0, 0, geo.W, geo.H));
+    g.drawImage(sharpenCanvas(canvas, sharpenFor(ratio)), x, y);
+    canvas.width = canvas.height = 0;
+}
+
+/**
+ * The preview, or the original where the preview is not clearly larger
+ * than the cutout (PREVIEW_ROOM) — the cutout's full width at this
+ * resolution against the file's pixels.
  */
 async function sharpest(pic, w, h, cell, work) {
+    const enough = (use) => use.w >= cutout(cell, w, h, aspectOf(pic, use)).pw;
+    if (pic.original && work.onlyOriginals) return onlyOriginal(pic, work, enough);
     // As developed (0190) — the preview from the page's store, the original rendered for this drawing.
     const usable = await previewOf(pic, work);
     if (!needsOriginal(pic, usable, w, h, cell)) return usable;
-    return await originalOf(pic, work) ?? usable;
+    return larger(await originalOf(pic, work, enough), usable);
 }
+/** A picture for the export: its original, or null where it did not come — and only where no browser opens the file, its preview. */
+async function onlyOriginal(pic, work, enough) {
+    const made = await originalOf(pic, work, enough);
+    if (made || !work.unreadable.has(pic.original)) return made;
+    const preview = await previewOf(pic, work);
+    if (preview) work.coarse.add(pic.original);
+    return preview;
+}
+/** The original where it came and has more to give; a cloud may hold a file no larger than its preview. */
+const larger = (made, usable) => (made && !(usable && usable.w > made.w) ? made : usable ?? made);
 /** Whether a cutout at this size wants more pixels than the preview has. */
 function needsOriginal(pic, usable, w, h, cell) {
     if (!pic.original) return false;
-    return !(usable && usable.w >= cutout(cell, w, h, aspectOf(pic, usable)).pw * .95);
+    return !(usable && usable.w >= cutout(cell, w, h, aspectOf(pic, usable)).pw * PREVIEW_ROOM);
 }
 
 /** A picture's preview, or null where it does not come. */
@@ -349,27 +483,55 @@ async function previewOf(pic, work) {
     edgeOf(preview.img, pic.key);
     return preview;
 }
-/** A picture's original for this one drawing, developed where it is — or null. */
-async function originalOf(pic, work) {
+/** A picture's original for this one drawing, developed where it is — or null. `enough` says whether its pixels do for the place. */
+async function originalOf(pic, work, enough) {
     const since = performance.now();
     const made = await within((async () => {
-        const use = await developedOnce(pic, await loadOnce(await work.originals(pic)));
+        const file = await work.originals(pic);
+        const loaded = await loadOnce(file);
+        if (file && !loaded) work.unreadable.add(pic.original);
+        const use = await developedOnce(pic, loaded, enough);
         /* ITS NAME, so the edges a row filled at the last drawing serve this
            one (edgefill.js). Not while a removed place still lacks its patch:
            those pixels are not the picture's last word. */
         if (use) edgeOf(use.img, pic.key);
         if (use && !lacksPatch(use.img)) edgeNamed(use.img, JSON.stringify([pic.original, pic.size ?? 0, use.w, use.h, pic.develop ?? null]));
         return use;
-    })().catch(() => null));
+    })().catch(() => null), PATIENCE_ORIGINALS_MS, () => work.arrived);
     work.times.pictures += performance.now() - since;
     return made;
 }
 
-/** A picture loaded for one drawing, its development laid over it where it has one. */
-async function developedOnce(pic, loaded) {
+/**
+ * A picture loaded for one drawing, its development laid over it where it
+ * has one. The plates' renderer works at 4096 pixels at most; a cutout that
+ * wants more — a strongly cropped photo across the page — is rendered once
+ * more at the file's own pixels, as the photo export does (developFile).
+ */
+async function developedOnce(pic, loaded, enough = () => true) {
     if (!loaded || !pic.develop) return loaded;
     const img = await developImage(loaded.img, pic.develop, pic.key);
-    return img ? { img, ready: true, w: img.naturalWidth, h: img.naturalHeight, temporary: true } : loaded;
+    if (!img) return loaded;
+    const use = { img, ready: true, w: img.naturalWidth, h: img.naturalHeight, temporary: true };
+    if (Math.max(loaded.w, loaded.h) > DEVELOPED_EDGE && !lacksPatch(img) && !enough(use)) {
+        const file = await developFile(loaded.img, pic.develop, { quality: .95, of: pic.key }).catch(() => null);
+        const own = file && await loadOnce(file.blob);
+        if (own) {
+            letGo(use);
+            letGo(loaded);
+            return own;
+        }
+    }
+    letGo(loaded);
+    return use;
+}
+
+/** An original unpacked for one drawing, given back at once — its pixels and its file. */
+function letGo(e) {
+    if (!e?.temporary || !e.img) return;
+    URL.revokeObjectURL(e.img.src);
+    e.img.src = '';
+    e.img = null;
 }
 
 /** A file unpacked for one drawing only — not kept in the page's store. */
@@ -402,7 +564,7 @@ function rowPlan(cell, w, h, { pics, style, mm }) {
     return { rows, look, unscaled, strips, geo: rowGeometry(rows, w, h, look, mm, barOwn ? cell.bar : 'off', strips) };
 }
 /** Whether the row's scale asks more of a picture than its preview has. */
-const rowNeedsOriginal = (use, r, geo) => !use || sporeImagePxPerUm(use.img, r) < geo.pxPerUm * .95;
+const rowNeedsOriginal = (use, r, geo) => !use || sporeImagePxPerUm(use.img, r) < geo.pxPerUm * PREVIEW_ROOM;
 
 /**
  * A measures' block: the distribution as its SVG drawn into the page, or
@@ -440,8 +602,14 @@ async function drawBlock(g, cell, box, { pics, style, mm, work, beneath = null }
     for (const r of rows) {
         const key = r.obj.key;
         if (images.has(key)) continue;
-        let use = await previewOf(r.obj, work);
-        if (r.obj.original && rowNeedsOriginal(use, r, geo)) use = await originalOf(r.obj, work) ?? use;
+        const enough = (e) => sporeImagePxPerUm(e.img, r) >= geo.pxPerUm;
+        let use;
+        if (r.obj.original && work.onlyOriginals) {
+            use = await onlyOriginal(r.obj, work, enough);
+        } else {
+            use = await previewOf(r.obj, work);
+            if (r.obj.original && rowNeedsOriginal(use, r, geo)) use = larger(await originalOf(r.obj, work, enough), use);
+        }
         if (!use) {
             ok = false;
             work.lost.add(r.obj);
@@ -456,18 +624,47 @@ async function drawBlock(g, cell, box, { pics, style, mm, work, beneath = null }
     const since = performance.now();
     if (!await edgeFillsDone([...images.values()].map(e => e?.img).filter(Boolean))) work.filled = false;
     work.times.edges += performance.now() - since;
+    /* FINER AND SHARPENED AS A CELL'S PICTURE (finer): the row is many
+       cutouts, each turned and scaled by itself, so the whole row is drawn
+       large and brought down. Sharpened frame by frame — across the lines
+       between them a sharpening would draw a dark seam along every frame —
+       and all alike, as the least shrunk of them allows. */
+    const ratios = rows.map(r => (imageOf(r) ? sporeImagePxPerUm(imageOf(r), r) / geo.pxPerUm : 0)).filter(k => k > 0);
+    const drawn = finer(w, h, Math.max(1, ...ratios), (c) => {
+        c.fillStyle = look.ground;
+        c.fillRect(0, 0, w, h);
+        drawSporeRow(c, rows, cell.block.sort, geo, imageOf, edgePatch);
+    });
+    sharpenFrames(drawn, rows.length, geo, sharpenFor(Math.min(...ratios, Infinity)));
     g.save();
     g.translate(x, y);
-    drawSporeRow(g, rows, cell.block.sort, geo, imageOf, edgePatch);
+    g.drawImage(drawn, 0, 0);
+    drawn.width = drawn.height = 0;
     const b = unscaled ? null : cell.barOver ? rowBarOver(cell, geo, rows.length, mm)
         : barGeometry(cell, w, h, mm, 1 / geo.pxPerUm);
     // Bar, medium and label as the page draws them (plates.js, rowWords; plateparts.js, rowWriting).
     writeOnCanvas(g, cell, mm, rowWriting(g, cell, b, rowTexts(cell, w, h, mm, rows, b, strips), look));
     g.restore();
-    for (const e of images.values()) {
-        if (e?.temporary) e.img.src = '';
-    }
+    images.forEach(letGo);
     return ok;
+}
+
+/** The frames of a row sharpened, each by itself (rowGeometry's places). */
+function sharpenFrames(canvas, n, geo, amount) {
+    if (!(amount > 0)) return;
+    const g = canvas.getContext('2d');
+    for (let i = 0; i < n; i++) {
+        const fx = geo.x0 + (i % geo.cols) * (geo.fw + geo.gap), fy = geo.y0 + Math.floor(i / geo.cols) * (geo.fh + geo.gap);
+        // Whole pixels inside the frame: its very edge is smoothed into the line beside it.
+        const x = Math.max(0, Math.ceil(fx)), y = Math.max(0, Math.ceil(fy));
+        const w = Math.min(canvas.width, Math.floor(fx + geo.fw)) - x, h = Math.min(canvas.height, Math.floor(fy + geo.fh)) - y;
+        if (w < 3 || h < 3) continue;
+        const piece = document.createElement('canvas');
+        piece.width = w;
+        piece.height = h;
+        piece.getContext('2d').drawImage(canvas, x, y, w, h, 0, 0, w, h);
+        g.drawImage(sharpenCanvas(piece, amount), x, y);
+    }
 }
 
 /* --- Words on the page ------------------------------------------------------ */
@@ -677,12 +874,13 @@ function wrap(g, row, px, width) {
 /* --- Files -------------------------------------------------------------------- */
 
 /**
- * The canvas as JPEG bytes, marked 300 dpi. The browser's encoder writes a
- * JFIF header without a density unit, and an image program then prints
- * the page at 72 dpi — four times A4. The header's unit and densities are
- * set where the encoder put them.
+ * The canvas as JPEG bytes, marked with its density — an A4 page. The
+ * browser's encoder writes a JFIF header without a density unit, and an
+ * image program then prints the page at 72 dpi — many times A4. The
+ * header's unit and densities are set where the encoder put them.
  */
-export async function jpegBytes(canvas, dpi = DPI) {
+export async function jpegBytes(canvas, density = DPI) {
+    const dpi = Math.round(density);
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', .92));
     const bytes = new Uint8Array(await blob.arrayBuffer());
     const jfif = bytes[2] === 0xFF && bytes[3] === 0xE0

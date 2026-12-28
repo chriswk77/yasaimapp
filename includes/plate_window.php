@@ -36,7 +36,7 @@ function plate_window_render(): void
             </div>
             <?php /* THE WAYS OUT stand for everybody who sees the plate, the maker
                  or not: a plate is made to be printed and passed on. Every
-                 page at 300 dpi (plateprint.js) — the PDF holds them all,
+                 page fine enough for A3 (plateprint.js) — the PDF holds them all,
                  the picture is the page in sight. */ ?>
             <?php /* WHOSE PLATE, where it is not one's own — in the head since the
                  footer went (30.10.2026, see below). */ ?>
@@ -83,8 +83,8 @@ function plate_window_render(): void
                     <button type="button" class="button subtle small" id="plate-export"
                             aria-haspopup="true" aria-expanded="false"><?= icon('import') ?><?= h(t('Export')) ?></button>
                     <div class="plate-export-menu" id="plate-export-menu" hidden>
-                        <button type="button" class="button subtle" id="plate-pdf"><?= icon('file') ?><span class="plate-export-text"><?= h(t('PDF')) ?><span class="plate-export-hint"><?= h(t('Alle Seiten in einer Datei, auch zum Drucken')) ?></span></span></button>
-                        <button type="button" class="button subtle" id="plate-image"><?= icon('photo') ?><span class="plate-export-text"><?= h(t('Bild')) ?><span class="plate-export-hint"><?= h(t('Nur die Seite, die du gerade siehst')) ?></span></span></button>
+                        <button type="button" class="button subtle" id="plate-pdf"><?= icon('file') ?><span class="plate-export-text"><?= h(t('PDF')) ?><span class="plate-export-hint"><?= h(t('Alle Seiten, scharf bis A3')) ?></span></span></button>
+                        <button type="button" class="button subtle" id="plate-image"><?= icon('photo') ?><span class="plate-export-text"><?= h(t('Bild')) ?><span class="plate-export-hint"><?= h(t('Nur diese Seite, scharf bis A3')) ?></span></span></button>
                     </div>
                 </div>
                 <?php /* QUIET UNTIL THE POINTER IS ON IT, then red, as „Foto

@@ -8143,12 +8143,16 @@ return [
         => 'A picture could not be loaded — its cell stayed white.',
     '%d Fotos ließen sich nicht laden — ihre Kacheln blieben weiß.'
         => '%d pictures could not be loaded — their cells stayed white.',
+    'Ein Foto kann der Browser nicht in voller Größe öffnen, zum Beispiel weil es ein TIFF ist. Auf der Tafel steht dafür die kleinere Vorschau.'
+        => 'The browser cannot open one photo at full size, for example because it is a TIFF. The plate shows its smaller preview instead.',
+    '%d Fotos kann der Browser nicht in voller Größe öffnen, zum Beispiel weil es TIFFs sind. Auf der Tafel steht dafür die kleinere Vorschau.'
+        => 'The browser cannot open %d photos at full size, for example because they are TIFFs. The plate shows their smaller previews instead.',
     'Die Tafel ließ sich nicht rechnen.'
         => 'The plate could not be drawn.',
     'PDF'
         => 'PDF',
-    'Alle Seiten in einer Datei, auch zum Drucken'
-        => 'All pages in one file, for printing too',
+    'Alle Seiten, scharf bis A3'
+        => 'All pages, sharp up to A3',
     'Kachel'
         => 'Cell',
     'Allgemein'
@@ -8188,8 +8192,8 @@ return [
         => 'You set the size of the writing under “Allgemein”.',
     'Schriftgröße der Beschriftungen'
         => 'Size of the writing',
-    'Nur die Seite, die du gerade siehst'
-        => 'Only the page you are looking at',
+    'Nur diese Seite, scharf bis A3'
+        => 'Only this page, sharp up to A3',
     // Plates, step 3 — the measures' blocks (plates.js, plateparts.js; 06.10.2026)
     'Zu wenige Messungen für eine Verteilung'
         => 'Too few measures for a distribution',

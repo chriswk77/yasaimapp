@@ -1532,8 +1532,8 @@ export function mountPlates(host) {
     });
     /* --- Out of the window: PDF and picture, under „Export" ------------------
        THE PAGE IN WORK IS WHAT GOES OUT, saved or not — the plate one looks
-       at is the plate one gets. Drawn page by page at 300 dpi
-       (plateprint.js); the line at the foot says where the drawing is,
+       at is the plate one gets. Drawn page by page from the originals, fine
+       enough for A3 (plateprint.js); the line at the foot says where the drawing is,
        because a page with originals to fetch takes its seconds.
        NO PRINTER OF ITS OWN since 07.10.2026 („wir bieten kein
        Drucken an") — the PDF is the way onto paper, its line says so. */
@@ -1580,7 +1580,7 @@ export function mountPlates(host) {
         exportButtons.forEach(b => { b.disabled = true; });
         const before = note.textContent;
         const out = [];
-        let missing = 0;
+        let missing = 0, coarse = 0;
         try {
             for (const [n, i] of indexes.entries()) {
                 const say = (done, total) => {
@@ -1588,10 +1588,11 @@ export function mountPlates(host) {
                         ? t('Seite %d von %d, Kachel %d von %d …', n + 1, indexes.length, done + 1, total)
                         : t('Kachel %d von %d wird gezeichnet …', done + 1, total);
                 };
-                const drawn = await renderPage({ layout, page: layout.pages[i], pics, values, style: styleNow(), say });
+                const drawn = await renderPage({ layout, page: layout.pages[i], pics, values, style: styleNow(), originals: true, say });
                 missing += drawn.missing;
+                coarse += drawn.coarse;
                 out.push(await jpegBytes(drawn.canvas));
-                // Thirty-five megabytes of pixels per page — let go at once.
+                // Seventy megabytes of pixels per page — let go at once.
                 drawn.canvas.width = drawn.canvas.height = 0;
             }
         } finally {
@@ -1602,6 +1603,11 @@ export function mountPlates(host) {
             toast(missing === 1
                 ? t('Ein Foto ließ sich nicht laden — seine Kachel blieb weiß.')
                 : t('%d Fotos ließen sich nicht laden — ihre Kacheln blieben weiß.', missing), 'error');
+        }
+        if (coarse > 0) {
+            toast(coarse === 1
+                ? t('Ein Foto kann der Browser nicht in voller Größe öffnen, zum Beispiel weil es ein TIFF ist. Auf der Tafel steht dafür die kleinere Vorschau.')
+                : t('%d Fotos kann der Browser nicht in voller Größe öffnen, zum Beispiel weil es TIFFs sind. Auf der Tafel steht dafür die kleinere Vorschau.', coarse), 'hint');
         }
         return out;
     }

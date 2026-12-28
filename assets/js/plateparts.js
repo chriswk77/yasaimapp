@@ -6,7 +6,7 @@
  * laid out. A cutout, a scale bar or a line of details computed twice
  * would drift apart the first time one side is touched, and the drift
  * would show only on paper. So the pieces live here, and each side only
- * says WHERE it draws — into the DOM's pixels, or into a canvas at 300 dpi.
+ * says WHERE it draws — into the DOM's pixels, or into the printed page's canvas.
  * Everything takes millimetres of A4 through `mm` (pixels per millimetre).
  */
 
