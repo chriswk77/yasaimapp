@@ -1927,10 +1927,13 @@ body.detail-collapsed .detail { width: var(--grip-width); }
 .microscope-head { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
 /* The device at the head's right end, its buttons the objectives' kind. */
 .microscope-head-end { display: flex; align-items: center; gap: .8rem; margin-left: auto; }
-/* Fund · Mikroskop · Schlüssel behind the find's name and the window's
-   small title — the row itself is .area-switch (app.css), at the same
-   place as in the find's bar. */
+/* Fund · Mikroskop · Schlüssel after the arrow, before the find's name —
+   the row itself is .area-switch (app.css), at the same place as in the
+   find's bar. */
 .microscope-views { flex: none; }
+/* And the arrow as tall as the row beside it — as the gear at the head's
+   other end is; .window-x alone would be the normal size (app.css). */
+.microscope-head > .button.window-x { width: var(--field-height-small); height: var(--field-height-small); }
 /* The way back from the page behind — floating over what the window
    stepped aside for, in the middle at the bottom: toasts float at the
    right. It is the one thing to do there, so its button is the loud one. */

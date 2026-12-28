@@ -6996,32 +6996,30 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
     .area-switch .button:not(.is-active):hover { background: var(--border); color: var(--text); }
 }
 .area-switch .button.is-active { background: color-mix(in srgb, var(--text) 20%, transparent); color: var(--text); cursor: default; }
-/* BEHIND THE SPECIES' NAME (27.11.2026: „setz es hinter den
-   Artnamen"; for an hour it stood before it, but three signs no longer
-   need a place of their own at the bar's start). At the desk the bar is a
-   grid: arrow, name, the room with the switch in its middle, buttons in the first row; the facts in
-   the second from where the name begins. The heading's box dissolves
-   (display: contents) so its name and its facts take a row each, and the
-   switch can follow the name however long it is — the name's column
-   shrinks to it and gives way first. NO COLUMN GAP, MARGINS INSTEAD: a
-   hidden switch (a find with no microscope, no key) leaves its column at
-   nought, and a gap would still stand there twice. The phone keeps the
+/* BEFORE THE SPECIES' NAME, ON TRIAL (28.12.2026: „wieder ganz nach links
+   vor dem Namen"; pages/finds.php tells its way through the bar). At the
+   desk the bar is a grid: arrow, switch, name and the buttons in the first
+   row, the facts in the second. ONLY THE NAME MOVES IN, THE FACTS STAY AT
+   THE LEFT, from where the switch begins (27.11.2026, when it stood here
+   the first time: „die Informationszeile … ganz nach links wieder rücken.
+   Nur der Artenname soll dann etwas eingerückt sein durch die Buttons").
+   The heading's box dissolves (display: contents) so its name and its
+   facts take a row each. NO COLUMN GAP, MARGINS INSTEAD: a hidden switch
+   (a find with no microscope, no key) leaves its column at nought, and a
+   gap would still stand there twice. ONE MARGIN FOR ALL THREE, so name and
+   facts begin on one line where there is no switch. The phone keeps the
    wrapping row (max-width: 860px below). */
 .finds-fund-bar > .area-switch { flex: none; }
+/* AS TALL AS THE ARROW IT STANDS BESIDE, frame included — the bar's
+   buttons are symbol buttons, a hair taller than the small field height. */
+.finds-fund-bar > .area-switch .button { height: calc(var(--symbol-size) - 2px); }
 @media (min-width: 861px) {
-    /* THE SWITCH STANDS IN THE MIDDLE OF THE ROOM (30.11.2026: „mittig
-       … zwischen Ende des Artnamens und auf der rechten Seite den
-       Zeigen-Button"): it takes the room's column itself and centres in it,
-       so it sits halfway between the name's end and the buttons. The
-       column is never narrower than the switch — the name gives way first,
-       as before. Its left margin is twice its right one: the buttons'
-       own margin stands on the right already, and halfway means halfway. */
-    .finds-fund-bar { display: grid; grid-template-columns: auto minmax(0, max-content) minmax(max-content, 1fr) auto; column-gap: 0; row-gap: .15rem; }
+    .finds-fund-bar { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; column-gap: 0; row-gap: .15rem; }
     .finds-fund-bar > .finds-fund-heading { display: contents; }
     #finds-back { grid-column: 1; grid-row: 1; }
-    .finds-fund-titlerow { grid-column: 2; grid-row: 1; margin-left: .9rem; }
-    .finds-fund-bar > .area-switch { grid-column: 3; grid-row: 1; justify-self: center; margin-inline: 1.8rem .9rem; }
-    .finds-fund-facts { grid-column: 2 / 4; grid-row: 2; margin-left: .9rem; }
+    .finds-fund-bar > .area-switch { grid-column: 2; grid-row: 1; margin-left: .8rem; }
+    .finds-fund-titlerow { grid-column: 3; grid-row: 1; margin-left: .8rem; }
+    .finds-fund-facts { grid-column: 2 / 4; grid-row: 2; margin-left: .8rem; }
     .finds-fund-actions { grid-column: 4; grid-row: 1; margin-left: .9rem; }
 }
 .finds-fund-actions :is(#d-photo-microscope, #d-key, #d-key-back) { display: none !important; }

@@ -181,19 +181,17 @@ page_header(t('Fundbrowser'), [
                  anzeigen"); the word stays as tooltip and for the screen reader. */ ?>
             <button type="button" class="symbol-button small" id="finds-back"
                     title="<?= h(t('Zurück')) ?>" aria-label="<?= h(t('Zurück')) ?>"><?= icon('arrow-left') ?></button>
-            <?php /* THE WINDOW'S OWN HEADER STANDS IN THIS BAR
-                 (12.10.2026: „der doppelte Artname und die Info … ganz in die
-                 Kopfzeile"): its name and facts line, and at the right the ⓘ
-                 and the trash can that stood beside them. assets/js/finds.js
-                 moves the elements here — they keep their ids, and
-                 pointwindow.js goes on writing into them. */ ?>
-            <div class="finds-fund-heading" id="finds-fund-heading"></div>
-            <?php /* BEHIND THE SPECIES' NAME, as three signs (27.11.2026:
-                 „mach es Fund auch nur als Symbol und setz es hinter den
-                 Artnamen"). Apart from the buttons that act on the find,
-                 which stay at the right end (before that day the row
-                 stood among them). The bar's grid puts it there and
-                 leaves the facts line under the name (app.css). The
+            <?php /* BEFORE THE SPECIES' NAME, right after the arrow — ON TRIAL
+                 (28.12.2026: „testhalberweise doch mal … wieder ganz nach
+                 links vor dem Namen … der Dreierblock soll schon
+                 zusammenbleiben und der Button zurück soll einzeln bleiben
+                 und dann den Namen"). The arrow stands alone, a small gap,
+                 the three as one block, then the name. It stood here for an
+                 hour on 27.11.2026, with words on it; as three signs it then
+                 went behind the name, and from 30.11. into the middle of the
+                 room there — where every find's name put it at another
+                 place. Here the hand finds it blindly. The bar's grid keeps
+                 the facts line at the left, under the switch (app.css). The
                  microscope window's head follows the same order
                  (gallery_windows.php).
 
@@ -237,6 +235,13 @@ page_header(t('Fundbrowser'), [
                         title="<?= h(t('Bestimmung')) ?>" aria-label="<?= h(t('Bestimmung')) ?>"><?= icon('key') ?></button>
                 <?php endif; ?>
             </div>
+            <?php /* THE WINDOW'S OWN HEADER STANDS IN THIS BAR
+                 (12.10.2026: „der doppelte Artname und die Info … ganz in die
+                 Kopfzeile"): its name and facts line, and at the right the ⓘ
+                 and the trash can that stood beside them. assets/js/finds.js
+                 moves the elements here — they keep their ids, and
+                 pointwindow.js goes on writing into them. */ ?>
+            <div class="finds-fund-heading" id="finds-fund-heading"></div>
             <div class="finds-fund-actions" id="finds-fund-actions">
                 <?php /* ON THE PUBLIC SITE — THE FIND'S, IN ITS HEAD (25.11.2026:
                      „Positionieren würde ich es gerne woanders. Und zwar
