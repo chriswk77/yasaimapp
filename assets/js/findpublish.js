@@ -230,16 +230,27 @@ function announce() {
 
 function menuShow(open) {
     if (!menu) return;
+    // Folded while the addition is being typed: leaving the field first is what saves it (its change event).
+    if (!open && menu.contains(document.activeElement)) document.activeElement.blur();
     menu.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
 }
 
 if (box) {
     toggle.addEventListener('click', () => menuShow(menu.hidden));
-    // A click or a press elsewhere folds it; the menu's own fields keep it open.
+    /* A press elsewhere folds it; the menu's own fields keep it open.
+       IN THE CAPTURE, BEFORE ANYBODY ELSE (28.12.2026: „dass sich dieses
+       Fenster nicht automatisch schließt, wenn ich außerhalb des Fensters
+       irgendwo hinklicke"): the grey ground around the plate and whatever is
+       dragged on it keep the press to themselves (plates.js, stage), and it
+       never came up here. A press inside the key's frame reaches no listener
+       of this page at all — that the window lost its focus to it does. */
     document.addEventListener('pointerdown', (e) => {
         if (!menu.hidden && !box.contains(e.target)) menuShow(false);
-    });
+    }, true);
+    window.addEventListener('blur', () => setTimeout(() => {
+        if (!menu.hidden && document.activeElement?.tagName === 'IFRAME') menuShow(false);
+    }, 0));
     // Escape folds the menu and nothing else — the page's own Escape (back to the list) waits for the next press.
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && !menu.hidden) {

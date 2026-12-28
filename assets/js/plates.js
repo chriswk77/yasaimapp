@@ -1552,10 +1552,10 @@ export function mountPlates(host) {
         else if (exportPinned) exportMenuShow(false);
         else exportPinned = true;
     });
-    // A press anywhere else folds it, as every menu does.
+    // A press anywhere else folds it, as every menu does — in the capture, for the stage keeps a press that pans to itself.
     win.addEventListener('pointerdown', (e) => {
         if (!exportMenu.hidden && !e.target.closest('.plate-export')) exportMenuShow(false);
-    });
+    }, true);
     win.addEventListener('close', () => exportMenuShow(false));
 
     async function pagesOut(indexes) {
