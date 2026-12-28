@@ -72,6 +72,24 @@ $medKids = plate_clean(['pages' => [['root' => ['t' => 'split', 'dir' => 'row', 
 ]]]]], $pictures)['pages'][0]['root']['kids'];
 check($a['med'] === 'off' && $medKids[0]['med'] === 'tl' && $medKids[1]['med'] === 'off' && $medKids[2]['med'] === 'off',
     'the medium\'s corner: off unless asked for, a corner kept, an unknown one off, no medium on a cell without a picture');
+// THE PHOTOGRAPHER'S CORNER (28.12.2026; plateparts.js, creditOf): absent where it is off, or every page kept in the cloud would count as old.
+$creditKids = plate_clean(['pages' => [['root' => ['t' => 'split', 'dir' => 'row', 'kids' => [
+    ['t' => 'cell', 'pic' => 'cloud:2', 'credit' => 'tr', 'creditLine' => true, 'ink' => ['credit' => 'white'], 'soft' => ['credit' => false], 'softBlur' => ['credit' => 40]],
+    ['t' => 'cell', 'pic' => 'cloud:2', 'credit' => 'off'],
+    ['t' => 'cell', 'pic' => null, 'credit' => 'tr'],
+    ['t' => 'cell', 'block' => ['kind' => 'row', 'layer' => 'Sporen'], 'credit' => 'bl', 'creditLine' => true],
+    ['t' => 'cell', 'pic' => 'cloud:2', 'items' => [['kind' => 'inset', 'cell' => ['pic' => 'photo:1', 'credit' => 'br']]]],
+]]]]], $pictures)['pages'][0]['root']['kids'];
+check($creditKids[0]['credit'] === 'tr' && !isset($creditKids[0]['creditLine'])
+      && (array) $creditKids[0]['ink'] === ['credit' => 'white'] && (array) $creditKids[0]['soft'] === ['credit' => false] && (array) $creditKids[0]['softBlur'] === ['credit' => 40],
+    'a photo keeps the photographer\'s corner with its ink, soft ground and strength; a line of its own is a row\'s');
+check(!array_key_exists('credit', $a) && !array_key_exists('credit', $creditKids[1]) && !array_key_exists('credit', $creditKids[2]),
+    'off, or without a photo, the cell says nothing of it');
+check($creditKids[3]['credit'] === 'bl' && $creditKids[3]['creditLine'] === true && $creditKids[4]['items'][0]['cell']['credit'] === 'br',
+    'a row keeps it, in a line of its own; an inset keeps it too');
+$creditHand = plate_hand_clean(['pic' => ['credit' => 'tl', 'creditAt' => 'tl'], 'rowCell' => ['credit' => 'nowhere', 'creditAt' => 'off', 'creditLine' => true]]);
+check($creditHand === ['rowCell' => ['creditLine' => true], 'pic' => ['credit' => 'tl', 'creditAt' => 'tl']],
+    'the hand remembers it for the next friend\'s photo');
 check(count($a['items']) === 1,
     'a free text is dropped, filled or empty — the plate carries none since 09.11.2026');
 check($a['items'][0]['kind'] === 'info' && $a['items'][0]['fields'] === ['species', 'number'] && $a['items'][0]['flow'] === 'one',

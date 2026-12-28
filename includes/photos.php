@@ -2192,9 +2192,9 @@ function plate_style_clean(mixed $p): array
 
 /**
  * A cell's ink or soft ground per piece of writing (plates.js, writingOf):
- * {bar, med, label}, only what differs from the default kept. The first
+ * {bar, med, label, credit}, only what differs from the default kept. The first
  * build of 09.11.2026 held one word or one bool for the whole cell — it
- * still counts, for all three.
+ * still counts, for the three there were then.
  */
 function plate_writing(mixed $v, string $what): array
 {
@@ -2202,7 +2202,7 @@ function plate_writing(mixed $v, string $what): array
         $v = ['bar' => $v, 'med' => $v, 'label' => $v];
     }
     $out = [];
-    foreach (['bar', 'med', 'label'] as $key) {
+    foreach (['bar', 'med', 'label', 'credit'] as $key) {
         $x = is_array($v) ? ($v[$key] ?? null) : null;
         /* A soft ground is a choice for all three since 20.11.2026, each
            with its default (plateparts.js, softWanted): the bar's true and
@@ -2314,20 +2314,20 @@ function plate_hand_clean(mixed $h): array
         if (is_bool($k['barOver'] ?? null)) {
             $o['barOver'] = $k['barOver'];
         }
-        // A row's medium and label since 09.11.2026, as a picture's.
-        foreach (['med', 'label'] as $key) {
+        // A row's medium and label since 09.11.2026, as a picture's; the photographer since 28.12.2026.
+        foreach (['med', 'label', 'credit'] as $key) {
             if (in_array($k[$key] ?? null, $corners, true)) {
                 $o[$key] = $k[$key];
             }
         }
         /* THE LAST CORNER CHOSEN, apart from on and off (30.11.2026;
            plates.js, handTake): where the tick puts it back. */
-        foreach (['barAt', 'medAt', 'labelAt'] as $key) {
+        foreach (['barAt', 'medAt', 'labelAt', 'creditAt'] as $key) {
             if (in_array($k[$key] ?? null, ['br', 'bl', 'tr', 'tl'], true)) {
                 $o[$key] = $k[$key];
             }
         }
-        foreach (['medFull', 'labelSub', 'medLine', 'labelLine', 'labelShort'] as $key) {
+        foreach (['medFull', 'labelSub', 'medLine', 'labelLine', 'labelShort', 'creditLine'] as $key) {
             if (is_bool($k[$key] ?? null)) {
                 $o[$key] = $k[$key];
             }
@@ -2367,13 +2367,13 @@ function plate_hand_clean(mixed $h): array
     if (is_array($h['pic'] ?? null)) {
         $k = $h['pic'];
         $o = [];
-        foreach (['med', 'label'] as $key) {
+        foreach (['med', 'label', 'credit'] as $key) {
             if (in_array($k[$key] ?? null, $corners, true)) {
                 $o[$key] = $k[$key];
             }
         }
         // The last corner chosen (above, rowCell) — a picture's bar is its own and stays out.
-        foreach (['medAt', 'labelAt'] as $key) {
+        foreach (['medAt', 'labelAt', 'creditAt'] as $key) {
             if (in_array($k[$key] ?? null, ['br', 'bl', 'tr', 'tl'], true)) {
                 $o[$key] = $k[$key];
             }

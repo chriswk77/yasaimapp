@@ -46,7 +46,7 @@ import { settings } from './settings.js';
 import { subjectGroups } from './gallerysort.js';
 import {
     detailLabels, DETAIL_GAP, notePtOf, PT_MM, LINE_ITEM, LINE_TILE, BOX_PAD_X, BOX_PAD_Y, TILE_PAD, clamp, esc,
-    load, loadAnew, loadFor, picView, pictureOf, measureBack, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, pictureMarks, rowMediaLabel, rowLabelSubs, rowLabel, drawMedia, detailsHtml,
+    load, loadAnew, loadFor, picView, pictureOf, measureBack, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, creditOf, creditGeometry, pictureCredit, rowCredit, pictureMarks, rowMediaLabel, rowLabelSubs, rowLabel, drawMedia, detailsHtml,
     ROW_AIR_MIN_CROP, labelShortens, layersOf, partsOf, cropsOf, countsOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, keyingRows, blockPlotInner, plotEvenSize, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, ROW_PAD_THIN, EDGE_MM,
     inkFor, softRect, softWanted, softStrength, writeOnCanvas, rowWriting, SOFT_FEATHER, SOFT_FEATHER_Y, SOFT_BLUR,
 } from './plateparts.js';
@@ -79,7 +79,9 @@ const MINI_W = 64;
 let seq = 0;
 // med: the corner of the picture's medium (plateparts.js, mediaGeometry) — off until asked for;
 // medFull its words written out (media.js, mediaLabel); label the same for its name, labelMarks the marks shown behind it (pictureLabel).
-// ink the colour of each of that writing, {bar, med, label} → 'black' / 'white', absent read off the picture; soft {bar, med, label} → true where the picture beneath is blurred (plateparts.js, softOnCanvas).
+// credit the corner of the photographer, on a photo that is not the plate maker's own (plateparts.js, creditOf); creditLine a row's in a line of its own.
+// BOTH ABSENT WHERE THEY ARE OFF (bare, plates.php): a field every cell carries would have changed the hash of every page kept in the cloud, and each would have been drawn anew for nothing (pageHash).
+// ink the colour of each of that writing, {bar, med, label, credit} → 'black' / 'white', absent read off the picture; soft {bar, med, label, credit} → true where the picture beneath is blurred (plateparts.js, softOnCanvas).
 const cellNew = (pic = null, rest = {}) => ({ t: 'cell', id: ++seq, pic, z: 1, cx: .5, cy: .5, bar: 'br', barOver: false, med: 'off', medFull: false, medLine: false, label: 'off', labelLine: false, labelShort: false, labelDoubt: false, labelMarks: [], ink: {}, soft: {}, info: null, block: null, items: [], stacked: false, ...rest });
 const splitNew = (dir, kids, sizes) => ({ t: 'split', dir, kids, sizes: sizes ?? kids.map(() => 1 / kids.length) });
 const detailsNew = (pt = 9) => ({ fields: [...DETAILS_DEFAULT], labels: true, flow: 'lines', pt, ground: 'none' });
@@ -122,7 +124,7 @@ function adopt(node) {
 function writingOf(v, keep) {
     const all = typeof v === 'string' || typeof v === 'boolean' ? { bar: v, med: v, label: v } : (v && typeof v === 'object' ? v : {});
     const out = {};
-    for (const key of ['bar', 'med', 'label']) {
+    for (const key of ['bar', 'med', 'label', 'credit']) {
         if (keep(all[key])) out[key] = all[key];
     }
     return out;
@@ -132,9 +134,9 @@ function writingOf(v, keep) {
    PHP decodes the stored {} as an empty array and writes it out so — while
    the editor holds {}; the two never matched, and every answer of the
    server set off the next save, every few seconds (09.11.2026). */
-const bare = (layout) => JSON.parse(JSON.stringify(layout, (k, v) => (k === 'id' ? undefined
+const bare = (layout) => JSON.parse(JSON.stringify(layout, (k, v) => (k === 'id' || (k === 'credit' && v === 'off') || (k === 'creditLine' && v !== true) ? undefined
     : (k === 'ink' || k === 'soft' || k === 'softBlur') && Array.isArray(v) ? {} : v)));
-const content = c => ({ pic: c.pic, z: c.z, cx: c.cx, cy: c.cy, bar: c.bar, barOver: !!c.barOver, med: c.med ?? 'off', medFull: !!c.medFull, medLine: !!c.medLine, labelLine: !!c.labelLine, labelShort: !!c.labelShort, labelDoubt: !!c.labelDoubt, label: c.label ?? 'off', labelMarks: c.labelMarks ?? [], ink: c.ink ?? {}, soft: c.soft ?? {}, softBlur: c.softBlur ?? {}, info: c.info, block: c.block, items: c.items, notes: c.notes ?? [], measures: c.measures ?? [], stacked: !!c.stacked });
+const content = c => ({ pic: c.pic, z: c.z, cx: c.cx, cy: c.cy, bar: c.bar, barOver: !!c.barOver, med: c.med ?? 'off', medFull: !!c.medFull, medLine: !!c.medLine, labelLine: !!c.labelLine, labelShort: !!c.labelShort, labelDoubt: !!c.labelDoubt, label: c.label ?? 'off', labelMarks: c.labelMarks ?? [], credit: c.credit ?? 'off', creditLine: !!c.creditLine, ink: c.ink ?? {}, soft: c.soft ?? {}, softBlur: c.softBlur ?? {}, info: c.info, block: c.block, items: c.items, notes: c.notes ?? [], measures: c.measures ?? [], stacked: !!c.stacked });
 // All the lines a values text may show — and since 07.10.2026 all of them
 // when it is laid down, the average too („bei den Werten ist der
 // Durchschnitt initial nicht angehakt … dass der angehakt ist, jedenfalls
@@ -149,6 +151,7 @@ const valuesNew = (layer, pt = 9) => ({ kind: 'values', layer, lines: ['range', 
  * @param {{request: Function, point: (id: number) => ?object,
  *          pictures: (id: number) => object[], details: (id: number) => object,
  *          mayMake: (id: number) => boolean, photoTitles: () => ?string[],
+ *          me: {id: number, name: string},
  *          inPage?: () => boolean, showPlate?: (plate: object) => void}} host
  *   inPage     OPTIONAL: true where the editor stands IN the page — the
  *              Fundbrowser's tab „Tafeln" (12.10.2026); it then opens with
@@ -163,6 +166,11 @@ const STRIP_SHARP = 440;
 export function mountPlates(host) {
     /* The pictures as they are seen — turned and cut as developed (plateparts.js, picView). */
     const picturesOf = (id) => host.pictures(id).map(picView);
+    /** The open find's pictures by their key, as ONE plate reads them: which are not its maker's own (plateparts.js, creditOf). A new plate is mine. */
+    function picsFor(p) {
+        const maker = p?.user_id != null ? { id: p.user_id, name: p.maker } : host.me;
+        return new Map(picturesOf(pointId).map(x => [x.key, { ...x, ...creditOf(x, maker) }]));
+    }
 
     const win = document.getElementById('plate-window');
     const row = document.getElementById('d-plates');
@@ -259,19 +267,19 @@ export function mountPlates(host) {
         keying: ['show', 'label', 'ground', 'groundOpacity', 'softBlur', 'align', 'valign'],
         row: ['gap', 'gapColor', 'pad'],
         // The cell around a row, and a picture's cell: where its bar, medium and label stand.
-        rowCell: ['bar', 'barOver', 'med', 'medFull', 'medLine', 'label', 'labelLine', 'labelShort', 'labelSub', 'ink', 'soft', 'softBlur'],
+        rowCell: ['bar', 'barOver', 'med', 'medFull', 'medLine', 'label', 'labelLine', 'labelShort', 'labelSub', 'credit', 'creditLine', 'ink', 'soft', 'softBlur'],
         plot: ['ground', 'groundOpacity', 'spread', 'softBlur'],
         inset: ['frame'],
-        pic: ['med', 'medFull', 'label', 'labelShort', 'ink', 'soft', 'softBlur'],
+        pic: ['med', 'medFull', 'label', 'labelShort', 'credit', 'ink', 'soft', 'softBlur'],
     };
     const handOf = (kind) => ({ ...(plateStyle().hand?.[kind] ?? {}) });
     const CORNERS = ['tl', 'tr', 'bl', 'br'];
     /** A hand as a cell takes it: without the remembered corners (handTake), which are the tick's, not the cell's. */
     function handCell(kind) {
-        const { barAt, medAt, labelAt, ...rest } = handOf(kind);
+        const { barAt, medAt, labelAt, creditAt, ...rest } = handOf(kind);
         return rest;
     }
-    /** Where a tick puts the bar, the medium or the label: the last corner chosen for this kind of cell, else the default. */
+    /** Where a tick puts the bar, the medium, the label or the photographer: the last corner chosen for this kind of cell, else the default. */
     function cornerStart(cell, key, start) {
         const at = handOf(cell.block?.kind === 'row' ? 'rowCell' : 'pic')[key + 'At'];
         return CORNERS.includes(at) ? at : start;
@@ -286,16 +294,24 @@ export function mountPlates(host) {
         for (const key of HAND_KEYS[kind]) {
             if (from[key] !== undefined && from[key] !== null) now[key] = from[key];
         }
+        const hand0 = plateStyle().hand?.[kind] ?? {};
+        /* THE PHOTOGRAPHER'S CORNER IS SET AT ONE PHOTO AND MEANT FOR THE
+           NEXT FRIEND'S (28.12.2026). In between stand one's own, whose
+           cells know nothing of it — and any click at their label would
+           have taken it out of the hand again. What a cell does not say
+           stays as the hand has it. */
+        for (const key of ['credit', 'creditLine']) {
+            if (HAND_KEYS[kind].includes(key) && now[key] === undefined && hand0[key] !== undefined) now[key] = hand0[key];
+        }
         /* THE LAST CORNER, KEPT APART FROM ON AND OFF (30.11.2026: „jedes
            Mal, wenn ich es einblende, kommt es nach rechts oben statt nach
            links oben"). The hand keeps the last STATE, and after hiding the
            label that state is 'off' — the corner it stood in was gone, and
-           the tick put it back into the fixed default. `labelAt`, `medAt`
-           and `barAt` hold the last corner actually chosen; the tick takes
+           the tick put it back into the fixed default. `labelAt`, `medAt`,
+           `barAt` and `creditAt` hold the last corner actually chosen; the tick takes
            it (cornerControl). They stay in the hand and never go into a cell
            (handCell). */
-        const hand0 = plateStyle().hand?.[kind] ?? {};
-        for (const key of ['bar', 'med', 'label']) {
+        for (const key of ['bar', 'med', 'label', 'credit']) {
             if (!HAND_KEYS[kind].includes(key)) continue;
             const at = CORNERS.includes(from[key]) ? from[key] : hand0[key + 'At'];
             if (at) now[key + 'At'] = at;
@@ -418,7 +434,6 @@ export function mountPlates(host) {
             make.addEventListener('click', () => openPlate(null));
             row.append(make);
         }
-        const byKey = new Map(pictures.map(p => [p.key, p]));
         const details = host.details(pointId);
         for (const p of plates) {
             const tile = document.createElement('button');
@@ -427,7 +442,7 @@ export function mountPlates(host) {
             const pages = p.layout.pages?.length ?? 0;
             tile.title = pages === 1 ? t('Tafel, eine Seite') : t('Tafel, %d Seiten', pages);
             // The one in the editor is drawn live — its picture in the cloud may lag a few seconds behind.
-            miniPage(tile, p, MINI_W, byKey, details, win.open && plate?.id === p.id);
+            miniPage(tile, p, MINI_W, picsFor(p), details, win.open && plate?.id === p.id);
             if (pages > 1) {
                 const count = document.createElement('span');
                 count.className = 'plate-tile-count';
@@ -576,7 +591,7 @@ export function mountPlates(host) {
             plate = { ...plate, updated_at: there.updated_at };
         }
         if (win.open) {
-            pics = new Map(picturesOf(pointId).map(x => [x.key, x]));
+            pics = picsFor(plate);
             stripDraw();
             render();
         }
@@ -600,7 +615,7 @@ export function mountPlates(host) {
         if (!key || !host.openPicture?.(pointId, key)) return;
         document.getElementById('photo-window').addEventListener('close', () => {
             if (!win.open) return;
-            pics = new Map(picturesOf(pointId).map(x => [x.key, x]));
+            pics = picsFor(plate);
             values = host.details(pointId);
             stripDraw();
             render();
@@ -609,7 +624,7 @@ export function mountPlates(host) {
     }
 
     function open(p) {
-        pics = new Map(picturesOf(pointId).map(x => [x.key, x]));
+        pics = picsFor(p);
         values = host.details(pointId);
         plate = p ?? { id: null, mine: true, may_edit: true, maker: '' };
         const hand = plateStyle();
@@ -873,15 +888,15 @@ export function mountPlates(host) {
     }
     /**
      * WHAT THE PAGE'S PICTURES LOOK LIKE, beyond their measures (26.12.2026):
-     * how each is developed, and its medium and name where the page writes
-     * them. A picture brightened in „Bearbeiten" changed on the plate and
+     * how each is developed, and its medium, name and photographer where the
+     * page writes them. A picture brightened in „Bearbeiten" changed on the plate and
      * left the kept page as it was — for good, since nothing in the hash
      * knew of it. Only pictures the page shows, and only what is set, so a
      * page without any of it keeps the hash it has and is not laid anew.
      */
     function pageLooks(root, all) {
         const keys = new Set();
-        let row = false, medium = false, name = false;
+        let row = false, medium = false, name = false, credit = false;
         (function walk(node) {
             if (!node) return;
             if (node.t === 'split') { (node.kids ?? []).forEach(walk); return; }
@@ -889,6 +904,7 @@ export function mountPlates(host) {
             if (node.block && node.block.kind !== 'plot') row = true;
             if (node.med && node.med !== 'off') medium = true;
             if (node.label && node.label !== 'off') name = true;
+            if (node.credit && node.credit !== 'off') credit = true;
             for (const item of node.items ?? []) if (item.kind === 'inset') walk(item.cell);
         })(root);
         // One order of the fields, whoever wrote them: the viewer's own object and the server's answer are the same settings.
@@ -899,7 +915,9 @@ export function mountPlates(host) {
             if (!row && !keys.has(p.key)) continue;
             const look = { develop: developEmpty(p.develop) ? null : steady(p.develop),
                            media: medium && p.media?.length ? p.media : null, title: name && p.title ? p.title : null };
-            if (look.develop || look.media || look.title) out.push([p.key, look]);
+            // Only where the page names photographers: a null in every look would have been a new hash for every page.
+            if (credit && p.author) look.author = [p.author, p.credit];
+            if (look.develop || look.media || look.title || look.author) out.push([p.key, look]);
         }
         return out;
     }
@@ -955,7 +973,7 @@ export function mountPlates(host) {
            in turn (measured 18.11.2026). */
         const lay = JSON.parse(JSON.stringify(p.layout));
         lay.pages.forEach(page => adopt(page.root));
-        return { id: p.id, since: p.updated_at, layout: bare(lay), pics: new Map(picturesOf(pointId).map(x => [x.key, x])),
+        return { id: p.id, since: p.updated_at, layout: bare(lay), pics: picsFor(p),
                  values: host.details(pointId), style: styleNow(),
                  stored: new Map(imagesOf(p).map(x => [x.page, x.hash])) };
     }
@@ -1175,7 +1193,7 @@ export function mountPlates(host) {
                     if (stale > 0) await catchUp(true);
                     if (!inEditor()) return;
                     // As the pictures are now: measured or developed since the plate was opened (refresh).
-                    pics = new Map(picturesOf(pointId).map(x => [x.key, x]));
+                    pics = picsFor(plate);
                     values = host.details(pointId);
                     from = imagesFromEditor();
                 } else {
@@ -2653,6 +2671,8 @@ export function mountPlates(host) {
         const m = g ? mediaGeometry(cell, W, H, ctx.mm, mediaLabel(el.picture.pic.media, cell.medFull), b) : null;
         // THE LABEL, the same letters, stacked beyond bar and medium in a shared corner.
         const lab = g ? labelGeometry(cell, W, H, ctx.mm, pictureLabel(el.picture.pic, cell), b, m) : null;
+        // THE PHOTOGRAPHER of a photo that is not the plate maker's own, beyond all three (plateparts.js, creditOf).
+        const cred = g ? creditGeometry(cell, W, H, ctx.mm, pictureCredit(el.picture.pic), b, m, lab) : null;
         /* Each one's ink, its own choice or the picture's (plateparts.js,
            inkFor), and every soft ground BEFORE any word — a ground laid
            later would blur the words already standing (softOnCanvas). */
@@ -2660,6 +2680,7 @@ export function mountPlates(host) {
         const words = [
             m && { ...m, key: 'med', ink: inkOf('med', m.x, m.y, m.w, m.h) },
             lab && { ...lab, key: 'label', ink: inkOf('label', lab.x, lab.y, lab.w, lab.h) },
+            cred && { ...cred, key: 'credit', ink: inkOf('credit', cred.x, cred.y, cred.w, cred.h) },
         ];
         const barInk = b ? inkOf('bar', b.x, b.y, b.len, b.boxH) : null;
         for (const r of [b && { key: 'bar', x: b.x, y: b.y, w: b.len, h: b.boxH }, ...words]) {
@@ -2808,8 +2829,7 @@ export function mountPlates(host) {
      *  unless the cell sets it, and a soft ground under each where it asks
      *  for one (plateparts.js, writeOnCanvas). The print draws the same. */
     function rowWords(g, cell, rows, W, H, mm, b, look, strips) {
-        const { m, lab } = rowTexts(cell, W, H, mm, rows, b, strips);
-        writeOnCanvas(g, cell, mm, rowWriting(g, cell, b, m, lab, look));
+        writeOnCanvas(g, cell, mm, rowWriting(g, cell, b, rowTexts(cell, W, H, mm, rows, b, strips), look));
     }
 
     /* --- Insets: a smaller window lying on a filled cell ---------------------
@@ -3585,7 +3605,7 @@ export function mountPlates(host) {
            read as „close this window" and the cell is not that. */
         const filled = cell.pic || cell.info || cell.block;
         add('delete', filled ? t('Inhalt entfernen') : t('Kachel entfernen'), () => {
-            if (filled) Object.assign(cell, { pic: null, info: null, block: null, items: [], notes: [], measures: [], barOver: false, med: 'off', medFull: false, medLine: false, label: 'off', labelLine: false, labelShort: false, labelDoubt: false, labelMarks: [], ink: {}, soft: {}, z: 1, cx: .5, cy: .5 });
+            if (filled) Object.assign(cell, { pic: null, info: null, block: null, items: [], notes: [], measures: [], barOver: false, med: 'off', medFull: false, medLine: false, label: 'off', labelLine: false, labelShort: false, labelDoubt: false, labelMarks: [], credit: 'off', creditLine: false, ink: {}, soft: {}, z: 1, cx: .5, cy: .5 });
             else removeCell(cell);
             selected = null;
             render();
@@ -5298,6 +5318,17 @@ export function mountPlates(host) {
             }
             out.unshift(set);
         }
+        /* WHOSE PHOTO IT IS, last of the four (28.12.2026: „bei Fremdfotos
+           eben den Fotografen mit erwähnen … auch mit den gleichen
+           Einstellungen") — asked only where there is somebody to name
+           (plateparts.js, creditOf, rowCredit). „Urheber", the photo
+           window's word for it. It starts OBEN RECHTS, the corner the
+           other three leave free. */
+        if (row ? rowCredit(row) : pictureCredit(pic)) {
+            const set = cornerControl(cell, 'credit', t('Urheber'), 'tr');
+            if (set.on && row) set.subs.append(ownLineTick(!!cell.creditLine, (on) => { cell.creditLine = on; }));
+            out.push(set);
+        }
         return out;
     }
 
@@ -5862,11 +5893,10 @@ export function mountPlates(host) {
         // The newest record of it — the caller may hold one from before a save (openPlate says why).
         if (p?.id) p = newestOf(p);
         if (!p?.layout.pages?.[0]) return false;
-        const pictures = picturesOf(pointId);
         const oldSince = facesOld.get(p.id) ?? performance.now();
         // Rendered by force: the old page is what the user wants gone — not a second of it.
         const patience = rendering === p.id ? 0 : FACE_OLD_MS - (performance.now() - oldSince);
-        const mini = miniPage(el, p, width, new Map(pictures.map(x => [x.key, x])), host.details(pointId), live, !live && canLay(p) && patience > 0);
+        const mini = miniPage(el, p, width, picsFor(p), host.details(pointId), live, !live && canLay(p) && patience > 0);
         if (mini.old) {
             facesOld.set(p.id, oldSince);
             setTimeout(() => { if (faces.get(p.id)?.mini === mini) faceMeanwhile(p.id); }, patience);
@@ -5910,7 +5940,7 @@ export function mountPlates(host) {
         const q = newestOf(at.p);
         q.images = imagesOf(q);
         const kept = q.images.find(x => x.page === 1);
-        const byKey = new Map(picturesOf(pointId).map(x => [x.key, x]));
+        const byKey = picsFor(q);
         const want = kept && keptCurrent(q, kept, byKey, host.details(pointId)) ? keptTag(kept) : 'live';
         if (want === at.mini.shown && q === at.p) return;
         /* THE NEW PAGE IS FETCHED FIRST, and takes the place once it can be
@@ -5956,7 +5986,7 @@ export function mountPlates(host) {
      */
     function refresh() {
         if (!win.open) return;
-        pics = new Map(picturesOf(pointId).map(x => [x.key, x]));
+        pics = picsFor(plate);
         values = host.details(pointId);
         stripDraw();
         render();

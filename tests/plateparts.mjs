@@ -9,10 +9,14 @@
  * The reading off the canvas (rowEdges) and the fill itself need a canvas
  * and are looked at in the browser; what can go wrong on paper is tested
  * here: WHICH colour counts as the common one, and WHERE the empty end
- * lies.
+ * lies. And since 28.12.2026 whose photo a plate names, and where the name
+ * stands beside bar, medium and label.
  */
 
-import { commonColour, rowEnd } from '../assets/js/plateparts.js';
+// What the geometry measures its words with — half the size per letter, as good as any here.
+globalThis.document ??= { createElement: () => ({ getContext: () => ({ font: '', measureText: (s) => ({ width: 50 * String(s).length }) }) }) };
+
+import { commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips } from '../assets/js/plateparts.js';
 
 let failed = 0;
 function check(b, what) {
@@ -73,6 +77,30 @@ end = rowEnd(GEO, 3);
 check(end && end.y === 6 && end.w === 50, 'three pictures: the one free field of the first line');
 end = rowEnd({ ...GEO, cols: 1 }, 5);
 check(end === null, 'a single column never has a free field');
+
+console.log('\nWhose photo it is');
+const ANNA = { id: 10, name: 'Anna Musterfrau' }, BEN = { id: 11, name: 'Ben Beispiel' };
+const own = { author: 'Anna Musterfrau', author_id: 10 }, bens = { author: 'Ben Beispiel', author_id: 11 };
+const as = (pic, maker) => ({ ...pic, ...creditOf(pic, maker) });
+check(pictureCredit(as(own, ANNA)) === '' && pictureCredit(as(bens, ANNA)) === '© Ben Beispiel', 'the maker\'s own photo names nobody, a friend\'s names him in full');
+check(pictureCredit(as(bens, BEN)) === '' && pictureCredit(as(own, BEN)) === '© Anna Musterfrau', 'on Ben\'s plate it is the other way round — the maker counts, not the viewer');
+check(pictureCredit(as({ author: 'Carla Test', author_id: null }, ANNA)) === '© Carla Test', 'somebody named at the upload, without an account, is named');
+check(pictureCredit(as({ author: 'Anna Musterfrau', author_id: null }, ANNA)) === '', '… unless it is the maker\'s own name');
+check(pictureCredit(as({ author: 'ben@demo.local', author_id: 11 }, ANNA)) === '' && pictureCredit(as({ author: null, author_id: 11 }, ANNA)) === '', 'an e-mail address is never written on a plate, nor a missing name');
+const rowOf = (...pics) => pics.map(p => ({ obj: as(p, ANNA) }));
+check(rowCredit(rowOf(own, own)) === '' && rowCredit(rowOf(own, bens, own)) === '© Anna Musterfrau, Ben Beispiel', 'a row names everybody once one of its photos is somebody else\'s, each once');
+
+const at = (cell, bar, med, lab) => creditGeometry(cell, 100, 80, 1, '© Ben', bar, med, lab);
+check(at({ credit: 'off' }) === null && at({}) === null && creditGeometry({ credit: 'tr' }, 100, 80, 1, '', null, null, null) === null, 'no corner or no name: nothing to draw');
+const alone = at({ credit: 'tr' });
+check(alone && alone.y === 1.5 && Math.abs(alone.x + alone.w - (100 - 2.6)) < 1e-9, 'alone it stands in its corner at the others\' distance from the edge');
+const label = { y: 70, h: 3.3 }, bar = { y: 74, boxH: 4 };
+check(at({ credit: 'br', bar: 'br', label: 'br' }, bar, null, label).y < label.y - 3.3 + 1e-9, 'sharing the corner it lies beyond bar and label, over neither');
+check(at({ credit: 'br', bar: 'bl', label: 'tl' }, bar, null, label).y === alone.y + 80 - 3 - 3.3, '… and at the edge where they stand elsewhere');
+const strips = (cell) => rowStrips(cell, 1, 'KOH', 'Sporen', false, '© Ben');
+const none = strips({ bar: 'off', med: 'off', label: 'bl', labelLine: true, credit: 'br' });
+const both = strips({ bar: 'off', med: 'off', label: 'bl', labelLine: true, credit: 'br', creditLine: true });
+check(none.at.credit === undefined && both.at.credit?.side === 'b' && both.at.credit.off > both.at.label.off && both.bottom > none.bottom, 'in a line of its own it takes a strip beyond the label\'s, and the row gives up its height');
 
 console.log(failed === 0 ? '\nAll good.' : `\n${failed} check(s) failed.`);
 process.exit(failed === 0 ? 0 : 1);

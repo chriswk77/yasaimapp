@@ -3467,6 +3467,7 @@ function mountTools() {
     });
     const plates = mountPlates({
         request,
+        me: START.user,
         point: (id) => (point()?.id === id ? point() : undefined),
         pictures(id) {
             if (point()?.id !== id) return [];
@@ -3477,7 +3478,7 @@ function mountTools() {
                     w: f.width ?? 0, h: f.height ?? 0, scale: f.scale ?? null, measures: f.measures ?? [], media: f.media ?? null, develop: f.develop ?? null,
                     src: `${START.baseUrl}pages/photo.php?id=${f.id}`,
                     thumb: `${START.baseUrl}pages/photo.php?id=${f.id}&k=1`,
-                    by: by(f),
+                    by: by(f), author: f.photographer ?? null, author_id: f.taken_by ? null : f.photographer_id ?? null,
                 });
             }
             for (const f of viewer.cloudFilesShown.files) {
@@ -3487,7 +3488,7 @@ function mountTools() {
                     src: viewer.cloudPhotoUrl(f), thumb: f.preview,
                     // The recording itself — the printed page fetches it where a cutout needs it; its size names it in the desk's store (originalcache.js).
                     original: `${START.baseUrl}pages/cloud_thumb.php?id=${f.id}&original=1`, size: f.size ?? null,
-                    by: by(f),
+                    by: by(f), author: f.photographer ?? null, author_id: f.taken_by ? null : f.photographer_id ?? null,
                 });
             }
             return out;

@@ -34,7 +34,7 @@
 import { t } from './i18n.js';
 import {
     notePtOf, PT_MM, LINE_ITEM, LINE_TILE, BOX_PAD_X, BOX_PAD_Y, PAGE_FONT,
-    loadForDone, developImage, lacksPatch, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, rowMediaLabel, rowLabel, drawMedia, detailsRows,
+    loadForDone, developImage, lacksPatch, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, creditGeometry, pictureCredit, rowMediaLabel, rowLabel, drawMedia, detailsRows,
     rowsFor, valuesRows, keyingRows, blockPlotInner, plotGroundRect, plotGroundOpacity, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, writeOnCanvas, rowWriting,
     DETAIL_ICONS, EDGE_MM, softRect, softOnCanvas, plotSoft, softStrength,
 } from './plateparts.js';
@@ -230,13 +230,15 @@ async function drawCell(g, box, at) {
             const m = mediaGeometry(cell, w, h, mm, mediaLabel(pic.media, cell.medFull), b);
             // The label the same way, beyond bar and medium where it shares their corner.
             const lab = labelGeometry(cell, w, h, mm, pictureLabel(pic, cell), b, m);
+            // And whose photo it is, where it is not the plate maker's own.
+            const cred = creditGeometry(cell, w, h, mm, pictureCredit(pic), b, m, lab);
             /* Their ink the cell's or the picture's, a soft ground under each
                where the cell asks for one (plateparts.js, writeOnCanvas) —
                in the page's places, so the cell's offset joins the boxes. */
             const auto = (bx, by, bw, bh) => () => inkAt(picture, ...toFile(bx, by), ...toFile(bx + bw, by + bh));
             const parts = [];
             if (b) parts.push({ key: 'bar', x: x + b.x, y: y + b.y, w: b.len, h: b.boxH, auto: auto(b.x, b.y, b.len, b.boxH), draw: ink => drawBar(g, b, ink, x, y) });
-            for (const [key, tx] of [['med', m], ['label', lab]]) {
+            for (const [key, tx] of [['med', m], ['label', lab], ['credit', cred]]) {
                 if (tx) parts.push({ key, x: x + tx.x, y: y + tx.y, w: tx.w, h: tx.h, auto: auto(tx.x, tx.y, tx.w, tx.h), draw: ink => drawMedia(g, tx, ink, x, y) });
             }
             writeOnCanvas(g, cell, mm, parts);
@@ -460,8 +462,7 @@ async function drawBlock(g, cell, box, { pics, style, mm, work, beneath = null }
     const b = unscaled ? null : cell.barOver ? rowBarOver(cell, geo, rows.length, mm)
         : barGeometry(cell, w, h, mm, 1 / geo.pxPerUm);
     // Bar, medium and label as the page draws them (plates.js, rowWords; plateparts.js, rowWriting).
-    const { m, lab } = rowTexts(cell, w, h, mm, rows, b, strips);
-    writeOnCanvas(g, cell, mm, rowWriting(g, cell, b, m, lab, look));
+    writeOnCanvas(g, cell, mm, rowWriting(g, cell, b, rowTexts(cell, w, h, mm, rows, b, strips), look));
     g.restore();
     for (const e of images.values()) {
         if (e?.temporary) e.img.src = '';

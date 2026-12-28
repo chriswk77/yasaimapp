@@ -36,10 +36,16 @@
  *   labelDoubt  true where a question mark stands behind the label — a
  *             picture shown although it is doubtful (plateparts.js,
  *             pictureLabel, 04.12.2026)
+ *   credit    on a picture or row cell: the corner naming the photographer of
+ *             a photo that is not the plate maker's own (plateparts.js,
+ *             creditOf); creditLine puts a row's into a line of its own.
+ *             BOTH ABSENT where they are off, unlike all the others — a new
+ *             field in every cell would have made every page kept in the
+ *             cloud count as old (plates.js, pageHash)
  *   medLine, labelLine  on a row cell: true where the medium or the label
  *             stands in a strip of its own instead of over the pictures
  *             (plateparts.js rowStrips, 22.11.2026)
- *   ink       {bar, med, label} → 'black' | 'white', each piece of writing
+ *   ink       {bar, med, label, credit} → 'black' | 'white', each piece of writing
  *             on its own; absent means read off the picture. soft {bar,
  *             med, label} → true blurs the picture beneath it, fading out,
  *             false keeps it sharp; absent, medium and label are soft and
@@ -404,6 +410,7 @@ function plate_node(mixed $n, int $depth, array $pictures, int &$cells): array
         'info'  => $info,
         'block' => $block,
         'items' => $items,
+        ...plate_credit($n, $named, ($block['kind'] ?? '') === 'row'),
         /* WHAT LIES ON THE CELL STACKS AS ITS ITEMS STAND (04.12.2026:
            „frei entscheiden … statt eine fixe Reihenfolge"): true once
            somebody brought one of them to the front — the last item lies
@@ -466,8 +473,19 @@ function plate_inset(array $item, array $pictures): ?array
             'info'  => null,
             'block' => $block,
             'items' => [],
+            ...plate_credit($inner, $named, ($block['kind'] ?? '') === 'row'),
         ],
     ];
+}
+
+/** The photographer's corner of a cell, and a row's own line for him — nothing at all where it is off (the head of this file says why). */
+function plate_credit(array $n, bool $named, bool $row): array
+{
+    $corner = $n['credit'] ?? null;
+    if (!$named || $corner === 'off' || !in_array($corner, PLATE_CORNERS, true)) {
+        return [];
+    }
+    return ['credit' => $corner] + ($row && ($n['creditLine'] ?? false) === true ? ['creditLine' => true] : []);
 }
 
 /** The layers whose writing a picture cell shows (08.10.2026): names, each once. */

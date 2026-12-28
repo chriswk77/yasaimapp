@@ -3666,6 +3666,7 @@ const { showPhoto, showCloudPhoto, cloudPhotoUrl, cloudBytes, measureStyle, clou
 
 const plates = mountPlates({
     request,
+    me: start.user,
     point: (id) => state.points.get(id) ?? state.sharedPoints.get(id),
     pictures(id) {
         const point = state.points.get(id) ?? state.sharedPoints.get(id);
@@ -3680,7 +3681,7 @@ const plates = mountPlates({
                 w: f.width ?? 0, h: f.height ?? 0, scale: f.scale ?? null, measures: f.measures ?? [], media: f.media ?? null, develop: f.develop ?? null,
                 src: `${start.baseUrl}pages/photo.php?id=${f.id}`,
                 thumb: `${start.baseUrl}pages/photo.php?id=${f.id}&k=1`,
-                by: by(f),
+                by: by(f), author: f.photographer ?? null, author_id: f.taken_by ? null : f.photographer_id ?? null,
             });
         }
         if (cloudFilesShown.pointId === id) {
@@ -3691,7 +3692,7 @@ const plates = mountPlates({
                     src: cloudPhotoUrl(f), thumb: f.preview,
                     // The recording itself — the printed page fetches it where a cutout needs it; its size names it in the desk's store (originalcache.js).
                     original: `${start.baseUrl}pages/cloud_thumb.php?id=${f.id}&original=1`, size: f.size ?? null,
-                    by: by(f),
+                    by: by(f), author: f.photographer ?? null, author_id: f.taken_by ? null : f.photographer_id ?? null,
                 });
             }
         }

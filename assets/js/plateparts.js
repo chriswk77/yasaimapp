@@ -568,6 +568,59 @@ export function labelGeometry(cell, W, H, mm, label, bar, med) {
     if (med && cell.med === cell.label) y = bottom ? med.y - font * .25 - h : med.y + med.h + font * .25;
     return { x: cell.label.endsWith('r') ? W - edge - w : edge, y, w, h, font, label };
 }
+
+/**
+ * WHOSE PHOTO IT IS (28.12.2026: „bei Fremdfotos eben den Fotografen mit
+ * erwähnen … so ähnlich wie wir das mit Label, Maßstab und Medium machen,
+ * dass man quasi eine Ecke aussuchen kann"). A fourth piece of writing in a
+ * corner (cell.credit), with the same ink, soft ground and stacking as the
+ * other three: „© Ben Beispiel", the sign and the whole name, as the photo
+ * window writes it under every picture. The whole name and not the short
+ * one of names.js — a plate is printed and handed on, and „© Ben" credits
+ * nobody there.
+ *
+ * FOREIGN IS MEASURED AGAINST WHOEVER MADE THE PLATE, not against whoever
+ * looks at it: seen by Ben himself, Anna's plate still has to say that this
+ * one photo is Ben's — and the page kept in the cloud is one for all
+ * (plates.js, pageHash). So each plate reads its pictures with its own
+ * maker in hand (plates.js, picsFor). By the account where it is known, by
+ * the name where the upload named somebody („Wer hat dieses Foto gemacht?").
+ *
+ * AN E-MAIL ADDRESS IS NEVER WRITTEN ON A PLATE. Whoever gave no name goes
+ * by his address elsewhere (auth.php, sql_display_name); here it would go
+ * out with the printed page.
+ *
+ * @param {{author: ?string, author_id: ?number}} pic  as the host hands it
+ * @param {{id: ?number, name: ?string}} maker  the plate's
+ * @returns {{author: ?string, credit: boolean}}
+ */
+export function creditOf(pic, maker) {
+    const author = String(pic?.author ?? '').trim();
+    if (author === '' || author.includes('@')) return { author: null, credit: false };
+    const own = pic.author_id != null && maker?.id != null ? pic.author_id === maker.id : author === String(maker?.name ?? '').trim();
+    return { author, credit: !own };
+}
+/** What stands in the picture's corner — '' under the maker's own. */
+export const pictureCredit = (pic) => (pic?.credit === true && pic.author ? `© ${pic.author}` : '');
+/** A row's: once one of its photos is somebody else's, everybody it shows — naming only him would give him the others' too. */
+export function rowCredit(rows) {
+    if (!rows.some(r => r.obj?.credit === true)) return '';
+    return '© ' + [...new Set(rows.map(r => r.obj?.author).filter(Boolean))].join(', ');
+}
+/** Where the photographer stands: in his corner (cell.credit), beyond bar, medium and label where they share it. */
+export function creditGeometry(cell, W, H, mm, text, bar, med, label) {
+    if (!text || !cell.credit || cell.credit === 'off') return null;
+    const font = BAR_FONT * mm, edge = BAR_EDGE * mm, edgeY = BAR_EDGE_Y * mm, h = font * 1.1;
+    const w = mediaCanvas().measureText(text).width * font / 100;
+    const bottom = cell.credit.startsWith('b');
+    let y = bottom ? H - edgeY - h : edgeY;
+    if (bar && cell.bar === cell.credit) y = bottom ? bar.y - font * .5 - h : bar.y + bar.boxH + font * .5;
+    for (const [there, corner] of [[med, cell.med], [label, cell.label]]) {
+        if (there && corner === cell.credit) y = bottom ? there.y - font * .25 - h : there.y + there.h + font * .25;
+    }
+    return { x: cell.credit.endsWith('r') ? W - edge - w : edge, y, w, h, font, label: text };
+}
+
 // Measured at 100 px and scaled — one context, the page's letters.
 let mediaMeasure = null;
 function mediaCanvas() {
@@ -1142,8 +1195,9 @@ export function rowGeometry(rows, W, H, look, mm, corner, strips = null) {
  * cell.medLine and cell.labelLine move each off the pictures into a
  * strip of the row's ground, above or below by its corner, left or right
  * in it. The strips stack away from the cell's edge in the order the
- * corners stack them on a picture — bar, medium, label —, so the three
- * never lie over one another, and the grid gives up exactly their height.
+ * corners stack them on a picture — bar, medium, label, and since
+ * 28.12.2026 the photographer (creditOf) —, so none lies over another,
+ * and the grid gives up exactly their height.
  *
  * Returns {top, bottom} — each side's strips in pixels — and where in
  * them the medium and the label stand: at.med / at.label = {side, off},
@@ -1151,7 +1205,7 @@ export function rowGeometry(rows, W, H, look, mm, corner, strips = null) {
  * (not over the pictures, not off). medText / labelText: what would be
  * written — an empty one takes no line.
  */
-export function rowStrips(cell, mm, medText, labelText, barOwn) {
+export function rowStrips(cell, mm, medText, labelText, barOwn, creditText = '') {
     const font = BAR_FONT * mm, edgeY = BAR_EDGE_Y * mm, h = font * 1.1;
     const out = { top: 0, bottom: 0, at: {} };
     for (const side of ['t', 'b']) {
@@ -1162,23 +1216,23 @@ export function rowStrips(cell, mm, medText, labelText, barOwn) {
             reach = (BAR_FONT * 1.15 + BAR_GAP + BAR_THICK + BAR_EDGE_Y) * mm;
             last = 'bar';
         }
-        for (const [key, text, own] of [['med', medText, cell.medLine], ['label', labelText, cell.labelLine]]) {
+        for (const [key, text, own] of [['med', medText, cell.medLine], ['label', labelText, cell.labelLine], ['credit', creditText, cell.creditLine]]) {
             const corner = cell[key];
             if (!own || !text || typeof corner !== 'string' || corner === 'off' || !corner.startsWith(side)) continue;
-            // At the edge its margin; beyond the bar half a line, beyond the medium a quarter (mediaGeometry, labelGeometry).
+            // At the edge its margin; beyond the bar half a line, beyond another line of words a quarter (mediaGeometry, labelGeometry).
             reach += last === null ? edgeY : last === 'bar' ? font * .5 : font * .25;
             out.at[key] = { side, off: reach };
             reach += h;
             last = key;
         }
         // The last text line keeps the margin to the pictures that the bar keeps to the edge.
-        if (last === 'med' || last === 'label') reach += edgeY;
+        if (last !== null && last !== 'bar') reach += edgeY;
         out[side === 't' ? 'top' : 'bottom'] = reach;
     }
     return out;
 }
 
-/** A medium or label in its own line (rowStrips) — the same shape as mediaGeometry's; null where it has none. */
+/** A medium, a label or the photographer in its own line (rowStrips) — the same shape as mediaGeometry's; null where it has none. */
 export function rowLineGeometry(cell, key, W, H, mm, text, strips) {
     const at = strips?.at?.[key];
     if (!at || !text) return null;
@@ -1192,21 +1246,24 @@ export function rowLineGeometry(cell, key, W, H, mm, text, strips) {
 }
 
 /**
- * A row's medium and label where they stand — each in its own line or over
- * the pictures, as the cell asks. The page and the print ask this alike.
+ * A row's medium, label and photographers where they stand — each in its
+ * own line or over the pictures, as the cell asks. The page and the print ask this alike.
  */
 export function rowTexts(cell, W, H, mm, rows, b, strips) {
     const medText = rowMediaLabel(rows, cell.medFull), labelText = rowLabel(cell.block, rows, cell);
     const m = cell.medLine ? rowLineGeometry(cell, 'med', W, H, mm, medText, strips) : mediaGeometry(cell, W, H, mm, medText, b);
     const lab = cell.labelLine ? rowLineGeometry(cell, 'label', W, H, mm, labelText, strips)
         : labelGeometry(cell, W, H, mm, labelText, b, m);
-    return { m, lab };
+    const creditText = rowCredit(rows);
+    const cred = cell.creditLine ? rowLineGeometry(cell, 'credit', W, H, mm, creditText, strips)
+        : creditGeometry(cell, W, H, mm, creditText, b, m, lab);
+    return { m, lab, cred };
 }
 
 /** The strips a row's cell keeps (rowStrips), from the cell and its rows. */
 export function rowStripsOf(cell, rows, mm, barOwn) {
     return rowStrips(cell, mm, cell.medLine ? rowMediaLabel(rows, cell.medFull) : '',
-        cell.labelLine ? rowLabel(cell.block, rows, cell) : '', barOwn);
+        cell.labelLine ? rowLabel(cell.block, rows, cell) : '', barOwn, cell.creditLine ? rowCredit(rows) : '');
 }
 
 /**
@@ -1445,9 +1502,9 @@ export function commonColour(runs) {
  * because auto may be right for the bar bottom right and wrong for the
  * medium bottom left:
  *
- *   cell.ink   {bar, med, label} → 'black' | 'white'; absent: read off what
- *              lies beneath, as before.
- *   cell.soft  {bar, med, label} → the picture beneath blurred or not;
+ *   cell.ink   {bar, med, label, credit} → 'black' | 'white'; absent: read
+ *              off what lies beneath, as before.
+ *   cell.soft  {bar, med, label, credit} → the picture beneath blurred or not;
  *              absent, the default (softWanted),
  *              fading into the sharp picture over SOFT_FEATHER mm on every
  *              side. NO COLOUR OF ITS OWN — the first build veiled it
@@ -1562,11 +1619,11 @@ export function softOnCanvas(ctx, r, mm, strength = 1) {
 }
 
 /**
- * The writing of a cell into a canvas — bar, medium, label — each with its
+ * The writing of a cell into a canvas — bar, medium, label, photographer — each with its
  * own ink and soft ground, in the one order that works: every ink read
  * first (off the bare picture), then every soft ground, then every word —
  * a ground laid later would blur the words already standing.
- * parts: [{key: 'bar'|'med'|'label', x, y, w, h, auto: () => ink,
+ * parts: [{key: 'bar'|'med'|'label'|'credit', x, y, w, h, auto: () => ink,
  * draw: ink => …, soft: false where no ground belongs — a row's bar in its
  * own line}].
  */
@@ -1582,9 +1639,10 @@ export function writeOnCanvas(g, cell, mm, parts) {
  * A row's writing for writeOnCanvas, in the editor and the print alike: the
  * bar — its ink off the row's ground in a line of its own (rowInk), off the
  * pictures when it lies over them, and a soft ground only there —, then
- * medium and label, their ink off whatever lies beneath (inkOnCanvas).
+ * medium, label and photographers, their ink off whatever lies beneath
+ * (inkOnCanvas). `words` is what rowTexts() found.
  */
-export function rowWriting(g, cell, b, m, lab, look) {
+export function rowWriting(g, cell, b, words, look) {
     const parts = [];
     if (b) {
         parts.push({ key: 'bar', x: b.x, y: b.y, w: b.len, h: b.boxH, soft: !!cell.barOver,
@@ -1592,7 +1650,7 @@ export function rowWriting(g, cell, b, m, lab, look) {
             draw: ink => drawBar(g, b, ink) });
     }
     // In a line of its own (rowStrips) a text stands on the row's ground, as the bar there: that ink, no soft ground.
-    for (const [key, w] of [['med', m], ['label', lab]]) {
+    for (const [key, w] of [['med', words.m], ['label', words.lab], ['credit', words.cred]]) {
         if (w) parts.push({ key, x: w.x, y: w.y, w: w.w, h: w.h, soft: !w.line,
             auto: () => (w.line ? rowInk(look) : inkOnCanvas(g, w.x, w.y, w.x + w.w, w.y + w.h)), draw: ink => drawMedia(g, w, ink) });
     }
