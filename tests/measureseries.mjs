@@ -45,6 +45,7 @@ is(fresh('without peri-spore', 'Sporen'), 'Sporen\n=without peri-spore', '… no
 is(fresh('mature spores', 'Sporen'), 'Sporen\n=mature spores', '… and nothing asked of where the word stands');
 is(fresh('Spores - losing Perispor', 'Sporen'), 'Sporen\n=Spores - losing Perispor', 'a dash is a dash');
 is(fresh('Cheilocystidia', 'Zystiden'), 'Cheilozystiden', 'a finer label is that label: new measures join the old ones');
+is([fresh('Metuloids', 'Zystiden'), categoryOf('Metuloide')], ['Metuloide', 'Zystiden'], '… the metuloids too, a cystidium by its kind');
 is(fresh('cheilozystiden', 'Zystiden', ['Cheilozystiden']), 'Cheilozystiden', '… in German and small letters too');
 is([fresh('sporen', 'Sporen'), fresh('spores', 'Sporen', ['Sporen\n=large'])], ['Sporen', 'Sporen'], 'small letters make no second series of the same name');
 is(fresh('Cheilocystidia with crystals', 'Zystiden'), 'Cheilozystiden\n=Cheilocystidia with crystals', '… and what begins with it lies under it');

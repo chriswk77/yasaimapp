@@ -65,9 +65,11 @@ export const CATEGORIES = ['Sporen', 'Konidien', 'Lamellen', 'Poren', 'Velum', '
    outside in — the layers of before 29.12.2026, and the names the user is
    offered first today. „Generative Hyphen", „Skeletthyphen", „Bindehyphen",
    „Hyphen Trama" and „Chrysozystiden" were layers for a few weeks in autumn
-   2026 and some measures still carry them. */
+   2026 and some measures still carry them. „Metuloide" joined on 29.12.2026
+   with the picture name: a picture called so begins its own series among the
+   cystidia, as one called „Cheilozystiden" does (seriesForMenu). */
 const FINER = {
-    Zystiden: ['Pileozystiden', 'Pleurozystiden', 'Cheilozystiden', 'Kaulozystiden', 'Chrysozystiden'],
+    Zystiden: ['Pileozystiden', 'Pleurozystiden', 'Cheilozystiden', 'Kaulozystiden', 'Metuloide', 'Chrysozystiden'],
     Haare: ['Huthaare', 'Stielhaare', 'Randhaare'],
     Hyphen: ['Hyphen Hutdeckschicht', 'Hyphen Kontext', 'Hyphen Trama', 'Hyphen hymenial', 'Hyphen Stiel', 'Myzel',
         'Generative Hyphen', 'Skeletthyphen', 'Bindehyphen'],
@@ -177,7 +179,7 @@ export function seriesTyped(typed, category, { existing = [], label = null } = {
    are stored, shown international (vocabulary.js). They only feed the list
    under the field: nothing of them stands anywhere until it is typed. */
 const WORDS = {
-    Zystiden: ['Pleurozystiden', 'Cheilozystiden', 'Kaulozystiden', 'Pileozystiden', 'Lamprozystiden', 'Chrysozystiden',
+    Zystiden: ['Pleurozystiden', 'Cheilozystiden', 'Kaulozystiden', 'Pileozystiden', 'Metuloide', 'Lamprozystiden', 'Chrysozystiden',
         'Gloeozystiden', 'Leptozystiden', 'Seten', 'Exkreszenzen'],
     Haare: ['Huthaare', 'Stielhaare', 'Randhaare', 'Seten Hut', 'Seten Stiel'],
     Hyphen: ['Hyphen Hutdeckschicht', 'Hyphen Kontext', 'Hyphen hymenial', 'Hyphen Stiel', 'Myzel', 'Generative Hyphen',

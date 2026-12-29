@@ -50,6 +50,7 @@ const WORDS = {
     'Kaulozystiden': ['Caulocystidia', 'Caulo'],
     'Pileozystiden': ['Pileocystidia', 'Pileo'],
     'Zystiden': ['Cystidia'],
+    'Metuloide': ['Metuloids'],
     // Kinds in the plural, offered as names of a series (measureseries.js, 29.12.2026); the marks below are single ones.
     'Lamprozystiden': ['Lamprocystidia'],
     'Chrysozystiden': ['Chrysocystidia'],

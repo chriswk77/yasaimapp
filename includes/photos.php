@@ -1830,11 +1830,22 @@ function photo_titles_renamed(?array $list): ?array
    Until then it stood under the polypores and crusts alone, for fear the
    vague word would be picked for an agaric.
    A measuring layer of the same name goes with it (photowindow.js,
-   MEASURE_COLUMNS). */
+   MEASURE_COLUMNS).
+
+   „METULOIDE" (29.12.2026, of Hohenbuehelia: „Zystiden, die … einfach eine
+   kristallisierte Ausscheidung haben und oftmals spitz zulaufen"), shown
+   „Metuloids": thick-walled cystidia, mostly pointed, crystals at the tip.
+   The word looked up that day — it has no „h" —; „Lamprozystiden" is the
+   wider one for the thick wall and stays a name for a series while
+   measuring. A name of its own, because it is the character one looks for
+   in the genus. WITHOUT ITS PLACE, unlike the setae: they stand on face and
+   edge alike, in Hohenbuehelia in the cap's skin too, and it is the kind
+   that counts. Under the hymenium, and under the crusts and polypores,
+   which bear them as well (Peniophora). */
 const PHOTO_TITLES_MICRO = [
     'Übersichtsschnitt',
     'Sporen', 'Konidien', 'Basidien', 'Cheilozystiden', 'Pleurozystiden',
-    'Kaulozystiden', 'Pileozystiden', 'Zystiden', 'Huthaare', 'Stielhaare', 'Seten', 'Seten Hymenium', 'Seten Hut', 'Seten Stiel',
+    'Kaulozystiden', 'Pileozystiden', 'Zystiden', 'Metuloide', 'Huthaare', 'Stielhaare', 'Seten', 'Seten Hymenium', 'Seten Hut', 'Seten Stiel',
     'Exkreszenzen', 'Exkreszenzen Hut', 'Exkreszenzen Stiel',
     'Gelatinierung', 'Gelatinierung Hut', 'Gelatinierung Stiel',
     'Pigment', 'Pigment Hut', 'Pigment Stiel',
@@ -1934,7 +1945,7 @@ const PHOTO_TITLES_MICRO_GROUPS = [
         'cap'       => ['Schnallen Hut', 'HDS (Hutdeckschicht)', 'Hutrand',
                         'Exkreszenzen Hut', 'Gelatinierung Hut', 'Huthaare', 'Pigment Hut', 'Pileozystiden', 'Seten Hut', 'Velum Hut'],
         'hymenium'  => ['Hyphen hymenial', 'Schnallen Hymenium', 'Hymenium',
-                        'Cheilozystiden', 'Pleurozystiden', 'Seten Hymenium', 'Basidien', 'Sporen'],
+                        'Cheilozystiden', 'Pleurozystiden', 'Metuloide', 'Seten Hymenium', 'Basidien', 'Sporen'],
         'stem'      => ['Hyphen Stiel', 'Schnallen Stiel',
                         'Kaulozystiden', 'Exkreszenzen Stiel', 'Gelatinierung Stiel', 'Stielhaare', 'Pigment Stiel', 'Seten Stiel',
                         'Velum Stiel'],
@@ -1945,7 +1956,7 @@ const PHOTO_TITLES_MICRO_GROUPS = [
            one word left out: it stands under „Allgemein"
            (PHOTO_TITLES_MICRO says why). */
         'polypores' => ['Hyphen Kontext', 'Hyphen hymenial', 'Schnallen', 'Hymenium',
-                        'Seten Hymenium', 'Basidien', 'Sporen'],
+                        'Metuloide', 'Seten Hymenium', 'Basidien', 'Sporen'],
         'gasteroid' => ['Capillitium'],
     ],
 ];
