@@ -42,6 +42,16 @@
  * where it would not fit. Straight is a notch too. The angle belongs to the
  * one picture, the next starts straight.
  *
+ * THE JOINER'S TRIANGLE SAYS WHICH WAY IS UP (29.12.2026: „was aber nicht
+ * klar ist, was oben ist und was unten ist, wenn ich weiter drehe … dass das
+ * Dreieck nicht auf der Spitze steht, sondern immer auf der langen Seite").
+ * The knob cannot: it changes to the frame's other end where there is no room
+ * for it. The mark lies in the frame's upper left corner, turns with it, and
+ * its point shows to what will be the picture's top. Lines and no filled
+ * sign — the slide stays to be seen through it, and nobody takes it for one
+ * more grip. There while the frame is straight too, or it would first have to
+ * be learnt in the moment it is needed.
+ *
  * SHIFT AND THE WHEEL SCALE IT ROUND ITS MIDDLE (25.12.2026: „Shift und
  * Mausrad skaliert die Rahmengröße ums Zentrum des Rahmens", however the
  * frame came about) — the gesture that sizes the brush in „Bearbeiten". The
@@ -73,6 +83,9 @@ const NOTCH = 12;       // px on the screen between the edges that still snap to
 const LEVEL = 2;        // degrees round upright that snap
 const STEM = 30;        // px from the frame's line to the knob that turns it
 const SMALLEST = 0.03;  // of the picture's width
+const MARK = 40;        // px the triangle is wide, half as high
+const MARK_IN = 15;     // px from the frame's lines to it, clear of the corner's grip
+const MARK_FULL = 90;   // px of the frame's shorter edge from which on it has its full size
 /* HOW MUCH A TURN GIVES (25.12.2026: „viel zu langsam. Ich drehe mir einen ab
    am Mausrad"). It was 1.5 % a step, on the reckoning that a notch is six
    steps — but a Mac hands over a slowly turned notch as a few pixels or one
@@ -99,6 +112,9 @@ export function cropFrame(frame, image, zoomState, changed) {
     caption.className = 'crop-frame-caption';
     caption.hidden = true;
     frame.append(layer, caption);
+
+    // The triangle on its long side, from the frame's upper left corner.
+    const mark = `M${MARK_IN} ${MARK_IN + MARK / 2}h${MARK}l${-MARK / 2} ${-MARK / 2}z`;
 
     let live = false;
     let size = CROP_START;
@@ -204,6 +220,8 @@ export function cropFrame(frame, image, zoomState, changed) {
             // Black in a white seam, as the scale is: it reads on a bright slide and in a dark field.
             + `<path d="M0 ${n(stem)}V${n(knob)}" stroke="#fff" stroke-width="4.5"/><path d="M0 ${n(stem)}V${n(knob)}" stroke="#000" stroke-width="2"/>`
             + `<rect ${rect} fill="none" stroke="#fff" stroke-width="4.5"/><rect ${rect} fill="none" stroke="#000" stroke-width="2"/>`
+            + `<g transform="translate(${n(-w / 2)} ${n(-h / 2)}) scale(${Math.min(1, w / MARK_FULL, h / MARK_FULL).toFixed(3)})" fill="none" stroke-linejoin="round">`
+            + `<path d="${mark}" stroke="#fff" stroke-width="4.5" vector-effect="non-scaling-stroke"/><path d="${mark}" stroke="#000" stroke-width="2" vector-effect="non-scaling-stroke"/></g>`
             + grip('move', 0, 0, w, h)
             // Wider than they are drawn, for the thumb; the corners over the lines.
             + ['n', 'e', 's', 'w'].map((k) => grip(k, GRIPS[k][0] * w / 2, GRIPS[k][1] * h / 2, GRIPS[k][0] ? 16 : w, GRIPS[k][0] ? h : 16)).join('')
