@@ -9517,6 +9517,10 @@ return [
         => 'Which objective?',
     'Welches Medium?'
         => 'Which medium?',
+    'Leertaste: weiter mit %s'
+        => 'Space bar: go on with %s',
+    'gleiches Objektiv, gleiches Medium'
+        => 'same objective, same medium',
     'Objektiv'
         => 'Objective',
     'Ohne Maßstab'

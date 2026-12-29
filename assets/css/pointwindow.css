@@ -1815,6 +1815,13 @@ body.detail-collapsed .detail { width: var(--grip-width); }
 .microscope-ask.is-missing .microscope-ask-question:first-child { color: var(--error); }
 /* The medium under the objectives: a second question, a little apart. */
 .microscope-ask-second { margin-top: .6rem; }
+/* What the space bar keeps — a line over the picture, legible like the questions, smaller than they are. */
+.microscope-ask-keep {
+    margin: .6rem 0 0;
+    font-weight: 700;
+    color: var(--text);
+    text-shadow: 0 0 3px var(--ground-2), 0 0 6px var(--ground-2), 0 0 10px var(--ground-2);
+}
 .microscope-ask-choices {
     display: flex;
     flex-wrap: wrap;

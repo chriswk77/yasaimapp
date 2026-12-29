@@ -518,6 +518,8 @@ function gallery_windows_render(): void
                         <button type="button" class="microscope-fold-line" id="microscope-ask-media-toggle"
                                 aria-expanded="false" aria-controls="microscope-ask-media-more"><?= icon('fold-triangle') ?><span class="microscope-fold-word"><?= h(t('Weitere')) ?></span></button>
                         <div class="microscope-ask-choices microscope-media-more" id="microscope-ask-media-more" hidden></div>
+                        <?php /* What the space bar keeps when nothing has changed (microscope.js, drawAskKeep). */ ?>
+                        <p class="microscope-ask-keep" id="microscope-ask-keep" hidden></p>
                     </div>
                 </div>
                 <div class="microscope-side">

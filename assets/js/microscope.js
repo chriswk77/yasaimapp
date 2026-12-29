@@ -400,6 +400,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
     const askMedia = el('microscope-ask-media');
     const askMediaMore = el('microscope-ask-media-more');
     const askMediaToggle = el('microscope-ask-media-toggle');
+    const askKeep = el('microscope-ask-keep');
     const mediumInfo = el('microscope-medium-info');
     const auto      = el('microscope-auto');
     const target    = el('microscope-target');
@@ -534,6 +535,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         // Beside the picture, and under the objective's question — one choice, two places.
         drawMediaInto(mediaCommon, mediaMore, mediaToggle, mediaOpen, true);
         drawMediaInto(askMedia, askMediaMore, askMediaToggle, askMediaOpen, false);
+        drawAskKeep();
     }
     /** `info`: the panel that explains a medium opens beside the sidebar —
      *  only for the sidebar's buttons; over the question it would lie on
@@ -815,6 +817,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
     /** The objectives beside the picture — the chosen one marked. */
     function drawObjectives() {
         drawDevices();
+        drawAskKeep();
         const list = revolver();
         objectives.innerHTML = '';
         noPresets.hidden = list.length > 0;
@@ -1340,6 +1343,34 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
             });
             askChoices.append(b);
         }
+    }
+
+    /* THE SPACE BAR ANSWERS „NOTHING HAS CHANGED" (29.12.2026: „wenn ich
+       einfach nur auf Space drücke, dass die zuvor benutzten Einstellungen
+       gewählt werden … Ich habe das Objektiv bloß mal zur Seite gedreht, um
+       vielleicht einen Tropfen Wasser nachzufüllen"). The objective that
+       stood before and the media as they are ticked — one ticked in the
+       question a moment ago counts, it is on the slide. That press takes no
+       picture; the next one does.
+       THE LINE UNDER THE QUESTION NAMES WHAT IT WOULD KEEP: a wrong
+       objective is a wrong scale on every photo after it. It is a line and
+       not a loud button, so still nothing stands there preselected (above).
+       WITHOUT AN OBJECTIVE BEFORE THERE IS NOTHING TO KEEP — a new
+       computer, another device, „Ohne Maßstab" —: no line, and the
+       question turns red as it did. The shutter button never answers it:
+       whoever clicks „Aufnehmen" wants a photo, not the old scale. */
+    function drawAskKeep() {
+        const p = currentPreset();
+        askKeep.hidden = p === null;
+        if (p === null) return;
+        const media = MEDIA.filter((m) => mediaChosen.includes(m.key)).map((m) => m.short);
+        askKeep.textContent = t('Leertaste: weiter mit %s', [p.name, ...media].join(' · '));
+    }
+    /** @returns {boolean} whether there was something to keep */
+    function askKeepAnswer() {
+        if (!session || ask.hidden || !message.hidden || currentPreset() === null) return false;
+        closeAsk();
+        return true;
     }
 
     /* THE QUESTION'S CLICKS ARE NO TAPS ON THE PICTURE (20.11.2026): it lies
@@ -3398,6 +3429,8 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
             if (!calShoot.hidden && !calShoot.disabled) calShoot.click();
             return;
         }
+        // The objective's question open: everything stays as it was (drawAskKeep).
+        if (askKeepAnswer()) return;
         // Held, a stack; let go early, a photo (the stack, above).
         pressStart();
     });
@@ -3413,7 +3446,10 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
     shortcutsProvide(() => {
         if (!box.open || view !== 'microscope' || windowCovered(box)) return [];
         if (calibrating) return [{ title: t('Objektiv eichen'), rows: [[t('Leertaste'), t('aufnehmen')], ...zoomRows(), panRow()] }];
-        const out = [{ title: t('Mikroskop'), rows: [[t('Leertaste'), t('aufnehmen')], [t('Leertaste halten'), t('Stapel aufnehmen')],
+        const keeps = !ask.hidden && currentPreset() !== null;
+        const out = [{ title: t('Mikroskop'), rows: [
+            ...(keeps ? [[t('Leertaste'), t('gleiches Objektiv, gleiches Medium')]]
+                : [[t('Leertaste'), t('aufnehmen')], [t('Leertaste halten'), t('Stapel aufnehmen')]]),
             ...zoomRows(), panRow()] }];
         if (balanceOffered()) out[0].rows.push([t('Rechte Maustaste ziehen'), t('Weißabgleich nach diesem Bereich')]);
         if (quickTool !== null) {
