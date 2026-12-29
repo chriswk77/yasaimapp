@@ -22,7 +22,7 @@
 import { t } from './i18n.js';
 import { toast } from './toast.js';
 import { openExport, webpCan, exportName, exportDownload } from './exportwindow.js';
-import { drawMark, loadLogo, exportSize, scaleCanvas, flatCanvas, sharpenCanvas } from './exportmark.js';
+import { drawMark, loadLogo, exportSize, scaleCanvas, flatCanvas, sharpenCanvas, subjectWord } from './exportmark.js';
 import { readCamera, stampJpeg, stampWebp } from './exifstamp.js';
 import { readableDate } from './dates.js';
 import { request } from './api.js';
@@ -50,12 +50,6 @@ export function archiveExporter() {
     return (p) => exportArchivePicture(p, { base: start.baseUrl ?? '', style, saveStyle, me });
 }
 
-/** The picture's own name, cleaned as a file name — {Motiv}. */
-function motif(p) {
-    return String(p.text ?? '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[\/\\:*?"<>|\x00-\x1f]+/g, ' ')
-        .replace(/\s+/g, ' ').trim().slice(0, 180) || t('Foto');
-}
-
 /** What the placeholders stand for. FOR THE FILE NAME the day as 2026-08-14, as every picture's name in the cloud writes it. */
 function values(p, me, forFile) {
     return {
@@ -65,7 +59,10 @@ function values(p, me, forFile) {
         Art: String(p.species ?? ''),
         Datum: p.date ? (forFile ? p.date : readableDate(p.date).split(' ')[0]) : '',
         Fundnummer: '',
-        Motiv: motif(p),
+        /* What the picture shows, where its file name says so — never the file
+           name itself, which carries species, day and place already
+           (exportmark.js, subjectWord). */
+        Motiv: subjectWord(p.label) || (forFile ? t('Foto') : ''),
         Ort: String(p.place ?? ''),
     };
 }

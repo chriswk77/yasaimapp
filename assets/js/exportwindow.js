@@ -33,7 +33,7 @@
 
 import { t } from './i18n.js';
 import { settings } from './settings.js';
-import { fillPlaceholders, exportSize, placeholderButtons } from './exportmark.js';
+import { fillPlaceholders, exportSize, placeholderButtons, FILE_NAME_DEFAULT } from './exportmark.js';
 
 /** Whether this browser writes WebP — asked once, of a canvas of one pixel. */
 let webpWritable = null;
@@ -48,7 +48,7 @@ export function webpCan() {
 
 /** The file's name: a pattern (the window's field, the account's by default), then the format's ending. */
 export function exportName(pattern, values, ext) {
-    const stem = fillPlaceholders(pattern || '{Motiv} bearbeitet', values)
+    const stem = fillPlaceholders(pattern || FILE_NAME_DEFAULT, values)
         .replace(/[\/\\:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180);
     return `${stem || values.Motiv}.${ext}`;
 }
@@ -150,7 +150,7 @@ function wire() {
             sharpen: pick('photo-export-sharpen', 'light'),
             markId: pick('photo-export-mark', ''),
             drawn: Object.fromEntries(DRAWN.map((k) => [k, host.drawn?.[k] > 0 && drawnBox(k).checked])),
-            pattern: nameField.value.trim() || '{Motiv} bearbeitet',
+            pattern: nameField.value.trim() || FILE_NAME_DEFAULT,
             carry: Object.fromEntries(['place', 'camera', 'taken'].map((k) =>
                 [k, !!form.querySelector(`input[name="photo-export-carry"][value="${k}"]`)?.checked])),
         };
@@ -158,7 +158,7 @@ function wire() {
         if (!host.canPlace) choice.carry.place = false;
         /* A pattern changed here is the account's from now on — the same one
            Einstellungen → Fotos → Export shows; the next export starts with it. */
-        if (choice.pattern !== (host.style().file_name || '{Motiv} bearbeitet')) host.saveFileName(choice.pattern);
+        if (choice.pattern !== (host.style().file_name || FILE_NAME_DEFAULT)) host.saveFileName(choice.pattern);
         settings.set('exportFormat', choice.format);
         settings.set('exportQuality', choice.quality);
         settings.set('exportSize', choice.size);
@@ -283,7 +283,7 @@ export function openExport(host) {
         row.append(radio, words);
         box.append(row);
     }
-    nameField.value = style.file_name || '{Motiv} bearbeitet';
+    nameField.value = style.file_name || FILE_NAME_DEFAULT;
     sizeSay();
     nameSay();
     win.showModal();

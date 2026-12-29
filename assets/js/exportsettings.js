@@ -24,7 +24,7 @@
 import { t } from './i18n.js';
 import { request } from './api.js';
 import { toast } from './toast.js';
-import { drawMark, loadLogo, placeholderButtons } from './exportmark.js';
+import { drawMark, loadLogo, placeholderButtons, FILE_NAME_DEFAULT } from './exportmark.js';
 import { iconHtml } from './icons.js';
 import { confirm } from './dialogs.js';
 
@@ -186,7 +186,7 @@ function setUp(section) {
         artist: stored.artist || defaultName,
         copyright: stored.copyright ?? '© {Urheber} {Jahr}',
         owner_in_file: stored.owner_in_file ?? true,
-        file_name: stored.file_name || '{Motiv} bearbeitet',
+        file_name: stored.file_name || FILE_NAME_DEFAULT,
         marks: stored.marks ?? [],
     });
     let chosen = style.marks[0]?.id ?? null;

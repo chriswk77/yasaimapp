@@ -14,7 +14,7 @@
  * while the way from the original to the file is.
  */
 
-// @for assets/js/photoexport.js assets/js/exportnotes.js assets/js/plateparts.js assets/js/plateannot.js assets/js/measuredraw.js
+// @for assets/js/photoexport.js assets/js/exportmark.js assets/js/exportwindow.js assets/js/exportnotes.js assets/js/plateparts.js assets/js/plateannot.js assets/js/measuredraw.js
 
 // What the geometry measures its words with — half the size per letter, as good as any here.
 globalThis.document ??= {
@@ -28,7 +28,9 @@ globalThis.matchMedia ??= () => ({ matches: true, addEventListener() {} });
 globalThis.START_DATA ??= { baseUrl: '' };
 globalThis.location ??= { origin: 'http://localhost', href: 'http://localhost/', hash: '', search: '' };
 
-const { exportBar, barKnown, drawnKnown, nameFree } = await import('../assets/js/photoexport.js');
+const { exportBar, barKnown, drawnKnown, nameFree, photoExporter } = await import('../assets/js/photoexport.js');
+const { exportName } = await import('../assets/js/exportwindow.js');
+const { subjectWord, FILE_NAME_DEFAULT } = await import('../assets/js/exportmark.js');
 const { exportNotes, measuresKnown, notesKnown, boxPoints } = await import('../assets/js/exportnotes.js');
 
 let failed = 0;
@@ -76,6 +78,21 @@ const two = exportBar(photo, 4000, 4000, 1000, 750, { taken: [logo, line] });
 check(apart(two, line) && apart(two, logo) && inside(two, 1000, 750), 'above line and logo');
 check(exportBar(photo, 4000, 4000, 1000, 750, { taken: [{ x: 20, y: 710, w: 200, h: 25 }] }).y === small.y, 'a line in the other corner moves nothing');
 check(exportBar(photo, 4000, 4000, 1000, 750, { taken: [{ x: 0, y: 0, w: 1000, h: 750 }] }).y === small.y, 'no room at all: it keeps its corner');
+
+console.log('The file is called what its pattern says, and nothing twice');
+/* The name that started it (29.12.2026): the recording's own name in the
+   cloud holds species, day, place and number — {Motiv} is the subject alone. */
+const find = { id: 7, title: 'Asco 1', found_at: '2026-12-24 11:00:00', country: 'DE', region: 'HES', municipality: 'Schwalbach am Taunus' };
+const sporen = { id: 9, title: 'Sporen', name: 'Unbestimmt 2026-12-24 DE,HES, Schwalbach am Taunus 11 Sporen.jpg' };
+const maker = photoExporter({ start: { user: { name: 'Anna' } }, measureStyle: {}, status() {} });
+const called = (pattern, kind, subject) => exportName(pattern, maker.values({ kind, subject }, find, true), 'jpg');
+const asked = '{Art} {Datum} {Ort} {Motiv}';
+check(called(asked, 'cloud', sporen) === 'Asco 1 2026-12-24 DE,HES, Schwalbach am Taunus Sporen.jpg', called(asked, 'cloud', sporen));
+check(called(asked, 'photo', { id: 3, title: 'Sporen' }) === called(asked, 'cloud', sporen), 'a voucher photo and a recording alike');
+check(called(FILE_NAME_DEFAULT, 'cloud', sporen) === 'Asco 1 2026-12-24 Sporen bearbeitet.jpg', `never chosen: ${called(FILE_NAME_DEFAULT, 'cloud', sporen)}`);
+check(called(asked, 'cloud', { ...sporen, title: null }).endsWith('Taunus Foto.jpg'), 'without a subject name: „Foto", not the file\'s name');
+check(maker.values({ kind: 'cloud', subject: { ...sporen, title: null } }, find).Motiv === '', 'on the photo itself: nothing');
+check(subjectWord('Sporen 10/100') === 'Sporen 10-100' && subjectWord('Hut 1.25') === 'Hut 1.25' && subjectWord('IMG_12.JPG') === 'IMG_12', 'a slash is a hyphen, a number keeps its dot');
 
 console.log('No two files of one name');
 const names = new Set();

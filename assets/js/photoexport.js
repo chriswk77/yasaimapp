@@ -21,7 +21,7 @@
 import { t } from './i18n.js';
 import { request } from './api.js';
 import { developFile, developClean, geoSet, geoView } from './develop.js';
-import { drawMark, loadLogo, exportSize, scaleCanvas, flatCanvas, sharpenCanvas } from './exportmark.js';
+import { drawMark, loadLogo, exportSize, scaleCanvas, flatCanvas, sharpenCanvas, subjectWord } from './exportmark.js';
 import { webpCan, exportName } from './exportwindow.js';
 import { readCamera, stampJpeg, stampWebp } from './exifstamp.js';
 import { originalBlob } from './originalcache.js';
@@ -158,13 +158,6 @@ export function photoExporter({ start, measureStyle, status }) {
     const author = (subject) => String(subject?.photographer || subject?.taken_by || '').trim()
         || String(start.user?.finder || start.user?.name || '').trim();
 
-    /** The photo's own name, cleaned as the server cleans a file name — {Motiv}. */
-    function motif({ kind, subject }) {
-        const own = kind === 'cloud' ? String(subject.name ?? '') : String(subject.title ?? '');
-        return own.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[\/\\:*?"<>|\x00-\x1f]+/g, ' ')
-            .replace(/\s+/g, ' ').trim().slice(0, 180) || `Bild ${subject.id}`;
-    }
-
     /** What the placeholders stand for in this export (exportmark.js, fillPlaceholders).
      *  FOR THE FILE NAME, day and place as YASAIMAPP writes them in every
      *  picture's name in the cloud — 2026-08-14 and „DE,THU, Arenshausen"
@@ -172,6 +165,7 @@ export function photoExporter({ start, measureStyle, status }) {
      *  picture itself, in a watermark, they stay as one reads them. */
     function values(photo, point, forFile = false) {
         const details = findDetails(point, true);
+        const motif = subjectWord(photo.subject.title);
         const own = {
             // The picture's own author, never the exporter's.
             Urheber: author(photo.subject),
@@ -179,12 +173,14 @@ export function photoExporter({ start, measureStyle, status }) {
             Art: details.species ?? '',
             Datum: details.date ?? '',
             Fundnummer: details.number ?? '',
-            Motiv: vocab(motif(photo)),
+            Motiv: vocab(motif),
             Ort: details.place ?? '',
         };
         /* THE FILE KEEPS THE STORED WORD, the watermark shows the international
-           one (vocabulary.js; 23.11.2026: „Dateinamen bleiben deutsch"). */
-        return forFile ? { ...own, Datum: nameDay(point), Ort: namePlace(point), Motiv: motif(photo) } : own;
+           one (vocabulary.js; 23.11.2026: „Dateinamen bleiben deutsch"). A
+           photo without a subject name says „Foto" in the file's, so a
+           pattern of nothing else still makes a name; on the photo, nothing. */
+        return forFile ? { ...own, Datum: nameDay(point), Ort: namePlace(point), Motiv: motif || t('Foto') } : own;
     }
 
     /**

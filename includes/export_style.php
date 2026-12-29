@@ -48,7 +48,8 @@ const EXPORT_STYLE_DEFAULTS = [
     'artist' => '',
     'copyright' => '© {Urheber} {Jahr}',
     'owner_in_file' => true,
-    'file_name' => '{Motiv} bearbeitet',
+    // Twin: FILE_NAME_DEFAULT in assets/js/exportmark.js. Species and day stand in it since {Motiv} is the subject name alone (29.12.2026).
+    'file_name' => '{Art} {Datum} {Motiv} bearbeitet',
     'marks' => [],
 ];
 

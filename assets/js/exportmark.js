@@ -50,6 +50,23 @@ export function fillPlaceholders(text, values) {
         .trim();
 }
 
+/* {Motiv} IS THE SUBJECT NAME AND NOTHING MORE (29.12.2026: „Der
+   Exportdateiname ist allerdings sehr verwirrend. Ich habe … nur angegeben,
+   dass er den Dateinamen aus Art, Datum, Ort und Motiv zusammenbauen soll").
+   For a recording it was the whole name of its file in the cloud, and that
+   one is put together from species, day, place and number already
+   (cloud_names.php) — the export said everything twice, and „Unbestimmt"
+   beside a working name the cloud does not know. */
+
+/** A subject name as a part of a file name — the slash a hyphen, as the server writes it (cloud_name_clean). */
+export function subjectWord(name) {
+    return String(name ?? '').replace(/\.(jpe?g|png|webp|gif|tiff?|heic|heif|avif|bmp|dng)$/i, '').replace(/[\/\\]/g, '-')
+        .replace(/[:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180);
+}
+
+/** The name pattern of whoever never chose one — the twin of EXPORT_STYLE_DEFAULTS in includes/export_style.php. */
+export const FILE_NAME_DEFAULT = '{Art} {Datum} {Motiv} bearbeitet';
+
 /** A place's share of the free room: tl → [0, 0], mc → [.5, .5], br → [1, 1]. */
 function placeShare(place) {
     const x = { l: 0, c: .5, r: 1 }[place?.[1]] ?? 1;
