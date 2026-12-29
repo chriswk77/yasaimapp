@@ -26,8 +26,7 @@
  * words at the plate's full size.
  */
 
-import { measureLabel } from './measurestats.js';
-import { vocab } from './vocabulary.js';
+import { seriesOf, seriesName, seriesTicked } from './measureseries.js';
 import { TEXT_LEADING, arrowWeightOf, arrowOutline, arrowTextAt, arrowTextLook, boxLabel } from './measuredraw.js';
 
 export const NOTE_TYPES = ['text', 'arrow', 'box'];
@@ -44,24 +43,17 @@ export const MEASURE_TYPES = ['line', 'path', 'rect'];
 // The size step (thousandths of the picture's width) of a text that carries none.
 const TEXT_REF = 24;
 
-/** The layers of a picture that carry writing, with what each holds: [{layer, text, arrow, box}]. */
-export function noteLayers(pic) {
-    const found = new Map();
-    for (const m of pic?.measures ?? []) {
-        if (!NOTE_TYPES.includes(m.type)) continue;
-        const layer = measureLabel(m);
-        if (!found.has(layer)) found.set(layer, { layer, text: 0, arrow: 0, box: 0 });
-        found.get(layer)[m.type]++;
-    }
-    return [...found.values()].sort((a, b) => a.layer.localeCompare(b.layer, 'de'));
-}
-
-/** The layers of a picture that carry measures to draw, by name, sorted — by the word one reads (vocabulary.js). */
-export function measureLayers(pic) {
+/** Which layers of a picture hold something of these types: writing layers, and
+ *  the measures' series, each by its key (measureseries.js) and sorted by the name one reads. */
+function layersWith(pic, types) {
     const found = new Set();
-    for (const m of pic?.measures ?? []) if (MEASURE_TYPES.includes(m.type)) found.add(measureLabel(m));
-    return [...found].sort((a, b) => vocab(a).localeCompare(vocab(b), 'de'));
+    for (const m of pic?.measures ?? []) if (types.includes(m.type)) found.add(seriesOf(m));
+    return [...found].sort((a, b) => seriesName(a).localeCompare(seriesName(b), 'de'));
 }
+/** The layers of a picture that carry writing. */
+export const noteLayers = (pic) => layersWith(pic, NOTE_TYPES);
+/** The series of a picture that carry measures to draw. */
+export const measureLayers = (pic) => layersWith(pic, MEASURE_TYPES);
 
 /** µm for people, as the photo window writes them („84,2 µm", „1,3 mm"). */
 function formatUm(um) {
@@ -127,7 +119,7 @@ function measureShapes(pic, layers, geo, umPerPx, notePx) {
         }
     };
     for (const m of pic.measures ?? []) {
-        if (!MEASURE_TYPES.includes(m.type) || !layers.includes(measureLabel(m))) continue;
+        if (!MEASURE_TYPES.includes(m.type) || !seriesTicked(layers, m)) continue;
         const width = m.width || pic.w;
         if (!(width > 0) || !Array.isArray(m.points) || m.points.length < 2) continue;
         draw(m, width);
@@ -192,11 +184,11 @@ export function noteShapes(pic, layers, geo, umPerPx, notePx, measured = []) {
        only what was set larger beside it stays larger. */
     const stepOf = (m) => (m.size != null && (m.width || pic.w) > 0 ? m.size / (m.width || pic.w) * 1000 : TEXT_REF);
     const steps = (pic.measures ?? [])
-        .filter((m) => m.type === 'text' && String(m.text ?? '') !== '' && layers.includes(measureLabel(m)))
+        .filter((m) => m.type === 'text' && String(m.text ?? '') !== '' && seriesTicked(layers, m))
         .map(stepOf).filter((x) => x > 0);
     const unit = steps.length > 0 ? Math.min(...steps) : TEXT_REF;
     for (const m of pic.measures ?? []) {
-        if (!NOTE_TYPES.includes(m.type) || !layers.includes(measureLabel(m))) continue;
+        if (!NOTE_TYPES.includes(m.type) || !seriesTicked(layers, m)) continue;
         // A measure's points are in the pixels of the picture's width when it was drawn.
         const width = m.width || pic.w;
         if (!(width > 0) || !Array.isArray(m.points) || m.points.length === 0) continue;

@@ -555,11 +555,16 @@ $marked = photo_measures_write([
     ['type' => 'rect', 'points' => [[10, 10], [40, 50], [10, 10], [2, 16]], 'label' => 'Pleurozystiden', 'mark' => '  Chrysozystide '],
     ['type' => 'rect', 'points' => [[10, 10], [40, 50], [10, 10], [2, 16]], 'mark' => '   '],
     ['type' => 'line', 'points' => [[0, 0], [30, 40]], 'mark' => 'Chrysozystide'],
-    ['type' => 'rect', 'points' => [[10, 10], [40, 50], [10, 10], [2, 16]], 'mark' => str_repeat('x', 50)],
+    ['type' => 'rect', 'points' => [[10, 10], [40, 50], [10, 10], [2, 16]], 'mark' => str_repeat('x', 70)],
+    ['type' => 'crop', 'points' => [[10, 10], [40, 50], [10, 10], [2, 16]], 'mark' => 'large'],
+    ['type' => 'rect', 'points' => [[10, 10], [40, 50], [10, 10], [2, 16]], 'mark' => "=Lampro\n cystidia"],
+    ['type' => 'rect', 'points' => [[10, 10], [40, 50], [10, 10], [2, 16]], 'mark' => '='],
 ]);
 check(($marked[0]['mark'] ?? null) === 'Chrysozystide', 'a rectangle keeps its mark, trimmed');
-check(!isset($marked[1]['mark']) && !isset($marked[2]['mark']), 'an empty mark is none, and only a rectangle carries one');
-check(mb_strlen($marked[3]['mark'] ?? '') === 40, 'a mark is cut at forty characters, like a layer');
+check(!isset($marked[1]['mark']) && ($marked[2]['mark'] ?? null) === 'Chrysozystide', 'an empty mark is none, and a line carries one like a rectangle (29.12.2026)');
+check(mb_strlen($marked[3]['mark'] ?? '') === 60, 'a mark is cut at sixty characters');
+check(!isset($marked[4]['mark']), 'a cutout has none: its name sorts it');
+check(($marked[5]['mark'] ?? null) === '=Lampro cystidia' && !isset($marked[6]['mark']), 'a whole name stays on one line, and the bare sign is no name');
 
 echo "\nThe part a line measures (07.10.2026)\n";
 $parts = photo_measures_write([

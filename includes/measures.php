@@ -166,10 +166,39 @@ function measure_cystid_values(array $m, callable $len, callable $chord, bool $s
             'profile' => $m['profile'], 'parts' => $parts, 'ratios' => $ratios];
 }
 
-/** A measure's mark — its kind within the layer, '' for none: measureMark(). */
+/** A measure's mark — what tells its series from the others of its label, '' for none: measureMark(). */
 function measure_mark(array $m): string
 {
     return is_string($m['mark'] ?? null) ? $m['mark'] : '';
+}
+
+/**
+ * A SERIES BY ITS NAME — seriesName() in assets/js/measureseries.js, where
+ * the why stands (29.12.2026): label and mark together are the series. A mark
+ * that begins with „=" is a whole name and stands alone („Lamprocystidia"),
+ * any other is an addition behind the label's word („Spores · without
+ * Perispor"), none is the label itself.
+ */
+function measure_series_name(string $label, string $mark): string
+{
+    $word = static fn(string $w): string => function_exists('vocab') ? vocab($w) : $w;
+    if ($mark === '') {
+        return $word($label);
+    }
+    return str_starts_with($mark, '=') ? $word(substr($mark, 1)) : $word($label) . ' · ' . $word($mark);
+}
+
+/** The rows of one mark — rowsMarked(). */
+function measure_rows_marked(array $rows, string $mark): array
+{
+    return array_values(array_filter($rows, static fn(array $r): bool => $r['mark'] === $mark));
+}
+
+/** The marks among some rows, the unnamed series ('') first, the others in the order met. @return string[] */
+function measure_marks(array $rows): array
+{
+    $marks = array_values(array_unique(array_column($rows, 'mark')));
+    return in_array('', $marks, true) ? ['', ...array_values(array_diff($marks, ['']))] : $marks;
 }
 
 /** All measured structures under one label across the given pictures —
@@ -223,7 +252,7 @@ function measure_part(array $m): string
 }
 
 /** The part measures of one label — partRows(): each named line's length
- *  in µm. @return array<int, array{part: string, um: float}> */
+ *  in µm. @return array<int, array{part: string, um: float, mark: string}> */
 function measure_part_rows(array $pictures, string $label): array
 {
     $rows = [];
@@ -240,7 +269,7 @@ function measure_part_rows(array $pictures, string $label): array
             [$a, $b] = $m['points'];
             $um = hypot((float) $b[0] - (float) $a[0], (float) $b[1] - (float) $a[1]) * $umPerPx;
             if ($um > 0) {
-                $rows[] = ['part' => measure_part($m), 'um' => $um];
+                $rows[] = ['part' => measure_part($m), 'um' => $um, 'mark' => measure_mark($m)];
             }
         }
     }

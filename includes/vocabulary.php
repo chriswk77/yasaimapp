@@ -11,7 +11,7 @@ declare(strict_types=1);
 
 // The German word as it is stored → [international, short form].
 const VOCABULARY = [
-    // Picture names (photos.php, PHOTO_TITLES_MICRO) and measuring layers (photowindow.js, MEASURE_COLUMNS).
+    // Picture names (photos.php, PHOTO_TITLES_MICRO), measuring categories and the labels below them (measureseries.js).
     'Übersichtsschnitt' => ['Overview section'],
     'Sporen' => ['Spores'],
     'Konidien' => ['Conidia'],
@@ -21,6 +21,15 @@ const VOCABULARY = [
     'Kaulozystiden' => ['Caulocystidia', 'Caulo'],
     'Pileozystiden' => ['Pileocystidia', 'Pileo'],
     'Zystiden' => ['Cystidia'],
+    // Kinds in the plural, offered as names of a series (measureseries.js, 29.12.2026); the marks below are single ones.
+    'Lamprozystiden' => ['Lamprocystidia'],
+    'Chrysozystiden' => ['Chrysocystidia'],
+    'Gloeozystiden' => ['Gloeocystidia'],
+    'Leptozystiden' => ['Leptocystidia'],
+    // The two coarse categories (measureseries.js); their places have rows of their own.
+    'Haare' => ['Hairs'],
+    'Hyphen' => ['Hyphae'],
+    'Setalhyphen' => ['Setal hyphae'],
     'Huthaare' => ['Hairs pileus'],
     'Stielhaare' => ['Hairs stipe'],
     'Seten' => ['Setae'],
@@ -54,7 +63,7 @@ const VOCABULARY = [
     'Sklerotium' => ['Sclerotium'],
     'Lamellen' => ['Lamellae'],
     'Poren' => ['Pores'],
-    // Retired layers that older measures still carry (photowindow.js, MEASURE_COLUMNS says why they went).
+    // Layers of autumn 2026 that older measures still carry (measureseries.js, FINER).
     'Generative Hyphen' => ['Generative hyphae'],
     'Skeletthyphen' => ['Skeletal hyphae'],
     'Bindehyphen' => ['Binding hyphae'],
@@ -68,7 +77,7 @@ const VOCABULARY = [
     'Halsbreite' => ['Neck width'],
     'Ektalexcipulum' => ['Ectal excipulum'],
     'Medullarexcipulum' => ['Medullary excipulum'],
-    // Marks (photowindow.js, CYSTIDIA_KINDS and HYPHA_KINDS).
+    // Marks from the fixed lists of before 29.12.2026; older measures carry them, nothing offers them any more (measureseries.js).
     'Chrysozystide' => ['Chrysocystidium'],
     'Gloeozystide' => ['Gloeocystidium'],
     'Lamprozystide' => ['Lamprocystidium'],

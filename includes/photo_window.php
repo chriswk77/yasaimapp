@@ -316,6 +316,11 @@ function photo_window_render(): void
                         <span class="photo-pick-menu" role="listbox" hidden></span>
                     </span>
                 </label>
+                <?php /* THIRTEEN CATEGORIES, EACH WITH SERIES OF ONE'S OWN NAME
+                     (29.12.2026, assets/js/measureseries.js): the menu says
+                     what is measured and brings its tools; the series of the
+                     find are the switches beside it, named there with the
+                     pencil and begun with the plus. */ ?>
                 <?php /* QUICK SWITCHES between the layers THIS picture holds
                      (06.10.2026: „hinter dem Dropdown Knöpfe
                      einblenden für das jeweilige Bild, auf denen schon
@@ -500,6 +505,13 @@ function photo_window_render(): void
                      evidence to reach the result — and exactly that is how
                      it came to light that the distribution at the very
                      bottom was out of reach. */ ?>
+                <?php /* THE SERIES OF THE CATEGORY ON VIEW, ON THE PHONE ONLY
+                     (29.12.2026): at the desk they are the switches in the
+                     head (photo-layer-chips), which the phone has no room
+                     for. The same switches, pencil and plus included
+                     (photowindow.js, seriesRowSync). */ ?>
+                <div class="photo-stats-series" id="photo-stats-series" role="group"
+                     aria-label="<?= h(t('Messreihen')) ?>" hidden></div>
                 <?php /* THE TABS: „Alles", then one per part measure
                      (07.10.2026: „in der Statistik-Sidebar oben Tabs").
                      „Alles" is the pane as it was; a part's tab shows its
@@ -510,12 +522,11 @@ function photo_window_render(): void
                      part measure. */ ?>
                 <div class="photo-stats-tabs" id="photo-stats-tabs" role="tablist"
                      aria-label="<?= h(t('Teilmaße')) ?>" hidden></div>
-                <?php /* WHICH OF THE LAYER'S MEASURES COUNT
-                     (07.10.2026): „Alle", one mark — „Chrysozystide" —, or
-                     „ohne Merkmal". The same measure counts in „Alle" and in
-                     its own mark; nobody has to choose a layer for a kind.
-                     Filled by photowindow.js (markFilterSync), shown only
-                     where the layer's measures carry a mark. */ ?>
+                <?php /* ONE SERIES OR ALL OF THEM TOGETHER (29.12.2026): the
+                     pane counts the series on view; „Alle zusammen" sums up
+                     the category's, and only when asked. Filled by
+                     photowindow.js (scopeRowSync), shown only where there is
+                     more than one series. */ ?>
                 <div class="photo-stats-mark" id="photo-stats-mark" role="radiogroup"
                      aria-label="<?= h(t('Zeigen')) ?>" hidden></div>
                 <?php /* THE LENGTH ALONG THE BEND OR STRAIGHT

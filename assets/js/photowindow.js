@@ -94,6 +94,10 @@ import {
     SECTOR_KINDS, sectorShape, sectorArc, sectorInside, sectorSlicePath, sectorSummary, boxLine, sectorStemOf, sectorRimT, sectorWhole,
     sectorRimArc, sectorRimPath,
 } from './measurestats.js';
+import {
+    categoryOf, seriesOf, seriesSplit, seriesSet, seriesName, seriesTypedAs, seriesTyped, seriesWords, seriesSort, seriesIn, seriesCategory, markWord,
+} from './measureseries.js';
+import { seriesField } from './seriesfield.js';
 
 /**
  * Wire the viewer into the page and hand back what the host itself uses:
@@ -9736,6 +9740,8 @@ export function mountPhotoWindow(host) {
     // drawOverlay() asks them, and that runs long before their code.
     let layerChipsKey = '';
     let layerArrived  = '';
+    // One renaming is stored after the other, or an older list could land last (renameStore).
+    let renaming = Promise.resolve();
     /* THE TEXT SIZES COME IN STEPS — TEXT_SIZES and textStep live in
        measuredraw.js since the plate sizes an arrow's words too. At
        „Einpassen" on a common screen a step comes out close to the screen
@@ -9808,7 +9814,7 @@ export function mountPhotoWindow(host) {
     function layerMeasures() {
         return statsLabel === MEASURE_FREE
             ? freeMeasures
-            : measures.filter(m => measureLabel(m) === statsLabel);
+            : measures.filter(inSeries);
     }
 
     /** What the picture SHOWS of the layer — the statistics' tab decides
@@ -9817,8 +9823,9 @@ export function mountPhotoWindow(host) {
      *  Drawing and hit test go through here; the clear button keeps the
      *  whole layer (layerMeasures), and says so by its name. */
     function shownMeasures() {
-        const all = layerMeasures();
-        if (statsLabel === MEASURE_FREE) return all;
+        if (statsLabel === MEASURE_FREE) return layerMeasures();
+        // „Alle zusammen" in the pane shows them all in the picture too (statsScope).
+        const all = measures.filter(inScope);
         const tab = statsTabs.get(statsLabel) ?? null;
         // A cutout name's tab shows its cutouts alone, a part's tab its lines alone.
         const crop = cropOfTab(tab);
@@ -11231,14 +11238,15 @@ export function mountPhotoWindow(host) {
         }
 
         const { len, breadth, corners } = rectGeometry(points);
-        /* ITS MARK, short („Chryso"), along the side across from the
-           length's number and pushed outward like it — the picture says
-           which of the measured ones is which kind (measureMark). */
-        const mark = measureMark(m);
+        /* ITS SERIES, short („Chryso"), along the side across from the
+           length's number and pushed outward like it — only while several
+           series are shown together (statsScope), and then the picture says
+           which is which; one alone is named in the head. */
+        const mark = seriesShort(m);
         const markLabel = mark === '' ? '' : (() => {
             const mx = (corners[0][0] + corners[2][0]) / 2, my = (corners[0][1] + corners[2][1]) / 2;
             return svgEdgeLabel(corners[3][0], corners[3][1], corners[2][0], corners[2][1],
-                escapeXml(markShort(mark)), fontSize,
+                escapeXml(mark), fontSize,
                 (corners[2][0] + corners[3][0]) / 2 - mx, (corners[2][1] + corners[3][1]) / 2 - my);
         })();
         /* THE CUTOUT BEING MEASURED INTO STEPS ASIDE (07.10.2026:
@@ -11544,7 +11552,7 @@ export function mountPhotoWindow(host) {
             if (statsLabel === MEASURE_FREE) {
                 freeMeasures.push(done);
             } else {
-                done.label = statsLabel;
+                seriesStamp(done);
                 if (!scaleMayEdit()) done.temporary = true;
                 measures.push(done);
                 measureSaveQueue();
@@ -11894,7 +11902,7 @@ export function mountPhotoWindow(host) {
         // asks nothing, since nothing of them was ever saved.
         if (!scaleMayEdit()) {
             for (let i = measures.length - 1; i >= 0; i--) {
-                if (measures[i].temporary && measureLabel(measures[i]) === statsLabel) measures.splice(i, 1);
+                if (measures[i].temporary && inSeries(measures[i])) measures.splice(i, 1);
             }
             frameAbort();
             measureSelected = null;
@@ -11907,13 +11915,13 @@ export function mountPhotoWindow(host) {
         if (layerMeasures().length === 0) return;
         if (!await confirm({
             title: t('Messungen löschen?'),
-            text:  t('Alle Messungen der Ebene „%s" dieses Fotos werden entfernt — auch aus der Statistik. Das lässt sich nicht rückgängig machen. Einzelne wählt ein Tipp im Foto aus — das × daneben löscht sie.', vocab(statsLabel)),
+            text:  t('Auf diesem Foto wird alles gelöscht, was zu „%s" gehört. Es verschwindet auch aus der Statistik. Das lässt sich nicht rückgängig machen. Möchtest du nur eine Messung löschen, klicke sie im Foto an und dann auf das rote Kreuz.', seriesName(statsLabel)),
             button: t('Löschen'),
             danger: true,
         })) return;
         // In place, back to front — the array aliases the subject's own.
         for (let i = measures.length - 1; i >= 0; i--) {
-            if (measureLabel(measures[i]) === statsLabel) measures.splice(i, 1);
+            if (inSeries(measures[i])) measures.splice(i, 1);
         }
         // The cutout offer may point at a rectangle just wiped.
         frameAbort();
@@ -12494,10 +12502,10 @@ export function mountPhotoWindow(host) {
         const free = statsLabel === MEASURE_FREE;
         for (const { button, obj } of photoStripEntries) {
             const has = !free
-                && (obj.measures ?? []).some(m => measureLabel(m) === statsLabel);
+                && (obj.measures ?? []).some(inSeries);
             button.classList.toggle('is-measured', has);
             if (has) {
-                button.title = t('Hier ist schon unter „%s" gemessen.', vocab(statsLabel));
+                button.title = t('Hier ist schon unter „%s" gemessen.', seriesName(statsLabel));
             } else {
                 button.removeAttribute('title');
             }
@@ -12835,7 +12843,8 @@ export function mountPhotoWindow(host) {
        „Sporen · Keimporus". */
     const airKey = () => {
         const tab = statsTabs.get(statsLabel) ?? null;
-        return tab === null ? statsLabel : partAirKey(statsLabel, tab);
+        // By the label, not by the series' name: a plate asks for it the same way, and a new name moves no margin.
+        return tab === null ? statsBase() : partAirKey(statsBase(), tab);
     };
     airSlider.addEventListener('input', () => {
         if (statsLabel === MEASURE_FREE) return;
@@ -12868,7 +12877,7 @@ export function mountPhotoWindow(host) {
     function lengthChoiceSync(rows) {
         const row = document.getElementById('photo-stats-length');
         row.hidden = !rows.some(r => r.bent);
-        const straight = lengthStraight(measureStyle, statsLabel);
+        const straight = lengthStraight(measureStyle, statsBase());
         for (const b of row.querySelectorAll('[data-length]')) {
             const on = (b.dataset.length === 'straight') === straight;
             b.classList.toggle('is-active', on);
@@ -12878,54 +12887,70 @@ export function mountPhotoWindow(host) {
     for (const b of document.querySelectorAll('#photo-stats-length [data-length]')) {
         b.addEventListener('click', () => {
             if (statsLabel === MEASURE_FREE) return;
-            const label = statsLabel;
+            // Every label the pane counts just now — one, or those of „Alle zusammen", or half a sum would be read bent.
+            const labels = scopeLabels();
             const straight = b.dataset.length === 'straight';
-            const others = measureStyle.straight_length.filter(l => l !== label);
-            measureStyle.straight_length = straight ? [...others, label] : others;
+            const others = measureStyle.straight_length.filter(l => !labels.includes(l));
+            measureStyle.straight_length = straight ? [...others, ...labels] : others;
             statsRefresh();
-            const body = new FormData();
-            body.append('label', label);
-            body.append('straight', straight ? '1' : '0');
-            // A reading that does not stick is an inconvenience, not a loss.
-            request('measure_style.php', { method: 'POST', body }).catch(() => {});
+            // One after the other: each request writes the whole style anew.
+            labels.reduce((before, label) => before.then(() => {
+                const body = new FormData();
+                body.append('label', label);
+                body.append('straight', straight ? '1' : '0');
+                return request('measure_style.php', { method: 'POST', body });
+            }), Promise.resolve()).catch(() => { /* A reading that does not stick is an inconvenience, not a loss. */ });
         });
     }
 
-    /* THE STATISTICS BY MARK (07.10.2026): „Alle" counts every
-       measure of the layer, a mark only its own kind, „ohne Merkmal" the
-       rest — the same measure counts in „Alle" and in its mark, nobody has
-       to choose. Shown where the layer's rows carry a mark; a mark that
-       left the data takes its filter with it. */
-    function markFilterSync(rows) {
+    /* ONE SERIES, OR SEVERAL TOGETHER (29.12.2026, statsScope): the pane
+       counts the series on view, and on asking all those of its category.
+       Between the two, where one label holds several series, that label's —
+       what „Alle" of the cheilocystidia counted before there were names. Only
+       what differs is offered: a category of one series has no row here. */
+    function scopeRowSync() {
         const row = document.getElementById('photo-stats-mark');
-        const marks = [...new Set(rows.map(r => r.mark).filter(Boolean))];
-        row.hidden = marks.length === 0;
         row.textContent = '';
-        if (row.hidden) return;
-        let current = markFilters.get(statsLabel) ?? null;
-        if (current !== null && !rows.some(r => r.mark === current)) {
-            current = null;
-            markFilters.delete(statsLabel);
+        row.hidden = true;
+        if (!isSeries(statsLabel)) return;
+        const count = (scope) => {
+            const was = statsScope;
+            statsScope = scope;
+            const n = sporeRows().length + countRows().length;
+            statsScope = was;
+            return n;
+        };
+        const there = seriesOfFind(seriesHome(statsLabel), false);
+        const label = there.filter((k) => seriesSplit(k).label === statsBase());
+        const choices = [['series', t('Diese Messreihe %d', count('series'))]];
+        if (label.length > 1 && label.length < there.length) choices.push(['label', t('Alle %s %d', vocab(statsBase()), count('label'))]);
+        if (there.length > 1) choices.push(['category', t('Alle zusammen %d', count('category'))]);
+        if (choices.length < 2) {
+            statsScope = 'series';
+            return;
         }
+        if (!choices.some(([value]) => value === statsScope)) statsScope = 'series';
+        row.hidden = false;
         const caption = document.createElement('span');
         caption.textContent = t('Zeigen');
         row.append(caption);
-        const unmarked = rows.filter(r => !r.mark).length;
-        const choices = [[null, t('Alle %d', rows.length)],
-            ...marks.map(mark => [mark, vocab(mark) + ' ' + rows.filter(r => r.mark === mark).length]),
-            ...(unmarked > 0 ? [['', t('ohne Merkmal %d', unmarked)]] : [])];
         for (const [value, words] of choices) {
             const b = document.createElement('button');
             b.type = 'button';
             b.className = 'button subtle small';
             b.setAttribute('role', 'radio');
             b.textContent = words;
-            b.classList.toggle('is-active', value === current);
-            b.setAttribute('aria-checked', String(value === current));
+            b.classList.toggle('is-active', value === statsScope);
+            b.setAttribute('aria-checked', String(value === statsScope));
             b.addEventListener('click', () => {
-                if (value === null) markFilters.delete(statsLabel);
-                else markFilters.set(statsLabel, value);
+                if (value === statsScope) return;
+                statsScope = value;
+                // What is chosen may be of a series that is not shown any more.
+                measureSelected = null;
+                removeAnchor = null;
+                setMeasureFocus(null);
                 statsRefresh();
+                drawOverlay();
             });
             row.append(b);
         }
@@ -12948,200 +12973,67 @@ export function mountPhotoWindow(host) {
         if (!row.hidden) {
             const tab = statsTabs.get(statsLabel) ?? null;
             airSlider.value = String(Math.round((tab === null
-                ? sporeAirFor(statsLabel) : partAir(airStyle(), statsLabel, tab)) * 100));
+                ? sporeAirFor(statsBase()) : partAir(airStyle(), statsBase(), tab)) * 100));
         }
     }
-    /* WHAT is being measured (28.08.2026): the label every new
-       measure is stamped with, and at the same time the statistics' filter —
-       „dass man genau die Messungen und die kleinen Bildchen aus mehreren
-       Bildern zusammentragen kann". The vocabulary is his dictation plus the
-       structures every key asks about; the strings are USER CONTENT and
-       therefore German, stored verbatim on the measure. „Frei" is the one
-       non-label: measuring without saving, for the quick look at a
-       dimension (own sentinel value — no real label may collide with it). */
-    /* The capillitium since 30.09.2026 — its width is measured, and the
-       picture names carry it too (PHOTO_TITLES_MICRO in photos.php says why
-       they stand together). The three kinds of hyphae that came with it on
-       that day were layers until 18.11.2026 and are marks now
-       (MEASURE_COLUMNS, 'hyphae').
+    /* WHAT is being measured (28.08.2026): every new measure is stamped with
+       it, and at the same time it is the statistics' filter — „dass man genau
+       die Messungen und die kleinen Bildchen aus mehreren Bildern
+       zusammentragen kann". „Frei" is the one non-label: measuring without
+       saving, for the quick look at a dimension (own sentinel value — no real
+       label may collide with it).
 
-       NO „CHRYSOZYSTIDEN" LAYER: it stood here for a day (07.10.2026) and
-       went again on the word, once the MARK came — a layer is the
-       PLACE a structure sits, and a chrysocystidium sits at the edge or on
-       the face. Measures someone put into it meanwhile keep their layer;
-       statsLabelSync lists every label the find's data holds.
+       THE MENU NAMES THIRTEEN CATEGORIES, EVERYTHING FINER IS A SERIES WITH A
+       NAME OF ONE'S OWN (29.12.2026, measureseries.js says why and how the two
+       are kept). A category decides the tools and the part measures, nothing
+       else. It replaced twenty-two layers, each the PLACE of a structure —
+       four places of cystidia, five of hyphae —, with fixed marks for their
+       KIND below some of them („Merkmal": Chrysozystide, Seta …). Places and
+       kinds were lists somebody had to keep, and every fungus had one more.
 
-       RANDHAARE AND EXCIPULUM since 07.10.2026, with their picture names
-       („mach mir für die Randhaare eine Messebene. Und für
-       Excipulum … man misst da oftmals auch die Schichtdicken"): a rim
-       hair is measured like a cystidium, length by width, bent ones with
-       „Länge × Breite, gebogen"; the excipulum's layers by their
-       thickness, as part measures (MEASURE_PARTS), and its cells, where a
-       key asks for them, as rectangles.
-
-       VELUM since 12.11.2026 („runde Velum-Zellen. Das gibt es
-       öfters mal. Die würde ich gerne vermessen und eine Statistik dafür
-       machen … da müsste noch Velum dazu"): its cells measured with the
-       rectangle like any structure, length by width and Q — the picture
-       names have carried „Velum" all along (photos.php).
-
-       KONIDIEN since 18.11.2026, a LAYER OF ITS OWN and not a mark under
-       „Sporen" (asked which, chose the layer: „dann machen wir
-       einen eigenen Layer Konidien"). Some fungi show both in the same
-       preparation, often on the same picture — but a mark only divides a
-       layer, and „Sporen" would have summed the conidia into the spore size
-       a key is read against, in the statistics, on the plate under „Alle"
-       and in the find report's headline. The layer is chosen per measure,
-       so both are measured on one picture all the same. The picture name
-       „Konidien" stood in photos.php before. */
-    /* IN COLUMNS SINCE 18.11.2026 („das Mess-Dropdown auch in
-       Spalten aufteilen? In Makro, in Basidiomycota und in Ascomycota …
-       Und die Spalten dann jeweils alphabetisch sortieren"), as the
-       picture names stand in Makro and Mikro. Spores and conidia belong to
-       both groups and are what one measures most: they stand above the
-       columns, in that order. Makro is what is counted on the cap, not
-       measured — the frame's and the sector's layers (boxCount,
-       statsCountView). A layer the find's data holds that stands in no
-       column comes under „Weitere". The phone keeps its <select>, the same
-       groups as optgroups. */
-    const MEASURE_SHARED = ['Sporen', 'Konidien'];
-    /* EVERY COLUMN TOP TO BOTTOM AS ON THE FRUIT BODY, NOT BY THE
-       ALPHABET (04.12.2026: „Innerhalb der Oberbegriffe würde ich genauso
-       ordnen von oben nach unten" — the hyphae had gone first the same
-       day). The standard mushroom with cap and stem is the model: from
-       the outside in, the veil on the cap, the cap's skin, the hymenium
-       with the gill's face before its edge, the stem, and what a puffball
-       has last. The cup of an ascomycete: its hymenium, the rim, the wall
-       beneath. The menu keeps these lists as they stand. */
+       WHAT WAS LEARNT WITH THE LAYERS HOLDS FOR THE SERIES: conidia are a
+       category and no series of the spores (18.11.2026), or „Alle zusammen"
+       would sum them into the spore size a key is read against. The hairs of a
+       hairy cap are no cystidia (02.12.2026, Crinipellis scabella). Clamps are
+       shown, not measured: they are a picture name. */
+    /* FOUR THAT BOTH GROUPS OF FUNGI HAVE stand above the columns as buttons,
+       the spores first: what one measures most. Below them the columns, each
+       top to bottom as on the fruit body and not by the alphabet (04.12.2026:
+       „genauso ordnen von oben nach unten"). A layer the find's data holds
+       that belongs to no category comes under „Weitere". The phone keeps its
+       <select>, the same groups as optgroups. */
+    const MEASURE_SHARED = ['Sporen', 'Konidien', 'Haare', 'Hyphen'];
     const MEASURE_COLUMNS = [
         ['macro', () => t('Makro'), ['Lamellen', 'Poren']],
-        ['basidio', () => t('Basidiomyceten'), ['Velum', 'Pileozystiden', 'Huthaare', 'Basidien', 'Zystiden',
-            'Pleurozystiden', 'Cheilozystiden', 'Kaulozystiden', 'Stielhaare', 'Capillitium']],
-        /* „ZYSTIDEN" WITHOUT A PLACE IN THE WORD (23.12.2026): for the crusts
-           and polypores, which have no gill whose face or edge pleuro- and
-           cheilo- could name (photos.php, PHOTO_TITLES_MICRO). The place is
-           still one — the hymenium's level face —, the kind is the mark. */
-        ['asco', () => t('Ascomyceten'), ['Asci', 'Paraphysen', 'Randhaare', 'Excipulum']],
-        /* THE HYPHAE BY THEIR PLACE, THEIR KIND AS THE MARK
-           (18.11.2026, after sorting it out: „Hyphenbreite in der Lamelle,
-           Hyphenbreite an der Hutdeckschicht, Hyphen am Stiel, dann Hyphen,
-           die zum Myzel gehören … Bei Ramaria ist das ja irgendwie wichtig",
-           and to the proposal „Passt so, Myzel eigenständig"). The cystidia's
-           rule: a layer is the PLACE, the mark the KIND. Until then the
-           layers were the kinds — „Generative Hyphen", „Skeletthyphen",
-           „Bindehyphen" (30.09.2026) — and a hypha of the stem and one of
-           the gill had no way to stand apart. Now each place its own
-           statistics, and generative, skeletal or binding hyphae as marks
-           under it (HYPHA_KINDS), as Chrysozystide under a cystidium's place.
-           Unmarked is a hypha as agarics and ascomycetes have them. Both
-           groups have hyphae, hence a column of their own. Clamps are SHOWN,
-           not measured: the picture name „Schnallen". Measures already in
-           the three old layers keep them and stand under „Weitere". */
-        /* „HYPHEN HYMENIAL", NOT „HYPHEN TRAMA" (the same
-           evening: „Hyphen Trama und Hyphen Kontext, das ist doch im Prinzip
-           genau das Gleiche … zwischen Kontext, also dem Hutfleisch, und
-           den hymenialen Hyphen, die direkt hinter den Basidien sitzen").
-           Trama said gill tissue to the book and flesh to the ear; the new
-           word says where. Measures stored under the old word in its few
-           hours stand under „Weitere". The picture names carry the same
-           words (photos.php, PHOTO_TITLES_MICRO). */
-        /* „HUTHAARE" (02.12.2026, at Crinipellis scabella: „einige Pilze
-           haben ja Härchen, Seten etc. auf der Huthaut … Momentan lasse ich
-           das unter Pileocystidia laufen … Mit Pileocystidia erwartet man
-           ja eigentlich was anderes hinter dem Namen"). The hairs of a
-           hairy cap skin — Crinipellis, Inocybe, Flammulina — are no
-           cystidia; under „Pileozystiden" they mixed one span out of two
-           structures and wore the wrong word on the plate. A place of its
-           own, shown „Hairs pileus" (vocabulary.js); not plain
-           „Pileipellis", which is already the picture name of the cap's
-           skin. „STIELHAARE" beside the caulocystidia since 25.12.2026,
-           for the same reason (photos.php, PHOTO_TITLES_MICRO). */
-        /* TOP TO BOTTOM AS ON THE FRUIT BODY, NOT BY THE ALPHABET
-           (04.12.2026, after the picture names' groups went cap, hymenium,
-           stem — photos.php, PHOTO_TITLES_MICRO_GROUPS —: „die
-           Hyphen-Messebenen auch so ordnen"). The cap's skin, its context,
-           the hymenium, the stem, and the mycelium below; the menu keeps
-           this order, as every column's since. */
-        ['hyphae', () => t('Hyphen'), ['Hyphen Hutdeckschicht', 'Hyphen Kontext', 'Hyphen hymenial', 'Hyphen Stiel', 'Myzel']],
+        ['basidio', () => t('Basidiomyceten'), ['Velum', 'Basidien', 'Zystiden', 'Capillitium']],
+        ['asco', () => t('Ascomyceten'), ['Asci', 'Paraphysen', 'Excipulum']],
     ];
-    const MEASURE_STRUCTURES = [...MEASURE_SHARED, ...MEASURE_COLUMNS.flatMap(([, , names]) => names)];
     /* THE MAKRO COLUMN AND THE REST, BY THE PICTURE (20.11.2026:
        „beim Makrofoto nur die Makromessmethoden … außer vielleicht die
        Randhaare kann man noch in einem Makrofoto messen bei Ascomycota …
        Und Mikrofotos auch umgekehrt, dort brauche ich … Lamellen und Poren
        nicht"). The menu and the quick switches offer what fits the picture's
        scale (pictureScale, layerFits): a macro picture the „Makro" column,
-       a micrograph everything else. The marginal hairs of a cup stand on
-       both — under a lens they are a fringe one can measure on the macro
-       picture as well as under the microscope. */
+       a micrograph everything else. The hairs stand on both — under a lens
+       those of a cup's rim are a fringe one can measure on the macro picture
+       as well as under the microscope. */
     const MEASURE_MACRO = MEASURE_COLUMNS.find(([key]) => key === 'macro')[2];
-    const MEASURE_BOTH_SCALES = ['Randhaare'];
-    /* THE MARKS each layer offers — what KIND of its structure a measure
-       is, beside where it sits (07.10.2026; measureMark in
-       measurestats.js says what a mark does). The cystidia's layers offer
-       the kinds a key asks about; a word of one's own joins them with
-       „+ eigenes" and is offered again wherever the find already holds it.
-       User content like the layer names: German, stored verbatim. */
-    /* „SETA" IS A MARK, NOT A LAYER (02.12.2026: „Seten können auch
-       einige Tintlinge haben und Marasmius hat auch Seten in der Huthaut",
-       and to the choice „bau es mit dem Merkmal"). Setae sit on the cap of
-       a Coprinellus, in the cap skin and on the stem of a Marasmius, in the
-       hymenium of Hymenochaete and Phellinus — a KIND that turns up at many
-       places, so the cystidia's rule holds: each place keeps its own span,
-       „Kaulozystiden · Seta" apart from „Huthaare · Seta". A polypore's
-       hymenial setae go under „Zystiden" (since 23.12.2026; before, for
-       want of a better place, under „Pleurozystiden"). A layer
-       „Seten" was the other offer and would have run cap and stem into one
-       span — the very fault the hairs under „Pileozystiden" had. The
-       setal hyphae of the context are a kind of hypha (HYPHA_KINDS).
-
-       „EXKRESZENZ" IS A MARK TOO (04.12.2026, offered layer or mark:
-       „Merkmal"). The outgrowths a Mycena carries instead of real
-       cystidia sit on the hyphae of its cap skin and its stem AND on its
-       cheilo- and caulocystidia — again one kind at many places, so each
-       place keeps its own span, „Hyphen Stiel · Exkreszenz" apart from
-       „Cheilozystiden · Exkreszenz". Measured as the excrescence itself,
-       length by width, the bent box for the curved one: every layer that
-       carries the mark offers „Länge × Breite, gebogen" (layerTools). It
-       stands at the cystidia's places and at the hyphae of cap skin and
-       stem — not at the context, the hymenium's hyphae or the mycelium,
-       where nobody looks for it. */
-    const EXCRESCENCE = 'Exkreszenz';
-    // „Leptozystide", thin-walled and without contents, since 23.12.2026: the plain kind of the crusts.
-    const CYSTIDIA_KINDS = ['Chrysozystide', 'Gloeozystide', 'Lamprozystide', 'Leptozystide', 'Seta', EXCRESCENCE];
-    // The hyphal system's three kinds, offered at every place of hyphae (MEASURE_COLUMNS, 'hyphae'), and the setal hypha.
-    const HYPHA_KINDS = ['Generative Hyphe', 'Skeletthyphe', 'Bindehyphe', 'Setalhyphe'];
-    const MEASURE_MARKS = {
-        Cheilozystiden: CYSTIDIA_KINDS, Pleurozystiden: CYSTIDIA_KINDS,
-        Kaulozystiden: CYSTIDIA_KINDS, Pileozystiden: CYSTIDIA_KINDS,
-        Zystiden: CYSTIDIA_KINDS,
-        Huthaare: ['Seta'], Stielhaare: ['Seta'],
-        'Hyphen hymenial': HYPHA_KINDS, 'Hyphen Hutdeckschicht': [...HYPHA_KINDS, EXCRESCENCE],
-        'Hyphen Stiel': [...HYPHA_KINDS, EXCRESCENCE],
-        'Hyphen Kontext': HYPHA_KINDS, Myzel: HYPHA_KINDS,
-    };
-    /* THE PARTS each layer offers its plain lines (07.10.2026) — what a
+    const MEASURE_BOTH_SCALES = ['Haare'];
+    /* THE PARTS each category offers its plain lines (07.10.2026) — what a
        line measures, counted under that name beneath the structure. Not
-       the wall's thickness: „das ist nirgends ein relevantes Merkmal". */
-    const CYSTIDIUM_PARTS = ['Kopfbreite', 'Halsbreite'];
-    /* The excipulum's two layers, outer and inner (07.10.2026:
+       the wall's thickness: „das ist nirgends ein relevantes Merkmal".
+       The excipulum's two layers, outer and inner (07.10.2026:
        „eine äußere Schicht, eine innere Schicht, bei Peziza gibt es das
-       zum Beispiel, wo verschiedene Schichten unterschiedlich aufgebaut
-       sind. Wo man dann die Dicken misst") — a line across each is its
-       thickness. The keys' own words; a third layer is „Eigenes Teilmaß". */
-    // Each layer here needs the line tool too (layerTools) — its parts are measured with it.
+       zum Beispiel … Wo man dann die Dicken misst") — a line across each is
+       its thickness; a third layer is „Eigenes Teilmaß". Each category here
+       needs the line tool too (layerTools) — its parts are measured with it. */
     const MEASURE_PARTS = {
         Sporen: ['Keimporus', 'Ornamenthöhe', 'Öltropfen'],
         Basidien: ['Sterigmenlänge'],
-        Cheilozystiden: CYSTIDIUM_PARTS, Pleurozystiden: CYSTIDIUM_PARTS,
-        Kaulozystiden: CYSTIDIUM_PARTS, Pileozystiden: CYSTIDIUM_PARTS,
-        Zystiden: CYSTIDIUM_PARTS,
+        Zystiden: ['Kopfbreite', 'Halsbreite'],
         Excipulum: ['Ektalexcipulum', 'Medullarexcipulum'],
         Paraphysen: ['Kopfbreite'],   // the head alone, without measuring the whole paraphysis (28.11.2026)
     };
-    /* The mark the next measure gets, per layer — for the window's life,
-       like the layer itself: a series of chrysocystidia comes out alike. */
-    const markStamps  = new Map();
     /* THE STATISTICS' TAB per layer: null = „Alles", else a part's name
        (07.10.2026: „in der Statistik-Sidebar oben Tabs …
        nebendran die Tabs mit den Teilmaßen"). It decides more than the
@@ -13175,8 +13067,17 @@ export function mountPhotoWindow(host) {
         if (name !== null) statsTabs.set(CROP_LAYER, cropTab(name));
         else statsTabs.delete(CROP_LAYER);
     }
-    // The statistics' choice per layer: null = all, '' = unmarked, a mark.
-    const markFilters = new Map();
+    /* HOW MUCH THE PANE COUNTS (29.12.2026): 'series' — the one on view —,
+       'label' — all the series of an older label, as „Alle" did before —, or
+       'category' — „Alle zusammen". Back to the series with every change of
+       it: a sum is asked for, never met by surprise. */
+    let statsScope = 'series';
+    /* The series last on view per category, for the window's life: back from
+       the spores, the menu's „Zystiden" leads to the cystidia one was at. */
+    const seriesLast = new Map();
+    /* The names one gave series in other finds (measure_style.php), fetched
+       when the first name is typed: null not yet, then a promise. */
+    let seriesEarlier = null;
     // What the mark row over the picture stands for (markHintSync).
     let markPanelFor  = null;
     const MEASURE_FREE = '__free__';
@@ -13227,6 +13128,252 @@ export function mountPhotoWindow(host) {
     /** The layer last on view per picture scale, for this window's life (layerAutoPick). */
     const layerByScale = { macro: null, micro: null };
     const statsLabelSelect = document.getElementById('photo-stats-label');
+
+    /* --- The series on view (29.12.2026) ------------------------------------
+       statsLabel is the KEY of a series (measureseries.js: label and mark),
+       or „Frei", „Ausschnitte", a writing layer. The menu names categories
+       only; the series stand in the head as switches (layerChipsSync), on the
+       phone in the pane (seriesRowSync). */
+
+    /** The label of the series on view — what its margin, its reading of the
+     *  length and its parts' directions go by, there and on a plate. */
+    function statsBase() {
+        return seriesSplit(statsLabel).label;
+    }
+    function inSeries(m) {
+        return seriesOf(m) === statsLabel;
+    }
+    /** A layer that writes and measures nothing: „Beschriftung", one's own
+     *  beside it. Asked of what it holds and not of the menu, which may still
+     *  list the layers of the find before. */
+    function writingLayer(name) {
+        if (name === LABEL_LAYER || ownLabelLayers.has(name)) return true;
+        if (name === CROP_LAYER || categoryOf(seriesSplit(name).label) !== null) return false;
+        const held = statsSources().flatMap((s) => s.obj.measures ?? []).filter((m) => measureLabel(m) === name);
+        return held.length > 0 && held.every((m) => NOTE_KINDS.includes(m.type));
+    }
+    /** Is it a series one can name — no „Frei", no cutouts, no writing? */
+    function isSeries(key) {
+        return key !== '' && key !== MEASURE_FREE && key !== CROP_LAYER && !writingLayer(key);
+    }
+    /** The menu's entry a series stands under: its category, or a label the app never had. */
+    function seriesHome(key) {
+        return seriesCategory(key) ?? seriesSplit(key).label;
+    }
+    /** The menu's entry for whatever stands on view. */
+    function menuOf(key) {
+        return isSeries(key) ? seriesHome(key) : key;
+    }
+    /** The find's series under one entry of the menu, in their order — with
+     *  `shown` the one on view too while nothing is measured in it yet. */
+    function seriesOfFind(home, shown = true) {
+        const keys = seriesIn(statsSources().flatMap((s) => s.obj.measures ?? [])).filter((k) => seriesHome(k) === home);
+        if (shown && isSeries(statsLabel) && seriesHome(statsLabel) === home && !keys.includes(statsLabel)) keys.push(statsLabel);
+        return seriesSort(keys);
+    }
+    /** Does the pane count this measure just now (statsScope)? */
+    function inScope(m) {
+        if (statsScope === 'series' || m.type === 'crop' || !isSeries(statsLabel)) return inSeries(m);
+        return statsScope === 'label' ? measureLabel(m) === statsBase() : seriesHome(seriesOf(m)) === seriesHome(statsLabel);
+    }
+    /** The labels the pane counts just now. */
+    function scopeLabels() {
+        if (statsScope !== 'category' || !isSeries(statsLabel)) return [statsBase()];
+        return [...new Set(seriesOfFind(seriesHome(statsLabel)).map((k) => seriesSplit(k).label))];
+    }
+    /** A measure's series as the picture writes it while several are shown:
+     *  „Chryso" for „Chrysocystidium" — that it is a cystidium one sees. */
+    function seriesShort(m) {
+        if (statsScope === 'series' || statsLabel === MEASURE_FREE || !isSeries(seriesOf(m))) return '';
+        const mark = measureMark(m), label = measureLabel(m);
+        // A series without a name of its own says nothing: „Spores" beside every one of thirty spores is no news.
+        const shown = mark !== '' ? markWord(mark) : statsScope === 'category' && categoryOf(label) !== label ? vocab(label) : '';
+        return shown.replace(/cystidi(um|a)$/i, '') || shown;
+    }
+    /**
+     * WHICH SERIES THE MENU'S „ZYSTIDEN" MEANS. A picture called
+     * „Cheilozystiden" says it itself; else the one last on view, else one
+     * this picture holds, else one the find holds, else the category without
+     * a name. Only the names the app offers for pictures count here: a
+     * picture „Sporen in KOH" must not begin a second series of spores.
+     */
+    function seriesForMenu(home) {
+        const there = seriesOfFind(home);
+        const last = seriesLast.get(home);
+        const title = vocabStored(measureSubject()?.title ?? '');
+        if (title !== '' && title !== home) {
+            const named = there.find((k) => seriesName(k).toLowerCase() === vocab(title).toLowerCase());
+            if (named !== undefined) return named;
+            if (categoryOf(title) === home) {
+                const placed = there.filter((k) => seriesSplit(k).label === title);
+                return placed.includes(last) ? last : placed[0] ?? title;
+            }
+        }
+        if (last !== undefined && there.includes(last)) return last;
+        return seriesIn(measures).find((k) => seriesHome(k) === home) ?? seriesOfFind(home, false)[0] ?? home;
+    }
+
+    /**
+     * ANOTHER FIND HAS ITS OWN SERIES. The category stays from find to find —
+     * the choice holds for the session —, a name does not: whoever measured
+     * „without Perispor" here must not put the next fungus's spores under it
+     * unseen. A layer for writing stays by its name, as it always did.
+     */
+    let seriesFind = null;
+    function seriesFindSync() {
+        const pid = statsPointId();
+        if (pid === seriesFind) return;
+        seriesFind = pid;
+        seriesLast.clear();
+        statsScope = 'series';
+        // The menu still lists the find before: what wrote there writes here.
+        const wrote = [...statsLabelSelect.querySelectorAll('optgroup[data-writing] option')].some((o) => o.value === statsLabel);
+        if (wrote && statsLabel !== CROP_LAYER && statsLabel !== LABEL_LAYER) ownLabelLayers.add(statsLabel);
+        const here = (key) => (key !== null && isSeries(key) ? seriesHome(key) : key);
+        for (const scale of Object.keys(layerByScale)) layerByScale[scale] = here(layerByScale[scale]);
+        const home = here(statsLabel);
+        if (home === statsLabel && !isSeries(home)) return;
+        statsLabel = home;
+        statsLabel = seriesForMenu(home);
+    }
+
+    /** A finished measure gets the series on view. */
+    function seriesStamp(m) {
+        seriesBorn(statsLabel);
+        return seriesSet(m, statsLabel);
+    }
+    /**
+     * A SECOND SERIES OF A LABEL BEGINS, and until now there was one. A
+     * plate's row laid down before says „all the spores", and as long as there
+     * was one series, that was it. From the next measure on it would gather
+     * both kinds — so the find's plates are told now that they mean the first
+     * (plateSeriesFollow). Asked before the measure joins the list; on a
+     * picture one may only look at, nothing begins.
+     */
+    function seriesBorn(key) {
+        if (!isSeries(key) || !scaleMayEdit()) return;
+        const { label } = seriesSplit(key);
+        const there = seriesOfFind(seriesHome(key), false).filter((k) => seriesSplit(k).label === label);
+        if (there.length !== 1 || there[0] === key) return;
+        const pid = statsPointId();
+        // Not reached, the plates go on showing all of the label — an inconvenience, not a loss.
+        renaming = renaming.then(() => platesFollow(pid, { from: there[0], to: there[0], alone: true })).catch(() => {});
+    }
+    /** The find's plates follow a series (plates.php, series_follow), and an open one with them (plates.js). */
+    async function platesFollow(pid, change) {
+        if (pid == null || pid < 0) return;
+        const end = (key) => { const { label, mark } = seriesSplit(key); return { layer: label, mark }; };
+        const done = await request('plates.php', { method: 'POST', body: JSON.stringify({ action: 'series_follow',
+            point_id: pid, from: end(change.from), to: end(change.to), alone: change.alone }) });
+        document.dispatchEvent(new CustomEvent('seriesfollow', { detail: { point: pid, change, plates: done?.plates ?? [] } }));
+    }
+
+    /** The names the field offers for a category: one's own of other finds come later (more), the usual ones stand at once. */
+    function seriesNames(home, without = []) {
+        const no = without.map((k) => seriesName(k).toLowerCase());
+        const fits = (n) => !no.includes(n.toLowerCase());
+        seriesEarlier ??= request('measure_style.php?series=1').then((a) => a.series ?? []).catch(() => { seriesEarlier = null; return []; });
+        return {
+            names: seriesWords(home).filter(fits),
+            more: seriesEarlier.then((list) => list.map(({ label, mark }) => seriesSet({}, `${label}\n${mark}`))
+                .map((m) => seriesOf(m)).filter((k) => seriesHome(k) === home && fits(seriesName(k))).map(seriesTypedAs)),
+        };
+    }
+
+    /** The field for a new series of the category on view, in place of `holder`'s content (seriesfield.js). */
+    function seriesNewInline(holder, then = null) {
+        const home = seriesHome(statsLabel);
+        const there = seriesOfFind(home);
+        seriesField(holder, {
+            label: t('Name der Messreihe'),
+            ...seriesNames(home, there),
+            done: (typed) => {
+                const key = typed === null ? null : seriesTyped(typed, home, { existing: there });
+                layerChipsKey = '';
+                markPanelFor = null;
+                if (key === null) {
+                    layerChipsSync();
+                    statsRefresh();
+                    drawOverlay();
+                    return;
+                }
+                if (then) then(key);
+                else layerApply(key);
+            },
+        });
+    }
+
+    /** The field that renames a series, in place of `holder`'s content. What
+     *  stands in it is the name as one reads it, so what one leaves there is
+     *  what one gets. */
+    function seriesRenameInline(holder, from) {
+        const home = seriesHome(from);
+        seriesField(holder, {
+            value: seriesName(from),
+            label: t('Neuer Name der Messreihe'),
+            ...seriesNames(home, [from]),
+            done: (typed) => {
+                layerChipsKey = '';
+                const to = typed === null ? null : seriesTyped(typed, home,
+                    { label: seriesSplit(from).label, existing: seriesOfFind(home).filter((k) => k !== from) });
+                if (to !== null && to !== from) {
+                    seriesRename(from, to);
+                } else {
+                    layerChipsSync();
+                    statsRefresh();
+                }
+            },
+        });
+    }
+
+    /** What the window remembers of a series goes on under its other name. */
+    function seriesMoved(from, to) {
+        if (statsTabs.has(from)) {
+            if (!statsTabs.has(to)) statsTabs.set(to, statsTabs.get(from));
+            statsTabs.delete(from);
+        }
+        for (const [home, key] of seriesLast) if (key === from) seriesLast.set(home, to);
+        for (const scale of Object.keys(layerByScale)) if (layerByScale[scale] === from) layerByScale[scale] = to;
+        if (layerArrived === from) layerArrived = to;
+        if (cutReturn === from) cutReturn = to;
+        if (statsLabel === from) statsLabel = to;
+        layerChipsKey = '';
+        statsRefresh();
+        drawOverlay();
+    }
+    /**
+     * EVERY MEASURE OF A SERIES UNDER ITS NEW NAME, on every picture of the
+     * find, and the find's plates with it — as a row of cutouts is renamed
+     * (cropRename), whose rules hold here: the name stands at once and is
+     * stored after; the name of another series joins the two; where one of the
+     * pictures is not the viewer's to change, nothing is renamed.
+     */
+    function seriesRename(from, to) {
+        const may = (src) => (src.kind === 'cloud' ? src.obj.mine !== false : host.mayEditPhotos());
+        const hits = statsSources().map((src) => ({ src, ms: (src.obj.measures ?? [])
+            .filter((m) => m.type !== 'crop' && seriesOf(m) === from)
+            // Not stored, it takes its old name back — unless it has been given a third one since.
+            .map((m) => ({ m, back: () => { if (seriesOf(m) === to) seriesSet(m, from); } })) }))
+            .filter((h) => h.ms.length > 0);
+        // A series nothing is measured in yet is only the choice.
+        if (hits.length === 0) { seriesMoved(from, to); return; }
+        if (hits.some((h) => !may(h.src))) {
+            host.status(t('Einige dieser Messungen liegen auf Fotos, die du nicht ändern darfst. Deshalb wurde nichts umbenannt.'), true);
+            layerChipsSync();
+            statsRefresh();
+            return;
+        }
+        const alone = seriesOfFind(seriesHome(from), false).filter((k) => seriesSplit(k).label === seriesSplit(from).label).length === 1;
+        for (const { ms } of hits) for (const { m } of ms) seriesSet(m, to);
+        const pid = statsPointId();
+        seriesMoved(from, to);
+        renaming = renaming.then(() => renameStore(hits, pid, {
+            back: () => seriesMoved(to, from),
+            plates: () => platesFollow(pid, { from, to, alone }),
+            platesLost: t('Die Messreihe heißt jetzt „%s", aber die Tafeln ließen sich nicht anpassen. Lege die Reihe dort neu an.', seriesName(to)),
+            done: t('Umbenannt. Die Messreihe heißt jetzt „%s".', seriesName(to)),
+        }));
+    }
 
     let statsAutoOpened = false;
     /* …AND ONCE PER FIND where the window never closes (15.11.2026). In the
@@ -13388,7 +13535,7 @@ export function mountPhotoWindow(host) {
         const keys = new Set();
         if (photoWindow.open && statsLabel !== MEASURE_FREE) {
             for (const s of statsSources()) {
-                if ((s.obj.measures ?? []).some((m) => measureLabel(m) === statsLabel)) keys.add(`${s.kind}:${s.obj.id}`);
+                if ((s.obj.measures ?? []).some(inSeries)) keys.add(`${s.kind}:${s.obj.id}`);
             }
         }
         for (const tile of document.querySelectorAll('[data-picture]')) tile.classList.toggle('is-measured', keys.has(tile.dataset.picture));
@@ -13466,15 +13613,20 @@ export function mountPhotoWindow(host) {
         setTimeout(stop, 15000);
     }
 
-    /** All measured structures of the find under the CURRENT label —
-     *  measureRows() in measurestats.js, which the plates count from too —
-     *  their bent lengths read as the layer's switch says. */
-    function sporeRowsAll() {
-        return measureRows(statsSources(), statsLabel, lengthStraight(measureStyle, statsLabel));
+    /** What the pane counts of the rows a label holds: the series on view, or all of them (statsScope). */
+    function scopeRows(rowsOf) {
+        const rows = scopeLabels().flatMap(rowsOf);
+        return statsScope === 'series' && isSeries(statsLabel) ? rowsMarked(rows, seriesSplit(statsLabel).mark) : rows;
     }
-    /** …and the ones the mark filter keeps (markFilterSync). */
+    /** The measured structures the pane counts, across the find's pictures —
+     *  measureRows() in measurestats.js, which the plates count from too —,
+     *  the bent lengths of each label read as its own switch says. */
     function sporeRows() {
-        return rowsMarked(sporeRowsAll(), markFilters.get(statsLabel) ?? null);
+        return scopeRows((label) => measureRows(statsSources(), label, lengthStraight(measureStyle, label)));
+    }
+    /** … and their part measures. */
+    function sporeParts() {
+        return scopeRows((label) => partRows(statsSources(), label));
     }
 
     /** Rebuild the label chooser — every structure by its plain name (no
@@ -13483,18 +13635,21 @@ export function mountPhotoWindow(host) {
      *  Labels someone typed into the data by other means keep their place
      *  too, which is why this rebuilds at all. */
     function statsLabelSync() {
-        const names = new Set(MEASURE_STRUCTURES);
+        const names = new Set();
         const labels = new Set([LABEL_LAYER]);
-        const measured = new Set();
+        // The one on view, from the find before perhaps, is never missing in its own menu.
+        if (isSeries(statsLabel) && seriesCategory(statsLabel) === null) names.add(statsBase());
         for (const s of statsSources()) {
             for (const m of (s.obj.measures ?? [])) {
-                if (m.type === 'rect') names.add(measureLabel(m));
-                if (NOTE_KINDS.includes(m.type)) labels.add(measureLabel(m));
-                else measured.add(measureLabel(m));
+                const label = measureLabel(m);
+                // What belongs to a category stands there, by the category's name (measureseries.js).
+                if (m.type === 'crop' || categoryOf(label) !== null) continue;
+                if (NOTE_KINDS.includes(m.type)) labels.add(label);
+                else names.add(label);
             }
         }
         // A layer holding nothing but writing is a writing layer, wherever it was named.
-        for (const name of [...labels]) if (names.has(name) || measured.has(name)) labels.delete(name);
+        for (const name of [...labels]) if (names.has(name)) labels.delete(name);
         labels.add(LABEL_LAYER);
         labels.add(CROP_LAYER);
         for (const name of ownLabelLayers) labels.add(name);
@@ -13534,7 +13689,7 @@ export function mountPhotoWindow(host) {
            „Weitere" it stood twice (18.11.2026: „Beschriftung hast
            du jetzt aber unter der letzten Spalte weitere und nochmal ganz
            unten"). */
-        const further = [...names].filter((name) => !MEASURE_STRUCTURES.includes(name) && !labels.has(name));
+        const further = [...names].filter((name) => !labels.has(name));
         if (further.length > 0) groupOf(t('Weitere'), abc(further), 'further');
         // „Beschriftung" first, „Ausschnitte" second, one's own writing layers after them.
         const head = (name) => (name === LABEL_LAYER ? 0 : name === CROP_LAYER ? 1 : 2);
@@ -13546,7 +13701,7 @@ export function mountPhotoWindow(host) {
         const writing = groupOf(t('Beschriften und Ausschneiden'), sorted);
         writing.dataset.writing = '1';
         writing.append(own);
-        statsLabelSelect.value = statsLabel;
+        statsLabelSelect.value = menuOf(statsLabel);
         measureOptionsFit();
     }
 
@@ -13564,17 +13719,22 @@ export function mountPhotoWindow(host) {
      * without counting. That is not an empty layer, it is doing without one.
      *
      * OTHERWISE WHAT THE DRAWER WOULD SHOW DECIDES, and that is why this
-     * asks sporeRows() and not the raw measure list: a measure without
+     * asks the rows and not the raw measure list: a measure without
      * usable dimensions drops out there, and what drops out is no content.
      * A second, cheaper answer beside it would be the one that some day
      * says something other than the drawer itself.
      */
     function statsHasContent() {
         if (statsLabel === MEASURE_FREE) return false;
-        // All of the layer — a mark filter narrows the drawer, never closes
-        // it — and a layer of part measures alone (sterigmata) has content too.
-        return sporeRowsAll().length > 0 || partRows(statsSources(), statsLabel).length > 0
-            || cropNames(statsSources(), statsLabel).length > 0 || countRows().length > 0;
+        if (statsLabel === CROP_LAYER) return cropNames(statsSources(), statsLabel).length > 0;
+        /* The whole category and not the series on view alone: one just begun
+           is empty, and the drawer closing on it would take the way back to
+           the others with it — on the phone they stand in there. */
+        const was = statsScope;
+        statsScope = 'category';
+        const any = sporeRows().length > 0 || sporeParts().length > 0 || countRows().length > 0;
+        statsScope = was;
+        return any;
     }
 
     /** The frames of the layer on view, across the find's pictures — what „Lamellen" and „Poren" count in (statsCountView). */
@@ -13582,7 +13742,7 @@ export function mountPhotoWindow(host) {
         const rows = [];
         for (const s of statsSources()) {
             for (const m of (s.obj.measures ?? [])) {
-                if ((m.type === 'box' || m.type === 'sector') && measureLabel(m) === statsLabel) rows.push({ ...s, m });
+                if ((m.type === 'box' || m.type === 'sector') && inScope(m)) rows.push({ ...s, m });
             }
         }
         return rows;
@@ -13607,6 +13767,7 @@ export function mountPhotoWindow(host) {
         if (statsPane.classList.contains('is-collapsed') && !statsPane.classList.contains('is-peek')) return;
         // The numbers' group, set aside by a cutout row (statsCropView).
         valuesGroupShow(true, true);
+        seriesRowSync();
         // Standing or lying belongs to a cutout row alone (cropLieSync).
         document.getElementById('photo-stats-lie').hidden = true;
         if (statsLabel === MEASURE_FREE) {
@@ -13620,20 +13781,21 @@ export function mountPhotoWindow(host) {
             sporeSortSync(0);
             partTurnSync(null);
             lengthChoiceSync([]);
-            markFilterSync([]);
+            scopeRowSync();
             statsTabsSync([]);
             statsParts([]);
             statsPlot([]);
             return;
         }
         // A layer that counts in frames shows its frames (statsCountView), and nothing measured beside them.
+        scopeRowSync();
         const counted = countRows();
-        if (counted.length > 0 && sporeRowsAll().length === 0) {
+        const rows = sporeRows();
+        if (counted.length > 0 && rows.length === 0) {
             statsCountView(counted);
             return;
         }
-        const all = sporeRowsAll();
-        const parts = partRows(statsSources(), statsLabel);
+        const parts = sporeParts();
         const tab = statsTabsSync(parts);
         if (cropOfTab(tab) !== null) {
             statsCropView(cropOfTab(tab));
@@ -13644,9 +13806,7 @@ export function mountPhotoWindow(host) {
             return;
         }
         partTurnSync(null);
-        lengthChoiceSync(all);
-        markFilterSync(all);
-        const rows = rowsMarked(all, markFilters.get(statsLabel) ?? null);
+        lengthChoiceSync(rows);
         statsValues(rows, parts.length > 0);
         statsParts(parts);
         statsThumbs(rows);
@@ -13660,7 +13820,9 @@ export function mountPhotoWindow(host) {
         // A layer picked by hand ends the cutting's way back (cropGo).
         if (!cutting) cutReturn = null;
         statsLabel = name;
-        statsLabelSelect.value = name;
+        statsScope = 'series';
+        if (isSeries(name)) seriesLast.set(seriesHome(name), name);
+        statsLabelSelect.value = menuOf(name);
         layerChosen = true;
         // Remembered for the picture's scale, so a picture of the other scale and back returns to it (layerAutoPick).
         const scale = pictureScale(measureSubject());
@@ -13687,12 +13849,13 @@ export function mountPhotoWindow(host) {
         statsRefresh();
     }
     statsLabelSelect.addEventListener('change', async () => {
-        if (statsLabelSelect.value !== LABEL_LAYER_NEW) {
-            layerApply(statsLabelSelect.value);
+        const picked = statsLabelSelect.value;
+        if (picked !== LABEL_LAYER_NEW) {
+            layerApply(isSeries(picked) ? seriesForMenu(picked) : picked);
             return;
         }
         // The chooser goes back to where it stood while the name is asked.
-        statsLabelSelect.value = statsLabel;
+        statsLabelSelect.value = menuOf(statsLabel);
         const taken = new Set([...statsLabelSelect.options].map(o => o.value));
         let n = 2;
         while (taken.has(`${LABEL_LAYER} ${n}`)) n++;
@@ -13703,11 +13866,12 @@ export function mountPhotoWindow(host) {
             button: t('Anlegen'),
         }))?.trim();
         if (!name || name === MEASURE_FREE || name === LABEL_LAYER_NEW) return;
-        if (!taken.has(name)) ownLabelLayers.add(name);
+        // A structure's word is that structure, no layer for writing („Cheilozystiden" stands in no menu any more).
+        if (!taken.has(name) && categoryOf(name) === null) ownLabelLayers.add(name);
         statsLabelSync();
         layerApply(name);
     });
-    photoWindow.addEventListener('close', () => { layerChosen = false; ownLabelLayers.clear(); layerByScale.macro = layerByScale.micro = null; });
+    photoWindow.addEventListener('close', () => { layerChosen = false; ownLabelLayers.clear(); layerByScale.macro = layerByScale.micro = null; seriesLast.clear(); });
 
     /* THE DESK'S MENUS OF OUR OWN — „Motivname", „Maßstab", „Messung"
        (04.11.2026: „ein eigenes CSS-Dropdown, das sich
@@ -14332,21 +14496,23 @@ export function mountPhotoWindow(host) {
         }
     }
 
-    /** The layers THIS picture holds measures or text in, in the chooser's
-     *  order — names it does not list behind, alphabetically. With
+    /** The layers THIS picture holds measures or text in — each series of its
+     *  own (measureseries.js) —, in the chooser's order. With
      *  `withShown` the layer on view and the one the picture was arrived on
      *  join them even where it has nothing in them yet (the quick
      *  switches). */
     function pictureLayers(withShown = false, wholeFind = false) {
-        const there = new Set(measures.map(m => measureLabel(m)));
+        const there = new Set(measures.map(seriesOf));
         // Every picture of the find too — what the quick switches offer (layerChipsSync).
-        if (wholeFind) for (const s of statsSources()) for (const m of (s.obj.measures ?? [])) there.add(measureLabel(m));
+        if (wholeFind) for (const s of statsSources()) for (const m of (s.obj.measures ?? [])) there.add(seriesOf(m));
         if (withShown) there.add(statsLabel).add(layerArrived);
         there.delete(MEASURE_FREE);
         there.delete('');
-        const listed = [...statsLabelSelect.options].map(o => o.value).filter(v => there.has(v));
-        const rest = [...there].filter(v => !listed.includes(v)).sort((a, b) => vocab(a).localeCompare(vocab(b), 'de'));
-        return [...listed, ...rest];
+        // The series by their categories, then what writes and cuts, as the menu has them.
+        const listed = [...statsLabelSelect.options].map(o => o.value);
+        const at = (name) => (listed.includes(name) ? listed.indexOf(name) : listed.length);
+        return [...seriesSort([...there].filter(isSeries)),
+            ...[...there].filter((name) => !isSeries(name)).sort((a, b) => at(a) - at(b))];
     }
 
     /**
@@ -14366,12 +14532,12 @@ export function mountPhotoWindow(host) {
      * switches are there for.
      */
     function layerAutoPick() {
+        seriesFindSync();
         if (!layerChosen && statsLabel === MEASURE_FREE) {
             const layers = pictureLayers();
-            if (layers.length === 1) {
-                statsLabel = layers[0];
-                statsLabelSelect.value = layers[0];
-            }
+            // Two series of one structure are one layer here: which of the two, seriesForMenu knows.
+            const homes = new Set(layers.map(menuOf));
+            if (homes.size === 1) statsLabel = layers.length === 1 ? layers[0] : seriesForMenu([...homes][0]);
         }
         /* A LAYER THAT DOES NOT FIT THE PICTURE GIVES WAY (27.11.2026:
            „mein Dropdown-Menü … steht auf Basidia. Und ich wechsle … zu
@@ -14388,16 +14554,15 @@ export function mountPhotoWindow(host) {
            scale keeps whatever stands. */
         const scale = pictureScale(measureSubject());
         const fits = (name) => name && name !== MEASURE_FREE && layerFits(name, scale)
-            && [...statsLabelSelect.options].some((o) => o.value === name);
+            && [...statsLabelSelect.options].some((o) => o.value === menuOf(name));
         if (scale !== null && statsLabel !== MEASURE_FREE && !layerFits(statsLabel, scale)) {
             const next = [layerByScale[scale], ...pictureLayers(false, true)].find(fits) ?? MEASURE_FREE;
             statsLabel = next;
-            statsLabelSelect.value = next;
         } else if (scale !== null && statsLabel === MEASURE_FREE && fits(layerByScale[scale])) {
             // „Frei" because the last picture was of the other scale: this scale's own layer comes back.
             statsLabel = layerByScale[scale];
-            statsLabelSelect.value = statsLabel;
         }
+        statsLabelSelect.value = menuOf(statsLabel);
         if (scale !== null && statsLabel !== MEASURE_FREE) layerByScale[scale] = statsLabel;
         layerArrived = statsLabel;
     }
@@ -14441,12 +14606,13 @@ export function mountPhotoWindow(host) {
         if (has(measureStyle.photo_titles_macro)) return 'macro';
         return null;
     }
-    /** Does a layer belong on a picture of that scale? The menu's „Makro" column is macro, a writing layer and the marginal hairs fit both, every other layer is micro. */
+    /** Does a layer belong on a picture of that scale? The menu's „Makro" column is macro, a writing layer and the hairs fit both, every other layer is micro. */
     function layerFits(name, scale) {
-        if (scale === null || MEASURE_BOTH_SCALES.includes(name)) return true;
-        const group = [...statsLabelSelect.options].find((o) => o.value === name)?.closest('optgroup');
+        const home = menuOf(name);
+        if (scale === null || MEASURE_BOTH_SCALES.includes(home)) return true;
+        const group = [...statsLabelSelect.options].find((o) => o.value === home)?.closest('optgroup');
         if (group?.dataset.writing) return true;
-        return MEASURE_MACRO.includes(name) === (scale === 'macro');
+        return MEASURE_MACRO.includes(home) === (scale === 'macro');
     }
     /* THE CHOOSER FOLLOWS THE PICTURE TOO (MEASURE_BOTH_SCALES says whose
        wish): what does not fit its scale is hidden — the options of the
@@ -14489,7 +14655,6 @@ export function mountPhotoWindow(host) {
      * zählen · sector Lamellen zählen · text · arrow · crop Bildausschnitt.
      */
     function layerTools(name) {
-        const hyphae = ['line', 'path', 'cutout'];   // a hypha's breadth, its winding length, and its length to the septum where it can be seen
         /* THE PARTS NEED THE LINE (18.11.2026: „bei Sporen haben
            wir ja noch die Linie … für Keimporus, Ornamenthöhe etc. … schau
            doch mal, was da irgendwie noch so zusammenhängen könnte"): every
@@ -14519,18 +14684,10 @@ export function mountPhotoWindow(host) {
             Poren: ['box'],
             Basidien: ['rect', 'cutout', 'line'],    // the straight line for the sterigmata
             Capillitium: ['line'],
-            Cheilozystiden: ['rect', 'cutout', 'cystid', 'line'],
-            Kaulozystiden: ['rect', 'cutout', 'cystid', 'line'],
-            /* The straight box too (28.11.2026: „Beim Messen bei
-               Pileocystidia brauche ich auf jeden Fall noch Länge mal
-               Breite"), but NOT „Sondermessungen" — head, neck and belly
-               belong to the hymenial cystidia; should a genus ever want
-               them here, they come as a general measure, not one made for
-               a single genus („Dann würde ich das eben nicht speziell für
-               Konosybe machen"). */
-            Pileozystiden: ['rect', 'cutout', 'line'],
-            // „Sondermessungen" as at the other hymenial cystidia (28.11.2026: „Pleurozystiden auch mit Sondermessungen").
-            Pleurozystiden: ['rect', 'cutout', 'cystid', 'line'],
+            /* One set for every place a cystidium sits (29.12.2026). Until
+               then the pileocystidia went without „Sondermessungen", as head,
+               neck and belly belong to the hymenial ones; the category does
+               not know the place any more, only the series' name does. */
             Zystiden: ['rect', 'cutout', 'cystid', 'line'],
             Velum: ['rect', 'cutout'],
             Asci: ['cutout', 'path'],
@@ -14540,12 +14697,9 @@ export function mountPhotoWindow(host) {
                ich auch mal einzeln nur Kopfbreite oder bei Paraphysen eben
                genau einfach nur mal die Köpfchenbreite messen kann"). */
             Paraphysen: ['cutout', 'cystid', 'path', 'line'],
-            Randhaare: ['cutout', 'line', 'path'],
-            // Length by width like the pileocystidia, the long and wavy one with the path.
-            Huthaare: ['rect', 'cutout', 'line', 'path'],
-            Stielhaare: ['rect', 'cutout', 'line', 'path'],
-            'Hyphen hymenial': hyphae, 'Hyphen Hutdeckschicht': hyphae, 'Hyphen Stiel': hyphae,
-            'Hyphen Kontext': hyphae, Myzel: hyphae,
+            // Length by width, the long and wavy one with the path.
+            Haare: ['rect', 'cutout', 'line', 'path'],
+            Hyphen: ['line', 'path', 'cutout'],   // the breadth, the winding length, the length to the septum where it can be seen
         };
         /* EVERY STRUCTURE CUTS AGAIN (22.11.2026, „mach beides"): the
            cutout was made for „ein paar angefärbte Ascusspitzen" on the asci
@@ -14553,14 +14707,13 @@ export function mountPhotoWindow(host) {
            out — so cutouts went to „Beschriftung". Each structure layer
            carries the tool; since 29.11.2026 what it cuts is kept in
            „Ausschnitte", by its name alone (cropGo). */
-        if (table[name]) return [...table[name], 'crop'];
+        const own = table[menuOf(name)];
+        if (own) return [...own, 'crop'];
         /* Cutting from a structure's layer, „Ausschnitte" keeps that layer's
            tools in the rail: the rail does not jump under the hand, and any
            other tool takes one straight back (cropGo). */
         if (name === CROP_LAYER) return cutReturn !== null ? layerTools(cutReturn) ?? ['crop'] : ['crop'];
-        const group = [...statsLabelSelect.options].find((o) => o.value === name)?.closest('optgroup');
-        if (group?.dataset.writing || name === LABEL_LAYER) return ['text', 'arrow'];
-        return null;
+        return name !== MEASURE_FREE && writingLayer(name) ? ['text', 'arrow'] : null;
     }
     /** Show only the layer's tools (layerTools), and lay down an armed one it does not offer. */
     function layerToolsSync() {
@@ -14610,14 +14763,20 @@ export function mountPhotoWindow(host) {
         const right = document.querySelector('.photo-phone-bar > .photo-window-zoom');
         const left = document.querySelector('.photo-phone-bar > .photo-mode');
         if (!bar || !chips || !right || !left) return;
-        bar.classList.remove('is-chips-below');
+        bar.classList.remove('is-chips-below', 'is-chips-wrap');
         // No switches, or no row to measure (the phone): nothing goes below.
         if (chips.hidden || !right.getClientRects().length || !left.getClientRects().length) return;
         const wraps = () => right.getBoundingClientRect().top > left.getBoundingClientRect().bottom - 1;
         if (!wraps()) return;
         bar.classList.add('is-chips-below');
-        // Full even without them (a narrow window): below they would only make a third row — they stay.
-        if (wraps()) bar.classList.remove('is-chips-below');
+        /* Full even without them (a narrow window): they stand on a line of
+           their own as it is, and below would only be a third — they stay, and
+           break into lines where one does not hold them (29.12.2026: a series
+           has a name of any length, and the last ones ran out at the side). */
+        if (wraps()) {
+            bar.classList.remove('is-chips-below');
+            bar.classList.add('is-chips-wrap');
+        }
     }
     {
         const bar = document.querySelector('.photo-phone-bar');
@@ -14665,12 +14824,25 @@ export function mountPhotoWindow(host) {
         const cropOn = statsLabel === CROP_LAYER ? cropOfTab(statsTabs.get(CROP_LAYER) ?? null) : null;
         const crops = layers.includes(CROP_LAYER) ? cropNames(statsSources(), CROP_LAYER) : [];
         if (cropOn !== null && !crops.includes(cropOn)) crops.push(cropOn);
-        const key = layers.join('|') + '#' + statsLabel + '#' + crops.join('|') + '#' + cropOn;
+        // A series being named stays under the hands, whatever is drawn meanwhile.
+        if (box.querySelector('.photo-series-field')) return;
+        const may = scaleMayEdit();
+        const key = layers.join('|') + '#' + statsLabel + '#' + crops.join('|') + '#' + cropOn + '#' + may;
         if (key === layerChipsKey) return;
         layerChipsKey = key;
         box.textContent = '';
-        box.hidden = crops.length === 0 && !layers.some(name => name !== statsLabel);
+        /* A SERIES ON VIEW ALWAYS STANDS HERE (29.12.2026), even as the only
+           one: this is where it gets its name, and where the next begins. */
+        const naming = shown && isSeries(statsLabel);
+        box.hidden = crops.length === 0 && !naming && !layers.some(name => name !== statsLabel);
+        const last = naming ? layers.filter((name) => isSeries(name) && seriesHome(name) === seriesHome(statsLabel)).at(-1) : null;
         for (const name of layers) {
+            if (isSeries(name)) {
+                box.append(seriesChip(name));
+                // The plus behind the last series of the category on view: that is where the new one belongs.
+                if (name === last && may) box.append(seriesPlus());
+                continue;
+            }
             if (name === CROP_LAYER) {
                 for (const crop of crops) box.append(cropChip(crop, crop === cropOn));
                 continue;
@@ -14680,11 +14852,10 @@ export function mountPhotoWindow(host) {
             b.className = 'button subtle small';
             /* A SIGN IN FRONT SAYS THE KIND (13.12.2026: „die Ausschnitte
                … und die richtigen Messungen, Statistiken … mit einem kleinen
-               Symbol vorne dran markieren"): the ruler for a layer that
-               measures, the writing sign for one that writes, the cutout
-               drawing for a cutout row (cropChip). */
-            const writing = [...statsLabelSelect.options].find((o) => o.value === name)?.closest('optgroup')?.dataset.writing;
-            b.innerHTML = iconHtml(writing ? 'annotate' : 'ruler');
+               Symbol vorne dran markieren"): the ruler for a series of
+               measures (seriesChip), the writing sign for a layer that
+               writes, the cutout drawing for a cutout row (cropChip). */
+            b.innerHTML = iconHtml('annotate');
             b.append(vocab(name));
             b.classList.toggle('is-active', name === statsLabel);
             b.setAttribute('aria-pressed', String(name === statsLabel));
@@ -14703,20 +14874,35 @@ export function mountPhotoWindow(host) {
      * nothing. Enter or leaving the field renames, Escape keeps the name.
      */
     function cropChip(name, on) {
+        return nameChip({
+            icon: 'crop', words: name !== '' ? vocab(name) : t('ohne Namen'), on,
+            choose: () => {
+                if (statsLabel !== CROP_LAYER) layerApply(CROP_LAYER);
+                statsTabSet(cropTab(name));
+            },
+            rename: (chip) => cropRenameInline(chip, name),
+        });
+    }
+    /** A series' switch, the same (29.12.2026) — in the head, on the phone in the pane (seriesRowSync). */
+    function seriesChip(key) {
+        return nameChip({
+            icon: 'ruler', words: seriesName(key), on: key === statsLabel,
+            choose: () => layerApply(key),
+            rename: (chip) => seriesRenameInline(chip, key),
+        });
+    }
+    function nameChip({ icon, words, on, choose, rename }) {
         const chip = document.createElement('span');
         chip.className = 'photo-crop-chip';
         chip.classList.toggle('is-active', on);
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'button subtle small';
-        b.innerHTML = iconHtml('crop');
-        b.append(name !== '' ? vocab(name) : t('ohne Namen'));
+        b.innerHTML = iconHtml(icon);
+        b.append(words);
         b.classList.toggle('is-active', on);
         b.setAttribute('aria-pressed', String(on));
-        b.addEventListener('click', () => {
-            if (statsLabel !== CROP_LAYER) layerApply(CROP_LAYER);
-            statsTabSet(cropTab(name));
-        });
+        b.addEventListener('click', choose);
         chip.append(b);
         if (scaleMayEdit()) {
             const edit = document.createElement('button');
@@ -14727,11 +14913,35 @@ export function mountPhotoWindow(host) {
             edit.setAttribute('aria-label', t('Umbenennen'));
             edit.addEventListener('click', (e) => {
                 e.stopPropagation();
-                cropRenameInline(chip, name);
+                rename(chip);
             });
             chip.append(edit);
         }
         return chip;
+    }
+    /** The plus that begins another series of the category on view: the name is typed in its place. */
+    function seriesPlus() {
+        const chip = document.createElement('span');
+        chip.className = 'photo-crop-chip photo-series-plus';
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'button subtle small';
+        b.innerHTML = iconHtml('plus');
+        b.title = t('Neue Messreihe unter „%s"', vocab(seriesHome(statsLabel)));
+        b.setAttribute('aria-label', b.title);
+        b.addEventListener('click', (e) => { e.stopPropagation(); seriesNewInline(chip); });
+        chip.append(b);
+        return chip;
+    }
+    /** THE PHONE'S SWITCHES, in the pane: its head has no room for them. The category on view, no other — that one is chosen in the menu. */
+    function seriesRowSync() {
+        const row = document.getElementById('photo-stats-series');
+        if (!row || row.querySelector('.photo-series-field')) return;
+        row.textContent = '';
+        row.hidden = !isSeries(statsLabel);
+        if (row.hidden) return;
+        for (const key of seriesOfFind(seriesHome(statsLabel))) row.append(seriesChip(key));
+        if (scaleMayEdit()) row.append(seriesPlus());
     }
 
     /** The field that renames a cutout row in place of `holder`'s content —
@@ -14790,7 +15000,10 @@ export function mountPhotoWindow(host) {
                 ? t('Die Ausschnitte stehen oben in ihren eigenen Reitern, einer für jeden Namen.')
                 : statsLabel === CROP_LAYER
                 ? t('Noch kein Ausschnitt. Wähle „Bildausschnitt" und setze vier Punkte.')
-                : t('Unter „%s" ist noch nichts gemessen. Miss mit „Länge × Breite". Gezählt werden alle Fotos dieses Fundes.', vocab(statsLabel));
+                // A category one counts in has no „Länge × Breite" to point at.
+                : isSeries(statsLabel) && ['Lamellen', 'Poren'].includes(seriesHome(statsLabel))
+                ? t('Unter „%s" ist noch nichts gezählt.', seriesName(statsLabel))
+                : t('Unter „%s" ist noch nichts gemessen. Miss mit „Länge × Breite". Gezählt werden alle Fotos dieses Fundes.', seriesName(statsLabel));
             box.append(p);
             return;
         }
@@ -14812,6 +15025,8 @@ export function mountPhotoWindow(host) {
         if (statsLabel === MEASURE_FREE) return;
         if (part) statsTabs.set(statsLabel, part);
         else statsTabs.delete(statsLabel);
+        // A part's tab has no „Zeigen": it shows the series on view.
+        if (part) statsScope = 'series';
         if (!keep) {
             measureSelected = null;
             removeAnchor = null;
@@ -14833,7 +15048,7 @@ export function mountPhotoWindow(host) {
         const tab = statsLabel === MEASURE_FREE ? null : (statsTabs.get(statsLabel) ?? null);
         const there = new Set(parts.map(r => r.part));
         if (tab !== null) there.add(tab);
-        const stock = MEASURE_PARTS[statsLabel] ?? [];
+        const stock = MEASURE_PARTS[menuOf(statsLabel)] ?? [];
         /* THE CUTOUT NAMES AFTER THE PARTS (07.10.2026: „Wo sehe
            ich diese Ausschnitte? Ich dachte, es gibt einen extra Tab") —
            each name of the layer its tab, with the cutout drawing in front
@@ -15021,9 +15236,8 @@ export function mountPhotoWindow(host) {
      * its caret until every picture was stored — over the network a second
      * and more, and for good where it failed —, so the key seemed to do
      * nothing. Now the field closes on the key; a picture that could not be
-     * stored takes its old name back and says so (cropRenameStore).
+     * stored takes its old name back and says so (renameStore).
      */
-    let cropRenaming = Promise.resolve();   // one renaming is stored after the other, or an older list could land last
     /** The statistics drawn anew, and the row on view stays on view under its other name. */
     function cropTabFollow(from, to) {
         if (statsLabel === CROP_LAYER && cropOfTab(statsTabs.get(CROP_LAYER) ?? null) === from) statsTabSet(cropTab(to));
@@ -15035,7 +15249,16 @@ export function mountPhotoWindow(host) {
         const may = (src) => (src.kind === 'cloud' ? src.obj.mine !== false : host.mayEditPhotos());
         const hits = statsSources().map(src => ({ src, ms: (src.obj.measures ?? [])
             .filter(m => m.type === 'crop' && measureLabel(m) === CROP_LAYER && measureCrop(m) === from)
-            .map(m => ({ m, name: m.name, label: m.label })) }))
+            .map((m) => {
+                const { name, label } = m;
+                // Not stored, it takes its old name back — unless it has been given a third one since.
+                return { m, back: () => {
+                    if (m.name !== to) return;
+                    if (name === undefined) delete m.name;
+                    else m.name = name;
+                    m.label = label;
+                } };
+            }) }))
             .filter(h => h.ms.length > 0);
         // A name no cutout carries yet — the one the next will get — is only the choice (cropTabEnsure).
         if (hits.length === 0) { cropTabFollow(from, to); return; }
@@ -15054,26 +15277,36 @@ export function mountPhotoWindow(host) {
         }
         const pid = statsPointId();
         cropTabFollow(from, to);
-        cropRenaming = cropRenaming.then(() => cropRenameStore(hits, pid, from, to));
+        renaming = renaming.then(() => renameStore(hits, pid, {
+            back: () => cropTabFollow(to, from),
+            plates: async () => {
+                const done = await request('plates.php', { method: 'POST',
+                    body: JSON.stringify({ action: 'crop_rename', point_id: pid, layer: CROP_LAYER, from, to }) });
+                document.dispatchEvent(new CustomEvent('cropsrenamed',
+                    { detail: { point: pid, layer: CROP_LAYER, from, to, plates: done?.plates ?? [] } }));
+            },
+            platesLost: t('Die Ausschnitte heißen jetzt „%s", aber die Tafeln ließen sich nicht anpassen. Lege die Reihe dort neu an.', to),
+            done: t('Umbenannt. Die Ausschnitte heißen jetzt „%s".', vocab(to)),
+        }));
     }
-    /** The renamed cutouts of these pictures to the server, then the find's plates. */
-    async function cropRenameStore(hits, pid, from, to) {
+    /**
+     * What a renaming owes the server — the pictures it touched, then the
+     * find's plates —, for a row of cutouts (cropRename) and a series of
+     * measures (seriesRename) alike.
+     *
+     * @param {{src: object, ms: {m: object, back: () => void}[]}[]} hits the pictures, and per measure the way back
+     * @param {{back: () => void, plates: () => Promise, platesLost: string, done: string}} o
+     *        back when nothing at all was stored: the view returns to the old name too
+     */
+    async function renameStore(hits, pid, { back, plates, platesLost, done }) {
         const answers = await Promise.allSettled(hits.map(({ src }) => measureSaveRequest({ kind: src.kind, obj: src.obj, pointId: pid })));
         const lost = hits.filter((_, i) => answers[i].status === 'rejected');
         if (lost.length > 0) {
-            /* What was not stored carries its old name again — unless it has
-               been given a third one since. The plates wait: named once more,
-               the rest follows and they with it. */
-            for (const { ms } of lost) {
-                for (const { m, name, label } of ms) {
-                    if (m.name !== to) continue;
-                    if (name === undefined) delete m.name;
-                    else m.name = name;
-                    m.label = label;
-                }
-            }
+            /* What was not stored carries its old name again. The plates
+               wait: named once more, the rest follows and they with it. */
+            for (const { ms } of lost) for (const one of ms) one.back();
             if (statsPointId() === pid) {
-                if (lost.length === hits.length) cropTabFollow(to, from);
+                if (lost.length === hits.length) back();
                 else { statsRefresh(); drawOverlay(); }
             }
             host.status(t('Der neue Name ließ sich nicht speichern. Versuche es bitte noch einmal.'), true);
@@ -15081,15 +15314,12 @@ export function mountPhotoWindow(host) {
         }
         if (pid == null || pid < 0) return;
         try {
-            const done = await request('plates.php', { method: 'POST',
-                body: JSON.stringify({ action: 'crop_rename', point_id: pid, layer: CROP_LAYER, from, to }) });
-            document.dispatchEvent(new CustomEvent('cropsrenamed',
-                { detail: { point: pid, layer: CROP_LAYER, from, to, plates: done?.plates ?? [] } }));
+            await plates();
         } catch {
-            host.status(t('Die Ausschnitte heißen jetzt „%s", aber die Tafeln ließen sich nicht anpassen. Lege die Reihe dort neu an.', to), true);
+            host.status(platesLost, true);
             return;
         }
-        host.status(t('Umbenannt. Die Ausschnitte heißen jetzt „%s".', vocab(to)));
+        host.status(done);
     }
 
     /* THE COUNT IN THE STATISTICS (18.11.2026: „Das muss dann auch
@@ -15102,7 +15332,7 @@ export function mountPhotoWindow(host) {
        its picture and chooses the frame there. No curve, no cloud — a
        count is one number per frame. */
     function statsCountView(rows) {
-        for (const id of ['photo-stats-mark', 'photo-stats-length', 'photo-stats-parts', 'photo-stats-tabs']) {
+        for (const id of ['photo-stats-length', 'photo-stats-parts', 'photo-stats-tabs']) {
             document.getElementById(id).hidden = true;
         }
         partTurnSync(null);
@@ -15252,14 +15482,14 @@ export function mountPhotoWindow(host) {
         // „Alle drehen" stands over tiles, so only where there are some.
         partTurnSync(rows.length > 0 ? part : null);
         if (rows.length === 0) return;
-        const air = partAir(airStyle(), statsLabel, part), S = sporeTileHeight();
+        const air = partAir(airStyle(), statsBase(), part), S = sporeTileHeight();
         const probe = document.createElement('span');
         probe.className = 'photo-stats-thumb';
         box.append(probe);
         const tileMin = Math.ceil(parseFloat(getComputedStyle(probe).minWidth) || 0);
         probe.remove();
         const frame = { W: Math.max(S, tileMin), H: S, pxPerUm: (S / air) / Math.max(...rows.map(r => r.um)) };
-        const direction = partDirection(measureStyle, statsLabel, part);
+        const direction = partDirection(measureStyle, statsBase(), part);
         for (const r of [...rows].sort((a, b) => a.um - b.um)) {
             const holder = document.createElement('span');
             holder.className = 'photo-stats-thumb';
@@ -15342,8 +15572,8 @@ export function mountPhotoWindow(host) {
     document.getElementById('photo-stats-turn-button').addEventListener('click', () => {
         const part = document.getElementById('photo-stats-turn').dataset.part;
         if (!part || statsLabel === MEASURE_FREE) return;
-        const key = partAirKey(statsLabel, part);
-        const now = partDirection(measureStyle, statsLabel, part);
+        const key = partAirKey(statsBase(), part);
+        const now = partDirection(measureStyle, statsBase(), part);
         const next = PART_TURNS[(PART_TURNS.indexOf(now) + 1) % PART_TURNS.length];
         measureStyle.part_direction = { ...(measureStyle.part_direction ?? {}), [key]: next };
         statsRefresh();
@@ -15498,7 +15728,7 @@ export function mountPhotoWindow(host) {
                rectangle, and a fixed margin cut it off — per layer, out of
                the account's style. */
             // A cutout shows what was cut, with a hair of air in the pane.
-            const air = cutouts ? 1.06 : sporeAirFor(statsLabel), H = cutouts ? cropTileHeight() : sporeTileHeight();
+            const air = cutouts ? 1.06 : sporeAirFor(statsBase()), H = cutouts ? cropTileHeight() : sporeTileHeight();
             /* By the CROP dims, not the values: a cutout's rectangle is what
                the thumbnail shows, and its paraphysis may be twice as long
                as the frame is tall — the shared µm scale has to fit the
@@ -16482,12 +16712,10 @@ export function mountPhotoWindow(host) {
                    quick look at a dimension that is nobody's statistic. */
                 freeMeasures.push(done);
             } else {
-                // The chooser's label rides on the measure — it is what the
+                // The series on view rides on the measure — it is what the
                 // statistics groups by, across all pictures of the find.
-                done.label = done.type === 'crop' ? CROP_LAYER : statsLabel;
-                // The mark chosen over the picture rides along (markHintSync).
-                const stamp = markStamps.get(statsLabel);
-                if (stamp && done.type === 'rect') done.mark = stamp;
+                if (done.type === 'crop') done.label = CROP_LAYER;
+                else seriesStamp(done);
                 /* A SPORE'S THIRD CLICK STANDS LEFT (23.11.2026: „der
                    dritte Klick nach links, so messe ich momentan immer die
                    Sporen … Diese hätte ich eben alle gerne gleich
@@ -16504,7 +16732,7 @@ export function mountPhotoWindow(host) {
                    round again. Other layers stay as photographed — a mirrored
                    basidium or cystidium is no matter, a row of spores is. The
                    side: the normal (-ay, ax) is where the tile's left lands. */
-                if (done.type === 'rect' && statsLabel === 'Sporen' && done.points?.length === 4) {
+                if (done.type === 'rect' && statsBase() === 'Sporen' && done.points?.length === 4) {
                     const [a, b, c] = done.points;
                     const ax = b[0] - a[0], ay = b[1] - a[1];
                     if ((c[0] - a[0]) * -ay + (c[1] - a[1]) * ax < 0) done.mirror = 'h';
@@ -17122,7 +17350,7 @@ export function mountPhotoWindow(host) {
                 if (ed.free) {
                     freeMeasures.push(ed.m);
                 } else {
-                    ed.m.label = statsLabel;
+                    seriesStamp(ed.m);
                     if (!scaleMayEdit()) ed.m.temporary = true;
                     measures.push(ed.m);
                     measureSaveQueue();
@@ -17412,7 +17640,7 @@ export function mountPhotoWindow(host) {
         if (free) {
             freeMeasures.push(done);
         } else {
-            done.label = statsLabel;
+            seriesStamp(done);
             if (!scaleMayEdit()) done.temporary = true;
             measures.push(done);
             measureSaveQueue();
@@ -17476,6 +17704,7 @@ export function mountPhotoWindow(host) {
      *  what the hand does next, and — chosen — the frame's size and count. */
     function boxHintSync() {
         const hint = document.getElementById('photo-frame-hint');
+        if (hint.querySelector('.photo-series-field')) return;
         const shown = hint.querySelector('.photo-box-say') !== null;
         const quiet = textEdit === null && measureMode === null && calibrating === null && frameRect === null;
         const chosen = quiet && measureSelected?.m.type === 'box' ? measureSelected.m : null;
@@ -17500,7 +17729,16 @@ export function mountPhotoWindow(host) {
         say.className = chosen === null && photoUmPerPx() === null ? 'photo-box-say' : 'photo-box-say photo-hint-words';
         say.textContent = words;
         hint.append(say);
+        if (measureSelected !== null && chosen !== null) seriesOthersRow(hint, measureSelected);
         hint.hidden = false;
+    }
+    /** The row for a frame or a sector, whose line is full already: only where there is another series to go to.
+     *  Not as `.photo-mark-row`, by which markHintSync knows its own line. */
+    function seriesOthersRow(hint, chosen) {
+        if (!seriesMovable(chosen) || seriesOfFind(seriesHome(seriesOf(chosen.m))).length < 2) return;
+        const row = seriesMoveRow(chosen);
+        row.className = 'photo-series-row';
+        hint.append(row);
     }
 
     /* --- The sector: the lamellae that reach the stipe ----------------------
@@ -17636,7 +17874,7 @@ export function mountPhotoWindow(host) {
         if (free) {
             freeMeasures.push(done);
         } else {
-            done.label = statsLabel;
+            seriesStamp(done);
             if (!scaleMayEdit()) done.temporary = true;
             measures.push(done);
             measureSaveQueue();
@@ -17963,6 +18201,7 @@ export function mountPhotoWindow(host) {
     /** The line over the picture while a sector is chosen: what the hand does next, and what it has counted. */
     function sectorHintSync() {
         const hint = document.getElementById('photo-frame-hint');
+        if (hint.querySelector('.photo-series-field')) return;
         const shown = hint.querySelector('.photo-sector-say') !== null;
         const quiet = textEdit === null && measureMode === null && calibrating === null && frameRect === null;
         const m = quiet && measureSelected?.m.type === 'sector' ? measureSelected.m : null;
@@ -18085,6 +18324,7 @@ export function mountPhotoWindow(host) {
         }
         say.append(words);
         hint.append(say);
+        if (sectorAim === null) seriesOthersRow(hint, measureSelected);
         hint.hidden = false;
     }
 
@@ -18131,20 +18371,19 @@ export function mountPhotoWindow(host) {
         return canvas;
     }
 
-    /* --- The mark of a measure -------------------------------------------------
+    /* --- What a measure belongs to -----------------------------------------------
      *
-     * 07.10.2026: a chrysocystidium is a pleurocystidium AND a
-     * chrysocystidium, and with the layer alone he had to choose which
-     * statistic it counts in. Now the layer stays the place and the MARK
-     * says the kind (measureMark in measurestats.js).
-     *
-     * ONE PLACE FOR IT, THE LINE OVER THE PICTURE (his word on the draft:
+     * ONE PLACE FOR IT, THE LINE OVER THE PICTURE (07.10.2026, on the draft:
      * „als Overlay dauerhaft bei der Messung ins Bild legen … sonst haben
-     * wir genau das gleiche an zwei Stellen"). While the rectangle or the
-     * cutout is armed, the line sets the mark of the NEXT measure; while a
-     * rectangle is chosen, the same line shows and changes ITS mark. Only
-     * in layers that offer marks, or where the find already holds one —
-     * a spore layer keeps its plain instruction. */
+     * wir genau das gleiche an zwei Stellen"). While a tool is armed the line
+     * says what the NEXT measure becomes, while a measure is chosen what THIS
+     * one is, and either can be changed there: the part a line measures, the
+     * name of a cutout, and — since 29.12.2026 — the series (measureseries.js).
+     *
+     * THE SERIES ONLY FOR A CHOSEN MEASURE at the desk: which one the next
+     * goes into, the switch in the head says all the time (seriesChip). The
+     * phone's head has no switches, so there the line shows the series while
+     * one aims as well. */
 
     /* THE SAME LINE NAMES A PART MEASURE (07.10.2026: „die
      * Sterigmenlänge … den Keimporus … die Ornamentationshöhe … auch nur
@@ -18171,11 +18410,6 @@ export function mountPhotoWindow(host) {
             none: () => t('ohne Namen'), example: () => t('z. B. Ascusspitzen Jod'), own: () => t('Eigener Name'),
             add: () => t('+ eigener Name'),
         },
-        mark: {
-            key: 'mark', of: measureMark, stock: MEASURE_MARKS, stamps: markStamps,
-            say: () => t('Merkmal:'), sayChosen: () => t('Merkmal dieser Messung:'),
-            none: () => t('ohne'), example: () => t('z. B. Makrozystide'), own: () => t('Eigenes Merkmal'),
-        },
         part: {
             /* The part of the next line IS the tab on view — picking one
                here switches the statistics to it (statsTabSet). */
@@ -18188,49 +18422,40 @@ export function mountPhotoWindow(host) {
     };
 
     /** What one may give in a layer, of one kind: its stock, then every
-     *  word the find already holds there (one's own included). */
+     *  word the find already holds in that category (one's own included). */
     function labelOptions(kind, label) {
         const k = LABEL_KINDS[kind];
-        const out = [...(k.stock[label] ?? [])];
+        const home = menuOf(label);
+        const out = [...(k.stock[home] ?? [])];
         for (const s of statsSources()) {
             for (const m of (s.obj.measures ?? [])) {
-                // A cutout's name is no mark of a rectangle, nor the other way round.
+                // A cutout's name is no part of a line, nor the other way round.
                 if ((kind === 'name') !== (m.type === 'crop')) continue;
                 const word = k.of(m);
-                if (word !== '' && measureLabel(m) === label && !out.includes(word)) out.push(word);
+                if (word !== '' && menuOf(seriesOf(m)) === home && !out.includes(word)) out.push(word);
             }
         }
         return out;
     }
 
-    /** A mark as the picture writes it: „Chryso" for „Chrysozystide"
-     *  (shown „Chrysocystidium", vocabulary.js) — the layer already says it
-     *  is a cystidium. */
-    function markShort(mark) {
-        const shown = vocab(mark);
-        return shown.replace(/cystidium$/i, '') || shown;
-    }
-
     function markHintSync() {
         const hint = document.getElementById('photo-frame-hint');
         const shown = hint.querySelector('.photo-mark-row') !== null;
+        // A series being named there stays under the hands.
+        if (hint.querySelector('.photo-series-field')) return;
         // A line drawn INTO a cutout is the cutout's, never a part.
-        const aimKind = measureMode === 'rect' || measureMode === 'cutout' || measureMode === 'cystid' ? 'mark'
-            : measureMode === 'line' ? 'part' : measureMode === 'crop' ? 'name' : null;
-        const aiming = aimKind !== null && frameRect === null && calibrating === null && textEdit === null;
+        const aiming = ['rect', 'cutout', 'cystid', 'line', 'path', 'crop'].includes(measureMode)
+            && frameRect === null && calibrating === null && textEdit === null;
         const quiet = textEdit === null && measureMode === null && calibrating === null && frameRect === null;
-        const pickedKind = !quiet ? null
-            : measureSelected?.m.type === 'rect' ? 'mark'
-            : measureSelected?.m.type === 'line' ? 'part'
-            : measureSelected?.m.type === 'crop' ? 'name' : null;
-        const kind = aiming ? aimKind : pickedKind;
-        const chosen = !aiming && pickedKind !== null ? measureSelected : null;
-        const target = statsLabel === MEASURE_FREE || kind === null ? null
-            : aiming ? 'aim:' + measureMode + ':' + statsLabel
-            : chosen.m;
+        // The frame and the sector have a line of their own, which takes the series in (seriesMoveRow).
+        const chosen = quiet && ['rect', 'line', 'path', 'crop'].includes(measureSelected?.m.type) ? measureSelected : null;
+        const what = aiming ? measureMode : chosen?.m.type;
+        const kind = what === 'line' ? 'part' : what === 'crop' ? 'name' : null;
         // A cutout's name is asked for even before the find holds any.
-        if (target === null || (kind !== 'name' && labelOptions(kind, statsLabel).length === 0)) {
-            // The cystidium tool asks its method even where the layer offers no marks.
+        const named = kind !== null && statsLabel !== MEASURE_FREE && (kind === 'name' || labelOptions(kind, statsLabel).length > 0);
+        const series = kind !== 'name' && (aiming ? !desk.matches && isSeries(statsLabel) : chosen !== null && seriesMovable(chosen));
+        if (!named && !series) {
+            // The cystidium tool asks its method in any case.
             if (aiming && measureMode === 'cystid') {
                 const key = 'cystid:' + cystidProfile();
                 if (shown && markPanelFor === key) return;
@@ -18246,11 +18471,91 @@ export function mountPhotoWindow(host) {
             markPanelFor = null;
             return;
         }
+        const target = aiming ? 'aim:' + measureMode + ':' + statsLabel : chosen.m;
         const key = aiming && measureMode === 'cystid' ? target + ':' + cystidProfile() : target;
         if (shown && markPanelFor === key) return;
         markPanelFor = key;
-        markPanelBuild(hint, kind, chosen, aiming);
+        hint.textContent = '';
+        if (named) markPanelBuild(hint, kind, chosen);
+        if (series) hint.append(aiming ? seriesAimRow() : seriesMoveRow(chosen));
         if (aiming && measureMode === 'cystid') hint.prepend(cystidRow());
+        if (aiming) {
+            const text = hintWords('');
+            text.textContent = !scaleMayEdit()
+                ? measureModeHint(measureMode) + ' ' + t('Das gilt nur für dich und wird nicht gespeichert.')
+                : measureModeHint(measureMode);
+            hint.append(text);
+        }
+        hint.hidden = false;
+    }
+
+    /** The series of the category as a row of words, the current one filled, a new one at the end.
+     *  Without `say` — the phone's line, where every line costs picture — it is the names and a plus. */
+    function seriesRow(say, current, pick) {
+        const row = document.createElement('span');
+        row.className = 'photo-mark-row';
+        if (say) {
+            const head = document.createElement('b');
+            head.textContent = say;
+            row.append(head);
+        }
+        // Beside „Spores" the addition says it all; under the cystidia it takes the place too.
+        const short = (key) => {
+            const { label, mark } = seriesSplit(key);
+            return mark !== '' && categoryOf(label) === label ? markWord(mark) : seriesName(key);
+        };
+        for (const key of seriesOfFind(seriesHome(current))) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = short(key);
+            b.classList.toggle('is-active', key === current);
+            b.addEventListener('click', (e) => { e.stopPropagation(); pick(key); });
+            row.append(b);
+        }
+        if (scaleMayEdit()) {
+            const add = document.createElement('span');
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = say ? t('+ neue Messreihe') : '+';
+            if (!say) b.setAttribute('aria-label', t('Neue Messreihe unter „%s"', vocab(seriesHome(current))));
+            b.addEventListener('click', (e) => { e.stopPropagation(); seriesNewInline(add, pick); });
+            add.append(b);
+            row.append(add);
+        }
+        return row;
+    }
+    /** Which series the next measure goes into — the phone's line while one aims. */
+    function seriesAimRow() {
+        return seriesRow('', statsLabel, (key) => { markPanelFor = null; layerApply(key); });
+    }
+    /** May this chosen measure go into another series — it lies in one, and it is one's own to change? */
+    function seriesMovable(chosen) {
+        return !chosen.free && isSeries(seriesOf(chosen.m)) && (scaleMayEdit() || chosen.m.temporary === true);
+    }
+    /**
+     * A CHOSEN MEASURE GOES INTO ANOTHER SERIES. The view stays where it is:
+     * whoever sorts the four small spores out of an ascus's eight clicks one
+     * after the other, and following each into its new series would lead away
+     * from the next every time. The measure leaves the picture instead, and
+     * the message says where it went.
+     */
+    function seriesMoveRow(chosen) {
+        const { m } = chosen;
+        return seriesRow(t('Gehört zu:'), seriesOf(m), (key) => {
+            markPanelFor = null;
+            if (seriesOf(m) !== key) {
+                seriesBorn(key);
+                seriesSet(m, key);
+                if (!inScope(m)) {
+                    measureSelected = null;
+                    removeAnchor = null;
+                }
+                if (m.temporary !== true) measureSaveQueue();
+                statsRefresh();
+                host.status(t('Verschoben. Die Messung gehört jetzt zu „%s".', seriesName(key)));
+            }
+            drawOverlay();
+        });
     }
 
     /* THE CYSTIDIUM'S METHOD, chosen in the line over the picture and kept
@@ -18325,12 +18630,11 @@ export function mountPhotoWindow(host) {
     }
 
     /** The words as buttons, the chosen one filled; „+ eigenes" opens a
-     *  field in the line itself. Aiming, the tool's instruction follows. */
-    function markPanelBuild(hint, kind, chosen, aiming) {
+     *  field in the line itself. */
+    function markPanelBuild(hint, kind, chosen) {
         const k = LABEL_KINDS[kind];
         const m = chosen?.m ?? null;
         const current = m ? k.of(m) : (k.stamps.get(statsLabel) ?? '');
-        hint.textContent = '';
         const row = document.createElement('span');
         row.className = 'photo-mark-row';
         const say = document.createElement('b');
@@ -18370,7 +18674,7 @@ export function mountPhotoWindow(host) {
         const motif = String(measureSubject()?.title ?? '').trim();
         if (kind === 'name' && motif !== '' && !options.includes(motif)) options.unshift(motif);
         if (current !== '' && !options.includes(current)) options.push(current);
-        // A cutout has no „ohne Namen" any more (cropTabEnsure); a mark or a part may still be nothing.
+        // A cutout has no „ohne Namen" any more (cropTabEnsure); a part may still be nothing.
         const none = kind === 'name' ? [] : [['', k.none()]];
         for (const [value, words] of [...none, ...options.map(o => [o, vocab(o)])]) {
             const b = document.createElement('button');
@@ -18395,7 +18699,7 @@ export function mountPhotoWindow(host) {
             field.addEventListener('keydown', (e2) => {
                 if (e2.key === 'Enter') {
                     e2.preventDefault();
-                    // „Chrysocystidium" typed is the stored „Chrysozystide" (vocabulary.js).
+                    // „Germ pore" typed is the stored „Keimporus" (vocabulary.js).
                     const word = vocabStored(field.value);
                     if (word !== '') set(word);
                 }
@@ -18410,14 +18714,6 @@ export function mountPhotoWindow(host) {
            ihre Spiegel-Buttons haben, brauche ich den Hauptumdreh-Button
            nicht mehr"). */
         hint.append(row);
-        if (aiming) {
-            const text = hintWords('');
-            text.textContent = !scaleMayEdit()
-                ? measureModeHint(measureMode) + ' ' + t('Das gilt nur für dich und wird nicht gespeichert.')
-                : measureModeHint(measureMode);
-            hint.append(text);
-        }
-        hint.hidden = false;
     }
 
     textInput.addEventListener('input', () => {

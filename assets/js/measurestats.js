@@ -33,12 +33,12 @@ export function measureLabel(m) {
 }
 
 /**
- * A measure's MARK — what kind of the layer's structure it is, beside
- * where it sits (07.10.2026: a chrysocystidium is a
- * pleurocystidium AND a chrysocystidium — „will ich mal nur eine
- * Statistik über die Chrysozystiden würde ich mich entscheiden müssen").
- * The layer stays the place; the mark lets the same measure count in the
- * layer's statistic and, filtered, among its own kind. Empty = none.
+ * A measure's MARK — with its label it says which SERIES the measure belongs
+ * to (measureseries.js, 29.12.2026: names of one's own under thirteen coarse
+ * categories). Born 07.10.2026 as the KIND beside the place a structure sits
+ * — a chrysocystidium is a pleurocystidium AND a chrysocystidium —, from a
+ * fixed list; the measures of that time carry their words still and read as
+ * „Pleurocystidia · Chrysocystidium". Empty = the label's unnamed series.
  */
 export function measureMark(m) {
     return typeof m.mark === 'string' ? m.mark : '';
@@ -296,7 +296,7 @@ export function partRows(sources, label) {
             if (umPerPx === null) continue;
             const [a, b] = m.points;
             const um = Math.hypot(b[0] - a[0], b[1] - a[1]) * umPerPx;
-            if (um > 0) rows.push({ ...s, m, part: measurePart(m), um });
+            if (um > 0) rows.push({ ...s, m, part: measurePart(m), um, mark: measureMark(m) });
         }
     }
     return rows;
@@ -1374,7 +1374,7 @@ export function countMeasures(sources, label) {
     for (const s of sources) {
         for (const m of (s.obj.measures ?? [])) {
             if (measureLabel(m) !== label) continue;
-            if ((m.type === 'box' && Array.isArray(m.um)) || (m.type === 'sector' && Array.isArray(m.points) && m.points.length === 3)) out.push({ ...s, m });
+            if ((m.type === 'box' && Array.isArray(m.um)) || (m.type === 'sector' && Array.isArray(m.points) && m.points.length === 3)) out.push({ ...s, m, mark: measureMark(m) });
         }
     }
     return out;
@@ -1386,8 +1386,8 @@ export function countMeasures(sources, label) {
  * Ø …", „L/l …") — the plate sets no layer name before those. `tr` is the
  * translator, as for valueLines: the plate passes its English (plateT).
  */
-export function countLines(sources, label, tr = t) {
-    const found = countMeasures(sources, label);
+export function countLines(sources, label, tr = t, mark = null) {
+    const found = rowsMarked(countMeasures(sources, label), mark);
     const lines = sectorSummary(found.filter((r) => r.m.type === 'sector').map((r) => r.m), tr).lines.map((text) => ({ text, named: true }));
     for (const r of found) if (r.m.type === 'box') lines.push({ text: boxLine(r.m, (r.m.count ?? []).length, tr), named: false });
     return lines;
@@ -1406,9 +1406,9 @@ export function countLines(sources, label, tr = t) {
  * otherwise all stand in picture pixels and the row is `unscaled`, as a
  * row of cutouts. In the order they were set. countDraw draws one.
  */
-export function countRows(sources, label) {
+export function countRows(sources, label, mark = null) {
     const found = [];
-    for (const r of countMeasures(sources, label)) {
+    for (const r of rowsMarked(countMeasures(sources, label), mark)) {
         const { m } = r;
         const umPerPx = measureUmPerPx(m, r.obj.scale ?? null);
         let cx, cy, ex, ey;

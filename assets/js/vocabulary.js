@@ -40,7 +40,7 @@ import { t } from './i18n.js';
 
 // The German word as it is stored → [international, short form].
 const WORDS = {
-    // Picture names (photos.php, PHOTO_TITLES_MICRO) and measuring layers (photowindow.js, MEASURE_COLUMNS).
+    // Picture names (photos.php, PHOTO_TITLES_MICRO), measuring categories and the labels below them (measureseries.js).
     'Übersichtsschnitt': ['Overview section'],
     'Sporen': ['Spores'],
     'Konidien': ['Conidia'],
@@ -50,6 +50,15 @@ const WORDS = {
     'Kaulozystiden': ['Caulocystidia', 'Caulo'],
     'Pileozystiden': ['Pileocystidia', 'Pileo'],
     'Zystiden': ['Cystidia'],
+    // Kinds in the plural, offered as names of a series (measureseries.js, 29.12.2026); the marks below are single ones.
+    'Lamprozystiden': ['Lamprocystidia'],
+    'Chrysozystiden': ['Chrysocystidia'],
+    'Gloeozystiden': ['Gloeocystidia'],
+    'Leptozystiden': ['Leptocystidia'],
+    // The two coarse categories (measureseries.js); their places have rows of their own.
+    'Haare': ['Hairs'],
+    'Hyphen': ['Hyphae'],
+    'Setalhyphen': ['Setal hyphae'],
     // By their part, as „Clamps pileus" (25.12.2026); „Pileipellis hairs" until then, which sounded like the whole skin.
     'Huthaare': ['Hairs pileus'],
     'Stielhaare': ['Hairs stipe'],
@@ -85,7 +94,7 @@ const WORDS = {
     'Sklerotium': ['Sclerotium'],
     'Lamellen': ['Lamellae'],
     'Poren': ['Pores'],
-    // Retired layers that older measures still carry (photowindow.js, MEASURE_COLUMNS says why they went).
+    // Layers of autumn 2026 that older measures still carry (measureseries.js, FINER).
     'Generative Hyphen': ['Generative hyphae'],
     'Skeletthyphen': ['Skeletal hyphae'],
     'Bindehyphen': ['Binding hyphae'],
@@ -99,7 +108,7 @@ const WORDS = {
     'Halsbreite': ['Neck width'],
     'Ektalexcipulum': ['Ectal excipulum'],
     'Medullarexcipulum': ['Medullary excipulum'],
-    // Marks (photowindow.js, CYSTIDIA_KINDS and HYPHA_KINDS).
+    // Marks from the fixed lists of before 29.12.2026; older measures carry them, nothing offers them any more (measureseries.js).
     'Chrysozystide': ['Chrysocystidium'],
     'Gloeozystide': ['Gloeocystidium'],
     'Lamprozystide': ['Lamprocystidium'],
@@ -201,7 +210,6 @@ const PLATE_SENTENCES = {
     'Hals': 'Neck',
     'Kopf': 'Head',
     // The values' brackets and the names of a row of cutouts or counts.
-    'ohne Merkmal': 'unmarked',
     'Zählungen': 'Counts',
     'Ausschnitte': 'Cutouts',
     // The counts: sectors and frames.

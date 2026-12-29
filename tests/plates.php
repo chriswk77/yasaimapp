@@ -188,6 +188,35 @@ check(plate_crop_name((object) ['layer' => 'Asci', 'crop' => 'Spitzen']) === 'Sp
       && $cropNode->block->layer === 'Ausschnitte' && $cropNode->block->crop === 'Ascusspitzen'
       && !plate_crop_rename_node($cropNode, 'Ausschnitte', 'Asci', 'X'),
     'a cutout row is known by its name; an unnamed old one by its layer, renamed into „Ausschnitte"');
+// A series of measures renamed, or no longer the only one of its label (29.12.2026) — the same cases as tests/measureseries.mjs.
+$seriesPage = static fn(): object => json_decode(json_encode(['t' => 'split', 'kids' => [
+    ['t' => 'cell', 'block' => ['kind' => 'row', 'layer' => 'Sporen', 'mark' => null, 'part' => null, 'crop' => null], 'items' => [
+        ['kind' => 'values', 'layer' => 'Sporen', 'mark' => ''], ['kind' => 'inset', 'cell' => ['t' => 'cell', 'block' => ['kind' => 'plot', 'layer' => 'Sporen', 'mark' => 'large']]]]],
+    ['t' => 'cell', 'pic' => 'photo:1', 'block' => null, 'notes' => ['Beschriftung'], 'measures' => ['Sporen', "Asci\nlarge"], 'labelMarks' => ['large'], 'items' => []],
+    ['t' => 'cell', 'block' => ['kind' => 'row', 'layer' => 'Ausschnitte', 'crop' => 'Sporen'], 'items' => []],
+]]));
+$seriesFrom = ['layer' => 'Sporen', 'mark' => ''];
+$seriesTo = ['layer' => 'Sporen', 'mark' => 'without Perispor'];
+$sp = $seriesPage();
+check(plate_series_follow($sp, $seriesFrom, $seriesTo, true)
+      && $sp->kids[0]->block->mark === 'without Perispor' && $sp->kids[0]->items[0]->mark === 'without Perispor'
+      && $sp->kids[0]->items[1]->cell->block->mark === 'large'
+      && $sp->kids[1]->measures === ["Sporen\nwithout Perispor", "Asci\nlarge"] && $sp->kids[1]->notes === ['Beschriftung']
+      && $sp->kids[2]->block->crop === 'Sporen',
+    'the only series renamed: a row of the whole label, the unnamed values and the picture\'s tick follow, another mark and the cutouts stay');
+$sp = $seriesPage();
+check(plate_series_follow($sp, $seriesFrom, $seriesTo, false)
+      && $sp->kids[0]->block->mark === null && $sp->kids[0]->items[0]->mark === 'without Perispor' && $sp->kids[1]->measures[0] === 'Sporen',
+    'one of several renamed: what shows the whole label goes on showing all of it');
+$sp = $seriesPage();
+check(plate_series_follow($sp, $seriesFrom, $seriesFrom, true)
+      && $sp->kids[0]->block->mark === '' && $sp->kids[1]->measures[0] === "Sporen\n="
+      && !plate_series_follow($sp, $seriesFrom, $seriesFrom, true),
+    'a second series beside the only one: „all of it" becomes „this one", and once is enough');
+$sp = $seriesPage();
+check(plate_series_follow($sp, ['layer' => 'Sporen', 'mark' => 'large'], ['layer' => 'Sporen', 'mark' => '=Macrospores'], false)
+      && $sp->kids[0]->items[1]->cell->block->mark === '=Macrospores' && $sp->kids[1]->labelMarks === ['large', '=Macrospores'],
+    'an inset\'s block follows, and the bracket behind a picture\'s name gets the new word beside the old');
 // Which of the layer's measures (07.10.2026): all, the unmarked, or one mark.
 check($blocks[0]['items'][0]['mark'] === null
       && plate_block(['kind' => 'row', 'layer' => 'Pleurozystiden', 'mark' => ' Chrysozystide '])['mark'] === 'Chrysozystide'

@@ -167,6 +167,20 @@ if (($input['action'] ?? '') === 'crop_rename') {
     json_response(['changed' => $changed, 'plates' => plates_for_point($pdo, $userId, $pointId)]);
 }
 
+/* A SERIES OF MEASURES RENAMED there, or no longer the only one of its
+   label (29.12.2026, assets/js/measureseries.js) — the same, for the values,
+   the distributions and the rows of measures (plates_series_follow). */
+if (($input['action'] ?? '') === 'series_follow') {
+    $pointId = (int) ($input['point_id'] ?? 0);
+    try {
+        $changed = plates_series_follow($pdo, $userId, $pointId, (array) ($input['from'] ?? []),
+            (array) ($input['to'] ?? []), ($input['alone'] ?? false) === true);
+    } catch (InvalidArgumentException $e) {
+        json_error(error_for_user($e), 422);
+    }
+    json_response(['changed' => $changed, 'plates' => plates_for_point($pdo, $userId, $pointId)]);
+}
+
 if (($input['action'] ?? '') === 'delete') {
     $id = (int) ($input['id'] ?? 0);
     if (!plate_delete($pdo, $userId, $id)) {

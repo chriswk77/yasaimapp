@@ -46,11 +46,12 @@ import { settings } from './settings.js';
 import { subjectGroups } from './gallerysort.js';
 import {
     detailLabels, DETAIL_GAP, notePtOf, PT_MM, LINE_ITEM, LINE_TILE, BOX_PAD_X, BOX_PAD_Y, TILE_PAD, clamp, esc,
-    load, loadAnew, loadFor, picView, pictureOf, measureBack, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, creditOf, creditGeometry, pictureCredit, rowCredit, pictureMarks, rowMediaLabel, rowLabelSubs, rowLabel, drawMedia, detailsHtml,
-    ROW_AIR_MIN_CROP, labelShortens, layersOf, partsOf, cropsOf, countsOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, keyingRows, blockPlotInner, plotEvenSize, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, ROW_PAD_THIN, EDGE_MM,
+    load, loadAnew, loadFor, picView, pictureOf, measureBack, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, creditOf, creditGeometry, pictureCredit, rowCredit, pictureMarks, rowMediaLabel, rowLabelSubs, rowLabel, rowWord, drawMedia, detailsHtml,
+    ROW_AIR_MIN_CROP, labelShortens, seriesHeld, partsOf, cropsOf, countsOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, keyingRows, blockPlotInner, plotEvenSize, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, ROW_PAD_THIN, EDGE_MM,
     inkFor, softRect, softWanted, softStrength, writeOnCanvas, rowWriting, SOFT_FEATHER, SOFT_FEATHER_Y, SOFT_BLUR,
 } from './plateparts.js';
-import { valueLines, lengthStraight, CROP_LAYER, cropBlock } from './measurestats.js';
+import { valueLines, CROP_LAYER, cropBlock } from './measurestats.js';
+import { seriesSplit, seriesKey, seriesName, seriesCategory, seriesTicked, seriesTickSet, markWhole, markWord, plateSeriesFollow } from './measureseries.js';
 import { mediaLabel } from './media.js';
 import { developEmpty, developThumb } from './develop.js';
 import { renderPage, jpegBytes, pdfBlob, fileBase } from './plateprint.js';
@@ -145,7 +146,7 @@ const content = c => ({ pic: c.pic, z: c.z, cx: c.cx, cy: c.cy, bar: c.bar, barO
    09.11.2026) — is a fourth line one ticks; a new values text starts
    with the classic three, as the books print them. */
 const VALUE_KEYS = ['range', 'qn', 'mean', 'spread'];
-const valuesNew = (layer, pt = 9) => ({ kind: 'values', layer, lines: ['range', 'qn', 'mean'], name: true, pt, ground: 'none' });
+const valuesNew = (layer, mark, pt = 9) => ({ kind: 'values', layer, mark, lines: ['range', 'qn', 'mean'], name: true, pt, ground: 'none' });
 
 /**
  * @param {{request: Function, point: (id: number) => ?object,
@@ -289,7 +290,8 @@ export function mountPlates(host) {
         /* A ROW'S BRACKETS ARE REMEMBERED AS A YES, not by their words: the
            next row may narrow to Ornament where this one showed
            Chrysozystide — what carries over is „say what it narrows to". */
-        if (kind === 'rowCell') from = { ...from, labelSub: (from.labelMarks ?? []).length > 0 };
+        // Its own series stands there from the start (rowHand) and says nothing about the others.
+        if (kind === 'rowCell') from = { ...from, labelSub: (from.labelMarks ?? []).some(sub => sub !== from.block?.mark) };
         const now = {};
         for (const key of HAND_KEYS[kind]) {
             if (from[key] !== undefined && from[key] !== null) now[key] = from[key];
@@ -327,7 +329,13 @@ export function mountPlates(host) {
     /** What a new row's cell starts with — its brackets filled from its own rows. */
     function rowHand(block) {
         const { labelSub, ...hand } = handCell('rowCell');
-        return labelSub ? { ...hand, labelMarks: rowLabelSubs(block, rowsFor(pics, block, styleNow())) } : hand;
+        const subs = labelSub ? rowLabelSubs(block, rowsFor(pics, block, styleNow())) : [];
+        /* A ROW OF ONE SERIES SAYS WHICH (29.12.2026): „Spores (without
+           Perispor)" beside „Spores (with Perispor)" — two rows both called
+           „Spores" would be no answer. The tick is there to take it off. */
+        const own = typeof block?.mark === 'string' && block.mark !== '' && !markWhole(block.mark) ? [block.mark] : [];
+        const labelMarks = [...new Set([...own, ...subs])];
+        return labelMarks.length > 0 ? { ...hand, labelMarks } : hand;
     }
     /* WHAT THE PANEL SHOWS, for the hand to read after every change in it —
        one listener on the panel instead of a call in each of its thirty
@@ -560,14 +568,43 @@ export function mountPlates(host) {
         return pageCurrent(kept.hash, plain, 0, { pics: byKey, values: details, style: styleNow() });
     }
 
+    /* WHAT WAS RENAMED IN THE PHOTO WINDOW, the server has put right in every
+       plate of the find and answers with them. The list takes them as they
+       are now. The plate OPEN here takes the change into what is being
+       worked on AND into what counts as saved, and the new updated_at as its
+       version — else its next save would be refused as coming from „another
+       device", or would carry the old name back. `follow` changes one
+       layout in place. */
+    function platesFollowed(now, follow) {
+        plates = now;
+        const there = plate?.id ? now.find(x => x.id === plate.id) : null;
+        if (there && layout) {
+            follow(layout);
+            const saved = JSON.parse(savedJson);
+            follow(saved);
+            savedJson = JSON.stringify(saved);
+            plate = { ...plate, updated_at: there.updated_at };
+        }
+        if (win.open) {
+            pics = picsFor(plate);
+            stripDraw();
+            render();
+        }
+        drawRow();
+    }
+    /* A SERIES OF MEASURES, renamed or no longer the only one of its label
+       (29.12.2026, photowindow.js platesFollow; plates.php, series_follow). */
+    document.addEventListener('seriesfollow', (e) => {
+        const { point, change, plates: now } = e.detail ?? {};
+        if (point !== pointId || !Array.isArray(now)) return;
+        // The strip's presets are kept by the names of before.
+        drafts.clear();
+        chosenDraft = null;
+        platesFollowed(now, lay => plateSeriesFollow(lay, change));
+    });
+
     /* A NAME OF PICTURE CUTOUTS RENAMED in the photo window (22.11.2026,
-       photowindow.js cropRename): the server has renamed the rows of every
-       plate of the find and answers with them (plates.php, crop_rename).
-       The list takes them as they are now. The plate OPEN here takes the
-       new name into what is being worked on AND into what counts as saved,
-       and the new updated_at as its version — else its next save would be
-       refused as coming from „another device", or would carry the old name
-       back. */
+       photowindow.js cropRename; plates.php, crop_rename). */
     document.addEventListener('cropsrenamed', (e) => {
         const { point, layer, from, to, plates: now } = e.detail ?? {};
         if (point !== pointId || !Array.isArray(now)) return;
@@ -581,21 +618,7 @@ export function mountPlates(host) {
             }
             for (const item of node.items ?? []) if (item.kind === 'inset') rename(item.cell);
         };
-        plates = now;
-        const there = plate?.id ? now.find(x => x.id === plate.id) : null;
-        if (there && layout) {
-            layout.pages.forEach(page => rename(page.root));
-            const saved = JSON.parse(savedJson);
-            (saved.pages ?? []).forEach(page => rename(page.root));
-            savedJson = JSON.stringify(saved);
-            plate = { ...plate, updated_at: there.updated_at };
-        }
-        if (win.open) {
-            pics = picsFor(plate);
-            stripDraw();
-            render();
-        }
-        drawRow();
+        platesFollowed(now, lay => (lay.pages ?? []).forEach(page => rename(page.root)));
     });
 
     /* --- Opening and closing -------------------------------------------- */
@@ -3109,7 +3132,7 @@ export function mountPlates(host) {
             return out;
         }));
         if (lines.length === 0 && ctx.editable) {
-            const some = valueLines(rows).length > 0 || partsOf(ctx.byKey, item.layer).length > 0 || countsOf(ctx.byKey, item.layer).length > 0;
+            const some = valueLines(rows).length > 0 || partsOf(ctx.byKey, item.layer, item.mark).length > 0 || countsOf(ctx.byKey, item.layer, item.mark).length > 0;
             node.textContent = some ? t('Nichts angehakt') : t('Noch nichts gemessen');
             node.classList.add('is-empty');
         }
@@ -3956,14 +3979,14 @@ export function mountPlates(host) {
         });
     }
 
-    /** A new values text of a layer — its part measures ticked from the
+    /** A new values text of a series — its part measures ticked from the
      *  start: ONE values text says the structure and its parts (07.10.2026). */
-    function valuesFor(layer) {
+    function valuesFor(layer, mark) {
         const { lines, ...hand } = handOf('values');
-        const item = { ...valuesNew(layer, plateStyle().values_pt), ...hand };
+        const item = { ...valuesNew(layer, mark, plateStyle().values_pt), ...hand };
         // The three lines as last ticked, in their order; the parts always — they are this layer's.
         const three = Array.isArray(lines) ? VALUE_KEYS.filter(k => lines.includes(k)) : item.lines;
-        item.lines = [...three, ...partsOf(pics, layer).map(p => 'part:' + p)];
+        item.lines = [...three, ...partsOf(pics, layer, mark).map(p => 'part:' + p)];
         return item;
     }
 
@@ -4106,30 +4129,37 @@ export function mountPlates(host) {
        for as long as the plate is open — untouched, a tile keeps
        following the defaults (plateStyle), so a size changed elsewhere
        still reaches it. */
-    const drafts = new Map();   // strip data ('info', 'values:Sporen', 'row:Sporen\nKeimporus' …) → preset
+    const drafts = new Map();   // strip data ('info', a measures' useOf(), …) → preset
     let chosenDraft = null;     // the strip tile whose preset the side shows
+
+    /* WHAT A MEASURES' TILE STANDS FOR, as one string (its data-use): the
+       kind, the layer, the part, the series' mark, a line break between them.
+       The unnamed series is written „=" — nothing at all would read as
+       „every series", which is what a block of before 29.12.2026 says. */
+    const useOf = (kind, layer, part = '', mark = '') => `${kind}:${layer}\n${part}\n${mark === '' ? '=' : mark}`;
 
     /** What a strip tile lays down when nobody set it: the defaults. */
     function defaultFor(data) {
         if (data === 'info') return { ...detailsNew(plateStyle().details_pt), ...handOf('info') };
         // The words of the photo kind: a line of one's own, written once it lies.
-        if (data.startsWith('values:')) return valuesFor(data.slice(7));
         // A keying way: named by the key it ends in (plateparts.js, keyingRows).
         if (data.startsWith('keying:')) {
             return { kind: 'keying', key_id: data.slice(7), show: 'both', label: 'both',
                 pt: plateStyle().details_pt, ground: 'none', ...handOf('keying') };
         }
-        // A row of counts: each frame and sector of the layer as photographed (countRows).
-        if (data.startsWith('count:')) return { kind: 'row', layer: data.slice(6), sort: 'L', count: true, ...handOf('row') };
         // A row of picture cutouts: the layer, then the cutouts' name.
         if (data.startsWith('crop:')) {
             const [layer, name = ''] = data.slice(5).split('\n');
             return { kind: 'row', layer, sort: 'L', crop: name, ...handOf('row') };
         }
         const at = data.indexOf(':');
-        // A part's block names its part after a line break: „Sporen\nKeimporus".
-        const [layer, part] = data.slice(at + 1).split('\n');
-        const block = { kind: data.slice(0, at), layer, sort: 'L',
+        // The other way round of useOf.
+        const [layer, part, sign] = data.slice(at + 1).split('\n');
+        const mark = sign === '=' ? '' : sign;
+        if (data.startsWith('values:')) return valuesFor(layer, mark);
+        // A row of counts: each frame and sector of the series as photographed (countRows).
+        if (data.startsWith('count:')) return { kind: 'row', layer, mark, sort: 'L', count: true, ...handOf('row') };
+        const block = { kind: data.slice(0, at), layer, mark, sort: 'L',
             ...(data.startsWith('row:') ? handOf('row') : data.startsWith('plot:') ? handOf('plot') : {}) };
         if (part) block.part = part;
         return block;
@@ -4352,11 +4382,11 @@ export function mountPlates(host) {
         }
 
         const entries = [...pics.values()];
-        /* WHAT THE MEASURES ADD UP TO, per layer: its numbers as words, its
-           distribution, its structures in a row — each a tile to drag like a
-           picture. A layer shows from its first measure; the distribution
-           wants two with a breadth. */
-        const layers = layersOf(pics);
+        /* WHAT THE MEASURES ADD UP TO, per series (measureseries.js): its
+           numbers as words, its distribution, its structures in a row — each
+           a tile to drag like a picture. A series shows from its first
+           measure; the distribution wants two with a breadth. */
+        const series = seriesHeld(pics);
         const placed = new Set();
         const measureTile = (data, kind, label, words = false) => {
             const tile = document.createElement('div');
@@ -4394,10 +4424,12 @@ export function mountPlates(host) {
         };
         const crops = cropsOf(pics, CROP_LAYER);
         const cropsPlaced = new Set();
-        // What is reckoned from a layer's measures; the cutouts reckon nothing (cropTiles).
-        const measureTiles = (layer) => {
-            const rows = rowsOf(pics, layer, lengthStraight(host.style(), layer));
-            const parts = partsOf(pics, layer);
+        // What is reckoned from a series' measures; the cutouts reckon nothing (cropTiles).
+        const measureTiles = (key) => {
+            const { label: layer, mark } = seriesSplit(key);
+            const name = seriesName(key);
+            const rows = rowsFor(pics, { layer, mark }, styleNow());
+            const parts = partsOf(pics, layer, mark);
             /* EACH TILE NAMES ITS LAYER (07.10.2026: „wenn man
                viele Bilder hat, weiß man nicht auf den ersten Blick, ob das
                jetzt von den Sporen ist oder von der Ascus-Messung") — the
@@ -4410,22 +4442,22 @@ export function mountPlates(host) {
                Bildausschnitte und Text"): their numbers join the layer's
                values, and the frames and sectors stand in a row of their
                own, as photographed. */
-            const counts = countsOf(pics, layer);
+            const counts = countsOf(pics, layer, mark);
             // A layer of picture cutouts alone has no numbers to show.
-            if (rows.length > 0 || parts.length > 0 || counts.length > 0) measureTile('values:' + layer, 'values', t('Werte: %s', vocab(layer)), true);
-            if (counts.length > 0) measureTile('count:' + layer, 'block', t('%s in Reihe (%d)', blockName({ layer, count: true }), counts.length));
-            if (rows.filter(r => r.B != null).length >= 2) measureTile('plot:' + layer, 'block', t('Verteilung: %s', vocab(layer)));
-            if (rows.length > 0) measureTile('row:' + layer, 'block', t('%s in Reihe (%d)', vocab(layer), rows.length));
+            if (rows.length > 0 || parts.length > 0 || counts.length > 0) measureTile(useOf('values', layer, '', mark), 'values', t('Werte: %s', name), true);
+            if (counts.length > 0) measureTile(useOf('count', layer, '', mark), 'block', t('%s in Reihe (%d)', blockName({ layer, mark, count: true }), counts.length));
+            if (rows.filter(r => r.B != null).length >= 2) measureTile(useOf('plot', layer, '', mark), 'block', t('Verteilung: %s', name));
+            if (rows.length > 0) measureTile(useOf('row', layer, '', mark), 'block', t('%s in Reihe (%d)', name, rows.length));
             /* EACH PART MEASURE ITS DISTRIBUTION AND ITS ROW
                (07.10.2026: „für die Teilmessungen haben wir ja auch eine
                Verteilungsgrafik, ebenso eine Reihe … und ausrichten schon
                bei der Messung") — the curve of its tab, its tiles turned
                as „Alle drehen" and „Umdrehen" left them. */
             for (const part of parts) {
-                const d = { layer, part };
+                const d = { layer, mark, part };
                 const partRows = rowsFor(pics, d, styleNow());
-                if (partRows.length >= 2) measureTile('plot:' + layer + '\n' + part, 'block', t('Verteilung: %s', blockName(d)));
-                measureTile('row:' + layer + '\n' + part, 'block', t('%s in Reihe (%d)', blockName(d), partRows.length));
+                if (partRows.length >= 2) measureTile(useOf('plot', layer, part, mark), 'block', t('Verteilung: %s', blockName(d)));
+                measureTile(useOf('row', layer, part, mark), 'block', t('%s in Reihe (%d)', blockName(d), partRows.length));
             }
         };
         /* THE CUTOUTS A POINT OF THEIR OWN (22.11.2026: „das Symbol in
@@ -4435,9 +4467,9 @@ export function mountPlates(host) {
            reckons nothing, it is pictures. Now „Ausschnitte" beside it, with
            the cutout tool's own corners (cropGroup); a group that yields no
            tile goes again. */
-        const subGroup = (title, menuText, sub, symbol, layersHere) => {
+        const subGroup = (title, menuText, sub, symbol, seriesHere) => {
             const g = group(title, menuText, sub, symbol);
-            for (const layer of layersHere) measureTiles(layer);
+            for (const key of seriesHere) measureTiles(key);
             if (!g.section.querySelector('.plate-strip-tile')) { g.section.remove(); g.item.remove(); }
         };
         for (const { name, items } of subjectGroups(entries, host.photoTitles())) {
@@ -4476,8 +4508,11 @@ export function mountPlates(host) {
                Sporen … Warum gruppieren wir das nicht in der Sidebar, genau
                dorthin?"): under „Sporen" the spores' pictures, then their
                values, distribution and row. */
-            const layer = name === null ? undefined : layers.find(l => l.toLowerCase() === name.trim().toLowerCase());
-            if (layer !== undefined) {
+            const titled = name?.trim().toLowerCase();
+            // By the layer the pictures are called by, with every series of it — or by a series' own name („Lamprocystidia").
+            const mine = name === null ? [] : series.filter(key => !placed.has(key)
+                && (seriesSplit(key).label.toLowerCase() === titled || seriesName(key).toLowerCase() === vocab(name.trim()).toLowerCase()));
+            if (mine.length > 0) {
                 /* ITS OWN POINT UNDER THE PICTURES (09.11.2026: „wir
                    haben ja das Label Sporen und … darunter … fallen einfach nur
                    Sporenbilder. Dann haben wir bei den Sporen aber eben auch die
@@ -4487,21 +4522,21 @@ export function mountPlates(host) {
                    Messungen"): „Auswertung", indented under the pictures' name
                    in the menu, „Sporen · Auswertung" over its tiles in the
                    list. Gone again where the layer yields no tile. */
-                subGroup(`${name.trim()} · ${t('Auswertung')}`, t('Auswertung'), true, 'bars', [layer]);
-                placed.add(layer);
+                subGroup(`${name.trim()} · ${t('Auswertung')}`, t('Auswertung'), true, 'bars', mine);
+                mine.forEach(key => placed.add(key));
             }
             /* THE CUTOUTS THAT BEAR THE PICTURES' NAME stand under them
                (29.11.2026): the photo window offers the Motivname as a
                cutout's name, so „Cheilozystiden" cut from the cheilocystidia
                pictures comes home to them. Any other name goes below. */
             if (name !== null) {
-                const mine = crops.filter(c => c !== '' && c.toLowerCase() === name.trim().toLowerCase());
-                mine.forEach(c => cropsPlaced.add(c));
-                cropGroup(`${name.trim()} · ${t('Ausschnitte')}`, t('Ausschnitte'), true, mine);
+                const cut = crops.filter(c => c !== '' && c.toLowerCase() === titled);
+                cut.forEach(c => cropsPlaced.add(c));
+                cropGroup(`${name.trim()} · ${t('Ausschnitte')}`, t('Ausschnitte'), true, cut);
             }
         }
         // Layers whose pictures carry another name — or none — keep a group of their own.
-        const rest = layers.filter(l => !placed.has(l));
+        const rest = series.filter(key => !placed.has(key));
         if (rest.length > 0) {
             // No name over each layer any more: its tiles say it themselves.
             subGroup(t('Aus den Messungen'), t('Aus den Messungen'), false, 'ruler', rest);
@@ -4745,27 +4780,25 @@ export function mountPlates(host) {
        Werte kann man eben mehrmals reinziehen … dennoch, sobald sie einmal
        drin ist"). A measures' tile says what it drops (data-use), and the
        plate is asked for the same words — on any of its pages. */
-    /** The strip tile a block was laid down from (its data-use). */
-    const blockUse = (b) => (b.count === true ? `count:${b.layer}`
-        : typeof b.crop === 'string' ? `crop:${CROP_LAYER}\n${cropBlock(b).crop}`
-        : `${b.kind}:${b.layer}${b.part ? '\n' + b.part : ''}`);
+    /** The strip tiles a block or a values text shows (their data-use): its series' — or, where it shows all of a layer, each series'. */
+    const usesOf = (b) => (typeof b.crop === 'string' ? [`crop:${CROP_LAYER}\n${cropBlock(b).crop}`]
+        : (typeof b.mark === 'string' ? [b.mark] : marksOf(pics, b.layer))
+            .map(mark => useOf(b.count === true ? 'count' : b.kind, b.layer, b.part ?? '', mark)));
     function stripUsed() {
         const cells = layout.pages.flatMap(p => cellsOf(p.root));
         const used = new Set(cells.map(c => c.pic));
         for (const c of cells) {
-            if (c.block) {
-                used.add(blockUse(c.block));
-            }
+            if (c.block) usesOf(c.block).forEach(u => used.add(u));
             if (c.info) used.add('info');
             for (const item of c.items) {
-                if (item.kind === 'values') used.add('values:' + item.layer);
+                if (item.kind === 'values') usesOf(item).forEach(u => used.add(u));
                 if (item.kind === 'keying') used.add('keying:' + item.key_id);
                 if (item.kind === 'info') used.add('info');
                 // An inset's picture or block is on the plate too.
                 if (item.kind === 'inset') {
                     const b = item.cell.block;
                     if (item.cell.pic) used.add(item.cell.pic);
-                    if (b) used.add(blockUse(b));
+                    if (b) usesOf(b).forEach(u => used.add(u));
                 }
             }
         }
@@ -4846,7 +4879,7 @@ export function mountPlates(host) {
             const title = document.createElement('h3');
             title.className = 'plate-side-title';
             title.textContent = {
-                info: t('Fundangaben'), values: t('Werte: %s', vocab(d.layer)),
+                info: t('Fundangaben'), values: t('Werte: %s', blockName(d)),
                 keying: t('Schlüsselweg: %s', (values.keyings ?? []).find(w => w.key_id === d.key_id)?.book || d.key_id),
                 plot: t('Verteilung: %s', blockName(d)), row: t('%s in Reihe', blockName(d)),
             }[kind];
@@ -5004,9 +5037,9 @@ export function mountPlates(host) {
                 ['book', 'key'].includes(d.label) ? d.label : 'both', v => { d.label = v; }));
         }
         if (kind === 'values') {
-            hint(t('Die Zahlen kommen aus allen Messungen dieser Ebene am Fund, wie im Bildbetrachter. Misst du später nach, stehen hier die neuen.'));
+            hint(t('Die Zahlen kommen aus allen Fotos dieses Fundes, wie im Bildbetrachter. Misst du später nach, stehen hier die neuen.'));
             // The structure's three lines, then one per part measure of the layer.
-            const partKeys = partsOf(pics, d.layer).map(p => 'part:' + p);
+            const partKeys = [...new Set([...partsOf(pics, d.layer, d.mark).map(p => 'part:' + p), ...d.lines.filter(k => k.startsWith('part:'))])];
             const order = [...VALUE_KEYS, ...partKeys];
             // A layer that is only counted has no lengths to choose among: its lines are the counts' (countLines).
             if (rowsOf(pics, d.layer).length > 0 || partKeys.length > 0) ticks(t('Welche Zeilen'),
@@ -5048,15 +5081,15 @@ export function mountPlates(host) {
                 [['bent', t('gebogen')], ['straight', t('klassisch')]],
                 straightOf(d, host.style()) ? 'straight' : 'bent', v => { d.straight = v === 'straight'; }));
         }
-        /* WHICH OF THE LAYER'S MEASURES, by mark — as the photo window's
-           „Zeigen" (07.10.2026): all, one kind, or the unmarked. Only where
-           the layer's measures carry a mark; the row of spores too, so a
-           plate can line up the chrysocystidia alone. */
-        const marks = whole && (kind === 'values' || kind === 'plot' || kind === 'row') ? marksOf(pics, d.layer) : [];
-        if (marks.length > 0) {
+        /* WHICH SERIES (measureseries.js) — one, or all of the layer: what a
+           block of before 29.12.2026 shows, and what one asks for where the
+           numbers are meant together. Only where the layer has more than one. */
+        const marks = cropRow || !['values', 'plot', 'row'].includes(kind) ? [] : marksOf(pics, d.layer)
+            .filter(mark => mark === d.mark || kind === 'values' || rowsFor(pics, { ...d, mark }, styleNow()).length > 0);
+        if (marks.length > 1) {
             selBox.append(choiceLine(t('Zeigen'),
-                [['*', t('Alle')], ...marks.map(mark => [mark, vocab(mark)]), ['', t('ohne Merkmal')]],
-                typeof d.mark === 'string' ? d.mark : '*', v => { d.mark = v === '*' ? null : v; }));
+                [...marks.map(mark => [mark === '' ? '=' : mark, seriesName(seriesKey(d.layer, mark))]), ['*', t('Alle zusammen')]],
+                typeof d.mark === 'string' ? d.mark || '=' : '*', v => { d.mark = v === '*' ? null : v === '=' ? '' : v; }));
         }
         if (kind === 'row') {
             if (d.count === true) {
@@ -5179,6 +5212,18 @@ export function mountPlates(host) {
         return b;
     }
 
+    /* A tick names one series alone (measureseries.js, seriesTick), a writing
+       layer by its plain name as ever: it has no series to tell apart. */
+    const layerTicked = (list, key) => {
+        const { label, mark } = seriesSplit(key);
+        return seriesTicked(list, { label, mark });
+    };
+    const layerTickSet = (list, key, on, here) => {
+        if (seriesCategory(key) !== null || seriesSplit(key).mark !== '') return seriesTickSet(list, key, on, here);
+        const others = list.filter(n => n !== key);
+        return on ? [...others, key] : others;
+    };
+
     /**
      * WHICH LAYERS' WRITING THE PICTURE SHOWS (08.10.2026: „Eine
      * Schrift sitzt auf einer Messebene. Und ich kann mehrere Beschriftungen
@@ -5200,20 +5245,19 @@ export function mountPlates(host) {
         const legend = document.createElement('legend');
         legend.textContent = t('Beschriftung zeigen');
         list.append(legend);
-        for (const { layer } of layers) {
+        for (const layer of layers) {
             const l = document.createElement('label');
             l.className = 'choice-row';
             const tick = document.createElement('input');
             tick.type = 'checkbox';
-            tick.checked = (cell.notes ?? []).includes(layer);
+            tick.checked = layerTicked(cell.notes ?? [], layer);
             tick.addEventListener('change', () => {
-                const others = (cell.notes ?? []).filter(n => n !== layer);
-                cell.notes = tick.checked ? [...others, layer] : others;
+                cell.notes = layerTickSet(cell.notes ?? [], layer, tick.checked, layers);
                 render();
             });
             // The layer's name alone (08.10.2026) — what it holds is in the viewer.
             const words = document.createElement('span');
-            words.textContent = vocab(layer);
+            words.textContent = seriesName(layer);
             l.append(tick, words);
             list.append(l);
         }
@@ -5248,14 +5292,13 @@ export function mountPlates(host) {
             l.className = 'choice-row';
             const tick = document.createElement('input');
             tick.type = 'checkbox';
-            tick.checked = (cell.measures ?? []).includes(layer);
+            tick.checked = layerTicked(cell.measures ?? [], layer);
             tick.addEventListener('change', () => {
-                const others = (cell.measures ?? []).filter(n => n !== layer);
-                cell.measures = tick.checked ? [...others, layer] : others;
+                cell.measures = layerTickSet(cell.measures ?? [], layer, tick.checked, layers);
                 render();
             });
             const words = document.createElement('span');
-            words.textContent = vocab(layer);
+            words.textContent = seriesName(layer);
             l.append(tick, words);
             list.append(l);
         }
@@ -5336,7 +5379,7 @@ export function mountPlates(host) {
             /* WRITTEN OUT OR SHORT — Cheilo or Cheilocystidia
                (plateparts.js, labelWord): the medium's tick,
                „abgekürzt", where the name has a short form. */
-            const raw = row ? (typeof cell.block?.crop === 'string' ? '' : cell.block?.layer) : pic?.title;
+            const raw = row ? (typeof cell.block?.crop === 'string' ? '' : rowWord(cell.block)) : pic?.title;
             if (set.on && labelShortens(raw)) {
                 const l = document.createElement('label');
                 l.className = 'choice-row plate-corner-sub';
@@ -5361,7 +5404,7 @@ export function mountPlates(host) {
                     render();
                 });
                 const words = document.createElement('span');
-                words.textContent = t('mit %s', vocab(mark));
+                words.textContent = t('mit %s', markWord(mark));
                 l.append(tick, words);
                 set.subs.append(l);
             }

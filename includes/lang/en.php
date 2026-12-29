@@ -496,8 +496,8 @@ return [
         => 'Please fill in all five fields.',
     'Alle Höhen'
         => 'All elevations',
-    'Alle Messungen der Ebene „%s" dieses Fotos werden entfernt — auch aus der Statistik. Das lässt sich nicht rückgängig machen. Einzelne wählt ein Tipp im Foto aus — das × daneben löscht sie.'
-        => 'All measurements of the layer "%s" of this image will be removed — from the statistics too. This cannot be undone. A tap in the image selects a single one — the × next to it deletes it.',
+    'Auf diesem Foto wird alles gelöscht, was zu „%s" gehört. Es verschwindet auch aus der Statistik. Das lässt sich nicht rückgängig machen. Möchtest du nur eine Messung löschen, klicke sie im Foto an und dann auf das rote Kreuz.'
+        => 'Everything on this photo that belongs to “%s” will be deleted. It disappears from the statistics too. This cannot be undone. To delete only one measurement, click it in the photo and then the red cross.',
     'Alle Migrationen sind eingespielt.'
         => 'All migrations are applied.',
     'Alle neu berechnen'
@@ -4888,22 +4888,41 @@ return [
         => 'Length measured the classic way, straight from end to end',
     'Länge gebogen gemessen, entlang der Linie'
         => 'Length measured bent, along the line',
-    'Merkmal:'
-        => 'Mark:',
-    'Merkmal dieser Messung:'
-        => 'Mark of this measure:',
+    /* The measuring series (assets/js/measureseries.js, 29.12.2026). */
+    'Messreihen'
+        => 'Measuring series',
+    'Unter „%s" ist noch nichts gezählt.'
+        => 'Nothing counted under “%s” yet.',
+    'Gehört zu:'
+        => 'Belongs to:',
+    '+ neue Messreihe'
+        => '+ new series',
+    'Neue Messreihe unter „%s"'
+        => 'New series under “%s”',
+    'Name der Messreihe'
+        => 'Name of the series',
+    'Neuer Name der Messreihe'
+        => 'New name of the series',
+    '„%s" so übernehmen'
+        => 'Take “%s” as it is',
+    'Diese Messreihe %d'
+        => 'This series %d',
+    'Alle zusammen'
+        => 'All together',
+    'Alle zusammen %d'
+        => 'All together %d',
+    'Alle %s %d'
+        => 'All %s %d',
+    'Verschoben. Die Messung gehört jetzt zu „%s".'
+        => 'Moved. The measurement now belongs to “%s”.',
+    'Umbenannt. Die Messreihe heißt jetzt „%s".'
+        => 'Renamed. The series is now called “%s”.',
+    'Die Messreihe heißt jetzt „%s", aber die Tafeln ließen sich nicht anpassen. Lege die Reihe dort neu an.'
+        => 'The series is now called “%s”, but the plates could not be adjusted. Set up the row there again.',
+    'Einige dieser Messungen liegen auf Fotos, die du nicht ändern darfst. Deshalb wurde nichts umbenannt.'
+        => 'Some of these measurements are on photos you may not change. So nothing was renamed.',
     '+ eigenes'
         => '+ own',
-    'z. B. Makrozystide'
-        => 'e.g. macrocystidium',
-    'Eigenes Merkmal'
-        => 'Own mark',
-    'Alle %d'
-        => 'All %d',
-    'ohne Merkmal'
-        => 'without mark',
-    'ohne Merkmal %d'
-        => 'without mark %d',
     'Die Linie misst:'
         => 'The line measures:',
     'Diese Linie misst:'
@@ -8225,8 +8244,8 @@ return [
         => '%s in a row',
     '%s in Reihe (%d)'
         => '%s in a row (%d)',
-    'Die Zahlen kommen aus allen Messungen dieser Ebene am Fund, wie im Bildbetrachter. Misst du später nach, stehen hier die neuen.'
-        => 'The numbers come from all measures of this layer on the find, as in the picture viewer. If you measure more later, the new ones stand here.',
+    'Die Zahlen kommen aus allen Fotos dieses Fundes, wie im Bildbetrachter. Misst du später nach, stehen hier die neuen.'
+        => 'The numbers come from all photos of this find, as in the picture viewer. If you measure more later, the new ones stand here.',
     'Welche Zeilen'
         => 'Which lines',
     'Länge × Breite, mit Bereich'

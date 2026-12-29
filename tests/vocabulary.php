@@ -57,7 +57,22 @@ foreach (array_merge([$shared[1] ?? ''], $cols[1]) as $list) {
 }
 $untold = array_values(array_filter($layers,
     static fn(string $w): bool => !array_key_exists($w, VOCABULARY) && !in_array($w, ['Velum', 'Asci', 'Excipulum', 'Capillitium'], true)));
-check(count($layers) > 15 && $untold === [], 'every measuring layer has a table entry' . ($untold ? ' — missing: ' . implode(', ', $untold) : ''));
+check($untold === [], 'every measuring category has a table entry' . ($untold ? ' — missing: ' . implode(', ', $untold) : ''));
+// The categories and the names a series is offered (measureseries.js, 29.12.2026).
+$ms = (string) file_get_contents(__DIR__ . '/../assets/js/measureseries.js');
+$listed = static function (string $name) use ($ms): array {
+    preg_match('/const ' . $name . ' = [\[{](.*?)\n?[\]}];/su', $ms, $block);
+    preg_match_all("/'([^']+)'/u", $block[1] ?? '', $w);
+    return $w[1];
+};
+$categories = $listed('CATEGORIES');
+sort($categories);
+$menu = $layers;
+sort($menu);
+check(count($menu) === 13 && $menu === $categories, 'the menu offers the thirteen categories, each once');
+$offered = array_merge($listed('FINER'), $listed('WORDS'));
+$untold = array_values(array_filter($offered, static fn(string $w): bool => !array_key_exists($w, VOCABULARY)));
+check(count($offered) > 30 && $untold === [], 'every name a series is offered has a table entry' . ($untold ? ' — missing: ' . implode(', ', $untold) : ''));
 // No word turns into another stored word — the way back would be ambiguous.
 $shown = array_map(static fn(array $f): string => mb_strtolower($f[0]), VOCABULARY);
 check(count(array_unique($shown)) === count($shown)

@@ -767,21 +767,29 @@ function report_measures(array $p, array $straight = []): void
     );
     foreach (measure_labels($pictures) as $label) {
         $rows = measure_rows($pictures, $label, in_array($label, $straight, true));
-        $lines = measure_summary($rows);
-        report_measure_layer($label, $rows, $lines, $straight);
-        /* THE PART MEASURES under the structure (07.10.2026): germ pore,
-           ornament, sterigma … one line each — and in a layer that holds
-           nothing else (a basidium's sterigmata), they stand on their own. */
-        foreach (measure_part_lines(measure_part_rows($pictures, $label)) as $part => $line) {
-            report_measure_line(vocab($label) . ' · ' . vocab($part), [$line]);
+        $parts = measure_part_rows($pictures, $label);
+        /* EACH SERIES ITS OWN LINE (29.12.2026, measure_series_name): the
+           spores without a perispore and those with one are two answers, and
+           a line over both would be the size of neither. Until that day a
+           line over the whole label stood first and its marks below. */
+        foreach (measure_marks([...$rows, ...$parts]) as $mark) {
+            $name = measure_series_name($label, $mark);
+            report_measure_series($name, $label, measure_rows_marked($rows, $mark), $straight);
+            /* THE PART MEASURES under the structure (07.10.2026): germ pore,
+               ornament, sterigma … one line each — and in a series that holds
+               nothing else (a basidium's sterigmata), they stand on their own. */
+            foreach (measure_part_lines(measure_rows_marked($parts, $mark)) as $part => $line) {
+                report_measure_line($name . ' · ' . vocab($part), [$line]);
+            }
         }
     }
 }
 
-/** A layer's own numbers: the structure's line, how its lengths were read,
- *  and a line per mark. Nothing when the layer holds no structure. */
-function report_measure_layer(string $label, array $rows, array $lines, array $straight): void
+/** One series' own numbers: the structure's line and how its lengths were
+ *  read. Nothing when the series holds no structure. */
+function report_measure_series(string $name, string $label, array $rows, array $straight): void
 {
+    $lines = measure_summary($rows);
     if ($lines === []) {
         return;
     }
@@ -794,22 +802,7 @@ function report_measure_layer(string $label, array $rows, array $lines, array $s
             : t('Länge gebogen gemessen, entlang der Linie');
     }
     // The words international, the comparisons above on the stored ones (includes/vocabulary.php).
-    report_measure_line(vocab($label), $lines);
-    /* EACH MARK ITS OWN LINE under the layer's (07.10.2026) — the same
-       measures again, only their kind: the photo window's „Zeigen" for
-       paper. The unmarked ones get theirs only beside marked ones. */
-    $marks = array_values(array_unique(array_filter(array_column($rows, 'mark'))));
-    if ($marks === []) {
-        return;
-    }
-    $unmarked = array_values(array_filter($rows, static fn(array $r): bool => $r['mark'] === ''));
-    foreach ($marks as $mark) {
-        $own = array_values(array_filter($rows, static fn(array $r): bool => $r['mark'] === $mark));
-        report_measure_line(vocab($label) . ' (' . vocab($mark) . ')', measure_summary($own));
-    }
-    if ($unmarked !== []) {
-        report_measure_line(vocab($label) . ' (' . t('ohne Merkmal') . ')', measure_summary($unmarked));
-    }
+    report_measure_line($name, $lines);
 }
 
 /** One label's line: the main numbers, the rest quiet behind them. */

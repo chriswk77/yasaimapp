@@ -47,9 +47,9 @@ help_table([
     [t('**Text**, **Pfeil**'), t('Beschriften das Foto. Wähle dafür unter „Messung“ die Zeile „Beschriftung“. Beim Pfeil setzt der erste Klick die Spitze.'), '{Q} {W}'],
 ]);
 help_p(
-    t('YASAIMAPP bietet nur die Werkzeuge an, die zum gewählten Merkmal passen. **Fast alle brauchen zuerst einen Maßstab** ([[massstab]]). Ohne ihn gehen nur „Lamellen zählen“, „Bildausschnitt“, „Text“ und „Pfeil“.'),
+    t('YASAIMAPP bietet nur die Werkzeuge an, die zur gewählten Messung passen. **Fast alle brauchen zuerst einen Maßstab** ([[massstab]]). Ohne ihn gehen nur „Lamellen zählen“, „Bildausschnitt“, „Text“ und „Pfeil“.'),
     t('**Eine Messung ändern:** Klicke ohne Werkzeug auf die Linie ({A} legt das Werkzeug weg) und ziehe an den Punkten. **Das rote Kreuz löscht sie sofort**, ohne Rückfrage.'),
-    t('**„Merkmal“** über dem Foto unterscheidet innerhalb einer Messung, zum Beispiel Leptozystiden von Lamprozystiden. „Die Linie misst“ sagt bei einer Strecke, was gemessen wird, etwa den Keimporus oder die Ornamenthöhe. Nur dann zählt die Strecke in der Statistik.'),
+    t('**Messreihen:** Willst du etwas getrennt auswerten, zum Beispiel Sporen mit und ohne Perispor, lege mit dem Plus in der Kopfzeile eine eigene Messreihe an und gib ihr einen Namen. Der Stift benennt eine Messreihe um. „Die Linie misst“ sagt bei einer Strecke, was gemessen wird, etwa den Keimporus oder die Ornamenthöhe. Nur dann zählt die Strecke in der Statistik.'),
 );
 help_hint(t('**Der weiteste Punkt:** Halte beim Setzen des zweiten Endes die rechte Maustaste gedrückt und fahre um das Ende der Spore. YASAIMAPP merkt sich die am weitesten entfernte Stelle und setzt den Punkt beim Loslassen dorthin. {M} blendet alle Zeichnungen aus und wieder ein.'));
 

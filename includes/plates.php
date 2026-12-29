@@ -504,7 +504,8 @@ function plate_notes(mixed $notes): array
 /** A measures' layer by its name — a word the person chose, kept short. */
 function plate_layer(mixed $layer): ?string
 {
-    $layer = is_string($layer) ? mb_substr(trim($layer), 0, 80) : '';
+    // Room for a series' tick: a label, a line break, its mark (measureseries.js, seriesTick; 29.12.2026).
+    $layer = is_string($layer) ? mb_substr(trim($layer), 0, 120) : '';
     return $layer === '' ? null : $layer;
 }
 
@@ -522,11 +523,12 @@ function plate_value_lines(mixed $lines): array
     return [...array_values(array_intersect(PLATE_LINES, $lines)), ...array_values(array_unique($parts))];
 }
 
-/** Which of a layer's measures a values text or a block shows: null all of
- *  them, '' the unmarked, else one mark (measureMark in measurestats.js). */
+/** Which of a label's measures a values text or a block shows: null all of
+ *  them, '' the unnamed series, else the series of that mark
+ *  (assets/js/measureseries.js). As long as photos.php lets a mark be. */
 function plate_mark(mixed $mark): ?string
 {
-    return is_string($mark) ? mb_substr(trim($mark), 0, 40) : null;
+    return is_string($mark) ? mb_substr(trim($mark), 0, 60) : null;
 }
 
 /** A block from the measures — the distribution or the row of one layer. */
@@ -759,6 +761,18 @@ function plates_crop_rename(PDO $pdo, int $userId, int $pointId, string $layer, 
     if ($layer === null || $from === null || $to === null || $from === $to) {
         return 0;
     }
+    return plates_each_node($pdo, $pointId, static fn(object $root): bool => plate_crop_rename_node($root, $layer, $from, $to));
+}
+
+/**
+ * Every page of every plate of a find through one change, stored where it
+ * changed something — what follows a renaming in the photo window.
+ *
+ * @param callable(object): bool $change on a page's root node, true where it changed it
+ * @return int how many plates changed
+ */
+function plates_each_node(PDO $pdo, int $pointId, callable $change): int
+{
     $stmt = $pdo->prepare('SELECT id, layout FROM map_plates WHERE point_id = ?');
     $stmt->execute([$pointId]);
     $changed = 0;
@@ -772,7 +786,7 @@ function plates_crop_rename(PDO $pdo, int $userId, int $pointId, string $layer, 
         $hit = false;
         foreach ($layout->pages as $page) {
             if (is_object($page) && is_object($page->root ?? null)) {
-                $hit = plate_crop_rename_node($page->root, $layer, $from, $to) || $hit;
+                $hit = $change($page->root) || $hit;
             }
         }
         if ($hit) {
@@ -823,6 +837,104 @@ function plate_crop_rename_node(object $n, string $layer, string $from, string $
     foreach (is_array($n->items ?? null) ? $n->items : [] as $item) {
         if (is_object($item) && ($item->kind ?? '') === 'inset' && is_object($item->cell ?? null)) {
             $hit = plate_crop_rename_node($item->cell, $layer, $from, $to) || $hit;
+        }
+    }
+    return $hit;
+}
+
+/**
+ * A SERIES OF MEASURES WAS RENAMED, joined into another, or stopped being the
+ * only one of its label (29.12.2026) — every plate of the find follows, for
+ * the reasons plates_crop_rename() gives. TWIN of plateSeriesFollow() in
+ * assets/js/measureseries.js, which says what each step is for; the browser
+ * does the same to the plate that is open.
+ *
+ * @param array{layer: string, mark: string} $from
+ * @param array{layer: string, mark: string} $to
+ * @param bool $alone the series was the only one of its label: a block that says „all of the label" now names it
+ * @return int how many plates changed
+ */
+function plates_series_follow(PDO $pdo, int $userId, int $pointId, array $from, array $to, bool $alone): int
+{
+    if (!plates_ready($pdo)) {
+        return 0;
+    }
+    if (!point_in_circle($pdo, $userId, $pointId)) {
+        throw new InvalidArgumentException(t('Tafeln machen der Besitzer und die Mitbesitzer eines Funds.'));
+    }
+    $read = static function (array $s): ?array {
+        $layer = plate_layer($s['layer'] ?? null);
+        return $layer === null ? null : ['layer' => $layer, 'mark' => plate_mark($s['mark'] ?? '') ?? ''];
+    };
+    $from = $read($from);
+    $to = $read($to);
+    if ($from === null || $to === null) {
+        return 0;
+    }
+    return plates_each_node($pdo, $pointId, static fn(object $root): bool => plate_series_follow($root, $from, $to, $alone));
+}
+
+/** The entry of a picture cell's ticks for one series alone — seriesTick(). */
+function plate_series_tick(array $series): string
+{
+    return $series['layer'] . "\n" . ($series['mark'] === '' ? '=' : $series['mark']);
+}
+
+/** One node of a page, its kids and the cells lying on it as insets — true where something followed. */
+function plate_series_follow(object $n, array $from, array $to, bool $alone): bool
+{
+    $hit = false;
+    if (($n->t ?? '') === 'split') {
+        foreach (is_array($n->kids ?? null) ? $n->kids : [] as $kid) {
+            if (is_object($kid)) {
+                $hit = plate_series_follow($kid, $from, $to, $alone) || $hit;
+            }
+        }
+        return $hit;
+    }
+    $block = static function (mixed $d) use ($from, $to, $alone, &$hit): void {
+        if (!is_object($d) || !in_array($d->kind ?? '', ['values', 'plot', 'row'], true)
+            || is_string($d->crop ?? null) || ($d->layer ?? null) !== $from['layer']) {
+            return;
+        }
+        $mark = $d->mark ?? null;
+        if (is_string($mark) ? $mark !== $from['mark'] : !$alone) {
+            return;
+        }
+        if ($d->layer === $to['layer'] && $mark === $to['mark']) {
+            return;
+        }
+        $d->layer = $to['layer'];
+        $d->mark = $to['mark'];
+        $hit = true;
+    };
+    $block($n->block ?? null);
+    $old = plate_series_tick($from);
+    $new = plate_series_tick($to);
+    foreach (['notes', 'measures'] as $key) {
+        if (!is_array($n->$key ?? null)) {
+            continue;
+        }
+        $list = array_values(array_unique(array_map(
+            static fn(mixed $entry): mixed => $entry === $old || ($alone && $entry === $from['layer']) ? $new : $entry, $n->$key)));
+        if ($list !== $n->$key) {
+            $n->$key = $list;
+            $hit = true;
+        }
+    }
+    // The bracket behind a name: the old word stays beside the new one, a word no measure carries is not shown.
+    if ($from['mark'] !== '' && $to['mark'] !== '' && $from['mark'] !== $to['mark'] && is_array($n->labelMarks ?? null)
+        && in_array($from['mark'], $n->labelMarks, true) && !in_array($to['mark'], $n->labelMarks, true)) {
+        $n->labelMarks[] = $to['mark'];
+        $hit = true;
+    }
+    foreach (is_array($n->items ?? null) ? $n->items : [] as $item) {
+        if (is_object($item) && ($item->kind ?? '') === 'inset') {
+            if (is_object($item->cell ?? null)) {
+                $hit = plate_series_follow($item->cell, $from, $to, $alone) || $hit;
+            }
+        } else {
+            $block($item);
         }
     }
     return $hit;

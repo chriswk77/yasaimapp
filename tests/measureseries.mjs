@@ -1,0 +1,122 @@
+/**
+ * Tests the categories and series of the measures
+ * (assets/js/measureseries.js, 29.12.2026): what a typed name becomes, how a
+ * series is shown, and what a plate does when one is renamed. The names are
+ * held by tests/measures.php too, the plate's following by tests/plates.php —
+ * the server's twins.
+ *
+ *   node tests/measureseries.mjs
+ */
+
+import {
+    CATEGORIES, categoryOf, seriesKey, seriesSplit, seriesOf, seriesSet, seriesName, seriesTypedAs, seriesTyped, seriesWords,
+    seriesSuggest, seriesSort, seriesIn, seriesTick, seriesTicked, seriesTickSet, plateSeriesFollow,
+} from '../assets/js/measureseries.js';
+
+let failed = 0;
+function check(b, what) {
+    if (b) { console.log(`  ok    ${what}`); } else { failed++; console.log(`  FAILED: ${what}`); }
+}
+const is = (got, want, what) => check(JSON.stringify(got) === JSON.stringify(want), `${what}${JSON.stringify(got) === JSON.stringify(want) ? '' : ` — got ${JSON.stringify(got)}`}`);
+
+console.log('Categories');
+check(CATEGORIES.length === 13 && new Set(CATEGORIES).size === 13, 'thirteen of them');
+is(['Cheilozystiden', 'Huthaare', 'Myzel', 'Skeletthyphen', 'Sporen'].map(categoryOf), ['Zystiden', 'Haare', 'Hyphen', 'Hyphen', 'Sporen'],
+    'the labels of before stand in their category');
+is([categoryOf('Beschriftung'), categoryOf('Mein Merkmal')], [null, null], 'a writing layer and a word of one\'s own have none');
+
+console.log('\nThe name of a series — the same words as tests/measures.php');
+for (const [label, mark, shown] of [
+    ['Sporen', '', 'Spores'], ['Sporen', 'without Perispor', 'Spores · without Perispor'],
+    ['Cheilozystiden', '', 'Cheilocystidia'], ['Cheilozystiden', 'Lamprozystide', 'Cheilocystidia · Lamprocystidium'],
+    ['Zystiden', '=Lamprozystiden', 'Lamprocystidia'], ['Cheilozystiden', '=Pleuro mit Kristallen', 'Pleuro mit Kristallen'],
+    ['Mein Merkmal', 'groß', 'Mein Merkmal · groß'],
+]) is(seriesName(seriesKey(label, mark)), shown, `„${shown}"`);
+is(seriesSplit(seriesKey('Sporen', 'a · b')), { label: 'Sporen', mark: 'a · b' }, 'key and back');
+is(seriesOf({ type: 'rect' }), 'Sporen', 'a measure of before the labels is a spore');
+is(seriesOf({ type: 'crop', label: 'Asci', mark: 'x' }), 'Ausschnitte', 'a cutout belongs to no series');
+is(seriesSet(seriesSet({ type: 'line' }, 'Sporen\nlarge'), 'Asci'), { type: 'line', label: 'Asci' }, 'moved into an unnamed series, the mark goes');
+
+console.log('\nA new series, typed');
+const fresh = (typed, category, existing = []) => seriesTyped(typed, category, { existing });
+is(fresh('without Perispor', 'Sporen'), 'Sporen\nwithout Perispor', 'an addition stands behind the spores — „Perispor" does not name them');
+is(fresh('Spores · with Perispor', 'Sporen'), 'Sporen\nwith Perispor', 'their word typed along is not there twice');
+is(fresh('Sporen · mit Perispor', 'Sporen'), 'Sporen\nmit Perispor', '… nor the German one');
+is(fresh('Spores without Perispor', 'Sporen'), 'Sporen\n=Spores without Perispor', 'a name that says „spores" itself is the whole name');
+is(fresh('Ascospores', 'Sporen'), 'Sporen\n=Ascospores', '… and so is „Ascospores"');
+is(fresh('large', 'Asci'), 'Asci\nlarge', '„Asci · large"');
+is(fresh('Cheilocystidia', 'Zystiden'), 'Cheilozystiden', 'a finer label is that label: new measures join the old ones');
+is(fresh('cheilozystiden', 'Zystiden', ['Cheilozystiden']), 'Cheilozystiden', '… in German and small letters too');
+is(fresh('Lamprocystidia', 'Zystiden'), 'Zystiden\n=Lamprozystiden', 'a kind stands alone, stored as the table has it');
+is(fresh('Pleuro mit Kristallen', 'Zystiden'), 'Zystiden\n=Pleuro mit Kristallen', '„Pleuro" names a cystidium');
+is(fresh('mit Kristallen', 'Zystiden'), 'Zystiden\nmit Kristallen', 'without it „Cystidia" goes in front');
+is(fresh('Setae', 'Haare'), 'Haare\n=Seten', 'setae among the hairs');
+is(fresh('  = large   ones ', 'Asci'), 'Asci\nlarge ones', 'the sign itself cannot be typed, blanks are one');
+is([fresh('', 'Asci'), fresh('   ', 'Asci'), fresh(' = ', 'Asci')], [null, null, null], 'nothing typed is no name');
+is(fresh('Without perispor', 'Sporen', ['Sporen', 'Sporen\nwithout Perispor']), 'Sporen\nwithout Perispor', 'a name the find has already is that series');
+is(fresh('Spores', 'Sporen', ['Sporen\nlarge']), 'Sporen', 'the category\'s word is the unnamed series');
+is(fresh('Lamprocystidia', 'Zystiden', ['Cheilozystiden\n=Lamprozystiden']), 'Cheilozystiden\n=Lamprozystiden', '… by the name one reads, whatever lies beneath');
+
+console.log('\nOne renamed keeps its label');
+const renamed = (typed, label, existing = []) => seriesTyped(typed, categoryOf(label), { label, existing });
+is(renamed('without Perispor', 'Sporen'), 'Sporen\nwithout Perispor', 'the ordinary spore series gets its name');
+is(renamed('Spores', 'Sporen'), 'Sporen', '… and loses it again');
+is(renamed('Lamprocystidia', 'Cheilozystiden'), 'Cheilozystiden\n=Lamprozystiden', 'a new whole name, the same label below');
+is(renamed('Pleurocystidia', 'Cheilozystiden'), 'Cheilozystiden\n=Pleurozystiden', '… even another place\'s name');
+is(renamed('glatt', 'Cheilozystiden'), 'Cheilozystiden\nglatt', '„Cheilocystidia · glatt"');
+is(renamed('Cheilocystidia · Lampro glatt', 'Cheilozystiden'), 'Cheilozystiden\nLampro glatt', 'what stands in the field, edited at its end');
+is(renamed('Pleurocystidia', 'Cheilozystiden', ['Pleurozystiden']), 'Pleurozystiden', 'the name of another series joins it');
+for (const [key, typed] of [['Sporen\nlarge', 'large'], ['Sporen', 'Spores'], ['Cheilozystiden\nLamprozystide', 'Cheilocystidia · Lamprocystidium'], ['Zystiden\n=Lamprozystiden', 'Lamprocystidia']]) {
+    is(seriesTypedAs(key), typed, `one types „${typed}"`);
+}
+
+console.log('\nSuggestions while typing');
+const words = ['ohne Kristalle', ...seriesWords('Zystiden')];
+is(seriesSuggest('che', words)[0], 'Cheilocystidia', '„che" and Enter');
+is(seriesSuggest('kris', words), ['ohne Kristalle'], 'a word inside a name of one\'s own is found');
+is(seriesSuggest('lep', words)[0], 'Leptocystidia', '… and the beginning goes before the middle');
+is(seriesSuggest('', ['a', 'A', 'b'], 8), ['a', 'b'], 'an empty field shows them all, each once');
+is(seriesSuggest('xyz', words), [], 'nothing fits: no list');
+
+console.log('\nTheir order');
+is(seriesSort(['Hyphen Stiel', 'Zystiden\n=X', 'Cheilozystiden\nLamprozystide', 'Sporen\nb', 'Cheilozystiden', 'Mein Merkmal', 'Sporen', 'Sporen\na', 'Beschriftung', 'Pileozystiden']),
+    ['Sporen', 'Sporen\nb', 'Sporen\na', 'Zystiden\n=X', 'Pileozystiden', 'Cheilozystiden', 'Cheilozystiden\nLamprozystide', 'Hyphen Stiel', 'Mein Merkmal', 'Beschriftung'],
+    'by category, the places from the outside in, the unnamed first, the rest as met');
+is(seriesIn([{ type: 'line', label: 'Asci', mark: 'large' }, { type: 'crop', label: 'Asci' }, { type: 'rect' }]), ['Sporen', 'Asci\nlarge'], 'the series of a picture, its cutouts aside');
+
+console.log('\nWhat a plate\'s picture ticks');
+const M = (label, mark) => ({ type: 'rect', label, ...(mark ? { mark } : {}) });
+check(seriesTicked(['Sporen'], M('Sporen', 'large')) && seriesTicked(['Sporen'], M('Sporen')), 'an old entry goes on meaning the whole label');
+check(seriesTicked(['Sporen\n='], M('Sporen')) && !seriesTicked(['Sporen\n='], M('Sporen', 'large')), 'the unnamed series alone');
+const here = ['Sporen', 'Sporen\nlarge', 'Asci'];
+is(seriesTickSet(['Sporen', 'Beschriftung'], 'Sporen\nlarge', false, here), ['Sporen\n=', 'Beschriftung'], 'one switched off: the old entry is taken apart first');
+is(seriesTickSet([], 'Asci', true, here), ['Asci\n='], 'one switched on');
+is(seriesTickSet(['Asci\n='], 'Asci', true, here), ['Asci\n='], '… once');
+
+console.log('\nA plate follows — the same cases as tests/plates.php');
+const page = () => ({ pages: [{ root: { t: 'split', kids: [
+    { t: 'cell', block: { kind: 'row', layer: 'Sporen', mark: null }, items: [
+        { kind: 'values', layer: 'Sporen', mark: '' }, { kind: 'inset', cell: { t: 'cell', block: { kind: 'plot', layer: 'Sporen', mark: 'large' } } }] },
+    { t: 'cell', pic: 'photo:1', block: null, notes: ['Beschriftung'], measures: ['Sporen', 'Asci\nlarge'], labelMarks: ['large'], items: [] },
+    { t: 'cell', block: { kind: 'row', layer: 'Ausschnitte', crop: 'Sporen' }, items: [] },
+] } }] });
+const kids = (l) => l.pages[0].root.kids;
+let l = page();
+check(plateSeriesFollow(l, { from: 'Sporen', to: 'Sporen\nwithout Perispor', alone: true })
+    && kids(l)[0].block.mark === 'without Perispor' && kids(l)[0].items[0].mark === 'without Perispor'
+    && kids(l)[0].items[1].cell.block.mark === 'large', 'the only series renamed: a row of the whole label and the unnamed values follow, another mark stays');
+is([kids(l)[1].measures, kids(l)[1].notes, kids(l)[2].block.crop], [['Sporen\nwithout Perispor', 'Asci\nlarge'], ['Beschriftung'], 'Sporen'], '… the picture\'s tick too, the writing and the cutouts stay');
+l = page();
+check(plateSeriesFollow(l, { from: 'Sporen', to: 'Sporen\nwithout Perispor', alone: false })
+    && kids(l)[0].block.mark === null && kids(l)[0].items[0].mark === 'without Perispor' && kids(l)[1].measures[0] === 'Sporen',
+'one of several renamed: what shows the whole label goes on showing all of it');
+l = page();
+check(plateSeriesFollow(l, { from: 'Sporen', to: 'Sporen', alone: true }) && kids(l)[0].block.mark === '' && kids(l)[1].measures[0] === 'Sporen\n='
+    && !plateSeriesFollow(l, { from: 'Sporen', to: 'Sporen', alone: true }), 'a second series beside the only one: „all of it" becomes „this one", and once is enough');
+l = page();
+check(plateSeriesFollow(l, { from: 'Sporen\nlarge', to: 'Sporen\n=Macrospores', alone: false })
+    && kids(l)[0].items[1].cell.block.mark === '=Macrospores', 'an inset\'s block follows');
+is(kids(l)[1].labelMarks, ['large', '=Macrospores'], 'the bracket behind a picture\'s name gets the new word beside the old');
+
+console.log(failed ? `\n${failed} failed.` : '\nAll good.');
+process.exit(failed ? 1 : 0);

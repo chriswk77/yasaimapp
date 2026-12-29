@@ -1357,14 +1357,18 @@ function photo_measures_write(array $d): ?array
                 }
             }
         }
-        /* THE MARK — what kind of the layer's structure the rectangle
-           frames, beside where it sits (07.10.2026: a
-           chrysocystidium is a pleurocystidium and a chrysocystidium).
-           User content like the label, German and verbatim; only a
-           rectangle carries one, since only a rectangle counts. */
-        $mark = $type === 'rect' ? trim((string) ($m['mark'] ?? '')) : '';
-        if ($mark !== '') {
-            $clean['mark'] = mb_substr($mark, 0, 40);
+        /* THE MARK — with the label it says which SERIES the measure belongs
+           to (assets/js/measureseries.js, 29.12.2026: „eine individuell
+           benennbare Messreihe"). User content like the label, verbatim; one
+           that begins with „=" is a whole name, any other an addition to the
+           label's word. EVERY KIND OF MEASURE carries one since that day, not
+           the rectangle alone (07.10.2026, when a mark only narrowed the
+           statistics): a germ pore measured on the spores with a perispore
+           belongs to their series, and a frame of pores to its own. A cutout
+           is no measure and is sorted by its name. */
+        $mark = $type === 'crop' ? '' : trim(preg_replace('/\s+/u', ' ', (string) ($m['mark'] ?? '')) ?? '');
+        if ($mark !== '' && $mark !== '=') {
+            $clean['mark'] = mb_substr($mark, 0, 60);
         }
         /* THE PART a line measures (07.10.2026): the germ pore,
            the ornament's height, an oil drop, a sterigma, a cystidium's

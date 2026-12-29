@@ -9,6 +9,10 @@
  *   GET  measure_style.php?point=<find>
  *                            {air: {label: percent}} — one's own margins on
  *                            that find, {} before 0156 or without any
+ *   GET  measure_style.php?series=1
+ *                            {series: [{label, mark}, …]} — the names one has
+ *                            given one's measuring series, the most used
+ *                            first; offered while one types the next
  *   POST measure_style.php   {micro_shrink_warned: 1}
  *                            the shrink warning waved off for good
  *   POST measure_style.php   {plate: {gutter?, gutter_color?, text_pt?, details_pt?, values_pt?}}
@@ -47,12 +51,43 @@ declare(strict_types=1);
 
 require __DIR__ . '/_start.php';
 require_once __DIR__ . '/../../includes/photos.php';
+require_once __DIR__ . '/../../includes/measures.php';
 require_once __DIR__ . '/../../includes/point_owners.php';
 
 if (!column_exists($pdo, 'map_users', 'measure_style')) {
     json_error(t('Das braucht die Migration 0091 — sie ist noch nicht eingespielt.'), 503);
 }
 $userId = (int) $me['id'];
+
+/* THE NAMES OF ONE'S OWN SERIES (29.12.2026, assets/js/measureseries.js):
+   read out of the measures themselves, on the voucher photos and the cloud
+   recordings one took. No list is kept beside them: a name no measure carries
+   any more is not offered any more, and nobody has to tidy anything. The
+   LIKE keeps the few pictures whose measures have a mark apart from the
+   thousands that have none; JSON writes the key exactly so. */
+if ($method === 'GET' && isset($_GET['series'])) {
+    $seen = [];
+    foreach (['map_photos', 'map_cloud_files'] as $table) {
+        if (!column_exists($pdo, $table, 'measures')) {
+            continue;
+        }
+        $stmt = $pdo->prepare("SELECT measures FROM $table WHERE user_id = ? AND measures LIKE '%\"mark\"%' ORDER BY id DESC LIMIT 2000");
+        $stmt->execute([$userId]);
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $json) {
+            foreach (json_decode((string) $json, true) ?: [] as $m) {
+                if (is_array($m) && measure_mark($m) !== '') {
+                    $key = measure_label($m) . "\n" . measure_mark($m);
+                    $seen[$key] = ($seen[$key] ?? 0) + 1;
+                }
+            }
+        }
+    }
+    arsort($seen);
+    json_response(['series' => array_map(static function (string $key): array {
+        [$label, $mark] = explode("\n", $key, 2);
+        return ['label' => $label, 'mark' => $mark];
+    }, array_slice(array_map(strval(...), array_keys($seen)), 0, 300))]);
+}
 
 /* THE MARGINS OF ONE FIND (0156) — read when its pictures open. A find one
    may not see answers like one without margins: nothing to tell. */

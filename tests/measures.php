@@ -69,6 +69,20 @@ $markedPictures = [['scale' => $scale, 'measures' => [$rect + ['mark' => 'Chryso
 $markRows = measure_rows($markedPictures, 'Sporen');
 check(array_column($markRows, 'mark') === ['Chrysozystide', '', ''], 'each row says its mark, the unmarked an empty one — a cutout too');
 check(measure_mark(['mark' => 7]) === '' && measure_mark([]) === '', 'anything but a word is no mark');
+check(measure_marks([['mark' => 'large'], ['mark' => ''], ['mark' => 'large'], ['mark' => 'small']]) === ['', 'large', 'small'],
+    'the series of a label: the unnamed first, the others as met');
+check(count(measure_rows_marked($markRows, '')) === 2 && count(measure_rows_marked($markRows, 'Chrysozystide')) === 1, 'the rows of one series alone');
+
+echo "A series by its name (29.12.2026) — the same words as tests/measureseries.mjs:\n";
+require_once __DIR__ . '/../includes/vocabulary.php';
+foreach ([
+    ['Sporen', '', 'Spores'], ['Sporen', 'without Perispor', 'Spores · without Perispor'],
+    ['Cheilozystiden', '', 'Cheilocystidia'], ['Cheilozystiden', 'Lamprozystide', 'Cheilocystidia · Lamprocystidium'],
+    ['Zystiden', '=Lamprozystiden', 'Lamprocystidia'], ['Cheilozystiden', '=Pleuro mit Kristallen', 'Pleuro mit Kristallen'],
+    ['Mein Merkmal', 'groß', 'Mein Merkmal · groß'],
+] as [$label, $mark, $shown]) {
+    check(measure_series_name($label, $mark) === $shown, "„$shown\"");
+}
 
 echo "Part measures (07.10.2026):\n";
 // Lines of 50 px (3-4-5) and 10 px at 0.2 µm per px: 10 µm and 2 µm.

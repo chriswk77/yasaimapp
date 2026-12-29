@@ -16,9 +16,10 @@ import { vocab, vocabShortens, plateWord, plateT } from './vocabulary.js';
 import { iconHtml } from './icons.js';
 import { developEmpty, developRenderer, geoSet, geoView, aiPatchesFor } from './develop.js';
 import {
-    measureLabel, measurePart, measureRows, rowsMarked, valueLines, spreadText, plotSvg, plotPxPerUm, sporeDraw, sporeOrder, sporeAir, lengthStraight,
+    measureRows, rowsMarked, valueLines, spreadText, plotSvg, plotPxPerUm, sporeDraw, sporeOrder, sporeAir, lengthStraight,
     partRows, partLines, curveSvg, lineDraw, partAir, partDirection, cropNames, cropRows, cropBlock, CROP_LAYER, countRows, countLines, countDraw,
 } from './measurestats.js';
+import { seriesIn, seriesKey, seriesName, seriesSplit, markWhole, markWord } from './measureseries.js';
 
 /* THE DETAILS A FIELD CAN SHOW, in the order they stand — the twin of
    PLATE_DETAILS in includes/plates.php, which drops any key it does not
@@ -513,12 +514,14 @@ export function pictureLabel(pic, cell) {
     const name = labelWord(pic?.title, cell.labelShort);
     if (!name) return '';
     const marks = pictureMarks(pic).filter(mark => (cell.labelMarks ?? []).includes(mark));
-    return labelDoubted(marks.length ? `${name} (${marks.map(vocab).join(', ')})` : name, cell);
+    return labelDoubted(marks.length ? `${name} (${marks.map(m => markWord(m)).join(', ')})` : name, cell);
 }
 
-/** The marks the picture's measures carry, in the order they were first given. */
+/** The marks the picture's measures carry — the names of their series —, in
+ *  the order they were first given; not the one the picture is called by itself. */
 export function pictureMarks(pic) {
-    return [...new Set((pic?.measures ?? []).map(m => (typeof m.mark === 'string' ? m.mark.trim() : '')).filter(Boolean))];
+    return [...new Set((pic?.measures ?? []).map(m => (typeof m.mark === 'string' ? m.mark.trim() : '')).filter(Boolean))]
+        .filter(mark => markWord(mark) !== vocab(pic?.title ?? ''));
 }
 
 /**
@@ -536,18 +539,21 @@ export function pictureMarks(pic) {
 export function rowMediaLabel(rows, full) {
     return [...new Set(rows.map(r => mediaLabel(r.obj?.media, full)).filter(Boolean))].join(' / ');
 }
-/** What may stand in brackets behind a row's name: its part, or its rows' marks. */
+/** What may stand in brackets behind a row's name: its series where that is an addition („without Perispor"), its part, or its rows' marks. */
 export function rowLabelSubs(d, rows) {
     if (typeof d.crop === 'string') return [];
-    if (typeof d.part === 'string' && d.part !== '') return [d.part];
-    return [...new Set(rows.map(r => (typeof r.mark === 'string' ? r.mark.trim() : '')).filter(Boolean))];
+    const own = typeof d.mark === 'string' && d.mark !== '' && !markWhole(d.mark) ? [d.mark] : [];
+    if (typeof d.part === 'string' && d.part !== '') return [...own, d.part];
+    return typeof d.mark === 'string' ? own : [...new Set(rows.map(r => (typeof r.mark === 'string' ? r.mark.trim() : '')).filter(Boolean))];
 }
+/** The word a row is called by, as stored: a series with a whole name of its own („Lamprocystidia") by that, any other by its layer. */
+export const rowWord = (d) => (typeof d.mark === 'string' && markWhole(d.mark) ? d.mark.slice(1) : d.layer);
 /** The row's name as the cell shows it, with the ticked subs behind it. */
 export function rowLabel(d, rows, cell) {
-    const name = typeof d.crop === 'string' ? blockName(d, plateT, w => plateWord(w, cell.labelShort)) : labelWord(d.layer, cell.labelShort);
+    const name = typeof d.crop === 'string' ? blockName(d, plateT, w => plateWord(w, cell.labelShort)) : labelWord(rowWord(d), cell.labelShort);
     if (!name) return '';
     const subs = rowLabelSubs(d, rows).filter(sub => (cell.labelMarks ?? []).includes(sub));
-    return labelDoubted(subs.length ? `${name} (${subs.map(vocab).join(', ')})` : name, cell);
+    return labelDoubted(subs.length ? `${name} (${subs.map(s => markWord(s)).join(', ')})` : name, cell);
 }
 
 /**
@@ -731,31 +737,20 @@ export function detailsHtml(d, values) {
 /** The find's pictures as the sources measureRows() counts over. */
 const sourcesOf = (pics) => [...pics.values()].map(p => ({ kind: p.key, obj: p }));
 
-/** The layers the find holds measures in, „Sporen" first, the rest by name. */
-export function layersOf(pics) {
-    const there = new Set();
-    for (const p of pics.values()) {
-        for (const m of p.measures ?? []) {
-            // Counting frames and sectors make a layer too (18.11.2026): their row and their numbers.
-            if (m.type === 'rect' || m.type === 'crop' || m.type === 'box' || m.type === 'sector' || measurePart(m)) there.add(measureLabel(m));
-        }
-    }
-    // A layer of part measures alone (a basidium's sterigmata) is a layer
-    // too, and so is one holding only picture cutouts (07.10.2026).
-    const names = [...there].filter(l => measureRows(sourcesOf(pics), l).length > 0
-        || partRows(sourcesOf(pics), l).length > 0 || cropNames(sourcesOf(pics), l).length > 0
-        || countRows(sourcesOf(pics), l).length > 0 || countLines(sourcesOf(pics), l).length > 0);
-    return names.sort((a, b) => (a === 'Sporen' ? -1 : b === 'Sporen' ? 1 : a.localeCompare(b, 'de')));
+/* SINCE 29.12.2026 A TILE STANDS FOR A SERIES, not for a layer
+   (measureseries.js): „Spores" and „Spores · without Perispor" each have
+   their numbers, their distribution and their row. A block says which by its
+   `mark`: '' the unnamed series, a name that one; null — as every block was
+   laid down before — all of the layer. */
+
+/** The part measures a layer holds, in the order first met — with a `mark`, that series' alone. */
+export function partsOf(pics, layer, mark = null) {
+    return [...new Set(rowsMarked(partRows(sourcesOf(pics), layer), mark).map(r => r.part))];
 }
 
-/** The part measures a layer holds, in the order first met. */
-export function partsOf(pics, layer) {
-    return [...new Set(partRows(sourcesOf(pics), layer).map(r => r.part))];
-}
-
-/** A layer's counts — frames and sectors — as the rows of a plate's row (countRows). */
-export function countsOf(pics, layer) {
-    return countRows(sourcesOf(pics), layer);
+/** A layer's counts — frames and sectors — as the rows of a plate's row (countRows), or one series'. */
+export function countsOf(pics, layer, mark = null) {
+    return countRows(sourcesOf(pics), layer, mark);
 }
 
 /** The names of a layer's picture cutouts, in the order first met. */
@@ -769,10 +764,11 @@ export function cropsOf(pics, layer) {
 /* SHOWN ONLY, never compared — the words international (vocabulary.js). */
 /* The plate's own label passes its English (plateT, plateWord); the
    editor's tiles and titles keep the app's words. */
-export const blockName = (d, tr = t, word = vocab) => (d.count === true ? `${word(d.layer)} · ${tr('Zählungen')}`
+const seriesWord = (d, word) => seriesName(seriesKey(d.layer, typeof d.mark === 'string' ? d.mark : ''), word);
+export const blockName = (d, tr = t, word = vocab) => (d.count === true ? `${seriesWord(d, word)} · ${tr('Zählungen')}`
     : typeof d.crop === 'string'
     ? (cropBlock(d).crop !== '' ? word(cropBlock(d).crop) : tr('Ausschnitte'))
-    : d.part ? `${word(d.layer)} · ${word(d.part)}` : word(d.layer));
+    : d.part ? `${seriesWord(d, word)} · ${word(d.part)}` : seriesWord(d, word));
 
 /** One layer's measured structures over all the find's pictures — their
  *  bent lengths read straight where `straight` says so (frameValues). */
@@ -792,14 +788,15 @@ export function straightOf(d, style) {
 
 /**
  * The rows a values text or a block shows: its layer, its length reading,
- * and its MARK — null for all of the layer, '' for the unmarked, or one
- * kind („Chrysozystide"), as the photo window's „Zeigen" (07.10.2026).
+ * and its MARK — null for all of the layer, '' for its unnamed series, or
+ * the series of that name (measureseries.js).
  */
 export function rowsFor(pics, d, style) {
+    const mark = typeof d.mark === 'string' ? d.mark : null;
     // A row of picture cutouts (07.10.2026): their rows, in the order cut.
     if (typeof d.crop === 'string') return cropRows(sourcesOf(pics), CROP_LAYER, cropBlock(d).crop);
     // A row of counts (18.11.2026): each frame and sector as photographed, in the order set.
-    if (d.count === true) return countRows(sourcesOf(pics), d.layer);
+    if (d.count === true) return countRows(sourcesOf(pics), d.layer, mark);
     /* A PART'S BLOCK (07.10.2026) shows that part's lines, shaped like the
        structures' rows so the row and its scale need no second geometry:
        a square frame the line's length a side (cropL = cropB), the length
@@ -807,19 +804,38 @@ export function rowsFor(pics, d, style) {
        (partDirection) — drawSporeRow draws such a row with lineDraw. */
     if (typeof d.part === 'string' && d.part !== '') {
         const direction = partDirection(style, d.layer, d.part);
-        return partRows(sourcesOf(pics), d.layer).filter(r => r.part === d.part)
+        return rowsMarked(partRows(sourcesOf(pics), d.layer), mark).filter(r => r.part === d.part)
             .map(r => ({ ...r, L: r.um, B: null, Q: null, cropL: r.um, cropB: r.um, direction }));
     }
-    return rowsMarked(rowsOf(pics, d.layer, straightOf(d, style)), typeof d.mark === 'string' ? d.mark : null);
+    return rowsMarked(rowsOf(pics, d.layer, straightOf(d, style)), mark);
 }
 
-/** The marks a layer's measures carry, in the order first met. */
-export function marksOf(pics, layer) {
-    return [...new Set(rowsOf(pics, layer).map(r => r.mark).filter(Boolean))];
+/** The find's series a plate can show something of, in their order. */
+export function seriesHeld(pics) {
+    const keys = seriesIn([...pics.values()].flatMap(p => p.measures ?? []));
+    return keys.filter((key) => {
+        const { label, mark } = seriesSplit(key);
+        return rowsMarked(rowsOf(pics, label), mark).length > 0 || partsOf(pics, label, mark).length > 0 || countsOf(pics, label, mark).length > 0;
+    });
+}
+/** The marks of a layer's series, the unnamed one as ''. */
+export const marksOf = (pics, layer) => seriesHeld(pics).map(seriesSplit).filter(s => s.label === layer).map(s => s.mark);
+
+/** The part measures a values text prints: its series' own. A TEXT LAID DOWN
+ *  BEFORE 29.12.2026 may show one kind („Chrysocystidium") and have a part
+ *  ticked: parts carried no mark then and stood under every kind, so a ticked
+ *  part its series does not hold is taken from the unnamed ones, or the line
+ *  would go from a finished plate. */
+function valueParts(item, pics) {
+    const all = partRows(sourcesOf(pics), item.layer);
+    if (typeof item.mark !== 'string') return all;
+    const own = rowsMarked(all, item.mark);
+    if (item.mark === '') return own;
+    return [...own, ...rowsMarked(all, '').filter(r => !own.some(o => o.part === r.part))];
 }
 
 /** A values text's lines — the photo window's, the ones the item ticked.
- *  Its name says the mark too, where it shows only one kind.
+ *  Its name says the series too, where it shows only one.
  *
  *  THE PART MEASURES TOO (07.10.2026: „die Werte würde ich
  *  tatsächlich nur einmal machen, aber dafür noch um die Teilmessungen
@@ -836,8 +852,8 @@ export function marksOf(pics, layer) {
 export const PART_GAP = .5;
 
 export function valuesRows(item, rows, pics = null) {
-    const name = typeof item.mark === 'string'
-        ? `${vocab(item.layer)} (${item.mark === '' ? plateT('ohne Merkmal') : vocab(item.mark)})` : vocab(item.layer);
+    const name = typeof item.mark === 'string' && item.mark !== '' && !markWhole(item.mark)
+        ? `${vocab(item.layer)} (${markWord(item.mark)})` : vocab(rowWord(item));
     const lines = valueLines(rows, plateT).filter(l => item.lines.includes(l.key));
     // Spread and outliers after the classic lines — without N, the Q line has it (spreadText).
     const spread = item.lines.includes('spread') ? spreadText(rows, false, plateT) : '';
@@ -855,7 +871,7 @@ export function valuesRows(item, rows, pics = null) {
     const out = lines.map(l => row(l.text, 0));
     if (item.name && out.length > 0) out[0].lead = name + ': ';
     if (pics) {
-        const parts = partLines(partRows(sourcesOf(pics), item.layer));
+        const parts = partLines(valueParts(item, pics));
         let first = true;
         for (const key of item.lines.filter(k => k.startsWith('part:'))) {
             const line = parts.find(p => p.part === key.slice(5));
@@ -871,7 +887,7 @@ export function valuesRows(item, rows, pics = null) {
            a layer's name before them said „Lamellen: Lamellen: …". Only a
            frame's line, which says no kind, takes the name where it opens
            the text. */
-        countLines(sourcesOf(pics), item.layer, plateT).forEach(({ text, named }, i) => {
+        countLines(sourcesOf(pics), item.layer, plateT, typeof item.mark === 'string' ? item.mark : null).forEach(({ text, named }, i) => {
             const r = row(text, i === 0 && out.length > 0 ? 1 : 0);
             if (i === 0 && out.length === 0 && item.name && !named) r.lead = name + ': ';
             out.push(r);

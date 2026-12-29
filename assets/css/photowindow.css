@@ -393,6 +393,7 @@
        (chipsRowSync) gives the switches a row of their own instead. */
     .photo-phone-bar { flex-wrap: wrap; row-gap: .4rem; }
     .photo-phone-bar > .photo-layer-chips { flex-wrap: nowrap; }
+    .photo-phone-bar.is-chips-wrap > .photo-layer-chips { flex-wrap: wrap; }
     .photo-phone-bar.is-chips-below > .photo-layer-chips { order: 9; flex-basis: 100%; flex-wrap: wrap; margin-left: 0; }
     /* THE READ-ONLY NOTE ON A LINE OF ITS OWN, always
        (18.11.2026: „diesen Hinweistext nur in eine neue Zeile bringen, in
@@ -674,7 +675,7 @@
    as the chooser beside them, the shown one in the accent like the
    statistics' order chips; at the desk only. */
 .photo-layer-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin-left: .4rem; }
-.photo-layer-chips .button { height: var(--field-height); }
+.photo-layer-chips .button { height: var(--field-height); white-space: nowrap; }
 .photo-layer-chips .is-active { border-color: var(--accent); color: var(--accent-light); }
 @media (max-width: 860px) { .photo-layer-chips { display: none; } }
 /* A CUTOUT ROW'S SWITCH (photowindow.js, cropChip; 13.12.2026): its
@@ -706,6 +707,58 @@
     .photo-crop-chip.is-active > .photo-crop-chip-edit { visibility: visible; }
     .photo-crop-chip.is-active > .button > .icon { visibility: hidden; }
 }
+/* THE PLUS BEHIND A CATEGORY'S SERIES (photowindow.js, seriesPlus;
+   29.12.2026): a sign alone, so square at the height it stands in. */
+.photo-series-plus > .button { width: var(--field-height); padding: 0; justify-content: center; }
+/* THE FIELD A SERIES GETS ITS NAME IN (seriesfield.js), with the names that
+   fit the letters typed under it. The list lies over what follows and has no
+   scrollbar of its own: eight names at most. Its surface is the menu's, over
+   the picture too — there the line's own white-on-black buttons are for what
+   one operates, and this is a list one reads. */
+.photo-series-field { position: relative; display: inline-flex; pointer-events: auto; }
+.photo-series-field > input[type=text] {
+    height: var(--field-height-small);
+    width: 14rem;
+    font-size: var(--button-font-small);
+    text-align: left;
+}
+.photo-series-list {
+    position: absolute;
+    top: calc(100% + .25rem);
+    left: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    min-width: 100%;
+    width: max-content;
+    max-width: min(24rem, 90vw);
+    padding: .25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--ground-2);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .35);
+}
+.photo-series-field > .photo-series-list > button {
+    margin: 0;
+    padding: .35rem .6rem;
+    border: 0;
+    border-radius: calc(var(--radius) / 2);
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: .85rem;
+    text-align: left;
+    cursor: pointer;
+}
+.photo-series-field > .photo-series-list > button.is-active { background: color-mix(in srgb, var(--text) 12%, transparent); }
+@media (hover: hover) {
+    .photo-series-field > .photo-series-list > button:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+    .photo-series-field > .photo-series-list > button.is-active:hover { background: color-mix(in srgb, var(--text) 15%, transparent); }
+}
+/* The phone's switches in the pane (photowindow.js, seriesRowSync). */
+.photo-stats-series { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .7rem; }
+.photo-stats-series .is-active { border-color: var(--accent); color: var(--accent-light); }
+@media (min-width: 861px) { .photo-stats-series { display: none; } }
 /* The name typed in place, as tall as the switch it stands for. */
 .photo-crop-chip-field {
     height: var(--field-height-small);
@@ -1842,10 +1895,11 @@
     text-align: right;
 }
 .photo-frame-hint input.is-invalid { border-color: #ff8a80; }
-/* THE MARK ROW (photowindow.js markPanelBuild): its word, its buttons, the
-   field for a word of one's own — one line with the tool's instruction
-   after it, wrapping where the picture is narrow. */
-.photo-mark-row {
+/* WHAT A MEASURE IS (photowindow.js markPanelBuild, seriesRow): a word, its
+   buttons, the field for a name of one's own — one line with the tool's
+   instruction after it, wrapping where the picture is narrow. */
+.photo-mark-row,
+.photo-series-row {
     display: inline-flex;
     align-items: center;
     flex-wrap: wrap;
@@ -1853,8 +1907,13 @@
     gap: .3rem;
     margin-right: .6rem;
 }
-.photo-mark-row b { font-weight: 600; }
-.photo-mark-row button { margin-left: 0; }
+.photo-mark-row b,
+.photo-series-row b { font-weight: 600; }
+.photo-mark-row button,
+.photo-series-row button { margin-left: 0; }
+.photo-frame-hint .photo-series-field > input[type=text] { width: 14rem; padding-inline: .5rem; text-align: left; }
+/* Two rows — what a line measures, and the series it belongs to — stand one below the other. */
+.photo-mark-row + .photo-mark-row { display: flex; margin: .35rem 0 0; }
 .photo-frame-hint input.photo-mark-own { width: 10em; text-align: left; }
 /* The tool's instruction under the marks, on its own line — run on after
    the buttons it broke mid-sentence. */
@@ -2009,6 +2068,12 @@
        picture, so its height is what it costs — and a sentence in five
        short lines covers a third of the find. */
     .photo-frame-hint { max-width: calc(100% - 1rem); }
+    /* UNDER THE BADGE „VORSCHAUBILD", not across it (29.12.2026): that wide,
+       the line reaches the corner the way to the original stands in, and the
+       series' names stand there the whole time one measures. */
+    .photo-window-image:has(> .photo-quality:not([hidden])) { --photo-lines-top: 2.9rem; }
+    .photo-frame-hint { top: var(--photo-lines-top, .8rem); }
+    .photo-help { top: calc(var(--photo-lines-top, .8rem) + var(--photo-pill-drop, 0px)); }
     /* EVERYTHING IN THE LINE OVER THE PICTURE IS HIT WITH A THUMB — the
        cutout's „Gerade", „Abbrechen", „Fertig" as much as the box's size
        and unit and a measure's mark: 44 px, and the line grows for it. The cutout's buttons
@@ -2024,6 +2089,10 @@
     .photo-box-size button { min-width: 44px; }
     /* The statistics' tabs are hit with a thumb in the drawer too. */
     .photo-stats-tabs button { min-height: 44px; }
+    .photo-stats-series .button,
+    .photo-stats-series input[type=text],
+    .photo-series-field > .photo-series-list > button { min-height: 44px; }
+    .photo-stats-series .photo-series-plus > .button { width: 44px; }
 
     /* THE PRESETS ON THE PHONE: the same panel as at the desk, dropping
        from the sliders at the top left — no longer a flap sliding up out
