@@ -50,11 +50,11 @@ export function setViewTurn(deg) {
     viewTurn = Number(deg) || 0;
 }
 /** An edge's angle, turned so its words read left to right on the screen. */
-function upright(ang) {
-    let a = ((ang + viewTurn) % 360 + 540) % 360 - 180;
+function upright(ang, turn = viewTurn) {
+    let a = ((ang + turn) % 360 + 540) % 360 - 180;
     if (a > 90 || a <= -90) a += 180;
     a = ((a % 360) + 540) % 360 - 180;
-    return a - viewTurn;
+    return a - turn;
 }
 
 /** A label standing upright. fontSize/8, not /5 — the old seam swallowed
@@ -153,19 +153,19 @@ function boxesMeet(a, b, gap) {
 }
 
 /**
- * Edge labels placed together. Each request is what edgeLabel takes —
- * {x1, y1, x2, y2, text, fontSize, awayX, awayY} — plus an optional
- * opacity; returns the SVG of all of them, leaders included. A request that
- * says whose number it is (owner) comes back in a group carrying it, and
- * with the box it was given (request.box): the photo window lets the numbers
- * near the pointer step aside (photowindow.js, asideSync).
+ * Where each of these labels stands — {x1, y1, x2, y2, text, fontSize,
+ * awayX, awayY}, as edgeLabel takes them. One answer per request, in their
+ * order: its box (cx, cy, half sizes), its angle in degrees, and the leader
+ * [x1, y1, x2, y2] back to its edge where it had to go further out, else
+ * null. Drawn as SVG below, onto a canvas by the photo's export
+ * (exportnotes.js) — there the picture is already turned as one sees it,
+ * whatever the viewer behind it shows, so it passes `turn` 0 itself.
  */
-export function placedEdgeLabels(requests, style, hair = 1, family = 'sans-serif') {
+export function edgeLabelPlaces(requests, family = 'sans-serif', turn = viewTurn) {
     const placed = [];
-    let out = '';
-    for (const r of requests) {
+    return requests.map((r) => {
         const { x1, y1, x2, y2, text, fontSize } = r;
-        const ang = upright(Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI);
+        const ang = upright(Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, turn);
         const rad = ang * Math.PI / 180;
         const ux = Math.cos(rad), uy = Math.sin(rad);
         const free = r.awayX == null;
@@ -200,11 +200,28 @@ export function placedEdgeLabels(requests, style, hair = 1, family = 'sans-serif
         }
         const box = boxAt(pick);
         placed.push(box);
+        // The leader: from the edge's point to the near side of the box.
+        const leader = pick.out > 0 ? [mx + ux * pick.s, my + uy * pick.s,
+            box.cx - ax * pick.side * hh, box.cy - ay * pick.side * hh] : null;
+        return { box, ang, leader };
+    });
+}
+
+/**
+ * Edge labels placed together. Each request is what edgeLabelPlaces takes,
+ * plus an optional opacity; returns the SVG of all of them, leaders
+ * included. A request that says whose number it is (owner) comes back in a
+ * group carrying it, and with the box it was given (request.box): the photo
+ * window lets the numbers near the pointer step aside (photowindow.js,
+ * asideSync).
+ */
+export function placedEdgeLabels(requests, style, hair = 1, family = 'sans-serif') {
+    let out = '';
+    edgeLabelPlaces(requests, family).forEach(({ box, ang, leader }, i) => {
+        const r = requests[i], { text, fontSize } = r;
         let svg = '';
-        if (pick.out > 0) {
-            // The leader: from the edge's point to the near side of the box.
-            const ex = mx + ux * pick.s, ey = my + uy * pick.s;
-            const lx = box.cx - ax * pick.side * hh, ly = box.cy - ay * pick.side * hh;
+        if (leader) {
+            const [ex, ey, lx, ly] = leader;
             svg += seamed('line', `x1="${ex}" y1="${ey}" x2="${lx}" y2="${ly}"`, style, hair * .75);
         }
         svg += `<text x="${box.cx}" y="${box.cy}" font-size="${fontSize}" font-weight="600"
@@ -219,7 +236,7 @@ export function placedEdgeLabels(requests, style, hair = 1, family = 'sans-serif
         } else {
             out += pale ? `<g${pale}>${svg}</g>` : svg;
         }
-    }
+    });
     return out;
 }
 

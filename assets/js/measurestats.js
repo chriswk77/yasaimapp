@@ -1439,6 +1439,67 @@ export function countRows(sources, label, mark = null) {
 }
 
 /**
+ * A SECTOR ONTO A CANVAS whose pixels are the picture's times `across`: the
+ * ellipse, the slice, the counted points in their kinds' colours. For the
+ * plate's row (countDraw) and for a photo's own file (exportnotes.js).
+ * @param {number} unit  the width of its line
+ * @param {{line?: string, seam?: string, dot?: number}} look
+ *        the line, the seam round it, a point's radius in units
+ */
+export function sectorDraw(ctx, m, across, unit, { line = '#fff', seam = 'rgba(0, 0, 0, .45)', dot = 3.2 } = {}) {
+    const g = sectorShape(m.points.map(([x, y]) => [x * across, y * across]));
+    if (g === null) return;
+    g.stem = sectorStemOf(m, g, across);
+    const stroke = (path) => {
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = seam;
+        ctx.lineWidth = 2.2 * unit;
+        ctx.stroke(path);
+        ctx.strokeStyle = line;
+        ctx.lineWidth = unit;
+        ctx.stroke(path);
+    };
+    const arc = sectorArc(m), rim = sectorRimArc(m);
+    if (rim === null) {
+        const ellipse = new Path2D();
+        ellipse.ellipse(g.c[0], g.c[1], g.a, g.b, g.theta, 0, Math.PI * 2);
+        stroke(ellipse);
+    } else {
+        // The rim that carries lamellae drawn, the rest of the ellipse dashed: no rim there.
+        stroke(new Path2D(sectorRimPath(g, rim[0], rim[1])));
+        ctx.save();
+        ctx.setLineDash([4 * unit, 3 * unit]);
+        const rest = rim[1] >= rim[0] ? [rim[1], rim[0] + 2 * Math.PI] : [rim[1], rim[0] - 2 * Math.PI];
+        stroke(new Path2D(sectorRimPath(g, rest[0], rest[1])));
+        ctx.restore();
+    }
+    // An ellipse without a slice yet counts nothing.
+    if (arc === null) return;
+    // The whole cap counted: no slice to draw, the ellipse is it.
+    if (!sectorWhole(m)) {
+        const slice = new Path2D(sectorSlicePath(g, arc[0], arc[1]));
+        ctx.save();
+        ctx.globalAlpha *= .14;
+        ctx.fillStyle = line;
+        ctx.fill(slice);
+        ctx.restore();
+        stroke(slice);
+    }
+    for (const kind of SECTOR_KINDS) for (const [x, y] of (m[kind.key] ?? [])) countDot(ctx, x * across, y * across, unit, kind.colour, dot);
+}
+
+/** One counted point: its colour, a dark hairline round it so it reads on any cap. */
+function countDot(ctx, x, y, unit, colour, dot = 3.2) {
+    ctx.beginPath();
+    ctx.arc(x, y, dot * unit, 0, Math.PI * 2);
+    ctx.fillStyle = colour;
+    ctx.fill();
+    ctx.lineWidth = .9 * unit;
+    ctx.strokeStyle = 'rgba(0, 0, 0, .55)';
+    ctx.stroke();
+}
+
+/**
  * Draw one count UPRIGHT AS PHOTOGRAPHED, centred on the context's origin,
  * at `pxPerUm` (the caller translates to the frame's centre and clips, as
  * for sporeDraw): the picture, then the frame or the ellipse with its
@@ -1469,41 +1530,8 @@ export function countDraw(ctx, img, row, pxPerUm, frame) {
         ctx.lineWidth = 1 * unit;
         ctx.stroke(path);
     };
-    const dot = (x, y, colour) => {
-        ctx.beginPath();
-        ctx.arc(x, y, 3.2 * unit, 0, Math.PI * 2);
-        ctx.fillStyle = colour;
-        ctx.fill();
-        ctx.lineWidth = .9 * unit;
-        ctx.strokeStyle = 'rgba(0, 0, 0, .55)';
-        ctx.stroke();
-    };
     if (m.type === 'sector') {
-        const g = sectorShape(m.points.map(([x, y]) => [x * across, y * across]));
-        g.stem = sectorStemOf(m, g, across);
-        const arc = sectorArc(m);
-        const rim = sectorRimArc(m);
-        if (rim === null) {
-            const ellipse = new Path2D();
-            ellipse.ellipse(g.c[0], g.c[1], g.a, g.b, g.theta, 0, Math.PI * 2);
-            stroke(ellipse);
-        } else {
-            // The rim that carries lamellae drawn, the rest of the ellipse dashed: no rim there.
-            stroke(new Path2D(sectorRimPath(g, rim[0], rim[1])));
-            ctx.save();
-            ctx.setLineDash([4 * unit, 3 * unit]);
-            const rest = rim[1] >= rim[0] ? [rim[1], rim[0] + 2 * Math.PI] : [rim[1], rim[0] - 2 * Math.PI];
-            stroke(new Path2D(sectorRimPath(g, rest[0], rest[1])));
-            ctx.restore();
-        }
-        // The whole cap counted: no slice to draw, the ellipse is it.
-        if (!sectorWhole(m)) {
-            const slice = new Path2D(sectorSlicePath(g, arc[0], arc[1]));
-            ctx.fillStyle = 'rgba(255, 255, 255, .14)';
-            ctx.fill(slice);
-            stroke(slice);
-        }
-        for (const kind of SECTOR_KINDS) for (const [x, y] of (m[kind.key] ?? [])) dot(x * across, y * across, kind.colour);
+        sectorDraw(ctx, m, across, unit);
     } else {
         const umPx = row.umPerPx / across;
         const ang = (m.angle ?? 0) * Math.PI / 180, cos = Math.cos(ang), sin = Math.sin(ang);
@@ -1518,7 +1546,7 @@ export function countDraw(ctx, img, row, pxPerUm, frame) {
         stroke(box);
         for (const [u, v] of (m.count ?? [])) {
             const [x, y] = local(u / umPx, v / umPx);
-            dot(x, y, SECTOR_KINDS[0].colour);
+            countDot(ctx, x, y, unit, SECTOR_KINDS[0].colour);
         }
     }
     ctx.restore();

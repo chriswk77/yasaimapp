@@ -103,7 +103,7 @@ help_legend([
     t('**Die Motivnamen** ordnen die Fotos in Gruppen. Ein Klick auf ein Symbol zeigt nur diese Gruppe ([[motivnamen]]).'),
     t('**Hochladen** nimmt mehrere Dateien auf einmal, auch RAW-Dateien. YASAIMAPP fragt, wer die Fotos gemacht hat und was sie zeigen.'),
     t('**Die Fotos der Gruppe.** Ein Klick zeigt ein Foto rechts groß. Die Kante der Leiste lässt sich ziehen.'),
-    t('**Mehrere Fotos auswählen.** Damit benennst du viele Fotos auf einmal oder verschiebst sie in einen anderen Fund.'),
+    t('**Mehrere Fotos auswählen.** Damit benennst du viele Fotos auf einmal, exportierst sie oder verschiebst sie in einen anderen Fund.'),
     t('**Das große Foto** mit allen Werkzeugen zum Messen und Bearbeiten ([[fotofenster]]).'),
 ]);
 help_point(t('Am Handy fotografieren'));
@@ -112,7 +112,7 @@ help_p(
     t('**„Hochladen“** nimmt fertige Dateien, zum Beispiel aus einer Kamera. Dafür brauchst du eine verbundene Cloud.'),
 );
 help_point(t('Mehrere Fotos auf einmal'));
-help_p(t('Klicke auf das Kästchen rechts neben dem Gruppennamen und hake die Fotos an. {Umschalt} + Klick nimmt alle dazwischen. Unten erscheint der Knopf „… ausgewählt“. Sein Fenster ändert Motivname, Medium und Maßstab für alle, oder es verschiebt die Fotos **in einen anderen Fund**. Maßstab und Messungen bleiben dabei erhalten. Das geht nur bei deinen eigenen Funden.'));
+help_p(t('Klicke auf das Kästchen rechts neben dem Gruppennamen und hake die Fotos an. {Umschalt} + Klick nimmt alle dazwischen. Unten erscheint der Knopf „… ausgewählt“. Sein Fenster ändert Motivname, Medium und Maßstab für alle. Von dort **exportierst** du die Fotos auch ([[exportieren]]) oder verschiebst sie **in einen anderen Fund**. Beim Verschieben bleiben Maßstab und Messungen erhalten. Das geht nur bei deinen eigenen Funden.'));
 help_hint(t('**Für gelöschte Fotos gibt es in YASAIMAPP keinen Papierkorb.** Löschst du ein Foto, ist es auch in deiner Cloud weg, und bei jedem, der den Fund mitbesitzt.'));
 
 help_section('motivnamen');

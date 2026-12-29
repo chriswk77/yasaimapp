@@ -448,7 +448,7 @@ export function mountPhotoGallery(host) {
     let galleryPoint = null;
 
     /* „AUSWÄHLEN" (03.12.2026, picturepick.js): several pictures ticked, and
-       moved into another find, or given one name, medium or scale. On
+       moved into another find, exported, or given one name, medium or scale. On
        one's own find, where one may tend the pictures — the move asks the
        server for one's own finds on both sides anyway. */
     const pick = mountPicturePick({
@@ -459,6 +459,7 @@ export function mountPhotoGallery(host) {
         measureStyle: () => measureStyle,
         status: (text, isError = false) => status(text, isError),
         pointId: () => galleryPoint?.id ?? 0,
+        point: () => galleryPoint,
         pointDay: () => String(galleryPoint?.found_at ?? '').slice(0, 10),
         may: () => !GUEST && galleryPoint !== null && galleryPoint.id > 0 && !foreignPoint(galleryPoint.id)
             && mayEditPointPhotos('attach_photos'),

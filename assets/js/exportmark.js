@@ -90,9 +90,13 @@ const inkFor = (color, lum) => (color === 'black' ? '#000' : color === 'white' ?
  * @param {object} mark a template (export_style.php)
  * @param {object} values the placeholders' values (fillPlaceholders)
  * @param {?CanvasImageSource} logo the logo, loaded — null draws none
+ * @returns {{x, y, w, h}[]} what logo and hint cover, for whoever writes on the
+ *   picture after them (photoexport.js, the scale bar); the grid lies
+ *   everywhere and counts for nothing
  */
 export function drawMark(ctx, W, H, mark, values, logo = null) {
-    if (!mark) return;
+    const covered = [];
+    if (!mark) return covered;
     const long = Math.max(W, H);
     const hintText = fillPlaceholders(mark.hint?.text ?? '', values);
 
@@ -138,6 +142,7 @@ export function drawMark(ctx, W, H, mark, values, logo = null) {
         ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(logo, x, y, lw, lh);
         ctx.restore();
+        covered.push({ x, y, w: lw, h: lh });
     }
 
     // --- The hint -------------------------------------------------------
@@ -165,7 +170,9 @@ export function drawMark(ctx, W, H, mark, values, logo = null) {
         ctx.fillStyle = ink;
         ctx.fillText(hintText, x, top + ascent);
         ctx.restore();
+        covered.push({ x, y: top, w: tw, h: th });
     }
+    return covered;
 }
 
 /** A logo by its stored name, loaded once per page. */

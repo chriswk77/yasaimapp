@@ -224,7 +224,15 @@ export function picView(pic) {
             for (const key of ['count', 'lamellulae']) {
                 if (Array.isArray(m[key])) out[key] = m[key].map(([x, y]) => view.toView([x * f, y * f]));
             }
-            if (Array.isArray(m.arc) && view.fx * view.fy < 0) out.arc = m.arc.map((v) => -v);
+            /* …AND SO DO ITS STEM AND ITS RIM (29.12.2026, found while a
+               photo's export learned to draw sectors): the stem is a point
+               of the picture, the rim's ends are angles as the slice's. Left
+               out, an oyster mushroom's slice on a cut picture ran together
+               somewhere outside its cap. */
+            if (Array.isArray(m.stem) && m.stem.length === 2) out.stem = view.toView([m.stem[0] * f, m.stem[1] * f]);
+            if (view.fx * view.fy < 0) {
+                for (const key of ['arc', 'rim']) if (Array.isArray(m[key])) out[key] = m[key].map((v) => -v);
+            }
         }
         if (m.size != null) out.size = m.size * f;
         /* A mirrored picture turns a word's angle backwards: the plate

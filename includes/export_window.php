@@ -1,14 +1,17 @@
 <?php
 /**
  * THE EXPORT WINDOW — how a picture leaves the app as a file: format,
- * quality, size, sharpening, a watermark template, what the file carries,
- * its name. Asked before every download (assets/js/exportwindow.js).
+ * quality, size, sharpening, a watermark template, what is drawn over the
+ * photo, what the file carries, its name. Asked before every download
+ * (assets/js/exportwindow.js).
  *
- * TWO CALLERS, ONE WINDOW (13.11.2026: „genauso wie bei dem
+ * THREE CALLERS, ONE WINDOW (13.11.2026: „genauso wie bei dem
  * Bildexport beim Bildbetrachter … Wasserzeichen … Größe, Koordinaten …
- * beim Verkleinern einschärfen"): the photo window's „Bild exportieren"
- * (photowindow.js, a find's developed picture) and the picture archives'
- * photo stage (figure_window.php, an older picture). It lived inside
+ * beim Verkleinern einschärfen"): the photo window's „Foto exportieren"
+ * (photowindow.js, a find's developed picture), the picture archives'
+ * photo stage (figure_window.php, an older picture) and since 29.12.2026
+ * the photos ticked in the gallery (picturepick.js), which put their number
+ * into the title. It lived inside
  * photo_window.php until then; a copy would drift at the first new
  * question. The ids keep their photo-export prefix — app.css names them.
  *
@@ -36,8 +39,8 @@ function export_window_render(): void
          (photowindow.js, webpCan); otherwise the line says so. */ ?>
     <dialog class="form-window is-wide pinned-footer" id="photo-export-window">
         <form id="photo-export-form">
-            <h2><?= h(t('Foto exportieren')) ?></h2>
-            <p class="hint-text"><?= h(t('Das Foto wird so heruntergeladen, wie du es hier siehst. Das Original bleibt, wie es ist.')) ?></p>
+            <h2 id="photo-export-title"><?= h(t('Foto exportieren')) ?></h2>
+            <p class="hint-text" id="photo-export-about"><?= h(t('Das Foto wird so heruntergeladen, wie du es hier siehst. Das Original bleibt, wie es ist.')) ?></p>
             <?php /* TWO COLUMNS AT THE DESK (08.11.2026: „Das Fenster
                  ist viel zu schmal … mit Scrollbalken versehen, obwohl rechts
                  und links mein Bildschirm genügend Platz hätte"): what the
@@ -112,6 +115,20 @@ function export_window_render(): void
                 <p class="hint-text small"><?= sprintf(h(t('Vorlagen legst du an unter %s.')),
                     '<a href="' . h(url('pages/administration.php')) . '#export" target="_blank" rel="noopener">'
                     . h(t('Einstellungen → Fotos → Export')) . '</a>') ?></p>
+            </fieldset>
+            <?php /* WHAT STANDS ON THE PHOTO (29.12.2026: „und dann eben
+                 optional mit Maßstabbalken", then „mache auch Beschriftung und
+                 Bemaßung dazu") — beside the watermark, because all of it is
+                 drawn onto the photo, and worded as the question below it asks
+                 about the file. Behind each tick stands how many of the photos
+                 have it (exportwindow.js, drawnSay); a picture archive's photos
+                 know neither scale nor measures and are not asked. */ ?>
+            <fieldset class="field question" id="photo-export-drawn-field">
+                <legend><?= h(t('Was steht auf dem Foto?')) ?></legend>
+                <label class="choice-row"><input type="checkbox" name="photo-export-drawn" value="bar"><span><?= h(t('Maßstabsbalken')) ?> <span class="photo-export-count"></span></span></label>
+                <label class="choice-row"><input type="checkbox" name="photo-export-drawn" value="measures"><span><?= h(t('Messungen')) ?> <span class="photo-export-count"></span></span></label>
+                <label class="choice-row"><input type="checkbox" name="photo-export-drawn" value="notes"><span><?= h(t('Beschriftungen (Texte, Pfeile, Zählrechtecke)')) ?> <span class="photo-export-count"></span></span></label>
+                <p class="hint-text small"><?= h(t('Farben und Schriftgröße sind dieselben wie im Bildbetrachter.')) ?></p>
             </fieldset>
             <?php /* WHAT STANDS IN THE FILE (12.11.2026: „eigentlich wäre
                  es natürlich sinnvoller, wenn wir das als Option anbieten. Also

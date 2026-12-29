@@ -75,7 +75,9 @@ function edgeLabel(a, b, text, px, awayX, awayY) {
     if (angle > 90) angle -= 180;
     if (angle < -90) angle += 180;
     const off = px * .75;
-    return { kind: 'label', text, px, angle, x: (a[0] + b[0]) / 2 + nx * off, y: (a[1] + b[1]) / 2 + ny * off };
+    // `edge` and `away`: what it belongs to, for whoever places the numbers anew (exportnotes.js).
+    return { kind: 'label', text, px, angle, x: (a[0] + b[0]) / 2 + nx * off, y: (a[1] + b[1]) / 2 + ny * off,
+        edge: [a, b], away: [awayX, awayY] };
 }
 
 /**
@@ -95,13 +97,14 @@ function measureShapes(pic, layers, geo, umPerPx, notePx) {
             const [a, b] = pts;
             out.push({ kind: 'stroke', pts: [a, b], closed: false, seam: true });
             const text = um(Math.hypot(b[0] - a[0], b[1] - a[1]));
-            if (text) out.push(edgeLabel(a, b, text, notePx, 0, -1));
+            // `free`: a bare line has no inside, its number may stand on either side.
+            if (text) out.push({ ...edgeLabel(a, b, text, notePx, 0, -1), free: true });
         } else if (m.type === 'path' && pts.length >= 2) {
             let sum = 0;
             for (let i = 1; i < pts.length; i++) sum += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
             out.push({ kind: 'stroke', pts, closed: false, seam: true });
             const text = um(sum);
-            if (text) out.push(edgeLabel(pts[pts.length - 2], pts[pts.length - 1], text, notePx, 0, -1));
+            if (text) out.push({ ...edgeLabel(pts[pts.length - 2], pts[pts.length - 1], text, notePx, 0, -1), free: true });
         } else if (m.type === 'rect' && pts.length >= 3) {
             const c = rectCorners(pts);
             const cx = (c[0][0] + c[2][0]) / 2, cy = (c[0][1] + c[2][1]) / 2;
@@ -164,8 +167,12 @@ function wordsWidth(lines, px, weight = 600) {
  * @param {{left:number, top:number, pw:number}} geo where the picture lies in the cell (cutout)
  * @param {?number} umPerPx µm per displayed pixel, or null without a scale (boxes wait)
  * @param {number} notePx   the plate's note size in pixels — what the smallest text shown measures
+ * @param {string[]} measured the layers whose measures are drawn
+ * @param {boolean} own     every text in the size it was written in, as the viewer
+ *                          shows it — for a photo's own file (exportnotes.js), which
+ *                          has no page beside it whose one voice it should keep
  */
-export function noteShapes(pic, layers, geo, umPerPx, notePx, measured = []) {
+export function noteShapes(pic, layers, geo, umPerPx, notePx, measured = [], own = false) {
     const out = [];
     // A cell that is not laid out (a hidden tab) has no size, and the cutout NaN for it — nothing to place yet.
     if ((!layers?.length && !measured?.length) || !geo || !(geo.pw > 0) || !Number.isFinite(geo.left) || !Number.isFinite(geo.top)) return out;
@@ -198,7 +205,9 @@ export function noteShapes(pic, layers, geo, umPerPx, notePx, measured = []) {
             const text = String(m.text ?? '');
             if (text === '') continue;
             const [x, y] = at(m.points[0]);
-            out.push({ kind: 'text', x, y, px: notePx * stepOf(m) / unit, angle: m.angle ?? 0, lines: text.split('\n'), ref: m, per: s });
+            // A text from before sizes were kept has the account's own (photowindow.js, textSizeOf).
+            const px = !own ? notePx * stepOf(m) / unit : m.size != null ? m.size * s : notePx;
+            out.push({ kind: 'text', x, y, px, angle: m.angle ?? 0, lines: text.split('\n'), ref: m, per: s });
         } else if (m.type === 'arrow' && m.points.length >= 2) {
             const tail = at(m.points[0]), tip = at(m.points[1]);
             // Thousandths of the WHOLE picture's width, as the viewer draws it — on a cut picture more than the cut's (plateparts.js, picView fullW).
@@ -222,7 +231,7 @@ export function noteShapes(pic, layers, geo, umPerPx, notePx, measured = []) {
             if (text !== '') {
                 // Size and weight follow the arrow's strength (arrowTextLook).
                 const look = arrowTextLook(m);
-                const px = (m.size != null ? m.size : TEXT_REF / 1000 * width) * s * look.scale;
+                const px = (m.size != null ? m.size * s : own ? notePx : TEXT_REF / 1000 * width * s) * look.scale;
                 const lines = text.split('\n');
                 const wide = wordsWidth(lines, px, look.weight);
                 const w = arrowTextAt(tail, tip, px, lines.length, wide);

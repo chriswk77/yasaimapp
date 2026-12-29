@@ -3153,6 +3153,10 @@
 #photo-export-size-result { margin: .3rem 0 0 1.6rem; }
 #photo-export-sharpen-field.is-quiet { opacity: .55; }
 #photo-export-marks .choice-row { margin-left: 1.6rem; }
+/* How many of the photos have it, or why the tick cannot be set (exportwindow.js, drawnSay). */
+.photo-export-count { color: var(--text-quiet); font-size: .85em; }
+.photo-export-count:not(:empty)::before { content: '– '; }
+#photo-export-drawn-field .choice-row.is-off { cursor: default; color: var(--text-quiet); }
 /* The export window in two columns at the desk, one on the phone. */
 .photo-export-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 2rem; }
 .photo-export-column { display: flex; flex-direction: column; gap: .9rem; min-width: 0; }

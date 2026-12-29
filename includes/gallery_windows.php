@@ -44,7 +44,8 @@ function gallery_windows_render(): void
          packen"). Name, medium and scale are three dropdowns that start on
          „Nicht ändern", so one changes only what one touches and saves all
          of it at once; the move is a button that turns the same window into
-         the choice of the find, newest first. */ ?>
+         the choice of the find, newest first, and „Exportieren" one that
+         goes on to the export window. */ ?>
     <dialog class="form-window picture-pick-window pinned-footer" id="picture-pick-window">
         <form method="dialog" id="picture-pick-form">
             <h2 id="picture-pick-title"></h2>
@@ -63,7 +64,14 @@ function gallery_windows_render(): void
                     <label for="picture-pick-scale"><?= h(t('Maßstab')) ?></label>
                     <select id="picture-pick-scale"></select>
                 </div>
+                <?php /* TWO WAYS ON FROM HERE, neither of them a value to save: the
+                     files to take away (29.12.2026: „Wir haben ja schon ein
+                     Auswählen an der Seite … Dort könnten wir quasi auch den
+                     Mehrfachexport reinpacken") and the other find. The export
+                     is there at the desk only, as the viewer's is
+                     (picturepick.js). */ ?>
                 <div class="button-row">
+                    <button type="button" class="button subtle" id="picture-pick-export"><?= icon('import') ?><?= h(t('Exportieren')) ?></button>
                     <button type="button" class="button subtle" id="picture-pick-move-open"><?= icon('move') ?><?= h(t('In einen anderen Fund verschieben')) ?></button>
                 </div>
             </div>

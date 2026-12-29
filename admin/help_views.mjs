@@ -496,7 +496,10 @@ view('massstab', photo('Cheilo', 'measure', `
     if (!w.open) w.showModal();
     await H.sleep(900); document.activeElement?.blur();
     return { clip: H.around(w, 10) };`));
+// The group's second photo: it has a scale and measures, so „Was steht auf dem Foto?" has something to offer.
 view('exportfenster', photo('Spores', 'measure', `
+    [...document.querySelectorAll('#finds-pictures [data-picture] img')].filter(i => i.offsetParent)[1].click();
+    await H.sleep(1500);
     H.one('#photo-develop-export').click();
     const w = await H.until(() => document.querySelector('#photo-export-window[open]'), 'the export');
     await H.sleep(1800); document.activeElement?.blur();

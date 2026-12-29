@@ -29,7 +29,9 @@
  * the pictures the whole time one chose, and read as a window of its own.
  * In the window (gallery_windows.php) name, medium and scale are dropdowns
  * that start on „Nicht ändern", saved together in one request per picture;
- * the move turns the same window into the list of one's finds.
+ * the move turns the same window into the list of one's finds, and
+ * „Exportieren" goes on to the export window, the viewer's own, for all of
+ * them at once (29.12.2026).
  *
  * ONE'S OWN FIND ONLY: the move takes one's own pictures from one's own
  * find into another (includes/picture_move.php says why), and the batch
@@ -54,6 +56,8 @@ import { originalHead } from './originalcache.js';
 import { titleGroups } from './titlegroups.js';
 import { vocab } from './vocabulary.js';
 import { readableDate } from './dates.js';
+import { openExport, exportDownload } from './exportwindow.js';
+import { photoExporter, drawnKnown, nameFree } from './photoexport.js';
 
 /** How many saves run side by side — the server and the cloud behind it belong to someone else. */
 const PICK_PARALLEL = 3;
@@ -88,6 +92,8 @@ export function mountPicturePick(host) {
     const picked = new Set();
     let lastKey = null;
     let busy = false;
+    // The export under way, { stopped } — it goes on when another find is opened (exportRun).
+    let exporting = null;
 
     /* THE FOOT: one button, sticking to the bottom of what scrolls
        (pointwindow.css), that says how many are chosen and opens the window. */
@@ -98,7 +104,17 @@ export function mountPicturePick(host) {
     open.type = 'button';
     open.className = 'button';
     open.addEventListener('click', () => { if (!busy && picked.size) windowOpen(); });
-    foot.append(open);
+    const stop = document.createElement('button');
+    stop.type = 'button';
+    stop.className = 'button subtle picture-pick-stop';
+    stop.textContent = t('Abbrechen');
+    stop.hidden = true;
+    stop.addEventListener('click', () => {
+        if (!exporting) return;
+        exporting.stopped = true;
+        stop.disabled = true;
+    });
+    foot.append(open, stop);
     gallery.after(foot);
 
     /* THE SWITCH: a bare tick box at the right end of the subject name's
@@ -121,7 +137,7 @@ export function mountPicturePick(host) {
         for (const head of heads.filter(Boolean)) {
             const box = tickBox(picking ? 'on' : 'off', t('Mehrere Fotos auswählen'),
                 picking ? t('Auswahl beenden. %s wählt alle Fotos aus.', /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘A' : t('Strg+A'))
-                    : t('Mehrere Fotos auswählen, um sie zu verschieben oder gemeinsam zu benennen'),
+                    : t('Mehrere Fotos auswählen, um sie gemeinsam zu benennen, zu exportieren oder zu verschieben'),
                 () => (picking ? end() : begin()));
             box.classList.add('picture-pick-switch');
             box.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -168,7 +184,8 @@ export function mountPicturePick(host) {
         switchesPlace();
         gallery.classList.toggle('is-picking', picking);
         for (const old of gallery.querySelectorAll('.picture-pick-tick')) old.remove();
-        foot.hidden = !picking;
+        foot.hidden = !picking && !exporting;
+        open.disabled = busy || picked.size === 0;
         if (!picking) {
             for (const tile of tiles()) tile.classList.remove('is-picked');
             return;
@@ -195,7 +212,6 @@ export function mountPicturePick(host) {
             open.textContent = picked.size === 0 ? t('Nichts ausgewählt')
                 : picked.size === 1 ? t('1 ausgewählt') : t('%d ausgewählt', picked.size);
         }
-        open.disabled = busy || picked.size === 0;
     }
 
     /** A box pressed — with Shift, everything between it and the last one pressed takes its new state. */
@@ -330,6 +346,7 @@ export function mountPicturePick(host) {
     let finds = null;
 
     function windowOpen() {
+        $('picture-pick-export').hidden = !desk.matches;
         fillName();
         fillMedium();
         fillScale();
@@ -365,6 +382,7 @@ export function mountPicturePick(host) {
     }
     for (const s of [nameSelect, mediumSelect, scaleSelect]) s.addEventListener('change', okState);
     $('picture-pick-move-open').addEventListener('click', () => show('move'));
+    $('picture-pick-export').addEventListener('click', () => { win.close(); exportOpen(); });
     back.addEventListener('click', () => (mode === 'move' ? show('edit') : win.close()));
 
     /* THE FINDS, NEWEST FIRST (the maintainer: „eine Artenliste zeitlich
@@ -561,6 +579,83 @@ export function mountPicturePick(host) {
                 title: t('Nicht alle bekamen den Maßstab'),
                 text: t('%d Fotos behielten ihren alten Maßstab. Entweder passt ihre Größe nicht zum Eichbild, oder YASAIMAPP kennt sie noch nicht: Öffne sie einmal groß und setze den Maßstab dort.', unknown),
             });
+        }
+    }
+
+    /* --- Exporting them -------------------------------------------------------
+
+       THE VIEWER'S EXPORT FOR SEVERAL (29.12.2026: „Dort könnten wir quasi
+       auch den Mehrfachexport reinpacken … mit den gleichen Optionen, die wir
+       beim normalen Export haben … genau das gleiche, nur mit mehreren
+       Dateien"): one window (exportwindow.js), one making (photoexport.js),
+       each photo with its valid edit. At the desk only, as the viewer's.
+
+       ONE AFTER THE OTHER, not three side by side like the saves: every one
+       is a whole original rendered on a canvas of its own, and two of forty
+       megapixels at once is what a browser gives up on. SINGLE FILES AND NO
+       ZIP: a forum takes photos, not an archive one would have to unpack
+       first. */
+    const desk = window.matchMedia('(min-width: 861px)');
+    const exporter = photoExporter({ start: host.start, measureStyle: host.measureStyle(), status: host.status });
+
+    function exportOpen() {
+        const list = chosen();
+        const point = host.point();
+        if (!list.length || !point || busy) return;
+        openExport({
+            style: exporter.style,
+            saveFileName: exporter.saveFileName,
+            // One photo's size says nothing about the others'.
+            source: () => null,
+            values: (forFile) => exporter.values({ kind: list[0].kind, subject: list[0].obj }, point, forFile),
+            canPlace: true,
+            many: list.length,
+            drawn: drawnKnown(list.map((p) => p.obj)),
+            run: (choice) => exportRun(list, point, choice),
+        });
+    }
+
+    /* IT GOES ON WHEN ONE LEAVES THE FIND: the photos were chosen, forty of
+       them take minutes, and the next find is what one does meanwhile. The
+       foot stays in sight as long, with how far it is and a way to stop. */
+    async function exportRun(list, point, choice) {
+        const mine = exporting = { stopped: false };
+        busy = true;
+        stop.hidden = false;
+        stop.disabled = false;
+        draw();
+        const names = new Set(), failed = [];
+        let done = 0;
+        for (const [i, p] of list.entries()) {
+            if (mine.stopped) break;
+            open.textContent = t('Foto %d von %d wird exportiert …', i + 1, list.length);
+            try {
+                const made = await exporter.make({ kind: p.kind, subject: p.obj }, point, choice);
+                if (mine.stopped) break;
+                exportDownload(new File([made.bytes], nameFree(made.name, names), { type: made.type }));
+                done++;
+            } catch (e) {
+                console.warn('Foto exportieren:', p.key, e);
+                failed.push(p.key);
+            }
+        }
+        exporting = null;
+        busy = false;
+        stop.hidden = true;
+        // What did not go stays ticked, so one press tries again with just those.
+        const here = picking && host.pointId() === point.id;
+        if (failed.length && !mine.stopped && here) {
+            picked.clear();
+            for (const key of failed) picked.add(key);
+        }
+        draw();
+        if (mine.stopped) {
+            host.status(t('Abgebrochen. %d von %d Fotos wurden heruntergeladen.', done, list.length));
+        } else if (failed.length) {
+            host.status(here ? t('%d von %d Fotos wurden heruntergeladen. Die fehlenden sind noch ausgewählt.', done, list.length)
+                : t('%d von %d Fotos wurden heruntergeladen. Die anderen ließen sich nicht exportieren.', done, list.length), true);
+        } else {
+            host.status(done === 1 ? t('1 Foto wurde heruntergeladen.') : t('%d Fotos wurden heruntergeladen.', done));
         }
     }
 

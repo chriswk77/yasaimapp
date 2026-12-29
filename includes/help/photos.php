@@ -150,14 +150,16 @@ help_point(t('Freunde an deinen Fotos arbeiten lassen'));
 help_p(t('Du kannst Freunden erlauben, deine Fotos zu bearbeiten: für eine ganze Liste mit dem Haken „deine Fotos bearbeiten“ ([[teilen]]) oder für ein einzelnes Foto mit dem Personen-Zeichen in dieser Leiste. Dein Freund legt dann **eigene** Bearbeitungen neben deine. Deine bleiben, wie sie sind, und nur du entscheidest, welche gültig ist. Gefällt dir seine, öffne sie und klicke auf „Gültig machen“.'));
 
 help_section('exportieren');
-help_p(t('„Foto exportieren“ lädt das Foto so herunter, wie du es gerade siehst, mit deiner Bearbeitung. Messungen und Beschriftungen kommen nicht mit; dafür sind die Tafeln da ([[tafeln]]).'));
+help_p(t('„Foto exportieren“ lädt das Foto so herunter, wie du es gerade siehst, mit deiner Bearbeitung.'));
 help_shot('exportfenster', t('Das Fenster „Foto exportieren“'));
 help_list([
     t('**Format, Qualität und Größe:** Für das Internet genügen meist 2048 Pixel an der langen Kante. „Nachschärfen“ hilft bei stark verkleinerten Fotos.'),
     t('**Wasserzeichen:** Die Vorlagen dafür legst du in den Einstellungen an ([[messen]]).'),
+    t('**Was steht auf dem Foto?** Auf Wunsch zeichnet YASAIMAPP den Maßstabsbalken, deine Messungen und deine Beschriftungen in das Foto. Ohne Haken bekommst du das reine Foto.'),
     t('**Was steht in der Datei?** Der Urheber steht immer darin. **Der Fundort ist zuerst ausgeschaltet.** Hakst du ihn an, kann jeder, der die Datei bekommt, die genaue Stelle auslesen.'),
     t('**Dateiname:** Du setzt ihn aus Bausteinen zusammen, zum Beispiel Art, Datum und Fundnummer.'),
 ]);
+help_p(t('Du kannst auch **mehrere Fotos auf einmal** exportieren: Hake sie im Reiter „Fotos“ an ([[fotos]]), klicke unten auf „… ausgewählt“ und dann auf „Exportieren“. Jedes Foto wird eine eigene Datei. Das geht am Computer.'));
 
 /* ===== Plates ============================================================= */
 help_section('tafeln');

@@ -8971,6 +8971,41 @@ return [
         => 'the year of the export',
     'Die Datei heißt: %s'
         => 'The file is named: %s',
+    // Several photos exported at once, and what is drawn over them (exportwindow.js, picturepick.js, 29.12.2026)
+    'Die erste Datei heißt: %s. Ergeben mehrere Fotos denselben Namen, bekommen sie eine Nummer dahinter.'
+        => 'The first file is named: %s. Photos that come to the same name get a number behind it.',
+    '%d Fotos exportieren'
+        => 'Export %d photos',
+    'Jedes Foto wird als eigene Datei heruntergeladen, mit deiner Bearbeitung. Die Originale bleiben, wie sie sind.'
+        => 'Every photo is downloaded as a file of its own, with your edit. The originals stay as they are.',
+    'Maßstabsbalken'
+        => 'Scale bar',
+    'Was steht auf dem Foto?'
+        => 'What stands on the photo?',
+    'Beschriftungen (Texte, Pfeile, Zählrechtecke)'
+        => 'Writing (texts, arrows, counting boxes)',
+    'Farben und Schriftgröße sind dieselben wie im Bildbetrachter.'
+        => 'Colours and text size are the same as in the viewer.',
+    'kein Maßstab gesetzt'
+        => 'no scale set',
+    'keine auf diesem Foto'
+        => 'none on this photo',
+    'auf keinem dieser Fotos'
+        => 'on none of these photos',
+    'auf %d von %d Fotos'
+        => 'on %d of %d photos',
+    'Foto %d von %d wird exportiert …'
+        => 'Exporting photo %d of %d …',
+    'Abgebrochen. %d von %d Fotos wurden heruntergeladen.'
+        => 'Stopped. %d of %d photos were downloaded.',
+    '%d von %d Fotos wurden heruntergeladen. Die fehlenden sind noch ausgewählt.'
+        => '%d of %d photos were downloaded. The missing ones are still ticked.',
+    '%d von %d Fotos wurden heruntergeladen. Die anderen ließen sich nicht exportieren.'
+        => '%d of %d photos were downloaded. The others could not be exported.',
+    '1 Foto wurde heruntergeladen.'
+        => '1 photo was downloaded.',
+    '%d Fotos wurden heruntergeladen.'
+        => '%d photos were downloaded.',
     'Der Dateiname ließ sich nicht merken.'
         => 'The file name could not be kept.',
     'Das Logo ist zu groß.'
@@ -10789,8 +10824,8 @@ return [
         => 'Identification — web links and finds for the name',
 
     // Choosing photos in the gallery: move, name, medium, scale at once (picturepick.js, picture_move.php, 03.12.2026)
-    'Mehrere Fotos auswählen, um sie zu verschieben oder gemeinsam zu benennen'
-        => 'Choose several photos to move them or name them together',
+    'Mehrere Fotos auswählen, um sie gemeinsam zu benennen, zu exportieren oder zu verschieben'
+        => 'Choose several photos to name, export or move them together',
     'Abwählen'
         => 'Untick',
     'Mehrere Fotos auswählen'

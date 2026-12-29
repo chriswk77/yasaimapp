@@ -1,25 +1,34 @@
 /**
  * THE EXPORT WINDOW (includes/export_window.php) — the questions before a
  * picture is downloaded: format and quality, size and sharpening, a
- * watermark template, what the file carries, its name.
+ * watermark template, what is drawn over the photo (scale bar, measures,
+ * writing), what the file carries, its name.
  *
- * ONE WINDOW, TWO CALLERS (13.11.2026: „genauso wie bei dem
- * Bildexport beim Bildbetrachter"): the photo window's „Bild exportieren"
- * (photowindow.js, developExport) and the picture archives' photo stage
- * (archiveexport.js). It moved out of photowindow.js that day; what differs
- * between the two — which picture, what its placeholders stand for, how the
- * file is made — is the caller's `host`, handed in each time it opens:
+ * ONE WINDOW, THREE CALLERS (13.11.2026: „genauso wie bei dem
+ * Bildexport beim Bildbetrachter"): the photo window's „Foto exportieren"
+ * (photowindow.js, developExport), the picture archives' photo stage
+ * (archiveexport.js) and, since 29.12.2026, the photos ticked in the gallery
+ * (picturepick.js — „eben genau das gleiche, nur mit mehreren Dateien"). It
+ * moved out of photowindow.js on the first day; what differs between them —
+ * which picture, what its placeholders stand for, how the file is made — is
+ * the caller's `host`, handed in each time it opens:
  *
  *   style()            the account's export style (includes/export_style.php)
  *   saveFileName(p)    keep a changed name pattern as the account's
  *   source()           {w, h} the original will have, or null when unknown
  *   values(forFile)    what the placeholders stand for (exportmark.js)
  *   canPlace           whether the find's coordinates may go into the file
- *   run(choice)        make and download the file
+ *   many               OPTIONAL: how many files one press makes, where it is
+ *                      more than one — source() then says null, values() is
+ *                      the first photo's
+ *   drawn              OPTIONAL: {bar, measures, notes} — how many of the
+ *                      photos have each of them (photoexport.js, drawnKnown);
+ *                      without it the question is not asked
+ *   run(choice)        make and download the file, or the files
  *
  * THE ANSWERS ARE KEPT ON THE DEVICE (settings: exportFormat, exportQuality,
- * exportSize, exportSharpen, exportMark, exportCarry), shared by both
- * callers, so the archive export starts where the last find export ended.
+ * exportSize, exportSharpen, exportMark, exportDrawn, exportCarry), shared by
+ * all callers, so the archive export starts where the last find export ended.
  */
 
 import { t } from './i18n.js';
@@ -75,8 +84,14 @@ function lastChoice(style) {
         camera: keptCarry?.camera !== false,
         taken: keptCarry?.taken !== false,
     };
-    return { format, quality, size, sharpen, markId, carry };
+    // Nothing drawn over the photo unless ticked: until 29.12.2026 a file was the bare photo.
+    const keptDrawn = settings.get('exportDrawn', null);
+    const drawn = Object.fromEntries(DRAWN.map((k) => [k, keptDrawn?.[k] === true]));
+    return { format, quality, size, sharpen, markId, drawn, carry };
 }
+
+/** What the file can show over the photo — the ticks of „Was steht auf dem Foto?". */
+const DRAWN = ['bar', 'measures', 'notes'];
 
 let wired = null;     // the window's elements, once bound
 let current = null;   // the host of the export the window is open for
@@ -134,6 +149,7 @@ function wire() {
             },
             sharpen: pick('photo-export-sharpen', 'light'),
             markId: pick('photo-export-mark', ''),
+            drawn: Object.fromEntries(DRAWN.map((k) => [k, host.drawn?.[k] > 0 && drawnBox(k).checked])),
             pattern: nameField.value.trim() || '{Motiv} bearbeitet',
             carry: Object.fromEntries(['place', 'camera', 'taken'].map((k) =>
                 [k, !!form.querySelector(`input[name="photo-export-carry"][value="${k}"]`)?.checked])),
@@ -148,6 +164,11 @@ function wire() {
         settings.set('exportSize', choice.size);
         settings.set('exportSharpen', choice.sharpen);
         settings.set('exportMark', choice.markId);
+        // As the place's below: a tick is kept only where there was something to tick.
+        if (host.drawn) {
+            const before = lastChoice(host.style()).drawn;
+            settings.set('exportDrawn', Object.fromEntries(DRAWN.map((k) => [k, host.drawn[k] > 0 ? choice.drawn[k] : before[k]])));
+        }
         // The place's tick is kept only where it could be given: a stage without coordinates leaves it as it was.
         settings.set('exportCarry', host.canPlace ? choice.carry : { ...choice.carry, place: lastChoice(host.style()).carry.place });
         win.close();
@@ -184,7 +205,34 @@ function nameSay() {
     const said = document.getElementById('photo-export-name-result');
     if (!said) return;
     const webp = wired.form.querySelector('input[name="photo-export-format"]:checked')?.value === 'webp';
-    said.textContent = t('Die Datei heißt: %s', exportName(wired.nameField.value.trim(), current.values(true), webp ? 'webp' : 'jpg'));
+    const name = exportName(wired.nameField.value.trim(), current.values(true), webp ? 'webp' : 'jpg');
+    said.textContent = current.many > 1
+        ? t('Die erste Datei heißt: %s. Ergeben mehrere Fotos denselben Namen, bekommen sie eine Nummer dahinter.', name)
+        : t('Die Datei heißt: %s', name);
+}
+
+/* WHAT IS DRAWN OVER THE PHOTO (29.12.2026: „und dann eben optional mit
+   Maßstabbalken", then „mache auch Beschriftung und Bemaßung dazu"): three
+   ticks, and behind each what it can do for THESE photos. Where none of them
+   has it the tick stands there greyed with the reason — gone, one would look
+   for it. */
+const drawnBox = (key) => document.querySelector(`#photo-export-window input[name="photo-export-drawn"][value="${key}"]`);
+function drawnSay(host, wanted) {
+    const field = document.getElementById('photo-export-drawn-field');
+    if (!field) return;
+    field.hidden = !host.drawn;
+    if (field.hidden) return;
+    const many = host.many ?? 1;
+    const none = { bar: t('kein Maßstab gesetzt'), measures: t('keine auf diesem Foto'), notes: t('keine auf diesem Foto') };
+    for (const key of DRAWN) {
+        const box = drawnBox(key), n = host.drawn[key];
+        box.disabled = n === 0;
+        box.checked = n > 0 && wanted[key];
+        const row = box.closest('.choice-row');
+        row.classList.toggle('is-off', n === 0);
+        row.querySelector('.photo-export-count').textContent = n === 0 ? (many > 1 ? t('auf keinem dieser Fotos') : none[key])
+            : n < many ? t('auf %d von %d Fotos', n, many) : '';
+    }
 }
 
 /**
@@ -197,7 +245,13 @@ export function openExport(host) {
     current = host;
     const { win, form, quality, qualityShown, nameField } = w;
     const style = host.style();
-    const { format, quality: q, size, sharpen, markId, carry } = lastChoice(style);
+    const { format, quality: q, size, sharpen, markId, drawn, carry } = lastChoice(style);
+    const many = host.many > 1;
+    document.getElementById('photo-export-title').textContent = many ? t('%d Fotos exportieren', host.many) : t('Foto exportieren');
+    document.getElementById('photo-export-about').textContent = many
+        ? t('Jedes Foto wird als eigene Datei heruntergeladen, mit deiner Bearbeitung. Die Originale bleiben, wie sie sind.')
+        : t('Das Foto wird so heruntergeladen, wie du es hier siehst. Das Original bleibt, wie es ist.');
+    drawnSay(host, drawn);
     for (const box of form.querySelectorAll('input[name="photo-export-carry"]')) box.checked = carry[box.value];
     // No coordinates to give — a friend's archive without its find spots, a picture without a place: no tick for them.
     const placeRow = form.querySelector('input[name="photo-export-carry"][value="place"]')?.closest('.choice-row');

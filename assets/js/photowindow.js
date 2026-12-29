@@ -60,7 +60,7 @@ import { readableDate } from './dates.js';
 import { MEDIA, mediaLabel, mediaAlphabetical } from './media.js';
 import { DEVELOP_GROUPS, DEVELOP_TRACKS, MIX_COLOURS, MIX_KINDS, mixTrack, mixSet, GRADE_RANGES, HUE_TRACK, gradeSet,
     CURVE_CHANNELS, CURVE_POINTS_MAX, curvePoints, curveSet, curveFunction, RADIAL_SLIDERS, RADIALS_MAX, radialNew, developEmpty, developClean, developRenderer,
-    castMeasure, castPickRead, castFromPicks, CAST_PICKS_MAX, geoView, geoSet, geoMirrorShown, wbFromPixels, wbToSliders, developWBFold, cropFit, cropWhole, developFile, linearNew, developThumb, developThumbsRefresh,
+    castMeasure, castPickRead, castFromPicks, CAST_PICKS_MAX, geoView, geoSet, geoMirrorShown, wbFromPixels, wbToSliders, developWBFold, cropFit, cropWhole, linearNew, developThumb, developThumbsRefresh,
     SPOTS_MAX, PATH_POINTS_MAX, spotRadiusOf, spotSizeOf, spotSourceFind, BRUSHES_MAX, brushNew, brushField, masksOf,
     spotsOf, AI_SIDE, AI_PIECES_MAX, aiPieces, aiReachShare, aiOuterRadius, aiHole, aiPieceApply, aiPatchKeep, aiPatchCut,
     aiPatchesUnstored, aiPatchPng, aiPieceIds, aiPatchDecode, aiPatchStored, aiPatchesFor, spotLoopCloses, pointInPath, spotSourceMap, brushCore, brushOuter, SPOT_RADIUS_MAX,
@@ -73,13 +73,12 @@ import { grainFind, grainWorth } from './grain.js';
 import { strongFill, strongSeed } from './inpaintstrong.js';
 import { expandJob, expandJobArea, expandFill, expandCountAreas, expandSteps, expandMask, expandImage, expandPieces, Halted as ExpandHalted,
     EXPAND_LEVELS, EXPAND_LEVEL_DEFAULT, EXPAND_STRENGTH } from './expand.js';
-import { readCamera, stampJpeg, stampWebp, readMicro } from './exifstamp.js';
+import { readMicro } from './exifstamp.js';
 import { originalBlob, originalHead, originalKeepsHere } from './originalcache.js';
 import { developImage } from './plateparts.js';
 import * as exif from './exif.js';
-import { drawMark, loadLogo, exportSize, scaleCanvas, flatCanvas, sharpenCanvas } from './exportmark.js';
-import { openExport, webpCan, exportName, exportDownload } from './exportwindow.js';
-import { findDetails, nameDay, namePlace } from './finddetails.js';
+import { openExport, exportDownload } from './exportwindow.js';
+import { photoExporter, drawnKnown } from './photoexport.js';
 import { subjectGroups, sortableGallery } from './gallerysort.js';
 import { presetFit, presetFitKnown, presetScale } from './presetfit.js';
 import { hoverPick } from './hoverpick.js';
@@ -2518,7 +2517,8 @@ export function mountPhotoWindow(host) {
            auch gerne im Messmodus einen Foto exportieren Button"). It was
            „Bearbeiten" only; but whoever only measures wants the picture
            too, and the file is the same either way — the valid edit as the
-           tiles show it, never the measures drawn over it. Not on the
+           tiles show it, with the measures over it only where the window's
+           tick asks for them (exportnotes.js, 29.12.2026). Not on the
            phone, where „Bearbeiten" does not exist and the footer holds
            only what has no gesture. */
         exportButton.hidden = !desk.matches || !exportMay();
@@ -2531,41 +2531,9 @@ export function mountPhotoWindow(host) {
         exportButton.querySelector('span').textContent = text;
     }
 
-    /** The picture's own name, cleaned as the server cleans a file name — {Motiv}. */
-    function exportMotif(subject) {
-        const own = cloudInWindow !== null ? String(subject.name ?? '') : String(subject.title ?? '');
-        return own.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[\/\\:*?"<>|\x00-\x1f]+/g, ' ')
-            .replace(/\s+/g, ' ').trim().slice(0, 180) || `Bild ${subject.id}`;
-    }
-
-    /** What the placeholders stand for in this export (exportmark.js, fillPlaceholders).
-     *  FOR THE FILE NAME, day and place as YASAIMAPP writes them in every
-     *  picture's name in the cloud — 2026-08-14 and „DE,THU, Arenshausen"
-     *  (finddetails.js, nameDay/namePlace; 08.11.2026). On the
-     *  picture itself, in a watermark, they stay as one reads them. */
-    function exportValues(subject, style, forFile = false) {
-        const point = host.point(host.pointId());
-        const details = findDetails(point, true);
-        /* THE FILE KEEPS THE STORED WORD, the watermark shows the international
-           one (vocabulary.js; 23.11.2026: „Dateinamen bleiben deutsch"). */
-        if (forFile) {
-            return { ...exportValues(subject, style), Datum: nameDay(point), Ort: namePlace(point), Motiv: exportMotif(subject) };
-        }
-        const user = host.start.user ?? {};
-        return {
-            // The picture's own author, never the exporter's (authorOf above).
-            Urheber: authorOf(subject),
-            Jahr: String(new Date().getFullYear()),
-            Art: details.species ?? '',
-            Datum: details.date ?? '',
-            Fundnummer: details.number ?? '',
-            Motiv: vocab(exportMotif(subject)),
-            Ort: details.place ?? '',
-        };
-    }
-
-    /** The account's export style (includes/export_style.php) — author, file name, templates. */
-    const exportStyle = () => measureStyle.export ?? { artist: '', copyright: '', owner_in_file: false, file_name: '', marks: [] };
+    /* THE MAKING lies in photoexport.js since 29.12.2026 — the gallery's
+       choice exports several photos with the same steps (picturepick.js). */
+    const exporter = photoExporter({ start: host.start, measureStyle, status: (text, isError) => host.status(text, isError) });
 
     /** The original's size as the export will see it: turned and cut as „Bearbeiten" says. */
     function exportSourceSize(subject) {
@@ -2579,106 +2547,31 @@ export function mountPhotoWindow(host) {
     function exportOpen() {
         if (exportBusy || !exportMay()) return;
         const subject = measureSubject();
+        const photo = { kind: cloudInWindow !== null ? 'cloud' : 'photo', subject };
         openExport({
-            style: exportStyle,
-            // A pattern changed in the window is the account's from now on.
-            saveFileName: (pattern) => {
-                const style = exportStyle();
-                if (!measureStyle.export) return;
-                request('measure_style.php', { method: 'POST', body: JSON.stringify({ export: { ...style, file_name: pattern } }) })
-                    .then((answer) => { if (answer.measure_style?.export) measureStyle.export = answer.measure_style.export; })
-                    .catch(() => host.status(t('Der Dateiname ließ sich nicht merken.'), true));
-                measureStyle.export = { ...style, file_name: pattern };
-            },
+            style: exporter.style,
+            saveFileName: exporter.saveFileName,
             source: () => exportSourceSize(subject),
-            values: (forFile) => exportValues(subject, exportStyle(), forFile),
+            values: (forFile) => exporter.values(photo, host.point(host.pointId()), forFile),
             canPlace: true,
+            drawn: drawnKnown([subject]),
             run: developExport,
         });
     }
 
-    async function developExport({ format, quality, size, sharpen, markId, pattern, carry = { place: false, camera: true, taken: true } }) {
+    async function developExport(choice) {
         const subject = measureSubject();
         if (exportBusy || subject === null || !exportMay()) return;
         developFlush();
-        const settingsNow = developClean(develop);
-        const cloud = cloudInWindow !== null;
-        const webp = format === 'webp' && webpCan();
-        const style = exportStyle();
-        const values = exportValues(subject, style);
-        const mark = (style.marks ?? []).find((m) => m.id === markId) ?? null;
         exportBusy = true;
         exportSync();
         exportSay(t('Wird berechnet …'));
         try {
-            // THE ORIGINAL, whatever the window shows — a preview would make a small file.
-            // A recording through the desk's cache (originalcache.js), a voucher photo from our server.
-            let original;
-            if (cloud) {
-                original = await originalBlob(subject, `${host.start.baseUrl}pages/cloud_thumb.php?id=${subject.id}&original=1`)
-                    .catch(() => { throw new Error(t('Das Original kam nicht an.')); });
-            } else {
-                original = await originalBlob(subject, `${host.start.baseUrl}pages/photo.php?id=${subject.id}`, 'photo')
-                    .catch(() => { throw new Error(t('Das Original kam nicht an.')); });
-            }
-            /* WHAT THE FILE CARRIES, as the window's ticks say: camera and
-               exposure, the moment of the shot, and the find's place. */
-            const { make, model, shot, taken } = await readCamera(original);
-            const camera = {
-                ...(carry.camera ? { make, model, shot } : {}),
-                ...(carry.taken ? { taken } : {}),
-            };
-            const point = carry.place ? host.point(host.pointId()) : null;
-            const gps = point && point.lat != null && point.lon != null
-                ? { lat: Number(point.lat), lon: Number(point.lon), alt: point.elevation_m ?? null } : null;
-            const logo = mark?.logo?.on ? await loadLogo(host.start.baseUrl, mark.logo.file) : null;
-            const img = new Image();
-            const at = URL.createObjectURL(original);
-            // The load event and not decode(), which a page in the background may leave hanging.
-            const opened = await new Promise((resolve) => {
-                img.addEventListener('load', () => resolve(true), { once: true });
-                img.addEventListener('error', () => resolve(false), { once: true });
-                img.src = at;
-            });
-            setTimeout(() => URL.revokeObjectURL(at), 0);
-            if (!opened) throw new Error(t('Das Original ließ sich nicht öffnen.'));
-            const type = webp ? 'image/webp' : 'image/jpeg';
-            /* THE LAST STEPS on the rendered canvas: smaller (in halving
-               steps), sharpened where it was made smaller, the watermark over
-               it — at the size the file will have, so its share of the long
-               edge is what the template says. */
-            const finish = (canvas) => {
-                const { w, h, k } = exportSize(canvas.width, canvas.height, size);
-                let out = canvas;
-                if (k < 1) out = sharpenCanvas(scaleCanvas(canvas, w, h), sharpen);
-                if (mark) {
-                    if (out === canvas) out = flatCanvas(canvas);
-                    drawMark(out.getContext('2d'), out.width, out.height, mark, values, logo);
-                }
-                return out;
-            };
-            const made = await developFile(img, settingsNow ?? {}, { quality: quality / 100, type, finish, of: developKey(subject) });
-            const name = exportName(pattern, exportValues(subject, style, true), webp ? 'webp' : 'jpg');
-            const stamp = webp ? stampWebp : stampJpeg;
-            const bytes = stamp(new Uint8Array(await made.blob.arrayBuffer()), {
-                from: { w: img.naturalWidth, h: img.naturalHeight },
-                to: { w: made.width, h: made.height },
-                originalName: cloud ? String(subject.name ?? '') : String(subject.title ?? name),
-                when: new Date(),
-                developed: true,
-                ...camera,
-                gps,
-                // Without the place, no name that could carry it (exifstamp.js, noteText).
-                hideName: !carry.place,
-                /* THE AUTHOR, ALWAYS, AND ONLY THE NAME (08.11.2026:
-                   „ein Export geht nicht ohne den Urheber", „das sollte nur der
-                   Name sein … einfach nur der Urhebername. Was in die Datei
-                   kommt"): Artist and Copyright both carry the author's name;
-                   whether it also lies on the picture is the template's. */
-                ...(values.Urheber ? { artist: values.Urheber, copyright: values.Urheber } : {}),
-            });
-            exportDownload(new File([bytes], name, { type }));
-            host.status(t('„%s" wird heruntergeladen.', name));
+            // THE EDIT ONE SEES, the working copy — not the valid one, where another stands open.
+            const made = await exporter.make({ kind: cloudInWindow !== null ? 'cloud' : 'photo', subject, develop },
+                host.point(host.pointId()), choice);
+            exportDownload(new File([made.bytes], made.name, { type: made.type }));
+            host.status(t('„%s" wird heruntergeladen.', made.name));
         } catch (e) {
             console.warn('Bild exportieren:', e);
             host.status(t('Das Foto ließ sich nicht exportieren: %s', e.message || ''), true);
