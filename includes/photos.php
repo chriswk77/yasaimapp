@@ -1360,8 +1360,8 @@ function photo_measures_write(array $d): ?array
         /* THE MARK — with the label it says which SERIES the measure belongs
            to (assets/js/measureseries.js, 29.12.2026: „eine individuell
            benennbare Messreihe"). User content like the label, verbatim; one
-           that begins with „=" is a whole name, any other an addition to the
-           label's word. EVERY KIND OF MEASURE carries one since that day, not
+           that begins with „=" is the series' name as typed, any other an
+           addition of before to the label's word. EVERY KIND OF MEASURE carries one since that day, not
            the rectangle alone (07.10.2026, when a mark only narrowed the
            statistics): a germ pore measured on the spores with a perispore
            belongs to their series, and a frame of pores to its own. A cutout

@@ -175,9 +175,10 @@ function measure_mark(array $m): string
 /**
  * A SERIES BY ITS NAME — seriesName() in assets/js/measureseries.js, where
  * the why stands (29.12.2026): label and mark together are the series. A mark
- * that begins with „=" is a whole name and stands alone („Lamprocystidia"),
- * any other is an addition behind the label's word („Spores · without
- * Perispor"), none is the label itself.
+ * that begins with „=" is the name as typed, any other an addition of before
+ * behind the label's word — one of the fixed kinds after a dot, a word of
+ * one's own as one phrase („Spores without Perispor") —, none is the label
+ * itself.
  */
 function measure_series_name(string $label, string $mark): string
 {
@@ -185,7 +186,12 @@ function measure_series_name(string $label, string $mark): string
     if ($mark === '') {
         return $word($label);
     }
-    return str_starts_with($mark, '=') ? $word(substr($mark, 1)) : $word($label) . ' · ' . $word($mark);
+    if (str_starts_with($mark, '=')) {
+        return $word(substr($mark, 1));
+    }
+    $kinds = ['Chrysozystide', 'Gloeozystide', 'Lamprozystide', 'Leptozystide', 'Seta', 'Exkreszenz',
+        'Generative Hyphe', 'Skeletthyphe', 'Bindehyphe', 'Setalhyphe'];
+    return $word($label) . (in_array($mark, $kinds, true) ? ' · ' : ' ') . $word($mark);
 }
 
 /** The rows of one mark — rowsMarked(). */

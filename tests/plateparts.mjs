@@ -16,7 +16,7 @@
 // What the geometry measures its words with — half the size per letter, as good as any here.
 globalThis.document ??= { createElement: () => ({ getContext: () => ({ font: '', measureText: (s) => ({ width: 50 * String(s).length }) }) }) };
 
-import { commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips } from '../assets/js/plateparts.js';
+import { commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName } from '../assets/js/plateparts.js';
 
 let failed = 0;
 function check(b, what) {
@@ -101,6 +101,27 @@ const strips = (cell) => rowStrips(cell, 1, 'KOH', 'Sporen', false, '© Ben');
 const none = strips({ bar: 'off', med: 'off', label: 'bl', labelLine: true, credit: 'br' });
 const both = strips({ bar: 'off', med: 'off', label: 'bl', labelLine: true, credit: 'br', creditLine: true });
 check(none.at.credit === undefined && both.at.credit?.side === 'b' && both.at.credit.off > both.at.label.off && both.bottom > none.bottom, 'in a line of its own it takes a strip beyond the label\'s, and the row gives up its height');
+
+console.log('\nA series in the label (29.12.2026): one phrase, no brackets');
+const labelled = (title, marks, short = false) => pictureLabel({ title, measures: marks.map(([label, mark]) => ({ type: 'rect', label, mark })) },
+    { labelShort: short, labelMarks: marks.map(([, mark]) => mark) });
+for (const [title, marks, shown, short] of [
+    ['Sporen', [], 'Spores'],
+    ['Sporen', [['Sporen', '=Spores without perispore']], 'Spores without perispore'],
+    ['Sporen', [['Sporen', '=mature spores']], 'mature spores'],
+    ['Sporen', [['Sporen', '=Spores with perispore'], ['Sporen', '=Spores without perispore']], 'Spores with perispore, Spores without perispore'],
+    ['Sporen', [['Asci', '=Asci large']], 'Spores, Asci large'],
+    ['Hymenium', [['Sporen', '=Spores large']], 'Hymenium, Spores large'],
+    ['Cheilozystiden', [['Cheilozystiden', '=Cheilocystidia with crystals']], 'Cheilocystidia with crystals', true],
+    ['Cheilozystiden', [['Zystiden', '=Lamprozystiden']], 'Cheilocystidia, Lamprocystidia'],
+    ['Sporen', [['Sporen', 'without perispore']], 'Spores without perispore'],
+    ['Cheilozystiden', [['Cheilozystiden', 'Lamprozystide']], 'Cheilo · Lamprocystidium', true],
+]) { const got = labelled(title, marks, short); check(got === shown, `„${shown}"${got === shown ? '' : ` — got „${got}"`}`); }
+const namedRow = (d, ticked = []) => rowLabel({ layer: 'Sporen', ...d }, [], { labelMarks: ticked });
+check(namedRow({ mark: '=Spores without perispore' }) === 'Spores without perispore', 'a row by the name of its series');
+check(namedRow({ mark: 'without perispore' }, ['without perispore']) === 'Spores without perispore', '… of before too');
+check(namedRow({ mark: '=Spores large', part: 'Keimporus' }, ['Keimporus']).startsWith('Spores large · '), 'its part behind a dot');
+check(blockName({ layer: 'Sporen', mark: '=Spores large' }) === 'Spores large', 'the tile says the same');
 
 console.log(failed === 0 ? '\nAll good.' : `\n${failed} check(s) failed.`);
 process.exit(failed === 0 ? 0 : 1);

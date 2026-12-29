@@ -51,7 +51,7 @@
  *             false keeps it sharp; absent, medium and label are soft and
  *             the bar sharp (plate_writing, 09. and 20.11.2026)
  *   label     on a picture cell: the corner of the picture's name, labelMarks
- *             the marks of its measures shown behind it in brackets
+ *             the marks of its measures shown with it
  *             (plateparts.js pictureLabel, 08.11.2026); on a row
  *             cell the layer's name, and behind it its marks or its part
  *             (rowLabel, 09.11.2026) — a row's medium: its pictures'

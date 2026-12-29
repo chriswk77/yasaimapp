@@ -3,10 +3,16 @@
  * a text field with a list under it that offers what fits the letters typed:
  * the names of one's earlier finds, then the category's usual ones.
  *
- * THE FIRST FITTING NAME IS ALREADY CHOSEN, so „che" and Enter is
- * „Cheilocystidia". What was typed stands last in the list as it was typed,
- * for the day one means just that; the arrow keys reach it, and so does a
- * click. An empty field chooses nothing by itself.
+ * THE FIRST FITTING NAME IS ALREADY CHOSEN WHILE ONE TYPES A SINGLE WORD, so
+ * „che" and Enter is „Cheilocystidia". From the second word on one is writing
+ * a name of one's own, and Enter takes it as it stands: „Spores large" must
+ * not become the „Spores large, smooth" of an earlier find. The list still
+ * offers that one; the arrow keys and a click reach it, as they reach the
+ * typed letters where a name is chosen. An empty field chooses nothing.
+ *
+ * WHAT STANDS IN THE FIELD AT THE START IS NOT SELECTED: the caret stands
+ * behind „Spores", and one writes on — „ without Perispor". Selected, the
+ * first key took the word away that says what is measured.
  *
  * Enter takes the chosen row, Escape leaves everything as it was. LEAVING THE
  * FIELD takes the typed letters and never the chosen row: a click beside it is
@@ -24,13 +30,15 @@ import { t } from './i18n.js';
  * Puts the field in place of the holder's content and hands it the focus.
  *
  * @param {HTMLElement} holder its content goes; whoever called draws it anew when done
- * @param {{value?: string, label: string, names: string[], more?: ?Promise<string[]>, done: (typed: ?string) => void}} o
- *        value the name to change, selected; label what the field is, for a
+ * @param {{value?: string, fresh?: boolean, label: string, names: string[], more?: ?Promise<string[]>, done: (typed: ?string) => void}} o
+ *        value what stands in it at the start, the caret behind; fresh a new
+ *        name, so the list opens at once and leaving the field untouched is
+ *        „as it was"; label what the field is, for a
  *        screen reader and as its placeholder; names what the list offers at
  *        once; more what comes from the server later — nobody waits for it;
  *        done gets the name, or null for „as it was"
  */
-export function seriesField(holder, { value = '', label, names, more = null, done }) {
+export function seriesField(holder, { value = '', fresh = false, label, names, more = null, done }) {
     const box = document.createElement('span');
     box.className = 'photo-series-field';
     const field = document.createElement('input');
@@ -74,7 +82,7 @@ export function seriesField(holder, { value = '', label, names, more = null, don
     const draw = () => {
         if (over) return;
         const text = field.value.trim();
-        const found = touched || value === '' ? seriesSuggest(text, all) : [];
+        const found = touched || fresh ? seriesSuggest(text, all) : [];
         const own = text !== '' && !found.some((n) => n.toLowerCase() === text.toLowerCase());
         list.textContent = '';
         for (const name of found.length > 0 && own ? [...found, text] : found) {
@@ -88,7 +96,7 @@ export function seriesField(holder, { value = '', label, names, more = null, don
             list.append(row);
         }
         list.hidden = list.childElementCount === 0;
-        mark(text !== '' && found.length > 0 ? 0 : -1);
+        mark(touched && text !== '' && text !== value.trim() && !text.includes(' ') && found.length > 0 ? 0 : -1);
     };
 
     // The list is part of the field: a press in it must not take the focus, or the field would end before the click.
@@ -111,12 +119,12 @@ export function seriesField(holder, { value = '', label, names, more = null, don
         }
     });
     // Taken out of the page by a redraw, it says nothing more; left by hand, it takes what was typed.
-    field.addEventListener('blur', () => { if (box.isConnected) finish(field.value); });
+    field.addEventListener('blur', () => { if (box.isConnected) finish(touched || !fresh ? field.value : null); });
     for (const type of ['click', 'pointerdown']) box.addEventListener(type, (e) => e.stopPropagation());
 
     holder.replaceChildren(box);
     field.focus();
-    field.select();
+    field.setSelectionRange(field.value.length, field.value.length);
     draw();
     more?.then((later) => { all = [...later, ...all]; draw(); }).catch(() => { /* the names at hand do */ });
     return box;

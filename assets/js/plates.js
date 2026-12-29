@@ -330,9 +330,9 @@ export function mountPlates(host) {
     function rowHand(block) {
         const { labelSub, ...hand } = handCell('rowCell');
         const subs = labelSub ? rowLabelSubs(block, rowsFor(pics, block, styleNow())) : [];
-        /* A ROW OF ONE SERIES SAYS WHICH (29.12.2026): „Spores (without
-           Perispor)" beside „Spores (with Perispor)" — two rows both called
-           „Spores" would be no answer. The tick is there to take it off. */
+        /* A ROW OF ONE SERIES SAYS WHICH (29.12.2026) — two rows both called
+           „Spores" would be no answer. Its name does that by itself; an
+           addition of before is ticked, and the tick is there to take it off. */
         const own = typeof block?.mark === 'string' && block.mark !== '' && !markWhole(block.mark) ? [block.mark] : [];
         const labelMarks = [...new Set([...own, ...subs])];
         return labelMarks.length > 0 ? { ...hand, labelMarks } : hand;
@@ -5371,9 +5371,9 @@ export function mountPlates(host) {
         const name = row ? rowLabel(cell.block, row, { labelMarks: [] }) : String(pic?.title ?? '').trim();
         if (name) {
             const set = cornerControl(cell, 'label', t('Label'), 'tl');
-            /* THE MARKS BEHIND THE NAME — the kinds the picture's measures
-               were given (Chrysozystide …): a tick each, shown in brackets
-               after the name (plateparts.js, pictureLabel). */
+            /* THE SERIES OF THE PICTURE'S MEASURES, a tick each: ticked, its
+               name is the label's, or stands behind it (plateparts.js,
+               labelJoined). */
             // A row's label may stand in a line of its own, as its bar (plateparts.js, rowStrips).
             if (set.on && row) set.subs.append(ownLineTick(!!cell.labelLine, (on) => { cell.labelLine = on; }));
             /* WRITTEN OUT OR SHORT — Cheilo or Cheilocystidia
@@ -5404,14 +5404,15 @@ export function mountPlates(host) {
                     render();
                 });
                 const words = document.createElement('span');
-                words.textContent = t('mit %s', markWord(mark));
+                // A whole name is what the label will say; „mit" fits only what is added to it.
+                words.textContent = markWhole(mark) ? markWord(mark) : t('mit %s', markWord(mark));
                 l.append(tick, words);
                 set.subs.append(l);
             }
             /* A QUESTION MARK BEHIND IT (04.12.2026: „manche Bilder zeigen,
                die aber fraglich sind … hinter dem Label ein Fragezeichen").
                The picture stays on the plate and says it is not sure —
-               „Cheilozystiden?" —, last, after the marks in brackets
+               „Cheilozystiden?" —, last, after the series
                (plateparts.js, pictureLabel, rowLabel). */
             if (set.on) {
                 const l = document.createElement('label');

@@ -95,7 +95,7 @@ import {
     sectorRimArc, sectorRimPath,
 } from './measurestats.js';
 import {
-    categoryOf, seriesOf, seriesSplit, seriesSet, seriesName, seriesTypedAs, seriesTyped, seriesWords, seriesSort, seriesIn, seriesCategory, markWord,
+    categoryOf, seriesOf, seriesSplit, seriesSet, seriesName, seriesTyped, seriesWords, seriesBegin, seriesSort, seriesIn, seriesCategory, markWord,
 } from './measureseries.js';
 import { seriesField } from './seriesfield.js';
 
@@ -13188,7 +13188,10 @@ export function mountPhotoWindow(host) {
         const mark = measureMark(m), label = measureLabel(m);
         // A series without a name of its own says nothing: „Spores" beside every one of thirty spores is no news.
         const shown = mark !== '' ? markWord(mark) : statsScope === 'category' && categoryOf(label) !== label ? vocab(label) : '';
-        return shown.replace(/cystidi(um|a)$/i, '') || shown;
+        // Among the spores „Spores without Perispor" need not say the first word at each of them.
+        const front = vocab(statsScope === 'category' ? seriesHome(seriesOf(m)) : label) + ' ';
+        const rest = shown.startsWith(front) ? shown.slice(front.length) : shown;
+        return rest.replace(/cystidi(um|a)$/i, '') || rest;
     }
     /**
      * WHICH SERIES THE MENU'S „ZYSTIDEN" MEANS. A picture called
@@ -13276,7 +13279,7 @@ export function mountPhotoWindow(host) {
         return {
             names: seriesWords(home).filter(fits),
             more: seriesEarlier.then((list) => list.map(({ label, mark }) => seriesSet({}, `${label}\n${mark}`))
-                .map((m) => seriesOf(m)).filter((k) => seriesHome(k) === home && fits(seriesName(k))).map(seriesTypedAs)),
+                .map((m) => seriesOf(m)).filter((k) => seriesHome(k) === home).map((k) => seriesName(k)).filter(fits)),
         };
     }
 
@@ -13285,6 +13288,8 @@ export function mountPhotoWindow(host) {
         const home = seriesHome(statsLabel);
         const there = seriesOfFind(home);
         seriesField(holder, {
+            fresh: true,
+            value: seriesBegin(home),
             label: t('Name der Messreihe'),
             ...seriesNames(home, there),
             done: (typed) => {
@@ -18499,15 +18504,10 @@ export function mountPhotoWindow(host) {
             head.textContent = say;
             row.append(head);
         }
-        // Beside „Spores" the addition says it all; under the cystidia it takes the place too.
-        const short = (key) => {
-            const { label, mark } = seriesSplit(key);
-            return mark !== '' && categoryOf(label) === label ? markWord(mark) : seriesName(key);
-        };
         for (const key of seriesOfFind(seriesHome(current))) {
             const b = document.createElement('button');
             b.type = 'button';
-            b.textContent = short(key);
+            b.textContent = seriesName(key);
             b.classList.toggle('is-active', key === current);
             b.addEventListener('click', (e) => { e.stopPropagation(); pick(key); });
             row.append(b);

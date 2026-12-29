@@ -9,7 +9,7 @@
  */
 
 import {
-    CATEGORIES, categoryOf, seriesKey, seriesSplit, seriesOf, seriesSet, seriesName, seriesTypedAs, seriesTyped, seriesWords,
+    CATEGORIES, categoryOf, seriesKey, seriesSplit, seriesOf, seriesSet, seriesName, seriesTyped, seriesWords, seriesBegin,
     seriesSuggest, seriesSort, seriesIn, seriesTick, seriesTicked, seriesTickSet, plateSeriesFollow,
 } from '../assets/js/measureseries.js';
 
@@ -27,10 +27,11 @@ is([categoryOf('Beschriftung'), categoryOf('Mein Merkmal')], [null, null], 'a wr
 
 console.log('\nThe name of a series — the same words as tests/measures.php');
 for (const [label, mark, shown] of [
-    ['Sporen', '', 'Spores'], ['Sporen', 'without Perispor', 'Spores · without Perispor'],
+    ['Sporen', '', 'Spores'], ['Sporen', 'without Perispor', 'Spores without Perispor'],
+    ['Sporen', '=without peri-spore', 'without peri-spore'], ['Cheilozystiden', 'Seta', 'Cheilocystidia · Seta'],
     ['Cheilozystiden', '', 'Cheilocystidia'], ['Cheilozystiden', 'Lamprozystide', 'Cheilocystidia · Lamprocystidium'],
     ['Zystiden', '=Lamprozystiden', 'Lamprocystidia'], ['Cheilozystiden', '=Pleuro mit Kristallen', 'Pleuro mit Kristallen'],
-    ['Mein Merkmal', 'groß', 'Mein Merkmal · groß'],
+    ['Mein Merkmal', 'groß', 'Mein Merkmal groß'],
 ]) is(seriesName(seriesKey(label, mark)), shown, `„${shown}"`);
 is(seriesSplit(seriesKey('Sporen', 'a · b')), { label: 'Sporen', mark: 'a · b' }, 'key and back');
 is(seriesOf({ type: 'rect' }), 'Sporen', 'a measure of before the labels is a spore');
@@ -39,36 +40,30 @@ is(seriesSet(seriesSet({ type: 'line' }, 'Sporen\nlarge'), 'Asci'), { type: 'lin
 
 console.log('\nA new series, typed');
 const fresh = (typed, category, existing = []) => seriesTyped(typed, category, { existing });
-is(fresh('without Perispor', 'Sporen'), 'Sporen\nwithout Perispor', 'an addition stands behind the spores — „Perispor" does not name them');
-is(fresh('Spores · with Perispor', 'Sporen'), 'Sporen\nwith Perispor', 'their word typed along is not there twice');
-is(fresh('Sporen · mit Perispor', 'Sporen'), 'Sporen\nmit Perispor', '… nor the German one');
-is(fresh('Spores without Perispor', 'Sporen'), 'Sporen\n=Spores without Perispor', 'a name that says „spores" itself is the whole name');
-is(fresh('Ascospores', 'Sporen'), 'Sporen\n=Ascospores', '… and so is „Ascospores"');
-is(fresh('large', 'Asci'), 'Asci\nlarge', '„Asci · large"');
+is(fresh('Spores without Perispor', 'Sporen'), 'Sporen\n=Spores without Perispor', 'the name is what was typed');
+is(fresh('without peri-spore', 'Sporen'), 'Sporen\n=without peri-spore', '… nothing is put in front of it');
+is(fresh('mature spores', 'Sporen'), 'Sporen\n=mature spores', '… and nothing asked of where the word stands');
+is(fresh('Spores - losing Perispor', 'Sporen'), 'Sporen\n=Spores - losing Perispor', 'a dash is a dash');
 is(fresh('Cheilocystidia', 'Zystiden'), 'Cheilozystiden', 'a finer label is that label: new measures join the old ones');
 is(fresh('cheilozystiden', 'Zystiden', ['Cheilozystiden']), 'Cheilozystiden', '… in German and small letters too');
-is(fresh('Lamprocystidia', 'Zystiden'), 'Zystiden\n=Lamprozystiden', 'a kind stands alone, stored as the table has it');
-is(fresh('Pleuro mit Kristallen', 'Zystiden'), 'Zystiden\n=Pleuro mit Kristallen', '„Pleuro" names a cystidium');
-is(fresh('mit Kristallen', 'Zystiden'), 'Zystiden\nmit Kristallen', 'without it „Cystidia" goes in front');
-is(fresh('Setae', 'Haare'), 'Haare\n=Seten', 'setae among the hairs');
-is(fresh('  = large   ones ', 'Asci'), 'Asci\nlarge ones', 'the sign itself cannot be typed, blanks are one');
+is([fresh('sporen', 'Sporen'), fresh('spores', 'Sporen', ['Sporen\n=large'])], ['Sporen', 'Sporen'], 'small letters make no second series of the same name');
+is(fresh('Cheilocystidia with crystals', 'Zystiden'), 'Cheilozystiden\n=Cheilocystidia with crystals', '… and what begins with it lies under it');
+is(fresh('Lamprocystidia', 'Zystiden'), 'Zystiden\n=Lamprozystiden', 'a kind, stored as the table has it');
+is(fresh('  = large   ones ', 'Asci'), 'Asci\n=large ones', 'the sign itself cannot be typed, blanks are one');
 is([fresh('', 'Asci'), fresh('   ', 'Asci'), fresh(' = ', 'Asci')], [null, null, null], 'nothing typed is no name');
-is(fresh('Without perispor', 'Sporen', ['Sporen', 'Sporen\nwithout Perispor']), 'Sporen\nwithout Perispor', 'a name the find has already is that series');
-is(fresh('Spores', 'Sporen', ['Sporen\nlarge']), 'Sporen', 'the category\'s word is the unnamed series');
+is(fresh('spores without perispor', 'Sporen', ['Sporen', 'Sporen\nwithout Perispor']), 'Sporen\nwithout Perispor', 'a name the find has already is that series, an old one too');
+is(fresh('Spores', 'Sporen', ['Sporen\n=large']), 'Sporen', 'the category\'s word is the unnamed series');
 is(fresh('Lamprocystidia', 'Zystiden', ['Cheilozystiden\n=Lamprozystiden']), 'Cheilozystiden\n=Lamprozystiden', '… by the name one reads, whatever lies beneath');
+check([...seriesSplit(fresh('x'.repeat(200), 'Sporen')).mark].length === 60, 'as long as the server keeps it');
+is([seriesBegin('Sporen'), seriesBegin('Asci'), seriesBegin('Zystiden')], ['Spores ', 'Asci ', ''], 'the field begins with the word to write on from, or with the list');
 
 console.log('\nOne renamed keeps its label');
 const renamed = (typed, label, existing = []) => seriesTyped(typed, categoryOf(label), { label, existing });
-is(renamed('without Perispor', 'Sporen'), 'Sporen\nwithout Perispor', 'the ordinary spore series gets its name');
+is(renamed('Spores without Perispor', 'Sporen'), 'Sporen\n=Spores without Perispor', 'the ordinary spore series gets its name');
 is(renamed('Spores', 'Sporen'), 'Sporen', '… and loses it again');
-is(renamed('Lamprocystidia', 'Cheilozystiden'), 'Cheilozystiden\n=Lamprozystiden', 'a new whole name, the same label below');
+is(renamed('Lamprocystidia', 'Cheilozystiden'), 'Cheilozystiden\n=Lamprozystiden', 'another name, the same label below');
 is(renamed('Pleurocystidia', 'Cheilozystiden'), 'Cheilozystiden\n=Pleurozystiden', '… even another place\'s name');
-is(renamed('glatt', 'Cheilozystiden'), 'Cheilozystiden\nglatt', '„Cheilocystidia · glatt"');
-is(renamed('Cheilocystidia · Lampro glatt', 'Cheilozystiden'), 'Cheilozystiden\nLampro glatt', 'what stands in the field, edited at its end');
 is(renamed('Pleurocystidia', 'Cheilozystiden', ['Pleurozystiden']), 'Pleurozystiden', 'the name of another series joins it');
-for (const [key, typed] of [['Sporen\nlarge', 'large'], ['Sporen', 'Spores'], ['Cheilozystiden\nLamprozystide', 'Cheilocystidia · Lamprocystidium'], ['Zystiden\n=Lamprozystiden', 'Lamprocystidia']]) {
-    is(seriesTypedAs(key), typed, `one types „${typed}"`);
-}
 
 console.log('\nSuggestions while typing');
 const words = ['ohne Kristalle', ...seriesWords('Zystiden')];

@@ -12,14 +12,14 @@
 
 import { t } from './i18n.js';
 import { mediaLabel } from './media.js';
-import { vocab, vocabShortens, plateWord, plateT } from './vocabulary.js';
+import { vocab, vocabStored, vocabShortens, plateWord, plateT } from './vocabulary.js';
 import { iconHtml } from './icons.js';
 import { developEmpty, developRenderer, geoSet, geoView, aiPatchesFor } from './develop.js';
 import {
     measureRows, rowsMarked, valueLines, spreadText, plotSvg, plotPxPerUm, sporeDraw, sporeOrder, sporeAir, lengthStraight,
-    partRows, partLines, curveSvg, lineDraw, partAir, partDirection, cropNames, cropRows, cropBlock, CROP_LAYER, countRows, countLines, countDraw,
+    partRows, partLines, curveSvg, lineDraw, partAir, partDirection, cropNames, cropRows, cropBlock, CROP_LAYER, countRows, countLines, countDraw, measureLabel,
 } from './measurestats.js';
-import { seriesIn, seriesKey, seriesName, seriesSplit, markWhole, markWord } from './measureseries.js';
+import { seriesIn, seriesKey, seriesName, seriesSplit, categoryOf, markWhole, markWord, nameWith } from './measureseries.js';
 
 /* THE DETAILS A FIELD CAN SHOW, in the order they stand — the twin of
    PLATE_DETAILS in includes/plates.php, which drops any key it does not
@@ -484,10 +484,12 @@ export function mediaGeometry(cell, W, H, mm, label, bar) {
  * Option … das Label. Also zum Beispiel Sporen oder Chalocystiden etc. Bei
  * den Cystiden haben wir ja sogar noch eine Unteroption … All das könnte
  * man mit anzeigen, dann braucht man das nicht als Text einfügen"). Its
- * name (the Motivname), and behind it in brackets the marks the cell
- * ticked — the kinds its measures were given in the photo window
- * („Chrysozystide"), where the picture holds any. Empty where the
- * picture has no name.
+ * name (the Motivname), and the series of its measures the cell ticked.
+ * WITHOUT BRACKETS SINCE 29.12.2026 („Ich würde versuchen, dass … es
+ * aussieht wie ein zusammenhängendes Label"): a series has a whole name,
+ * and where it says what the picture's name says — „Spores without
+ * Perispor" on a picture called „Spores" — it stands in its place
+ * (labelJoined). Empty where the picture has no name.
  */
 /* THE LABEL WRITTEN OUT OR SHORT (22.11.2026: „Wenn mir in der Tafel
    das Label HDS angezeigt wird, kürze ich das ja absichtlich ab … dass mir
@@ -507,14 +509,32 @@ export function labelWord(name, short) {
     return plateWord(name, short);
 }
 
-/** The question mark of a doubtful picture (cell.labelDoubt, 04.12.2026) — last, after the brackets. */
+/** The question mark of a doubtful picture (cell.labelDoubt, 04.12.2026) — last, after the series. */
 const labelDoubted = (text, cell) => (cell.labelDoubt ? `${text}?` : text);
 
 export function pictureLabel(pic, cell) {
     const name = labelWord(pic?.title, cell.labelShort);
     if (!name) return '';
     const marks = pictureMarks(pic).filter(mark => (cell.labelMarks ?? []).includes(mark));
-    return labelDoubted(marks.length ? `${name} (${marks.map(m => markWord(m)).join(', ')})` : name, cell);
+    // Asci measured on a picture of spores do not take its name away.
+    const here = (mark) => (pic.measures ?? []).some(m => m.mark?.trim() === mark && categoryOf(measureLabel(m)) === categoryOf(vocabStored(pic.title)));
+    return labelDoubted(labelJoined(name, pic.title, marks, here), cell);
+}
+
+/**
+ * A name and the series ticked beside it as one label. An addition of before
+ * runs on from the name, a further one after a comma. A whole name takes the
+ * name's place where that only says the category („Spores"), or where it
+ * begins with it; beside any other („Hymenium") it stands after a comma.
+ * `same`: is this series one of what the name says?
+ */
+function labelJoined(name, stored, marks, same = () => true) {
+    const added = marks.filter(m => !markWhole(m)), named = marks.filter(markWhole), whole = named.map(m => markWord(m));
+    const kind = vocabStored(stored);
+    const says = named.every(same) && (categoryOf(kind) === kind
+        || whole.every(w => [name, vocab(stored)].some(n => w.toLowerCase().startsWith(n.toLowerCase() + ' '))));
+    const head = added.length > 0 ? [nameWith(name, added[0]), ...added.slice(1).map(m => markWord(m))] : whole.length > 0 && says ? [] : [name];
+    return [...head, ...whole].join(', ');
 }
 
 /** The marks the picture's measures carry — the names of their series —, in
@@ -532,14 +552,14 @@ export function pictureMarks(pic) {
  * pictures, so its medium is THEIRS: one label where they agree, joined
  * where they lay in different ones — a row must not claim KOH for a
  * spore that was measured in water. Its label is the layer's name — or a
- * cutout row's own —, and behind it in brackets what the row narrows to:
- * the part it shows (Ornament), or the marks of its measures
- * (Chrysozystide), each a tick of its own, as on a picture.
+ * cutout row's own —, and behind it what the row narrows to: the part it
+ * shows („Spores · Ornament"), or the series of its measures, each a tick
+ * of its own and joined as on a picture (labelJoined).
  */
 export function rowMediaLabel(rows, full) {
     return [...new Set(rows.map(r => mediaLabel(r.obj?.media, full)).filter(Boolean))].join(' / ');
 }
-/** What may stand in brackets behind a row's name: its series where that is an addition („without Perispor"), its part, or its rows' marks. */
+/** What may stand behind a row's name: its series where that is an addition of before, its part, or its rows' series. */
 export function rowLabelSubs(d, rows) {
     if (typeof d.crop === 'string') return [];
     const own = typeof d.mark === 'string' && d.mark !== '' && !markWhole(d.mark) ? [d.mark] : [];
@@ -553,7 +573,8 @@ export function rowLabel(d, rows, cell) {
     const name = typeof d.crop === 'string' ? blockName(d, plateT, w => plateWord(w, cell.labelShort)) : labelWord(rowWord(d), cell.labelShort);
     if (!name) return '';
     const subs = rowLabelSubs(d, rows).filter(sub => (cell.labelMarks ?? []).includes(sub));
-    return labelDoubted(subs.length ? `${name} (${subs.map(s => markWord(s)).join(', ')})` : name, cell);
+    const part = typeof d.part === 'string' && subs.includes(d.part) ? ` · ${vocab(d.part)}` : '';
+    return labelDoubted(labelJoined(name, rowWord(d), part === '' ? subs : subs.filter(s => s !== d.part)) + part, cell);
 }
 
 /**
@@ -852,8 +873,7 @@ function valueParts(item, pics) {
 export const PART_GAP = .5;
 
 export function valuesRows(item, rows, pics = null) {
-    const name = typeof item.mark === 'string' && item.mark !== '' && !markWhole(item.mark)
-        ? `${vocab(item.layer)} (${markWord(item.mark)})` : vocab(rowWord(item));
+    const name = seriesWord(item, vocab);
     const lines = valueLines(rows, plateT).filter(l => item.lines.includes(l.key));
     // Spread and outliers after the classic lines — without N, the Q line has it (spreadText).
     const spread = item.lines.includes('spread') ? spreadText(rows, false, plateT) : '';

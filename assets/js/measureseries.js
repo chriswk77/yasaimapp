@@ -26,20 +26,26 @@
  * reading of the length (measurestats.js, both by the label) and every plate
  * that names its row by the label stay what they were.
  *
- * TWO KINDS OF A NAME, told apart by one sign. „without Perispor" says
- * something about the spores and stands behind their word: „Spores · without
- * Perispor". „Lamprocystidia" is a whole name and stands alone. Which of the
- * two a typed name is gets decided ONCE, when it is typed (seriesTyped: does
- * it name the structure itself?), and is written into the mark: a mark that
- * begins with „=" is the whole name. Decided anew at every place that shows
- * it, the browser, the plate and the report would each have needed the same
- * list of word stems, and an old mark — „Chrysozystide" under two different
- * places — could not be told from a new name at all.
+ * THE NAME IS WHAT WAS TYPED, letter by letter (the evening of the same day:
+ * „Oder wie wäre es mit komplett freier Benennung? Ich schreibe einfach
+ * komplett hin, spores without perispore … Wie ich die dann benenne, wäre ja
+ * eigentlich egal"). For a few hours the app put the category's word in front
+ * of what it took for an addition — „Spores · without Perispor" — and left it
+ * out where the name seemed to name the structure itself. It guessed that by
+ * word stems, and „without peri-spore" lost its „Spores". No guess can be right
+ * for every sentence, and none is needed: the category is chosen before the
+ * name, and what it decides — the tools — hangs on the label, not on the name.
  *
- * RENAMING THEREFORE CHANGES THE MARK AND NEVER THE LABEL (seriesTyped with a
- * `label`). The other way would have moved a series to another label with
- * another margin and another reading of its bent lengths: a new name would
- * have changed the numbers.
+ * A typed name is stored as a mark that begins with „=". A mark WITHOUT the
+ * sign is of before, an addition to the label's word: one of the fixed kinds
+ * („Cheilocystidia · Lamprocystidium") or a word of one's own („Spores without
+ * Perispor", joined as one phrase). They stay readable for good and nothing
+ * new is written that way; renamed, such a series gets a whole name as well.
+ *
+ * RENAMING CHANGES THE MARK AND NEVER THE LABEL (seriesTyped with a `label`).
+ * The other way would have moved a series to another label with another margin
+ * and another reading of its bent lengths: a new name would have changed the
+ * numbers.
  *
  * Pure functions only; photowindow.js, plateparts.js and plates.js build on
  * them. A SMALL TWIN: measure_series_name() in includes/measures.php, for the
@@ -111,42 +117,23 @@ export const markWhole = (mark) => typeof mark === 'string' && mark.startsWith('
 /** A mark's word as it is read, without its sign. */
 export const markWord = (mark, word = vocab) => word(markWhole(mark) ? mark.slice(1) : String(mark ?? ''));
 
-/** A series by its name: „Cheilocystidia", „Spores · without Perispor", „Lamprocystidia". */
+/* The fixed kinds a measure could be given until 29.12.2026 — nouns, which do
+   not run on from the label's word as an addition of one's own does. */
+const OLD_KINDS = ['Chrysozystide', 'Gloeozystide', 'Lamprozystide', 'Leptozystide', 'Seta', 'Exkreszenz',
+    'Generative Hyphe', 'Skeletthyphe', 'Bindehyphe', 'Setalhyphe'];
+
+/** A name with an old addition behind it — one phrase, no brackets („Ich würde versuchen, dass … es aussieht wie ein zusammenhängendes Label"). */
+export const nameWith = (name, mark, word = vocab) => name + (OLD_KINDS.includes(mark) ? ' · ' : ' ') + markWord(mark, word);
+
+/** A series by its name: „Cheilocystidia", „Spores without Perispor", „Lamprocystidia". */
 export function seriesName(key, word = vocab) {
     const { label, mark } = seriesSplit(key);
     if (mark === '') return word(label);
-    return markWhole(mark) ? markWord(mark, word) : `${word(label)} · ${markWord(mark, word)}`;
+    return markWhole(mark) ? markWord(mark, word) : nameWith(word(label), mark, word);
 }
 
-/** What one would type to get this series: the addition alone where the category's word stands in front by itself. */
-export function seriesTypedAs(key) {
-    const { label, mark } = seriesSplit(key);
-    return mark !== '' && !markWhole(mark) && categoryOf(label) === label ? markWord(mark) : seriesName(key);
-}
-
-/* DOES A TYPED NAME NAME THE STRUCTURE ITSELF? „Lamprocystidia", „Pleuro mit
-   Kristallen" and „Spores without Perispor" do and stand alone; „without
-   Perispor", „large" do not, and the category's word goes in front of them.
-   The word „Perispor" must not count as one that names the spores, hence the
-   beginning of a word there. Both spellings, the German and the Latin one. */
-const NAMES_ITSELF = {
-    Sporen: /(^|[^\p{L}])(asco|basidio|chlamydo|blasto|arthro|zygo|uredo|teleuto|telio|aecidio)?spor/iu,
-    Konidien: /[ck]onidi/iu,
-    Lamellen: /lamell|(^|[^\p{L}])gills?([^\p{L}]|$)/iu,
-    Poren: /(^|[^\p{L}])por(en?|us|i|es?)([^\p{L}]|$)/iu,
-    Velum: /(^|[^\p{L}])vel(um|a|ar)/iu,
-    Basidien: /basidi(a|en|um|ol)/iu,
-    Zystiden: /[zc]ystid|(^|[^\p{L}])(cheilo|pleuro|[ck]aulo|pileo|lampro|chryso|gloeo|lepto|ma[ck]ro|met(a|ulo))|(^|[^\p{L}])set(a|ae|en)([^\p{L}]|$)|ex[ck]res/iu,
-    Capillitium: /[ck]apilliti/iu,
-    Asci: /(^|[^\p{L}])as[ck](i|us)([^\p{L}]|$)/iu,
-    Paraphysen: /paraphys/iu,
-    Excipulum: /ex[czk]ipul/iu,
-    Haare: /haar|hair|(^|[^\p{L}])set(a|ae|en)([^\p{L}]|$)/iu,
-    Hyphen: /hyph|my[zc]el|ex[ck]res/iu,
-};
-
-/** How long a series' name may be (photos.php and plates.php cut there). */
-export const SERIES_NAME_MAX = 60;
+/** How long a series' name may be: photos.php and plates.php cut at 60, the sign before it included. */
+export const SERIES_NAME_MAX = 59;
 
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -156,9 +143,11 @@ const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
  *  - A name the find already has IS that series: typed twice, there are not
  *    two rows of the same name.
  *  - One of the finer labels of this category („Cheilocystidia") is that
- *    label, so new measures join the old ones — for a new series; one being
- *    renamed keeps its label (the head of this file says why).
- *  - The category's own word clears the name.
+ *    label, so new measures join the old ones, and a name that begins with
+ *    one („Cheilocystidia with crystals") lies under it — for a new series;
+ *    one being renamed keeps its label (the head of this file says why).
+ *  - The label's own word clears the name.
+ *  - Everything else is the name, as typed.
  *
  * @param {string} typed
  * @param {string} category one of CATEGORIES
@@ -173,17 +162,13 @@ export function seriesTyped(typed, category, { existing = [], label = null } = {
     const known = (key) => existing.find((k) => same(seriesName(k), seriesName(key))) ?? key;
     const named = existing.find((k) => same(seriesName(k), text));
     if (named !== undefined) return named;
-    const base = label ?? category;
-    // The word in front typed along („Spores · with Perispor") is not typed twice.
-    const front = [vocab(base), base].find((w) => text.toLowerCase().startsWith(w.toLowerCase() + ' · '));
-    if (front !== undefined) {
-        const rest = vocabStored(text.slice(front.length + 3));
-        return known(seriesKey(base, rest));
-    }
-    if (same(text, vocab(base)) || same(text, base)) return known(base);
     const stored = vocabStored(text);
-    if (label === null && stored !== category && categoryOf(stored) === category) return known(stored);
-    return known(seriesKey(base, NAMES_ITSELF[category]?.test(text) ? '=' + stored : stored));
+    const means = (l) => [vocab(l), l].some((w) => same(text, w));
+    const begins = (l) => [vocab(l), l].some((w) => text.toLowerCase().startsWith(w.toLowerCase() + ' '));
+    // The longest first: „Hyphen Stiel" before „Hyphen".
+    const finer = [...(FINER[category] ?? [])].sort((a, b) => b.length - a.length);
+    const base = label ?? finer.find((l) => means(l) || begins(l)) ?? category;
+    return known(means(base) ? base : seriesKey(base, '=' + stored));
 }
 
 /* --- Suggestions while typing --------------------------------------------- */
@@ -202,6 +187,9 @@ const WORDS = {
 
 /** The names a category offers of itself, as one reads them. */
 export const seriesWords = (category) => (WORDS[category] ?? []).map((w) => vocab(w));
+
+/** What the field begins with for a new series: the category's word, to write on from — or nothing, where the list offers names that say it themselves. */
+export const seriesBegin = (category) => (WORDS[category] ? '' : vocab(category) + ' ');
 
 /**
  * What the list under the field shows for a typed beginning: names that begin

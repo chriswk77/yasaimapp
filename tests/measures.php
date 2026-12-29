@@ -76,10 +76,11 @@ check(count(measure_rows_marked($markRows, '')) === 2 && count(measure_rows_mark
 echo "A series by its name (29.12.2026) — the same words as tests/measureseries.mjs:\n";
 require_once __DIR__ . '/../includes/vocabulary.php';
 foreach ([
-    ['Sporen', '', 'Spores'], ['Sporen', 'without Perispor', 'Spores · without Perispor'],
+    ['Sporen', '', 'Spores'], ['Sporen', 'without Perispor', 'Spores without Perispor'],
+    ['Sporen', '=without peri-spore', 'without peri-spore'], ['Cheilozystiden', 'Seta', 'Cheilocystidia · Seta'],
     ['Cheilozystiden', '', 'Cheilocystidia'], ['Cheilozystiden', 'Lamprozystide', 'Cheilocystidia · Lamprocystidium'],
     ['Zystiden', '=Lamprozystiden', 'Lamprocystidia'], ['Cheilozystiden', '=Pleuro mit Kristallen', 'Pleuro mit Kristallen'],
-    ['Mein Merkmal', 'groß', 'Mein Merkmal · groß'],
+    ['Mein Merkmal', 'groß', 'Mein Merkmal groß'],
 ] as [$label, $mark, $shown]) {
     check(measure_series_name($label, $mark) === $shown, "„$shown\"");
 }

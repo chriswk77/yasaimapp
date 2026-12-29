@@ -715,10 +715,12 @@
    scrollbar of its own: eight names at most. Its surface is the menu's, over
    the picture too — there the line's own white-on-black buttons are for what
    one operates, and this is a list one reads. */
-.photo-series-field { position: relative; display: inline-flex; pointer-events: auto; }
+.photo-series-field { position: relative; display: inline-flex; max-width: 100%; pointer-events: auto; }
 .photo-series-field > input[type=text] {
     height: var(--field-height-small);
-    width: 14rem;
+    /* A whole name fits („Spores without perispore"); the phone's pane is narrower. */
+    width: 17rem;
+    min-width: 0;
     font-size: var(--button-font-small);
     text-align: left;
 }
@@ -758,6 +760,9 @@
 /* The phone's switches in the pane (photowindow.js, seriesRowSync). */
 .photo-stats-series { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .7rem; }
 .photo-stats-series .is-active { border-color: var(--accent); color: var(--accent-light); }
+/* Names are free, so one may be longer than the pane is wide: it breaks, and the field ends at the edge. */
+.photo-stats-series > .photo-crop-chip { max-width: 100%; }
+.photo-stats-series > .photo-crop-chip > .button { min-width: 0; white-space: normal; text-align: left; }
 @media (min-width: 861px) { .photo-stats-series { display: none; } }
 /* The name typed in place, as tall as the switch it stands for. */
 .photo-crop-chip-field {
@@ -1911,7 +1916,7 @@
 .photo-series-row b { font-weight: 600; }
 .photo-mark-row button,
 .photo-series-row button { margin-left: 0; }
-.photo-frame-hint .photo-series-field > input[type=text] { width: 14rem; padding-inline: .5rem; text-align: left; }
+.photo-frame-hint .photo-series-field > input[type=text] { width: 17rem; padding-inline: .5rem; text-align: left; }
 /* Two rows — what a line measures, and the series it belongs to — stand one below the other. */
 .photo-mark-row + .photo-mark-row { display: flex; margin: .35rem 0 0; }
 .photo-frame-hint input.photo-mark-own { width: 10em; text-align: left; }
