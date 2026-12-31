@@ -1424,7 +1424,7 @@ export function mountPhotoWindow(host) {
         maskPlacing = null;
         // The brush's cursor belongs to „Ausbessern" alone (developPanelDraw sets it there).
         if (!developMode) photoFrame.classList.remove('is-spotting');
-        if (!developMode) castPickEnd();
+        if (!developMode) pickersEnd();
         if (!developMode && cropEditing) cropEditing = false;
         // Below „fitted" only while editing — measuring starts from the whole picture again.
         if (!developMode && photoZoom.stufe() < 1) photoZoom.reset();
@@ -1481,6 +1481,7 @@ export function mountPhotoWindow(host) {
         spotDrag = null;
         spotPixels = null;
         cropEditing = false;
+        pickersEnd();
         // The last picture's development must not stand over the next one while it loads.
         developCanvas.hidden = true;
         developSrc = null;
@@ -1610,6 +1611,7 @@ export function mountPhotoWindow(host) {
         spotDrag = null;
         spotPixels = null;
         if (cropEditing) { cropEditing = false; cropBefore = null; }
+        pickersEnd();
         // Another picture, another edit: a border under way was this one's.
         expandLeave();
         if (subject) aiPatchesFor(develop, developKey(subject)).then(() => { if (developOf === subject) developSoon(); });
@@ -2585,7 +2587,7 @@ export function mountPhotoWindow(host) {
 
     photoWindow.addEventListener('close', () => {
         document.documentElement.classList.remove('is-editing-picture');
-        castPickEnd();
+        pickersEnd();
         developFlush();
         aiJobsLeave();
         expandLeave();
@@ -2728,7 +2730,7 @@ export function mountPhotoWindow(host) {
             wbPicking = !wbPicking;
             photoFrame.classList.toggle('is-wb-picking', wbPicking);
             developPanelDraw();
-        }, wbPicking);
+        }, wbPicking).dataset.picker = 'frame';
         // „Rückgängig" only where this edit of this picture has a white balance to take back (wbUndoHere).
         if (wbUndoHere()) {
             button(t('Rückgängig'), t('Temperatur und Tönung wieder so wie vor dem Weißabgleich'), () => {
@@ -2920,6 +2922,7 @@ export function mountPhotoWindow(host) {
            developTab), and the next picture one may edit opens on it. */
         if (!may && developTab !== 'info') {
             developTab = 'info';
+            pickersEnd();
             maskChosen = null;
             spotChosen = null;
             spotHover = null;
@@ -3061,6 +3064,7 @@ export function mountPhotoWindow(host) {
         }
         developTab = tab;
         if (tab !== 'layers') settings.set('developTab', tab);
+        pickersEnd();
         maskPlacing = null;
         if (tab !== 'masks') maskChosen = null;
         if (tab !== 'spots') {
@@ -3644,6 +3648,7 @@ export function mountPhotoWindow(host) {
         const pick = document.createElement('button');
         pick.type = 'button';
         pick.className = 'button subtle small square' + (castPicking ? ' is-active' : '');
+        pick.dataset.picker = 'cast';
         pick.innerHTML = iconHtml('eyedropper');
         pick.title = t('Pipette: Klicke im Foto auf etwas, das weiß oder grau sein soll.');
         pick.setAttribute('aria-label', pick.title);
@@ -3721,6 +3726,24 @@ export function mountPhotoWindow(host) {
     function castPickEnd() {
         castPicking = false;
         photoFrame.classList.remove('is-cast-picking');
+    }
+    /* A PIPETTE LIVES NO LONGER THAN ITS BUTTON IS IN SIGHT (31.12.2026:
+       „bleibt die Pipette aktiv, auch über andere Tabs und sogar über
+       andere Fotos. Das führt natürlich zu Fehlern"). A click meant for a
+       mask or for the next photo set a point of the cast there, and the
+       chip that says so stood in a tab nobody was looking at. So the
+       pipette of „Farbe" and the frame of „Mikrofotos" are laid down
+       wherever one leaves them: another group of the rail, another tab,
+       another photo, another edit, „Messen", the window closed. The
+       buttons go dark here too, because the rail only hides its groups and
+       draws nothing anew. */
+    function pickersEnd() {
+        wbPickEnd();
+        castPickEnd();
+        for (const b of developSliders?.querySelectorAll('[data-picker]') ?? []) {
+            b.classList.remove('is-active');
+            if (b.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed', 'false');
+        }
     }
     /** A point of the pipette taken away: the ranges worked out anew, or the measurement back, or no cast at all. */
     function castPickRemove(i) {
@@ -4124,6 +4147,7 @@ export function mountPhotoWindow(host) {
         };
         const page = railPage(DEVELOP_RAIL.map((r) => ({ ...r, name: r.name ? r.name() : groupName(r.key) })), chosen, (key) => {
             settings.set('developGroup', key);
+            pickersEnd();
             show(key);
         }, t('Einstellungen'));
         const mark = () => {
