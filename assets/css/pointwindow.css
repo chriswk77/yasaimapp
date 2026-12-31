@@ -2153,7 +2153,7 @@ body.detail-collapsed .detail { width: var(--grip-width); }
     padding: .15rem .2rem .15rem calc(var(--depth, 0) * 1.1rem + .25rem);
     border-radius: 6px;
 }
-.file-row:nth-child(even) { background: color-mix(in srgb, var(--text) 4%, transparent); }
+.file-row:nth-child(even) { background: color-mix(in srgb, var(--stripe) 4%, transparent); }
 .file-name {
     flex: 1;
     min-width: 0;
@@ -2237,8 +2237,8 @@ button.file-name { cursor: pointer; }
     padding: .35rem .5rem;
     font-size: .85rem;
 }
-.type-sequence:nth-child(odd) { background: color-mix(in srgb, var(--text) 4%, transparent); }
-.type-sequence:nth-child(even) { background: color-mix(in srgb, var(--text) 9%, transparent); }
+.type-sequence:nth-child(odd) { background: color-mix(in srgb, var(--stripe) 4%, transparent); }
+.type-sequence:nth-child(even) { background: color-mix(in srgb, var(--stripe) 9%, transparent); }
 .type-sequence-kind { font-weight: 600; }
 .type-sequence-facts { color: var(--text-quiet); min-width: 0; overflow-wrap: anywhere; }
 .type-sequence .button { margin-left: auto; }

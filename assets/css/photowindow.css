@@ -3216,8 +3216,8 @@
 .photo-info-list dt, .photo-info-list dd { margin: 0; padding: .35rem .6rem; }
 .photo-info-list dt { color: var(--text-quiet); white-space: nowrap; }
 .photo-info-list dd { overflow-wrap: anywhere; }
-.photo-info-list dt:nth-of-type(odd), .photo-info-list dt:nth-of-type(odd) + dd { background: color-mix(in srgb, var(--text) 4%, transparent); }
-.photo-info-list dt:nth-of-type(even), .photo-info-list dt:nth-of-type(even) + dd { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.photo-info-list dt:nth-of-type(odd), .photo-info-list dt:nth-of-type(odd) + dd { background: color-mix(in srgb, var(--stripe) 4%, transparent); }
+.photo-info-list dt:nth-of-type(even), .photo-info-list dt:nth-of-type(even) + dd { background: color-mix(in srgb, var(--stripe) 8%, transparent); }
 
 /* „Entfernen" at work (11.11.2026): the row says so quietly after its
    name, and the painted veil on the picture breathes while the AI fills

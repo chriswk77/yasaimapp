@@ -19,6 +19,13 @@
     --border:         #1c4a45;
     --text:         #cfddd9;
     --text-quiet:   #7fa89f;
+    /* WHAT THE STRIPES OF A LIST ARE MIXED FROM (31.12.2026): a veil of the
+       text colour, as ever — except in Bernstein, where a few per cent of
+       its cream came out as plain grey between brown bars. It takes a gold
+       instead, and so do the chosen row and the tiles of the Fundbrowser that
+       stand among them. A TOKEN AND NOT A WARMER TEXT — that was tried first:
+       text warm enough to tint a stripe would have been yellow to read. */
+    --stripe:       var(--text);
     /* LIME — the default among six accents ([data-accent="…"] below).
        --accent is always a surface (button, active chip), never text on
        the page ground — which is why, unlike --accent-light, it needs no
@@ -195,13 +202,22 @@
  * tuned against the fixed button texts and comes out the same on every
  * ground. */
 
+/* BERNSTEIN WAS TUNED ON 31.12.2026 („aufhellen würde ich es nicht aber
+   etwas justieren kannst du es"): the black stays, the tones around it were
+   brought to agree. The browns leaned to red (hue 60 to 67 in OKLCH) beside
+   a golden ground and golden small print — now all stand near 72. At 78,
+   closer to the ground's 82, they turned olive this dark. The header bar
+   lay 1.03 to 1 above the page and was not to be told from it — now 1.06.
+   And the stripes of the lists looked grey among the brown bars; what was
+   done about it stands at --stripe above. */
 :root[data-theme="amber"] {
     --ground:        #040200;
-    --ground-2:      #0c0704;
-    --ground-3:      #1c1208;
-    --border:         #3a2610;
-    --text:         #e6e1d8;
-    --text-quiet:   #b8a68c;
+    --ground-2:      #120b04;
+    --ground-3:      #1e1407;
+    --border:         #3d2a11;
+    --text:         #eae1d1;
+    --text-quiet:   #bca583;
+    --stripe:       #ffc878;
 }
 /* Kohle was the default until 20.08.2026 and therefore had no block of
    its own — it WAS :root. Now it needs one. Petrol conversely no longer
@@ -375,6 +391,9 @@
     --border:       #373737 !important;
     --text:         #9a9a9a !important;
     --text-quiet:   #727272 !important;
+    /* Grey here too: Bernstein's gold beside a picture would be the very
+       tint this block takes away. */
+    --stripe:       #9a9a9a !important;
     --accent-text:  #0a0a0a !important;
     --accent-text-hover: #0a0a0a !important;
     --ok:           #458545 !important;
@@ -1317,10 +1336,10 @@ table.list th, table.list td {
    Tones and reasoning as for the person rows: from the text colour, so
    that both bands stand off in every theme and on every ground. */
 table.list tbody tr {
-    background: color-mix(in srgb, var(--text) 4%, transparent);
+    background: color-mix(in srgb, var(--stripe) 4%, transparent);
 }
 table.list tbody tr:nth-child(even) {
-    background: color-mix(in srgb, var(--text) 10%, transparent);
+    background: color-mix(in srgb, var(--stripe) 10%, transparent);
 }
 
 table.list th {
@@ -1766,7 +1785,7 @@ code.code-badge {
        only among the rows („of .item-row"), so a label or hint between
        them never shifts the stripes and the first row under a head is
        always the quiet one. */
-    background: color-mix(in srgb, var(--text) 4%, transparent);
+    background: color-mix(in srgb, var(--stripe) 4%, transparent);
 }
 /* THE SPECIES GROUPS OF „ARTEN" STRIPE THE SAME WAY
    (28.09.2026: „die einzelnen Artenlisten noch als Listen darstellen …
@@ -1775,11 +1794,11 @@ code.code-badge {
    these two rules by their own selector instead of borrowing a class
    whose flex they would have to fight. */
 .group-choice > .checkbox {
-    background: color-mix(in srgb, var(--text) 4%, transparent);
+    background: color-mix(in srgb, var(--stripe) 4%, transparent);
 }
 .item-row:nth-child(even of .item-row),
 .group-choice > .checkbox:nth-child(even of .checkbox) {
-    background: color-mix(in srgb, var(--text) 10%, transparent);
+    background: color-mix(in srgb, var(--stripe) 10%, transparent);
 }
 
 /* 100 % means: its own row. Without this default, text and buttons share
@@ -4773,11 +4792,11 @@ h3 .help-number, h4 .help-number, h5 .help-number, h6 .help-number { font-weight
     align-items: center;
     gap: .6rem;
     padding: .3rem 0;
-    background: color-mix(in srgb, var(--text) 4%, transparent);
+    background: color-mix(in srgb, var(--stripe) 4%, transparent);
 }
 .person-list .person-row:nth-child(even of .person-row),
 .excursion-species .excursion-species-row:nth-child(even of .excursion-species-row) {
-    background: color-mix(in srgb, var(--text) 10%, transparent);
+    background: color-mix(in srgb, var(--stripe) 10%, transparent);
 }
 
 /* THE BUTTONS STAND AT THE ROW'S END (09.09.2026: „dort hätte
@@ -6539,19 +6558,19 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
     width: 100%;
     padding: .4rem .6rem .4rem calc(.6rem + var(--depth, 0) * 1rem);
     border: 0;
-    background: color-mix(in srgb, var(--text) 3%, transparent);
+    background: color-mix(in srgb, var(--stripe) 3%, transparent);
     color: var(--text);
     font: inherit;
     font-size: .92rem;
     text-align: left;
     cursor: pointer;
 }
-.finds-row:nth-child(even of .finds-row) { background: color-mix(in srgb, var(--text) 7%, transparent); }
+.finds-row:nth-child(even of .finds-row) { background: color-mix(in srgb, var(--stripe) 7%, transparent); }
 @media (hover: hover) {
-    .finds-row:hover { background: color-mix(in srgb, var(--text) 12%, transparent); }
+    .finds-row:hover { background: color-mix(in srgb, var(--stripe) 12%, transparent); }
 }
 .finds-row.is-active {
-    background: color-mix(in srgb, var(--text) 14%, transparent);
+    background: color-mix(in srgb, var(--stripe) 14%, transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 .finds-row.is-active .finds-row-name { font-weight: 600; }
@@ -6584,7 +6603,7 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
     padding: .4rem .4rem .5rem;
     border: 1px solid transparent;
     border-radius: var(--radius);
-    background: color-mix(in srgb, var(--text) 4%, transparent);
+    background: color-mix(in srgb, var(--stripe) 4%, transparent);
     color: var(--text);
     position: relative;
     text-align: left;
@@ -6594,14 +6613,14 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
     contain-intrinsic-size: auto calc(var(--tile, 180px) + 4.6rem);
 }
 @media (hover: hover) {
-    .finds-tile:hover { background: color-mix(in srgb, var(--text) 9%, transparent); }
+    .finds-tile:hover { background: color-mix(in srgb, var(--stripe) 9%, transparent); }
 }
 .finds-tile.is-active {
-    background: color-mix(in srgb, var(--text) 13%, transparent);
+    background: color-mix(in srgb, var(--stripe) 13%, transparent);
     border-color: color-mix(in srgb, var(--accent) 55%, transparent);
 }
 .finds-tile-image {
-    background: color-mix(in srgb, var(--text) 7%, var(--ground));
+    background: color-mix(in srgb, var(--stripe) 7%, var(--ground));
 }
 .finds-tile-image {
     position: relative;
@@ -6698,11 +6717,11 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
        leichte Hintergrundfarbe geben der Zeile"): the head sets itself off
        from the tiles beneath it — quieter than the tiles' own 4 %; 7 % was
        „zu hell" the same day. */
-    background: color-mix(in srgb, var(--text) 3%, transparent);
+    background: color-mix(in srgb, var(--stripe) 3%, transparent);
     cursor: pointer;
 }
 @media (hover: hover) {
-    .finds-culture-head:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+    .finds-culture-head:hover { background: color-mix(in srgb, var(--stripe) 7%, transparent); }
 }
 .finds-culture-head.is-active { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 /* The sample's own picture is the least of it — a thumb, cut to its square. */
@@ -6716,7 +6735,7 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
     justify-content: center;
     overflow: hidden;
     border-radius: calc(var(--radius) - 2px);
-    background: color-mix(in srgb, var(--text) 7%, var(--ground));
+    background: color-mix(in srgb, var(--stripe) 7%, var(--ground));
     color: var(--text-quiet);
 }
 .finds-culture-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -6837,17 +6856,17 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
     letter-spacing: .04em;
 }
 .finds-result {
-    background: color-mix(in srgb, var(--text) 3%, transparent);
+    background: color-mix(in srgb, var(--stripe) 3%, transparent);
     cursor: pointer;
     content-visibility: auto;
     contain-intrinsic-size: auto 3.2rem;
 }
-.finds-result:nth-child(even of .finds-result:not([hidden])) { background: color-mix(in srgb, var(--text) 7%, transparent); }
+.finds-result:nth-child(even of .finds-result:not([hidden])) { background: color-mix(in srgb, var(--stripe) 7%, transparent); }
 @media (hover: hover) {
-    .finds-result:hover { background: color-mix(in srgb, var(--text) 12%, transparent); }
+    .finds-result:hover { background: color-mix(in srgb, var(--stripe) 12%, transparent); }
 }
 .finds-result.is-active {
-    background: color-mix(in srgb, var(--text) 14%, transparent);
+    background: color-mix(in srgb, var(--stripe) 14%, transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 .finds-result > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
@@ -6858,7 +6877,7 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
     width: 3rem;
     height: 2.4rem;
     border-radius: calc(var(--radius) - 2px);
-    background: color-mix(in srgb, var(--text) 7%, var(--ground));
+    background: color-mix(in srgb, var(--stripe) 7%, var(--ground));
     overflow: hidden;
 }
 .finds-result-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -7964,8 +7983,8 @@ body.page-content:has(.finds-fund:not([hidden])) > main.content { padding-top: 0
 /* A file or a sequence: name over its quiet facts, the fetch at the row's
    right end; striped like every list. */
 .finds-face-row { display: flex; align-items: center; gap: .6rem; padding: .35rem .5rem; }
-.finds-face-row:nth-child(odd of .finds-face-row) { background: color-mix(in srgb, var(--text) 4%, transparent); }
-.finds-face-row:nth-child(even of .finds-face-row) { background: color-mix(in srgb, var(--text) 9%, transparent); }
+.finds-face-row:nth-child(odd of .finds-face-row) { background: color-mix(in srgb, var(--stripe) 4%, transparent); }
+.finds-face-row:nth-child(even of .finds-face-row) { background: color-mix(in srgb, var(--stripe) 9%, transparent); }
 .finds-face-row-text {
     flex: 1; min-width: 0; display: grid; line-height: 1.25; text-align: left;
     background: none; border: 0; padding: 0; color: inherit; font: inherit;
@@ -8303,7 +8322,7 @@ a.chat-flyout-row { color: var(--text); text-decoration: none; white-space: nowr
 .clock-flyout .list-label { margin: .8rem -.6rem .5rem; }
 .clock-items { list-style: none; margin: 0 0 .5rem; padding: 0; }
 .clock-item { display: flex; align-items: center; gap: .5rem; padding: .2rem 0 .2rem .4rem; border-radius: calc(var(--radius) - 2px); }
-.clock-item:nth-child(even of .clock-item) { background: color-mix(in srgb, var(--text) 5%, transparent); }
+.clock-item:nth-child(even of .clock-item) { background: color-mix(in srgb, var(--stripe) 5%, transparent); }
 .clock-item-what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .clock-item-rest { font-variant-numeric: tabular-nums; font-weight: 600; }
 .clock-quick { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .4rem; }

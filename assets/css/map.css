@@ -3955,9 +3955,9 @@ body.detail-collapsed .app.detail-open .map-badges {
     min-height: var(--field-height);
     padding: .3rem .5rem;
     border-radius: var(--radius);
-    background: color-mix(in srgb, var(--text) 3%, transparent);
+    background: color-mix(in srgb, var(--stripe) 3%, transparent);
 }
-.recipient-row:nth-child(even of .recipient-row) { background: color-mix(in srgb, var(--text) 6%, transparent); }
+.recipient-row:nth-child(even of .recipient-row) { background: color-mix(in srgb, var(--stripe) 6%, transparent); }
 .recipient-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .recipient-name { cursor: pointer; }
 .recipient-row.is-active .recipient-name { font-weight: 600; }
