@@ -831,6 +831,35 @@ body.detail-collapsed .detail { width: var(--grip-width); }
 /* No hand drags a file onto a phone, and its browser picks no folders. */
 @media (hover: none) { .file-drop-text { display: none; }}
 @media (max-width: 860px) { #d-files-pick-folder { display: none; }}
+/* PHOTOS LET GO ANYWHERE ON THE PAGE (31.12.2026, photodrop.js): the cover
+   that says so while files hang over the photo tab. The dashed frame of
+   every place to drop, here round the whole window; it takes no pointer,
+   because the document listens. Above the map's floating windows and the
+   chat, below nothing but a modal — and while one of those asks something,
+   the page takes no files. */
+.photo-drop {
+    position: fixed;
+    inset: 0;
+    z-index: 5000;
+    padding: .75rem;
+    pointer-events: none;
+    background: color-mix(in srgb, var(--ground) 78%, transparent);
+}
+.photo-drop-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    height: 100%;
+    padding: 1rem;
+    border: 2px dashed var(--accent);
+    border-radius: var(--radius);
+    color: var(--text);
+    text-align: center;
+}
+.photo-drop-box strong { display: flex; align-items: center; gap: .5rem; font-size: 1.4rem; }
+.photo-drop.is-refused .photo-drop-box { border-color: var(--border); }
 .file-progress { display: grid; gap: .25rem; margin-top: .6rem; font-size: .85em; color: var(--text-quiet); }
 .file-progress progress { width: 100%; accent-color: var(--accent); }
 .file-tree { margin-top: .7rem; }

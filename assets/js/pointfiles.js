@@ -22,6 +22,7 @@ import { sendToCloud } from './cloudsend.js';
 import { confirm } from './dialogs.js';
 import { toast } from './toast.js';
 import { readableDate } from './dates.js';
+import { carriesFiles, droppedFiles } from './droppedfiles.js';
 
 /**
  * @param {{request: Function, bytes: (n: number) => string,
@@ -344,38 +345,6 @@ export function mountPointFiles(host) {
     /** The folder part of a picked folder's relative path. */
     const dirOf = (relative) => relative.split('/').slice(0, -1).join('/');
 
-    /**
-     * What was dropped — files, and folders read through with their paths.
-     * THE ENTRIES ARE TAKEN AT ONCE: the drop's item list is emptied the
-     * moment the handler awaits anything, so every root is fetched before
-     * the first folder is read.
-     */
-    async function dropped(transfer) {
-        const roots = [...(transfer.items ?? [])]
-            .filter((item) => item.kind === 'file')
-            .map((item) => item.webkitGetAsEntry?.())
-            .filter(Boolean);
-        if (roots.length === 0) return [...(transfer.files ?? [])].map((file) => ({ file, dir: '' }));
-        const out = [];
-        const walk = async (entry, dir) => {
-            if (entry.isFile) {
-                out.push({ file: await new Promise((ok, no) => entry.file(ok, no)), dir });
-                return;
-            }
-            if (!entry.isDirectory) return;
-            const path = dir ? `${dir}/${entry.name}` : entry.name;
-            const reader = entry.createReader();
-            // readEntries gives a hundred at a time — asked until it is empty.
-            for (;;) {
-                const batch = await new Promise((ok, no) => reader.readEntries(ok, no));
-                if (batch.length === 0) break;
-                for (const child of batch) await walk(child, path);
-            }
-        };
-        for (const root of roots) await walk(root, '');
-        return out;
-    }
-
     document.getElementById('d-files-pick')?.addEventListener('click', () => input.click());
     document.getElementById('d-files-pick-folder')?.addEventListener('click', () => folderInput.click());
     input?.addEventListener('change', () => {
@@ -389,7 +358,6 @@ export function mountPointFiles(host) {
 
     // THE WHOLE PANEL TAKES THE DROP, not only the box — a file let go a
     // little beside it should not open in the browser instead.
-    const carriesFiles = (e) => [...(e.dataTransfer?.types ?? [])].includes('Files');
     panel.addEventListener('dragover', (e) => {
         if (!carriesFiles(e)) return;
         e.preventDefault();
@@ -402,7 +370,7 @@ export function mountPointFiles(host) {
         if (!carriesFiles(e)) return;
         e.preventDefault();
         drop.classList.remove('is-over');
-        upload(await dropped(e.dataTransfer));
+        upload(await droppedFiles(e.dataTransfer));
     });
 
     return {

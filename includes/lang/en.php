@@ -4808,6 +4808,23 @@ return [
         => 'More files for the find, for example notes, PDFs or RAW pictures. They lie in your cloud with the find and move along with it. Only you see them.',
     'Dateien oder Ordner hierher ziehen'
         => 'Drag files or folders here',
+    /* Photos dropped anywhere on the page (assets/js/photodrop.js, 31.12.2026). */
+    'Fotos hier loslassen'
+        => 'Drop the photos here',
+    'Sie kommen zu „%s".'
+        => 'They go to “%s”.',
+    'Das geht gerade nicht'
+        => 'This does not work right now',
+    'Es werden gerade noch Fotos hochgeladen.'
+        => 'Photos are still being uploaded.',
+    'Die Dateien ließen sich nicht lesen.'
+        => 'The files could not be read.',
+    '„%s" ist kein Foto und wurde nicht hochgeladen.'
+        => '“%s” is not a photo and was not uploaded.',
+    '%d Dateien sind keine Fotos und wurden nicht hochgeladen.'
+        => '%d files are not photos and were not uploaded.',
+    'Dafür gibt es den Reiter „Dateien".'
+        => 'The tab “Files” is for those.',
     'Dateien hochladen'
         => 'Upload files',
     'Ordner hochladen'

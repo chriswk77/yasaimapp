@@ -101,7 +101,7 @@ help_p(t('Fotos liegen in voller Größe in **deiner eigenen Cloud** ([[cloud]])
 help_shot('fotos', t('Der Reiter „Fotos“ im Fundbrowser'), [1 => 'motivnamen', 5 => 'fotofenster']);
 help_legend([
     t('**Die Motivnamen** ordnen die Fotos in Gruppen. Ein Klick auf ein Symbol zeigt nur diese Gruppe ([[motivnamen]]).'),
-    t('**Hochladen** nimmt mehrere Dateien auf einmal, auch RAW-Dateien. YASAIMAPP fragt, wer die Fotos gemacht hat und was sie zeigen.'),
+    t('**Hochladen** nimmt mehrere Dateien auf einmal, auch RAW-Dateien. YASAIMAPP fragt, wer die Fotos gemacht hat und was sie zeigen. Am Computer kannst du die Fotos auch einfach auf die Seite ziehen und dort loslassen.'),
     t('**Die Fotos der Gruppe.** Ein Klick zeigt ein Foto rechts groß. Die Kante der Leiste lässt sich ziehen.'),
     t('**Mehrere Fotos auswählen.** Damit benennst du viele Fotos auf einmal, exportierst sie oder verschiebst sie in einen anderen Fund.'),
     t('**Das große Foto** mit allen Werkzeugen zum Messen und Bearbeiten ([[fotofenster]]).'),

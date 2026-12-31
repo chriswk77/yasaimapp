@@ -19,7 +19,8 @@
  * mayEditPointPhotos, foreignPoint), what the viewer, the plates and the
  * files block give (showPhoto, showCloudPhoto, cloudPhotoUrl, cloudBytes,
  * measureStyle, cloudFilesShown, plates, pointFiles), and drawList, status
- * and pointReady of the page around it.
+ * and pointReady of the page around it; photosInSight() where the page has
+ * tabs of its own (the Fundbrowser).
  */
 
 import { t } from './i18n.js';
@@ -44,6 +45,8 @@ import { vocab, vocabStored } from './vocabulary.js';
 import { hoverPick } from './hoverpick.js';
 import { personName } from './names.js';
 import { mountPicturePick } from './picturepick.js';
+import { mountPhotoDrop } from './photodrop.js';
+import { isPhotoFile, isSystemFile } from './droppedfiles.js';
 
 /** The sequence as FASTA — the same shape the server writes (sequence_fasta). */
 export function sequenceFasta(s) {
@@ -747,7 +750,8 @@ export function mountPhotoGallery(host) {
            What STAYS is the sentence on why „Auswählen" does not work:
            whoever cannot press a button must learn the reason, and it always
            stood before the number anyway. */
-        photoFields.hint.textContent = setChooseState(point, cloud);
+        chooseReason = setChooseState(point, cloud);
+        photoFields.hint.textContent = chooseReason;
         /* The microscope wants a find the server knows, like „Auswählen":
            a still is filed under the find's id. */
         if (photoFields.microscope) photoFields.microscope.disabled = !(point?.id > 0);
@@ -1777,9 +1781,50 @@ export function mountPhotoGallery(host) {
      * what upload_max_filesize allows here — and several users' originals have
      * no business on a shared host at all.
      */
-    photoFields.file?.addEventListener('change', async () => {
+    photoFields.file?.addEventListener('change', () => {
         const files = [...(photoFields.file.files || [])];
         photoFields.file.value = '';
+        takePhotos(files);
+    });
+
+    let uploading = false;      // one batch at a time — the button is off meanwhile, and so is the drop
+    let chooseReason = '';      // why „Hochladen" does not go, as setChooseState last said it
+
+    /* DROPPED ANYWHERE ON THE PAGE (photodrop.js) — while the photo tab is in
+       sight. The Fundbrowser says so itself, because its rail with the button
+       can be folded away under an open photo tab; on the map the button in
+       sight is the answer. */
+    if (photoFields.choose && !GUEST) {
+        mountPhotoDrop({
+            here: () => state.selectedId !== null && !photoFields.choose.hidden
+                && document.getElementById('d-photo-buttons')?.hidden !== true
+                && (host.photosInSight ? host.photosInSight() : photoFields.choose.offsetParent !== null),
+            reason: () => (uploading ? t('Es werden gerade noch Fotos hochgeladen.') : photoFields.choose.disabled ? chooseReason : ''),
+            title: () => String((state.points.get(state.selectedId) ?? state.sharedPoints.get(state.selectedId))?.title ?? '').trim(),
+            failed: () => status(t('Die Dateien ließen sich nicht lesen.'), true),
+            take: (dropped) => {
+                /* A FOLDER HOLDS MORE THAN PHOTOS, and nobody picked these
+                   one by one: what is no photo stays out and is named.
+                   „Hochladen" goes on taking whatever one chose there. */
+                const files = dropped.filter((file) => !isSystemFile(file));
+                const others = files.filter((file) => !isPhotoFile(file)).map((file) => file.name);
+                const note = others.length === 0 ? '' : [
+                    others.length === 1 ? t('„%s" ist kein Foto und wurde nicht hochgeladen.', others[0])
+                        : t('%d Dateien sind keine Fotos und wurden nicht hochgeladen.', others.length),
+                    host.filesOffered ? t('Dafür gibt es den Reiter „Dateien".') : '',
+                ].join(' ').trim();
+                const pictures = files.filter(isPhotoFile);
+                if (pictures.length === 0) {
+                    if (note !== '') status(note, true);
+                    return;
+                }
+                takePhotos(pictures, note);
+            },
+        });
+    }
+
+    /** Files picked or dropped: who took them, what they show, then up — `note` is said with the result. */
+    async function takePhotos(files, note = '') {
         if (files.length === 0 || state.selectedId === null) return;
 
         const pointId = state.selectedId;
@@ -1799,6 +1844,7 @@ export function mountPhotoGallery(host) {
             shrink: a.kind === 'micro' && measureStyle.micro_shrink !== false }));
 
         photoFields.choose.disabled = true;
+        uploading = true;
 
         try {
             const { uploadForPoint } = await import('./cloudupload.js');
@@ -1810,9 +1856,10 @@ export function mountPhotoGallery(host) {
 
             // The rearranging is worth a word: folders have moved, and whoever
             // looks into the cloud afterwards should know why.
-            status(result.moved > 0
+            const said = result.moved > 0
                 ? t('%d Foto(s) abgelegt — %d Gattungsordner umgeräumt.', result.uploaded, result.moved)
-                : t('%d Foto(s) abgelegt.', result.uploaded));
+                : t('%d Foto(s) abgelegt.', result.uploaded);
+            status(note === '' ? said : `${said} ${note}`);
 
             // Only redraw when the same point is still open: whoever switched on
             // in the meantime must not get someone else's recordings.
@@ -1826,8 +1873,9 @@ export function mountPhotoGallery(host) {
             }
         } finally {
             photoFields.choose.disabled = false;
+            uploading = false;
         }
-    });
+    }
 
     // ---------------------------------------------------------------------------
     // Mikroskopieren (24.10.2026) — the microscope camera's stills,

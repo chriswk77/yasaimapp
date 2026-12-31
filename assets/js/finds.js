@@ -3267,6 +3267,7 @@ function loadDetail(f) {
                     mapBox: document.getElementById('finds-map'),
                     savedLine: document.getElementById('finds-saved'),
                     areas,
+                    photosInSight: () => !fund.hidden && area === 'find' && tab === 'pictures' && current !== null,
                 });
                 cockpit.overview(finds);
             }

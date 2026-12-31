@@ -381,6 +381,8 @@ export function mountCockpit(start, host) {
         pointReady: async (point) => (point ? state.points.get(point.id) ?? null : null),
         // The find's other areas (pages/finds.php) — the microscope steps aside for them.
         areas: host.areas ?? null,
+        // Whether the page's tab „Fotos" stands — there the whole page takes dropped photos (photodrop.js).
+        photosInSight: host.photosInSight,
         status: (text, isError = false) => host.status(text, isError),
         get filesOffered() { return filesOffered; },
         set filesOffered(v) { filesOffered = v; },
