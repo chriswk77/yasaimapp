@@ -307,6 +307,16 @@
  * then decides which text belongs on it — a colour picked by eye alone
  * is how a button ends up unreadable for exactly one theme.
  *
+ * GOLD TOOK ORANGE'S PLACE (31.12.2026: „so ein Goldgelb. Aber natürlich
+ * schon akzentfarbenmäßig hell"). Orange lay 1.10 to 1 beside --warn, so a
+ * chosen thing and a warning looked alike; the gold is far lighter.
+ *
+ * PURPLE HAS TWO TONES SINCE THE SAME DAY („mach Lila etwas heller"). The
+ * deep one of 22.08.2026 stood 2.0 to 1 on the dark header bars, and the
+ * line under the open tab was lost there. The lighter one has at least 3.3
+ * and still carries white text (5.3). On the light themes the deep tone
+ * had 8 to 1 and stays.
+ *
  * --accent-light by contrast
  * also stands as text (links, "Zeigen" hints, see the --accent-light
  * sites) and therefore needs two versions per accent: a light one for
@@ -315,14 +325,14 @@
 :root[data-accent="steelblue"] { --accent: #307ba5; --accent-light: #7ab5d8; --accent-text: #fff; --accent-text-hover: #10230a; }
 :root[data-accent="red"]       { --accent: #c9372a; --accent-light: #e8776a; --accent-text: #fff; --accent-text-hover: #10230a; }
 :root[data-accent="mint"]      { --accent: #00c48d; --accent-light: #33e0ab; }
-:root[data-accent="orange"]    { --accent: #e07b1f; --accent-light: #f0a85e; }
-:root[data-accent="purple"]    { --accent: #5d22b3; --accent-light: #a982e8; --accent-text: #fff; --accent-text-hover: #10230a; }
+:root[data-accent="gold"]      { --accent: #ffbf2e; --accent-light: #ffd571; }
+:root[data-accent="purple"]    { --accent: #8049e0; --accent-light: #b795f0; --accent-text: #fff; --accent-text-hover: #10230a; }
 
 :root:is([data-theme="warmlight"], [data-theme="slate"], [data-theme="taupe"])[data-accent="steelblue"] { --accent-light: #255f80; }
 :root:is([data-theme="warmlight"], [data-theme="slate"], [data-theme="taupe"])[data-accent="red"]       { --accent-light: #8f2317; }
 :root:is([data-theme="warmlight"], [data-theme="slate"], [data-theme="taupe"])[data-accent="mint"]      { --accent-light: #007350; }
-:root:is([data-theme="warmlight"], [data-theme="slate"], [data-theme="taupe"])[data-accent="orange"]    { --accent-light: #8a4a08; }
-:root:is([data-theme="warmlight"], [data-theme="slate"], [data-theme="taupe"])[data-accent="purple"]    { --accent-light: #4a1a8f; }
+:root:is([data-theme="warmlight"], [data-theme="slate"], [data-theme="taupe"])[data-accent="gold"]      { --accent-light: #7a5500; }
+:root:is([data-theme="warmlight"], [data-theme="slate"], [data-theme="taupe"])[data-accent="purple"]    { --accent: #5d22b3; --accent-light: #4a1a8f; }
 
 /* --- THE PAGE STEPS BACK WHILE A PICTURE IS EDITED -------------------------
  * (22.11.2026: „das Design automatisch zurücknehmen der Seite, also die
@@ -5089,6 +5099,9 @@ h3 .help-number, h4 .help-number, h5 .help-number, h6 .help-number { font-weight
     background: var(--sw-color);
     border: 1px solid rgba(127, 127, 127, .45);
 }
+/* An accent with a tone of its own on the light themes (purple) shows the
+   one that would really come. */
+:root:is([data-theme="warmlight"], [data-theme="slate"], [data-theme="taupe"]) .accent-swatch { background: var(--sw-color-light, var(--sw-color)); }
 
 /* SIDE BY SIDE, ROW FOR ROW (the settings only, and only on the desktop —
    the phone stacks the .column-pair as ever). The maintainer wanted the two

@@ -25,7 +25,7 @@ const THEME_RETIRED  = { dunkel: 'charcoal', hell: 'warmlight',
                          papier: 'warmlight', mitternacht: 'charcoal',
                          kohle: 'charcoal', warmlicht: 'warmlight',
                          bernstein: 'amber', schiefer: 'slate' };
-const ACCENT_RETIRED = { gold: 'orange', pink: 'purple',
+const ACCENT_RETIRED = { orange: 'gold', pink: 'purple',
                          moosgruen: 'steelblue', jade: 'red',
                          stahlblau: 'steelblue', rot: 'red',
                          minze: 'mint', lila: 'purple' };

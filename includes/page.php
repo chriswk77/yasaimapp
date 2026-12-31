@@ -348,7 +348,7 @@ function page_header(string $title, array $options = []): void
                         papier: 'warmlight', mitternacht: 'charcoal',
                         kohle: 'charcoal', warmlicht: 'warmlight',
                         bernstein: 'amber', schiefer: 'slate' }[stored.theme] ?? stored.theme;
-        const accent = { gold: 'orange', pink: 'purple',
+        const accent = { orange: 'gold', pink: 'purple',
                          moosgruen: 'steelblue', jade: 'red',
                          stahlblau: 'steelblue', rot: 'red',
                          minze: 'mint', lila: 'purple' }[stored.accent] ?? stored.accent;

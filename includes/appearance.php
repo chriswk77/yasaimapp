@@ -45,7 +45,12 @@ function appearance_themes(): array
    Stahlblau, Jade → Rot). 'gold' with an orange value would be the sort
    of half-truth this project keeps stumbling over — and the old keys
    still lie on the devices, so they are carried over in the preamble of
-   index.php and page.php, and healed in appearance.js. */
+   index.php and page.php, and healed in appearance.js.
+
+   ORANGE BECAME GOLD AGAIN ON 31.12.2026, so the old key 'gold' from
+   before August is simply valid once more, and 'orange' is the retired
+   one. 'color_light' is the tone on the light themes, where an accent has
+   one of its own. */
 function appearance_accents(): array
 {
     return [
@@ -53,8 +58,8 @@ function appearance_accents(): array
         ['value' => 'steelblue', 'name' => 'Stahlblau', 'color' => '#307ba5'],
         ['value' => 'red',       'name' => 'Rot',       'color' => '#c9372a'],
         ['value' => 'mint',      'name' => 'Minze',     'color' => '#00c48d'],
-        ['value' => 'orange',    'name' => 'Orange',    'color' => '#e07b1f'],
-        ['value' => 'purple',    'name' => 'Lila',      'color' => '#5d22b3'],
+        ['value' => 'gold',      'name' => 'Goldgelb',  'color' => '#ffbf2e'],
+        ['value' => 'purple',    'name' => 'Lila',      'color' => '#8049e0', 'color_light' => '#5d22b3'],
     ];
 }
 
@@ -126,7 +131,7 @@ function appearance_picker(bool $heading = true): void
         <?php foreach (appearance_accents() as $a): ?>
         <label class="accent-card">
             <input type="radio" name="accent" value="<?= h($a['value']) ?>">
-            <span class="accent-swatch" aria-hidden="true" style="--sw-color: <?= h($a['color']) ?>;"></span>
+            <span class="accent-swatch" aria-hidden="true" style="--sw-color: <?= h($a['color']) ?>;<?= isset($a['color_light']) ? ' --sw-color-light: ' . h($a['color_light']) . ';' : '' ?>"></span>
             <?= h(t($a['name'])) ?>
         </label>
         <?php endforeach; ?>

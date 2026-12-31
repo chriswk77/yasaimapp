@@ -3832,6 +3832,8 @@ return [
         => 'Without a value, please tick "Clear field".',
     'Orange'
         => 'Orange',
+    'Goldgelb'
+        => 'Golden yellow',
     'Ordner aus der Datei'
         => 'Folder from the file',
     'Ordner in der Cloud'
