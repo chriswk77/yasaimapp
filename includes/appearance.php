@@ -29,7 +29,7 @@ function appearance_themes(): array
     return [
         'Dunkel' => [
             ['value' => 'petrol',    'name' => 'Petrol',    'ground' => '#02100f', 'ground2' => '#071c1a', 'border' => '#1c4a45'],
-            ['value' => 'charcoal',  'name' => 'Kohle',     'ground' => '#14181c', 'ground2' => '#1c2229', 'border' => '#333d48'],
+            ['value' => 'charcoal',  'name' => 'Kohle',     'ground' => '#0b0d11', 'ground2' => '#13161d', 'border' => '#2d3440'],
             ['value' => 'amber',     'name' => 'Bernstein', 'ground' => '#040200', 'ground2' => '#0c0704', 'border' => '#3a2610'],
         ],
         'Hell' => [

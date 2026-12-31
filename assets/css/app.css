@@ -206,14 +206,24 @@
 /* Kohle was the default until 20.08.2026 and therefore had no block of
    its own — it WAS :root. Now it needs one. Petrol conversely no longer
    has one: whoever picks it gets no data-theme at all, and lands here in
-   :root. */
+   :root.
+
+   BLACK SINCE 31.12.2026 („kannst du das Theme Kohle in ein schwarzes wie
+   dieses hier umwandeln"). Until then it was a blue-grey of #14181c. The
+   three grounds are measured on the page named as the example. TWO TOKENS
+   LIE BETWEEN ITS VALUES: it writes headings nearly white and running text
+   in #c9cfd9, we have one --text for both; and its frames are fainter than
+   ours may be, because here a frame says „you can write in this field" and
+   has to be found on --ground-3 too (1.30 to 1, as in Bernstein, against
+   1.20 there). Its accent was left out on purpose: the accent is a choice
+   of its own. */
 :root[data-theme="charcoal"] {
-    --ground:        #14181c;
-    --ground-2:      #1c2229;
-    --ground-3:      #252d36;
-    --border:         #333d48;
-    --text:         #cfd4d8;
-    --text-quiet:   #92a0ae;
+    --ground:        #0b0d11;
+    --ground-2:      #13161d;
+    --ground-3:      #1b202a;
+    --border:         #2d3440;
+    --text:         #dce0e7;
+    --text-quiet:   #a1a9b7;
 }
 
 /* The three light themes share warn color, error color, screen color
