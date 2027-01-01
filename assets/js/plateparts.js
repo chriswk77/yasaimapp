@@ -129,19 +129,73 @@ export const insetFrame = (layout, mm) => ({ w: (layout?.gutter ?? 0) * mm, colo
 export const textFrame = (layout, mm) => ({ w: (layout?.gutter > 0 ? layout.gutter : FRAME_FINE) * mm, color: layout?.gutterColor ?? '#ffffff' });
 /** What a frame `fw` wide takes of each side of a box in a cell W × H. NONE
  *  ON A SIDE THAT LIES ON THE CELL'S EDGE: the page's own line runs there,
- *  and the two together would be one line twice as thick. */
-export function frameSides(x, y, w, h, W, H, fw, mm) {
-    const f = Math.min(fw, w / 4, h / 4), on = (gap) => (gap > .15 * mm ? f : 0);
-    return { l: on(x), t: on(y), r: on(W - x - w), b: on(H - y - h) };
+ *  and the two together would be one line twice as thick. `share`: the part
+ *  of it that lies inside where another thing is joined on (joinBoxes). */
+export function frameSides(x, y, w, h, W, H, fw, mm, share = null) {
+    const f = Math.min(fw, w / 4, h / 4), on = (gap, side) => (gap > .15 * mm ? f * (share?.[side] ?? 1) : 0);
+    return { l: on(x, 'l'), t: on(y, 't'), r: on(W - x - w, 'r'), b: on(H - y - h, 'b') };
 }
 /** Where an inset's content stands, in the pixels of its cell W × H: its box
- *  less its frame, and how wide that frame is drawn around it (0: none). */
-export function insetContent(item, W, H, frame, mm) {
-    const x = item.x * W, y = item.y * H, w = item.w * W, h = item.h * H;
+ *  less its frame, and how wide that frame is drawn around it (0: none).
+ *  `joined`: what joinBoxes says of it, where other things lie beside it. */
+export function insetContent(item, W, H, frame, mm, joined = null) {
+    const at = joined?.l === undefined ? { l: item.x * W, t: item.y * H, r: (item.x + item.w) * W, b: (item.y + item.h) * H } : joined;
+    const x = at.l, y = at.t, w = at.r - at.l, h = at.b - at.t;
     if (!(frame.w > 0) || item.frame === false) return { x, y, w, h, frame: 0 };
-    const s = frameSides(x, y, w, h, W, H, frame.w, mm);
+    const s = frameSides(x, y, w, h, W, H, frame.w, mm, joined?.share);
     return { x: x + s.l, y: y + s.t, w: w - s.l - s.r, h: h - s.t - s.b, frame: Math.min(frame.w, w / 4, h / 4) };
 }
+/** Whether a thing lying on a cell shows its box: an inset, and words on a ground or in a frame. */
+export const isBoxed = (item) => item?.kind === 'inset' || (item?.ground ?? 'none') !== 'none' || item?.frame === true;
+/**
+ * THINGS SET EDGE TO EDGE SHARE ONE FRAME (01.01.2027: „dass sie klebend
+ * aneinander einrasten … falls beide Bilder einen Rahmen haben, den Rahmen
+ * teilen, dass er nicht doppelt so breit wirkt, sondern wie eine normale
+ * Trennlinie"). `boxes` are what shows a box on one cell, in its pixels:
+ * {l, t, r, b, rim: the width of its frame, 0 without, words: true for a text}.
+ * Nothing is kept in the plate for it: whatever lies edge to edge is joined,
+ * and pulled apart each has its own frame again.
+ *
+ * Returns the same boxes with each joined pair's edge on ONE place — two
+ * photos without a frame would else let a hair of the picture beneath shine
+ * through — and `share`, per side the part of its frame that lies inside its
+ * own box: 1 all of it, as alone; .5 where the line stands on the common edge,
+ * half on either side, so two photos of one size keep showing equally much;
+ * 0 where the other, longer one's frame is the line — its edge runs on past
+ * this one and must not step out there, other things are flush with it.
+ * Both draw the whole line, one exactly over the other.
+ */
+export function joinBoxes(boxes, mm) {
+    const facing = { l: 'r', r: 'l', t: 'b', b: 't' }, sides = ['l', 't', 'r', 'b'];
+    const span = (box, side) => (side === 'l' || side === 'r' ? [box.t, box.b] : [box.l, box.r]);
+    // A text's width is measured by the editor and the print apart, and comes out a little different.
+    const near = (a, o) => (a.words || o.words ? .5 : .15) * mm;
+    const meets = boxes.map((a) => Object.fromEntries(sides.map((side) => [side, boxes.flatMap((o, j) => {
+        if (o === a || Math.abs(o[facing[side]] - a[side]) > near(a, o)) return [];
+        const [a0, a1] = span(a, side), [o0, o1] = span(o, side);
+        return Math.min(a1, o1) - Math.max(a0, o0) > near(a, o) ? [j] : [];
+    })])));
+    const outruns = (a, o, side) => {
+        const [a0, a1] = span(a, side), [o0, o1] = span(o, side), by = near(a, o);
+        return a0 < o0 + by && a1 > o1 - by && a1 - a0 > o1 - o0 + by;
+    };
+    // Whose frame is the line: the one longer than all it meets there, or one that meets a thing without a frame.
+    const leads = (i, side) => meets[i][side].some(j => !(boxes[j].rim > 0)) || meets[i][side].every(j => outruns(boxes[i], boxes[j], side));
+    const out = boxes.map((a, i) => ({
+        l: a.l, t: a.t, r: a.r, b: a.b,
+        share: Object.fromEntries(sides.map((side) => [side, leads(i, side) ? 1 : meets[i][side].some(j => leads(j, facing[side])) ? 0 : .5])),
+    }));
+    meets.forEach((on, i) => {
+        for (const side of sides) for (const j of on[side]) if (j > i) out[j][facing[side]] = out[i][side];
+    });
+    return out;
+}
+/** What of a text's frame lies outside its box: the other half of a line that stands on a common edge (frameSides gave the inner one). */
+export const frameOut = (sides, share) => Object.fromEntries(Object.entries(sides).map(([side, v]) => [side, share?.[side] === .5 ? v : 0]));
+/** An inset's box for joinBoxes, in the pixels of its cell. */
+export const insetBoxOn = (item, W, H, frame) => ({
+    l: item.x * W, t: item.y * H, r: (item.x + item.w) * W, b: (item.y + item.h) * H, rim: item.frame === false ? 0 : frame.w,
+});
 /** The paper around a text's words, [across, up and down]: none on no ground
  *  and without a frame. A frame stands in that paper, so the fine one moves
  *  nothing; only a broad one asks for more, or it would touch the words. */

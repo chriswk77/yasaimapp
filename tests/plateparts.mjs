@@ -16,7 +16,7 @@
 // What the geometry measures its words with — half the size per letter, as good as any here.
 globalThis.document ??= { createElement: () => ({ getContext: () => ({ font: '', measureText: (s) => ({ width: 50 * String(s).length }) }) }) };
 
-import { commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName, valuesRows, countKeysOf, insetFrame, textFrame, frameSides, insetContent, itemPad, typeAir, LABEL_AIR, WORDS_EDGE, catchLine, barGeometry, mediaGeometry, labelGeometry, BOX_PAD_X, BOX_PAD_Y } from '../assets/js/plateparts.js';
+import { commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName, valuesRows, countKeysOf, insetFrame, textFrame, frameSides, insetContent, insetBoxOn, isBoxed, joinBoxes, frameOut, itemPad, typeAir, LABEL_AIR, WORDS_EDGE, catchLine, barGeometry, mediaGeometry, labelGeometry, BOX_PAD_X, BOX_PAD_Y } from '../assets/js/plateparts.js';
 
 let failed = 0;
 function check(b, what) {
@@ -167,6 +167,26 @@ check(pads({ ground: 'none' }).join() === '0,0' && pads({ ground: 'white' }).joi
 check(pads({ ground: 'white', frame: true }).join() === pads({ ground: 'white' }).join() && pads({ ground: 'none', frame: true }).join() === pads({ ground: 'white' }).join(), 'the fine frame stands in that paper and moves no word');
 check(pads({ ground: 'white', frame: true }, 1.5).every((p, i) => p > 15 + [7, 3][i]), 'a broad one leaves air before the words');
 check(same(typeAir(1.25).t, .2555) && same(typeAir(1.25).b, .2785) && same(typeAir(1.25).t + .716 + typeAir(1.25).b, 1.25), 'the air of a line: over the capitals, under the feet');
+
+console.log('\nThings set edge to edge share one frame (joinBoxes)');
+const at4 = (l, t, r, b, rim = 6, words = false) => ({ l, t, r, b, rim, words });
+const shares = (boxes) => joinBoxes(boxes, MM).map(j => j.share);
+const pair = shares([at4(100, 100, 300, 300), at4(300, 100, 500, 300)]);
+check(pair[0].r === .5 && pair[1].l === .5 && pair[0].l === 1 && pair[1].r === 1 && pair[0].t === 1, 'two photos of one size: the line stands on their common edge, the outer sides keep theirs');
+const two = { x: .1, y: .1, w: .2, h: .2 }, next = { x: .3, y: .1, w: .2, h: .2 }, rim6 = insetFrame(fine, MM);
+const [c1, c2] = joinBoxes([two, next].map(i => insetBoxOn(i, 1000, 1000, rim6)), MM).map((j, i) => insetContent([two, next][i], 1000, 1000, rim6, MM, j));
+check(same(c2.x - (c1.x + c1.w), 6) && same(c1.w, c2.w) && c1.frame === 6, `between them one line as wide as any (${c2.x - c1.x - c1.w}), and both show equally much`);
+const tall = shares([at4(100, 100, 300, 500), at4(300, 100, 500, 300), at4(300, 300, 500, 500)]);
+check(tall[0].r === 1 && tall[1].l === 0 && tall[2].l === 0 && tall[1].b === .5 && tall[2].t === .5, 'a tall one beside two: its frame is the line, its edge stays where it is');
+const grid = shares([at4(0, 0, 200, 200), at4(200, 0, 400, 200), at4(0, 200, 200, 400), at4(200, 200, 400, 400)]);
+check(grid[0].r === .5 && grid[0].b === .5 && grid[3].l === .5 && grid[3].t === .5, 'four in a square: one cross');
+check(shares([at4(100, 100, 300, 300), at4(300, 100, 500, 300, 0)])[0].r === 1, 'beside one without a frame the whole line stays in its own');
+check(shares([at4(100, 100, 300, 300), at4(326, 100, 500, 300)]).every(s => s.r === 1 && s.l === 1) && shares([at4(100, 100, 300, 300), at4(300, 300, 500, 500)]).every(s => Object.values(s).every(v => v === 1)), 'at a distance, or only corner to corner, nothing is shared');
+const loose = joinBoxes([at4(100, 100, 300.4, 300, 0), at4(300, 100, 500, 300, 0)], MM);
+check(loose[1].l === loose[0].r, 'a rounding between them is closed: both edges on one place');
+const words = joinBoxes([at4(100, 100, 300, 300), at4(100, 303, 300, 380, 6, true)], MM);
+check(words[1].share.t === .5 && words[1].t === 300 && frameOut({ l: 6, t: 3, r: 6, b: 6 }, words[1].share).t === 3, 'a framed text under a photo joins it too');
+check(isBoxed({ kind: 'inset' }) && isBoxed({ kind: 'info', ground: 'white' }) && isBoxed({ kind: 'info', ground: 'none', frame: true }) && !isBoxed({ kind: 'info', ground: 'none' }) && !isBoxed(undefined), 'bare words have no edge to join');
 
 console.log(failed === 0 ? '\nAll good.' : `\n${failed} check(s) failed.`);
 process.exit(failed === 0 ? 0 : 1);

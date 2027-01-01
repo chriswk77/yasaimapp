@@ -45,7 +45,7 @@ import { toast } from './toast.js';
 import { settings } from './settings.js';
 import { subjectGroups } from './gallerysort.js';
 import {
-    detailLabels, DETAIL_GAP, notePtOf, PT_MM, LINE_ITEM, LINE_TILE, insetFrame, textFrame, frameSides, insetContent, itemPad, typeAir, LABEL_AIR, TILE_PAD, clamp, esc,
+    detailLabels, DETAIL_GAP, notePtOf, PT_MM, LINE_ITEM, LINE_TILE, insetFrame, textFrame, frameSides, frameOut, insetContent, insetBoxOn, isBoxed, joinBoxes, itemPad, typeAir, LABEL_AIR, TILE_PAD, clamp, esc,
     load, loadAnew, loadFor, picView, pictureOf, measureBack, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, creditOf, creditGeometry, pictureCredit, rowCredit, pictureMarks, rowMediaLabel, rowLabelSubs, rowLabel, rowWord, drawMedia, detailsHtml,
     ROW_AIR_MIN_CROP, labelShortens, seriesHeld, partsOf, cropsOf, countsOf, countKeysOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, keyingRows, blockPlotInner, plotEvenSize, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, ROW_PAD_THIN, EDGE_MM, WORDS_EDGE, catchLine,
     inkFor, softRect, softWanted, softStrength, writeOnCanvas, rowWriting, SOFT_FEATHER, SOFT_FEATHER_Y, SOFT_BLUR,
@@ -2751,27 +2751,39 @@ export function mountPlates(host) {
                         ctx.mm, softStrength(item.softBlur), 'item'), node);
                 }
             }
-            /* ITS FRAME (01.01.2027: „einen eigenen Rahmen" for the values,
-               the find's details and a keying way), inside the box on every
-               side but the cell's edge (plateparts.js, frameSides). One
-               shadow per side, so a side can stay without. */
-            const size = item.frame ? sizeOf(node) : null;
-            const s = size ? frameSides(item.x * W, item.y * H, size.w, size.h, W, H, rim.w, ctx.mm) : null;
-            node.style.boxShadow = s
-                ? [[s.l, 0], [-s.r, 0], [0, s.t], [0, -s.b]].filter(([x, y]) => x || y).map(([x, y]) => `inset ${x}px ${y}px 0 ${rim.color}`).join(', ') || 'none'
-                : '';
+        }
+        /* WHAT LIES EDGE TO EDGE shares one frame (plateparts.js,
+           joinBoxes) — asked once every box has its size. */
+        const rimOf = insetFrame(ctx.layout, ctx.mm), textRim = textFrame(ctx.layout, ctx.mm);
+        const insets = [...box.querySelectorAll(':scope > .plate-inset')];
+        const boxed = [...insets, ...box.querySelectorAll(':scope > .plate-item')].filter(n => isBoxed(n.item));
+        const joined = new Map(joinBoxes(boxed.map((n) => {
+            if (n.item.kind === 'inset') return insetBoxOn(n.item, W, H, rimOf);
+            const l = n.item.x * W, t = n.item.y * H, { w, h } = sizeOf(n);
+            return { l, t, r: l + w, b: t + h, rim: n.item.frame ? textRim.w : 0, words: true };
+        }), ctx.mm).map((j, i) => [boxed[i], j]));
+        /* A TEXT'S FRAME (01.01.2027: „einen eigenen Rahmen" for the values,
+           the find's details and a keying way), inside the box on every
+           side but the cell's edge (plateparts.js, frameSides). One
+           shadow per side, so a side can stay without. */
+        for (const node of box.querySelectorAll(':scope > .plate-item')) {
+            const j = node.item.frame ? joined.get(node) : null;
+            if (!j) { node.style.boxShadow = ''; continue; }
+            const s = frameSides(j.l, j.t, j.r - j.l, j.b - j.t, W, H, textRim.w, ctx.mm, j.share), o = frameOut(s, j.share);
+            node.style.boxShadow = [['inset ', s.l, 0], ['inset ', -s.r, 0], ['inset ', 0, s.t], ['inset ', 0, -s.b], ['', -o.l, 0], ['', o.r, 0], ['', 0, -o.t], ['', 0, o.b]]
+                .filter(([, x, y]) => x || y).map(([how, x, y]) => `${how}${x}px ${y}px 0 ${textRim.color}`).join(', ') || 'none';
         }
         // The insets: their boxes, their frame in the colour and width of
         // the page's lines, and their own cells inside it.
-        const rimOf = insetFrame(ctx.layout, ctx.mm);
-        for (const node of box.querySelectorAll(':scope > .plate-inset')) {
+        for (const node of insets) {
             const it = node.item;
+            node.share = joined.get(node).share;
             Object.assign(node.style, { left: it.x * W + 'px', top: it.y * H + 'px', width: it.w * W + 'px', height: it.h * H + 'px' });
             const inner = node.querySelector(':scope > .plate-cell');
             /* The frame is the content's shadow, so it lies in the box
                (plateparts.js, insetContent); on the cell's edge the content
                reaches the edge and the cell cuts the shadow off. */
-            const c = insetContent(it, W, H, rimOf, ctx.mm);
+            const c = insetContent(it, W, H, rimOf, ctx.mm, joined.get(node));
             if (inner) Object.assign(inner.style, {
                 inset: 'auto', left: c.x - it.x * W + 'px', top: c.y - it.y * H + 'px', width: c.w + 'px', height: c.h + 'px',
                 boxShadow: c.frame > 0 ? `0 0 0 ${c.frame}px ${rimOf.color}` : 'none',
@@ -3090,7 +3102,7 @@ export function mountPlates(host) {
             let caught = false;
             if (even && !keep) {
                 // The distribution's own size is the box less its frame.
-                const c = insetContent({ ...item, x: place(sx, start.bx, start.w, w), y: place(sy, start.by, start.h, h), w, h }, W, H, insetFrame(layout, pageMm), pageMm);
+                const c = insetContent({ ...item, x: place(sx, start.bx, start.w, w), y: place(sy, start.by, start.h, h), w, h }, W, H, insetFrame(layout, pageMm), pageMm, { share: wrap.share });
                 const rimW = w * W - c.w, rimH = h * H - c.h;
                 if (sy === 0) {
                     const want = even({ height: c.h });
@@ -3407,7 +3419,7 @@ export function mountPlates(host) {
             .filter(o => o !== node && !node.contains(o) && !o.contains(node) && o.closest('.plate-cell') === box)
             .map(o => {
                 const r = o.getBoundingClientRect(), seen = seenIn(o.item, mm);
-                return { l: r.left - cellAt.left, t: r.top - cellAt.top + seen.t, r: r.right - cellAt.left, b: r.bottom - cellAt.top - seen.b, words: o.item?.kind !== 'inset' };
+                return { l: r.left - cellAt.left, t: r.top - cellAt.top + seen.t, r: r.right - cellAt.left, b: r.bottom - cellAt.top - seen.b, words: o.item?.kind !== 'inset', boxed: isBoxed(o.item) };
             })
             .concat((box.writing ?? []).map(w => ({ ...w, words: true })));
     }
@@ -3421,6 +3433,9 @@ export function mountPlates(host) {
      *   the same distance from every other thing, beside or above one
      *   another — only where they face each other, a text far below gives no
      *   reason to stop;
+     *   and EDGE TO EDGE with it, where both show a box (01.01.2027: „einmal,
+     *   dass sie mit diesem 2,6 mm Abstand einrasten und einmal, dass sie
+     *   klebend aneinander einrasten") — then they share one frame (joinBoxes);
      *   FLUSH with the other things (09.11.2026: „bündig ausrichten auch
      *   einbauen"): left on left, right on right, top on top, bottom on
      *   bottom — wherever they stand, so two texts far apart still line up.
@@ -3429,7 +3444,9 @@ export function mountPlates(host) {
      *   DOES NOT FOLLOW WORDS INTO THEIR NARROWER MARGIN: that close to the
      *   edge it looks askew (01.01.2027).
      */
-    function snapLines(at, others, W, H, photo) {
+    function snapLines(at, others, W, H, item) {
+        // A tile's own words are no item: they stand bare in it.
+        const photo = item?.kind === 'inset', boxed = isBoxed(item);
         const mm = ctxNow().mm, edge = EDGE_MM * mm;
         const top = photo ? edge : WORDS_EDGE.t * mm, foot = photo ? edge : WORDS_EDGE.b * mm;
         const own = (rim, margin) => [{ at: rim, rim: true }, { at: margin }];
@@ -3437,8 +3454,10 @@ export function mountPlates(host) {
         for (const o of others) {
             const over = awayFrom(at, o, 'y'), beside = awayFrom(at, o, 'x');
             // Side by side where their heights overlap, one over the other where their widths do.
-            if (at.t < o.b && at.b > o.t) { on.l.push({ at: o.r + edge, near: over }); on.r.push({ at: o.l - edge, near: over }); }
-            if (at.l < o.r && at.r > o.l) { on.t.push({ at: o.b + edge, near: beside }); on.b.push({ at: o.t - edge, near: beside }); }
+            for (const gap of boxed && o.boxed ? [edge, 0] : [edge]) {
+                if (at.t < o.b && at.b > o.t) { on.l.push({ at: o.r + gap, near: over }); on.r.push({ at: o.l - gap, near: over }); }
+                if (at.l < o.r && at.r > o.l) { on.t.push({ at: o.b + gap, near: beside }); on.b.push({ at: o.t - gap, near: beside }); }
+            }
             on.l.push({ at: o.l, near: over });
             on.r.push({ at: o.r, near: over });
             if (!(photo && o.words && o.t < edge)) on.t.push({ at: o.t, near: beside });
@@ -3465,12 +3484,12 @@ export function mountPlates(host) {
      * Returns (x, y) → {x, y}, the node's top left in the cell's pixels.
      */
     function snapMove(node, box, W, H) {
-        const others = othersIn(node, box), seen = seenIn(node.item, ctxNow().mm), photo = node.item?.kind === 'inset';
+        const others = othersIn(node, box), seen = seenIn(node.item, ctxNow().mm);
         const less = (lines, d) => lines.map(l => ({ ...l, at: l.at - d }));
         return (x, y) => {
             // Asked each time: a keying way's width follows its place (layoutCell).
             const { w, h: whole } = sizeOf(node), h = whole - seen.t - seen.b, top = y + seen.t;
-            const on = snapLines({ l: x, t: top, r: x + w, b: top + h }, others, W, H, photo);
+            const on = snapLines({ l: x, t: top, r: x + w, b: top + h }, others, W, H, node.item);
             return {
                 x: snapTo(x, [...on.l, ...less(on.r, w)]),
                 y: snapTo(top, [...on.t, ...less(on.b, h)]) - seen.t,
@@ -3495,9 +3514,9 @@ export function mountPlates(host) {
      * in the cell's pixels.
      */
     function snapResize(node, box, W, H) {
-        const others = othersIn(node, box), photo = node.item?.kind === 'inset';
+        const others = othersIn(node, box);
         return (at, sx, sy) => {
-            const out = { ...at }, on = snapLines(at, others, W, H, photo);
+            const out = { ...at }, on = snapLines(at, others, W, H, node.item);
             // [the pulled side, the one that stays]
             for (const [side, held] of [sx > 0 ? ['r', 'l'] : sx < 0 ? ['l', 'r'] : null, sy > 0 ? ['b', 't'] : sy < 0 ? ['t', 'b'] : null].filter(Boolean)) {
                 const places = on[side];
@@ -3528,7 +3547,7 @@ export function mountPlates(host) {
             const seen = seenIn(item, ctxNow().mm), l = item.x * W, t = item.y * H, { w, h } = sizeOf(node);
             return { l, t: t + seen.t, r: l + w, b: t + h - seen.b };
         };
-        const was = seenNow(), on = snapLines(was, othersIn(node, box), W, H, false);
+        const was = seenNow(), on = snapLines(was, othersIn(node, box), W, H, item);
         const inLine = (side) => on[side].some(l => Math.abs(l.at - was[side]) < 1);
         change();
         layoutCell(box, ctxNow());

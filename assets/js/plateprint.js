@@ -64,7 +64,7 @@
 
 import { t } from './i18n.js';
 import {
-    notePtOf, PT_MM, LINE_ITEM, LINE_TILE, insetFrame, textFrame, frameSides, insetContent, itemPad, PAGE_FONT,
+    notePtOf, PT_MM, LINE_ITEM, LINE_TILE, insetFrame, textFrame, frameSides, insetContent, insetBoxOn, isBoxed, joinBoxes, frameOut, itemPad, PAGE_FONT,
     loadForDone, developImage, lacksPatch, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, creditGeometry, pictureCredit, rowMediaLabel, rowLabel, drawMedia, detailsRows,
     rowsFor, valuesRows, keyingRows, blockPlotInner, plotGroundRect, plotGroundOpacity, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, writeOnCanvas, rowWriting,
     DETAIL_ICONS, EDGE_MM, softRect, softOnCanvas, plotSoft, softStrength,
@@ -363,13 +363,14 @@ async function drawCell(g, box, at) {
  */
 async function drawLying(g, box, at, inkOf) {
     const items = box.cell.items;
+    const joined = joinedOn(g, box, at);
     let ok = true;
     if (box.cell.stacked) {
         for (const item of items) {
             if (item.kind === 'inset') {
-                if (!await drawInset(g, box, at, item)) ok = false;
+                if (!await drawInset(g, box, at, item, joined.get(item))) ok = false;
             } else {
-                drawItem(g, item, at, box, inkOf);
+                drawItem(g, item, at, box, inkOf, 'all', joined.get(item));
             }
         }
         return ok;
@@ -381,15 +382,33 @@ async function drawLying(g, box, at, inkOf) {
        inset reaching into a values text's soft ground came out unsharp
        where the editor had shown it sharp. */
     for (const item of items) if (item.kind !== 'inset') drawItem(g, item, at, box, inkOf, 'soft');
-    for (const item of items) if (item.kind === 'inset' && !await drawInset(g, box, at, item)) ok = false;
-    for (const item of items) if (item.kind !== 'inset') drawItem(g, item, at, box, inkOf, 'words');
+    for (const item of items) if (item.kind === 'inset' && !await drawInset(g, box, at, item, joined.get(item))) ok = false;
+    for (const item of items) if (item.kind !== 'inset') drawItem(g, item, at, box, inkOf, 'words', joined.get(item));
     return ok;
+}
+
+/** What lies edge to edge on a cell (plateparts.js, joinBoxes): item → its box in the cell and what of its frame lies in it. */
+function joinedOn(g, box, at) {
+    const shown = [], boxes = [];
+    // Insets first, as in the editor: a text goes to a photo's edge, not the photo to the text's.
+    for (const item of [...box.cell.items].sort((a, b) => (a.kind === 'inset' ? 0 : 1) - (b.kind === 'inset' ? 0 : 1))) {
+        if (!isBoxed(item)) continue;
+        if (item.kind === 'inset') {
+            boxes.push(insetBoxOn(item, box.w, box.h, at.frame));
+        } else {
+            const m = itemMeasure(g, item, at, box);
+            if (!m) continue;
+            boxes.push({ l: m.x - box.x, t: m.y - box.y, r: m.x - box.x + m.w, b: m.y - box.y + m.h, rim: item.frame ? at.textRim.w : 0, words: true });
+        }
+        shown.push(item);
+    }
+    return new Map(joinBoxes(boxes, at.mm).map((j, i) => [shown[i], j]));
 }
 
 /** Where an inset's content stands on the page — its box less its frame
  *  (plateparts.js, insetContent), whose width it carries. */
-function insetBox(box, item, at) {
-    const c = insetContent(item, box.w, box.h, at.frame, at.mm);
+function insetBox(box, item, at, joined = null) {
+    const c = insetContent(item, box.w, box.h, at.frame, at.mm, joined);
     const x = Math.round(box.x + c.x), y = Math.round(box.y + c.y);
     return { cell: item.cell, x, y, w: Math.round(box.x + c.x + c.w) - x, h: Math.round(box.y + c.y + c.h) - y, frame: Math.round(c.frame) };
 }
@@ -399,8 +418,8 @@ function insetBox(box, item, at) {
  * drawCell itself, in a frame of the colour and width of the page's
  * lines. False where its picture would not load.
  */
-async function drawInset(g, box, at, item) {
-    const inner = insetBox(box, item, at);
+async function drawInset(g, box, at, item, joined) {
+    const inner = insetBox(box, item, at, joined);
     /* A distribution on a soft ground (plateparts.js, plotSoft): its ink
        read off the picture first, then the picture blurred under it as
        under a bar — the box's own frame stays sharp around it. */
@@ -749,11 +768,8 @@ function drawRow(g, row, x, yMiddle, px) {
     }
 }
 
-/** A details box or a values text lying on the cell, its ground behind it.
- *  `pass` 'soft' lays only its soft ground, 'words' all but that (drawCell
- *  puts the insets between the two); 'all' both at once. */
-function drawItem(g, item, { pics, values, style, mm, textRim }, box, inkFor, pass = 'all') {
-    if (pass === 'soft' && item.ground !== 'soft') return;
+/** A details box's or a values text's rows and where they stand: its box on the page and its words in it. Null where it says nothing. */
+function itemMeasure(g, item, { pics, values, style, mm, textRim }, box) {
     const px = item.pt * PT_MM * mm;
     const lh = px * LINE_ITEM;
     /* A soft ground keeps the box a white or black one has (28.11.2026:
@@ -775,7 +791,7 @@ function drawItem(g, item, { pics, values, style, mm, textRim }, box, inkFor, pa
         rows = rows.flatMap(row => wrap(g, row, px, width)
             .map((line, i) => (i === 0 && row.gap ? Object.assign(line, { gap: row.gap }) : line)));
     }
-    if (rows.length === 0) return;
+    if (rows.length === 0) return null;
     const x = box.x + item.x * box.w, y = box.y + item.y * box.h;
     // A values text's names stand as a column beside its rows (valuesRows, lead).
     const leadW = Math.max(0, ...rows.map(r => (r.lead ? rowWidth(g, [{ s: r.lead }], px) : 0)));
@@ -799,6 +815,19 @@ function drawItem(g, item, { pics, values, style, mm, textRim }, box, inkFor, pa
     const ownH = used + 2 * padY;
     const h = Math.max(ownH, item.h > 0 ? item.h * box.h : 0);
     const drop = (h - ownH) * (item.valign === 'middle' ? .5 : item.valign === 'bottom' ? 1 : 0);
+    return { rows, tops, px, lh, x, y, w, h, padX, padY, leadW, shift, drop };
+}
+
+/** A details box or a values text lying on the cell, its ground behind it.
+ *  `pass` 'soft' lays only its soft ground, 'words' all but that (drawCell
+ *  puts the insets between the two); 'all' both at once. `joined`: what
+ *  lies edge to edge with it (joinedOn). */
+function drawItem(g, item, at, box, inkFor, pass = 'all', joined = null) {
+    if (pass === 'soft' && item.ground !== 'soft') return;
+    const m = itemMeasure(g, item, at, box);
+    if (!m) return;
+    const { mm, textRim } = at, { rows, tops, px, lh, padX, padY, leadW, shift, drop } = m;
+    const { x, y, w, h } = joined ? { x: box.x + joined.l, y: box.y + joined.t, w: joined.r - joined.l, h: joined.b - joined.t } : m;
     let ink;
     if (item.ground === 'none' || item.ground === 'soft') {
         /* The ink read off the bare picture, then a soft ground blurs it —
@@ -822,10 +851,11 @@ function drawItem(g, item, { pics, values, style, mm, textRim }, box, inkFor, pa
     }
     // Its frame, inside the box and under the words (plateparts.js, frameSides).
     if (item.frame) {
-        const s = frameSides(x - box.x, y - box.y, w, h, box.w, box.h, textRim.w, mm);
+        const s = frameSides(x - box.x, y - box.y, w, h, box.w, box.h, textRim.w, mm, joined?.share);
+        const o = frameOut(s, joined?.share);
         g.fillStyle = textRim.color;
         g.beginPath();
-        g.rect(x, y, w, h);
+        g.rect(x - o.l, y - o.t, w + o.l + o.r, h + o.t + o.b);
         g.rect(x + s.l, y + s.t, w - s.l - s.r, h - s.t - s.b);
         g.fill('evenodd');
     }
