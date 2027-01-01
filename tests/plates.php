@@ -60,6 +60,12 @@ $clean = plate_clean([
 ], $pictures);
 $root = $clean['pages'][0]['root'];
 check($clean['gutter'] === 5.0 && $clean['gutterColor'] === '#ffffff', 'the line\'s width into 0–5 mm, its colour white or black');
+// ROUND CORNERS (01.01.2027; plateparts.js, cellCorners): absent where the plate is square, or every page kept in the cloud would count as old.
+$corners = fn(array $l): array => array_intersect_key(plate_clean($l + ['pages' => [['root' => ['t' => 'cell', 'pic' => null]]]], $pictures), ['corner' => 1, 'cornerEdge' => 1]);
+check(!array_key_exists('corner', $clean) && $corners(['corner' => 0, 'cornerEdge' => 'margin']) === []
+      && $corners(['corner' => 2.5, 'cornerEdge' => 'margin']) === ['corner' => 2.5, 'cornerEdge' => 'margin']
+      && $corners(['corner' => 80, 'cornerEdge' => 'wavy']) === ['corner' => 5.0, 'cornerEdge' => 'round'],
+    'round corners into 0–5 mm, at the paper\'s edge one of three, and nothing where there are none');
 check($root['dir'] === 'row' && abs(array_sum($root['sizes']) - 1) < 1e-4 && round($root['sizes'][0], 3) === 0.6,
     'a split runs row or column, its shares sum to one (3 : 1 : 1)');
 $a = $root['kids'][0];

@@ -8170,6 +8170,24 @@ return [
         => 'white to black',
     'Grauton'
         => 'Grey tone',
+    'Runde Ecken'
+        => 'Round corners',
+    'Runde Ecken, in Millimetern'
+        => 'Round corners, in millimetres',
+    'Gilt für Fotos, Einsatzbilder und Texte mit Hintergrund oder Rahmen. Wo zwei davon aneinanderliegen, bleiben die Ecken eckig.'
+        => 'For photos, insets and texts with a background or a frame. Where two of them touch, the corners stay square.',
+    '%s mm'
+        => '%s mm',
+    'Am Blattrand'
+        => 'At the page’s edge',
+    'rund'
+        => 'round',
+    'eckig'
+        => 'square',
+    'mit Rand'
+        => 'with a margin',
+    'Um die ganze Tafel läuft dann eine Linie, so breit und in der Farbe wie die Linien zwischen den Fotos.'
+        => 'A line then runs around the whole plate, as wide as the lines between the photos and in their colour.',
     'Hintergrund, von weiß bis schwarz'
         => 'Background, from white to black',
     'nein'

@@ -163,7 +163,8 @@ export const isBoxed = (item) => item?.kind === 'inset' || (item?.ground ?? 'non
  * half on either side, so two photos of one size keep showing equally much;
  * 0 where the other, longer one's frame is the line — its edge runs on past
  * this one and must not step out there, other things are flush with it.
- * Both draw the whole line, one exactly over the other.
+ * Both draw the whole line, one exactly over the other. `met`: what it
+ * touches there, as the stretches [from, to] along that side (boxCorners).
  */
 export function joinBoxes(boxes, mm) {
     const facing = { l: 'r', r: 'l', t: 'b', b: 't' }, sides = ['l', 't', 'r', 'b'];
@@ -184,14 +185,73 @@ export function joinBoxes(boxes, mm) {
     const out = boxes.map((a, i) => ({
         l: a.l, t: a.t, r: a.r, b: a.b,
         share: Object.fromEntries(sides.map((side) => [side, leads(i, side) ? 1 : meets[i][side].some(j => leads(j, facing[side])) ? 0 : .5])),
+        met: Object.fromEntries(sides.map((side) => [side, meets[i][side].map(j => span(boxes[j], side))])),
     }));
     meets.forEach((on, i) => {
         for (const side of sides) for (const j of on[side]) if (j > i) out[j][facing[side]] = out[i][side];
     });
     return out;
 }
+/* --- Round corners ---------------------------------------------------------- */
+/* A PLATE MAY WEAR ROUND CORNERS (01.01.2027, after a draft in the browser:
+   „Das wäre schön, wenn man das bei allgemein einstellen könnte. Auch die
+   Rundung"): `corner` on the layout, the radius in mm, one for the whole
+   plate — its tiles, the insets and the texts that show a box. ABSENT WHERE
+   IT IS SQUARE, so no page kept in the cloud counts as old for it
+   (plates.js, pageHash).
+   WHERE TWO THINGS TOUCH THEY STAY SQUARE. Four insets set edge to edge read
+   as one block, and rounding each of them would tear four holes into it. The
+   spores' cut-outs in a row stay square too: eight little round windows
+   were restless in the draft.
+   `cornerEdge` says what happens at the paper's edge: 'round' as everywhere,
+   'square', or 'margin' — the cells stand off the edge by a line's width,
+   round all about. */
+/** How far the page's cells stand off the paper's edge, in mm. A page without lines takes the fine one. */
+export const pageMargin = (layout) => (layout?.corner > 0 && layout.cornerEdge === 'margin' ? Math.max(layout.gutter ?? 0, FRAME_FINE) : 0);
+/** The radius in a box w × h: no more than a third of its short side, or a flat footer would end in a half circle. */
+const cornerIn = (layout, w, h, mm) => Math.max(0, Math.min((layout?.corner ?? 0) * mm, w / 3, h / 3));
+/** Which of the paper's edges the page's tree lies on, and the i-th of a split's n parts of those the split lies on. */
+export const PAGE_EDGES = { l: true, t: true, r: true, b: true };
+export const kidEdges = (edges, dir, i, n) => (dir === 'row' ? { ...edges, l: edges.l && i === 0, r: edges.r && i === n - 1 }
+    : { ...edges, t: edges.t && i === 0, b: edges.b && i === n - 1 });
+/** A page's cell: its four radii, from the top left clockwise. */
+export function cellCorners(layout, edges, w, h, mm) {
+    const r = cornerIn(layout, w, h, mm), flat = layout?.cornerEdge === 'square';
+    const at = (a, b) => (flat && (edges[a] || edges[b]) ? 0 : r);
+    return [at('l', 't'), at('r', 't'), at('r', 'b'), at('l', 'b')];
+}
+/** A thing lying on a cell W × H, `j` as joinBoxes gives it: square where a
+ *  neighbour reaches the corner — or so near that the two would leave a notch
+ *  between them — and on a side that lies on the cell's edge. */
+export function boxCorners(layout, j, W, H, mm) {
+    const w = j.r - j.l, h = j.b - j.t, r = cornerIn(layout, w, h, mm), rim = .15 * mm;
+    if (!(r > 0)) return [0, 0, 0, 0];
+    const edge = { l: j.l <= rim, t: j.t <= rim, r: W - j.r <= rim, b: H - j.b <= rim };
+    const first = (side) => edge[side] || j.met[side].some(([from]) => from < (side === 'l' || side === 'r' ? j.t : j.l) + r);
+    const last = (side) => edge[side] || j.met[side].some(([, to]) => to > (side === 'l' || side === 'r' ? j.b : j.r) - r);
+    return [first('l') || first('t'), last('t') || first('r'), last('r') || last('b'), first('b') || last('l')].map(taken => (taken ? 0 : r));
+}
+/** The radii a frame `f` wide leaves inside: both arcs around one centre, the line as wide in the corner as on the side. */
+export const cornersInside = (radii, f) => radii.map(r => Math.max(0, r - f));
+/** A box with those corners as a path — for an SVG on the screen and a Path2D on the printed page alike. */
+export function roundPath(x, y, w, h, [a, b, c, d]) {
+    const arc = (r, px, py) => (r > 0 ? `A${r} ${r} 0 0 1 ${px} ${py}` : '');
+    return `M${x + a} ${y}H${x + w - b}${arc(b, x + w, y + b)}V${y + h - c}${arc(c, x + w - c, y + h)}H${x + d}${arc(d, x, y + h - d)}V${y + a}${arc(a, x + a, y)}z`;
+}
 /** What of a text's frame lies outside its box: the other half of a line that stands on a common edge (frameSides gave the inner one). */
 export const frameOut = (sides, share) => Object.fromEntries(Object.entries(sides).map(([side, v]) => [side, share?.[side] === .5 ? v : 0]));
+/** A text's frame as a path to fill 'evenodd': `sides` what of it lies inside the box (frameSides), `f` the whole line's width. */
+export function rimPath(x, y, w, h, radii, sides, f, share) {
+    const o = frameOut(sides, share);
+    return roundPath(x - o.l, y - o.t, w + o.l + o.r, h + o.t + o.b, radii)
+        + roundPath(x + sides.l, y + sides.t, w - sides.l - sides.r, h - sides.t - sides.b, cornersInside(radii, Math.min(f, w / 4, h / 4)));
+}
+/** Its paper — under a frame only to the middle of the line, or white paper shows as a hair around a black frame's arc. */
+export function paperPath(x, y, w, h, radii, sides = null) {
+    if (!sides) return roundPath(x, y, w, h, radii);
+    const s = Object.fromEntries(Object.entries(sides).map(([side, v]) => [side, v / 2]));
+    return roundPath(x + s.l, y + s.t, w - s.l - s.r, h - s.t - s.b, cornersInside(radii, Math.max(...Object.values(s))));
+}
 /** An inset's box for joinBoxes, in the pixels of its cell. */
 export const insetBoxOn = (item, W, H, frame) => ({
     l: item.x * W, t: item.y * H, r: (item.x + item.w) * W, b: (item.y + item.h) * H, rim: item.frame === false ? 0 : frame.w,

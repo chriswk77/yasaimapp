@@ -15,7 +15,7 @@
  *                            first; offered while one types the next
  *   POST measure_style.php   {micro_shrink_warned: 1}
  *                            the shrink warning waved off for good
- *   POST measure_style.php   {plate: {gutter?, gutter_color?, text_pt?, details_pt?, values_pt?}}
+ *   POST measure_style.php   {plate: {gutter?, gutter_color?, corner?, corner_edge?, note_pt?, text_pt?, details_pt?, values_pt?}}
  *                            what the plate editor last set (plates.js)
  *   POST measure_style.php   {label, part_direction: right|left|up|down}
  *                            which way a part's line points in its tiles

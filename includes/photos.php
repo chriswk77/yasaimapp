@@ -2035,7 +2035,14 @@ function photo_titles_unmet(array $list, array $known, array $stock): array
     return array_values(array_filter($stock, static fn(string $t): bool => !isset($met[mb_strtolower($t)])));
 }
 
+/** A plate's round corners (plateparts.js, cellCorners): the largest radius in mm, and what they do at the paper's edge. */
+const PLATE_CORNER_MAX = 5;
+const PLATE_CORNER_EDGES = ['round', 'square', 'margin'];
+
 /** A plate's style when the account never set one. */
+/* NOT IN IT what is kept only where somebody set it: `hand`, `note_pt` (the
+   labels' size) and the round corners, `corner` in mm with `corner_edge`
+   (plate_style_clean). */
 const PLATE_STYLE_DEFAULTS = ['gutter' => 0.6, 'gutter_color' => '#ffffff', 'text_pt' => 10, 'details_pt' => 9, 'values_pt' => 9];
 
 /* BLACK ON WHITE SINCE 06.10.2026 („unsere neue Standard-
@@ -2196,6 +2203,16 @@ function plate_style_clean(mixed $p): array
         if (is_numeric($p[$key] ?? null) && (int) $p[$key] >= 4 && (int) $p[$key] <= 72) {
             $out[$key] = (int) $p[$key];
         }
+    }
+    // The general tab's other two (01.01.2027): a new plate goes on in the last one's design.
+    if (is_numeric($p['note_pt'] ?? null) && (int) $p['note_pt'] >= 4 && (int) $p['note_pt'] <= 72) {
+        $out['note_pt'] = (int) $p['note_pt'];
+    }
+    if (is_numeric($p['corner'] ?? null) && (float) $p['corner'] > 0) {
+        $out['corner'] = round(min(PLATE_CORNER_MAX, (float) $p['corner']), 1);
+    }
+    if (in_array($p['corner_edge'] ?? null, PLATE_CORNER_EDGES, true) && $p['corner_edge'] !== 'round') {
+        $out['corner_edge'] = $p['corner_edge'];
     }
     // Only where something was set — an empty hand is the default and is not stored.
     $hand = plate_hand_clean($p['hand'] ?? null);

@@ -413,6 +413,10 @@ check(measure_style_read(null)['plate'] === PLATE_STYLE_DEFAULTS
 $plated = measure_style_read(measure_style_write([...$read, 'plate' => ['gutter' => 1.5, 'gutter_color' => '#000000', 'text_pt' => 14, 'values_pt' => 999]]));
 check($plated['plate'] === ['gutter' => 1.5, 'gutter_color' => '#000000', 'text_pt' => 14, 'details_pt' => 9, 'values_pt' => 9],
     'A plate style is stored and read back, a size out of range falls back');
+$plated = measure_style_read(measure_style_write([...$read, 'plate' => ['corner' => 1.5, 'corner_edge' => 'margin', 'note_pt' => 12]]));
+check($plated['plate'] === [...PLATE_STYLE_DEFAULTS, 'note_pt' => 12, 'corner' => 1.5, 'corner_edge' => 'margin']
+      && plate_style_clean([...$plated['plate'], 'corner' => 0, 'corner_edge' => 'round', 'note_pt' => 999]) === PLATE_STYLE_DEFAULTS,
+    'Round corners and the labels\' size go to the next plate, and back at square nothing is kept');
 
 $noKnown = measure_style_write(['scale_color' => '#ff0000', 'scale_seam_color' => '#000000', 'line_color' => '#ff0000',
     'seam_color' => '#000000', 'font_px' => 16, 'photo_titles_macro' => ['Belegfoto']]);

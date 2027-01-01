@@ -164,8 +164,10 @@ $exceptions = [
     // on paper: the strip's small one to drag (plates.js), and the one the
     // printed page draws into its canvas (plateprint.js). User data, like
     // the plot above, never a library's drawing. Since 07.10.2026 the strip
-    // holds a second: a part measure's curve (Keimporus, Sterigmen …).
-    'assets/js/plates.js' => 2,
+    // holds a second: a part measure's curve (Keimporus, Sterigmen …). The
+    // third is a frame around what lies on a cell, round where the plate is
+    // (rimDraw, 01.01.2027).
+    'assets/js/plates.js' => 3,
     'assets/js/plateprint.js' => 1,
     // The writing on a plate's pictures (08.10.2026): the viewer's texts,
     // arrows and counting boxes laid over a cell — user data, drawn like

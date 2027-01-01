@@ -37,7 +37,7 @@
  * same window to look at, without the tools.
  */
 
-import { t } from './i18n.js';
+import { t, lang } from './i18n.js';
 import { iconHtml } from './icons.js';
 import { shortcutsProvide, typingIn } from './shortcuts.js';
 import { confirm, ask, popupMenu } from './dialogs.js';
@@ -45,7 +45,8 @@ import { toast } from './toast.js';
 import { settings } from './settings.js';
 import { subjectGroups } from './gallerysort.js';
 import {
-    detailLabels, DETAIL_GAP, notePtOf, PT_MM, LINE_ITEM, LINE_TILE, insetFrame, textFrame, frameSides, frameOut, insetContent, insetBoxOn, isBoxed, joinBoxes, itemPad, typeAir, LABEL_AIR, TILE_PAD, clamp, esc,
+    detailLabels, DETAIL_GAP, notePtOf, PT_MM, LINE_ITEM, LINE_TILE, insetFrame, textFrame, frameSides, insetContent, insetBoxOn, isBoxed, joinBoxes, paperPath, rimPath, itemPad,
+    pageMargin, PAGE_EDGES, kidEdges, cellCorners, boxCorners, cornersInside, roundPath, typeAir, LABEL_AIR, TILE_PAD, clamp, esc,
     load, loadAnew, loadFor, picView, pictureOf, measureBack, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, creditOf, creditGeometry, pictureCredit, rowCredit, pictureMarks, rowMediaLabel, rowLabelSubs, rowLabel, rowWord, drawMedia, detailsHtml,
     ROW_AIR_MIN_CROP, labelShortens, seriesHeld, partsOf, cropsOf, countsOf, countKeysOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, keyingRows, blockPlotInner, plotEvenSize, paperOf, paperUnder, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, ROW_PAD_THIN, EDGE_MM, WORDS_EDGE, catchLine,
     inkFor, softRect, softWanted, softStrength, writeOnCanvas, rowWriting, SOFT_FEATHER, SOFT_FEATHER_Y, SOFT_BLUR,
@@ -226,7 +227,7 @@ export function mountPlates(host) {
        text, details field or values text with its size — and whatever the
        editor sets there becomes the hand for the next. Sent a moment after
        the last change, a run of A+ clicks being one wish. */
-    const STYLE_DEFAULTS = { gutter: .6, gutter_color: '#ffffff', text_pt: 10, details_pt: 9, values_pt: 9 };
+    const STYLE_DEFAULTS = { gutter: .6, gutter_color: '#ffffff', corner: 0, corner_edge: 'round', text_pt: 10, details_pt: 9, values_pt: 9 };
     const plateStyle = () => ({ ...STYLE_DEFAULTS, ...(host.style()?.plate ?? {}) });
     let styleWish = {};
     let styleTimer = null;
@@ -663,7 +664,8 @@ export function mountPlates(host) {
         plate = p ?? { id: null, mine: true, may_edit: true, maker: '' };
         const hand = plateStyle();
         layout = p ? JSON.parse(JSON.stringify(p.layout))
-            : { v: 1, gutter: hand.gutter, gutterColor: hand.gutter_color, pages: [{ root: cellNew() }] };
+            : { v: 1, gutter: hand.gutter, gutterColor: hand.gutter_color, ...(hand.note_pt ? { notePt: hand.note_pt } : {}),
+                ...(hand.corner > 0 ? { corner: hand.corner, cornerEdge: hand.corner_edge } : {}), pages: [{ root: cellNew() }] };
         layout.pages.forEach(page => adopt(page.root));
         // A new plate is „saved" as its empty page: quiet until something lands on it.
         savedJson = JSON.stringify(bare(layout));
@@ -917,6 +919,7 @@ export function mountPlates(host) {
         const text = JSON.stringify([lay.pages[i], lay.pages.length, lay.gutter, lay.gutterColor, lay.notePt ?? null,
             pictures, from.values, from.style, ...(rowsOn(lay.pages[i].root) ? [ROW_DRAWING, filled === true] : []),
             ...(lay.gutter > 0 && framesOn(lay.pages[i].root) ? [FRAMES_INSIDE] : []),
+            ...(lay.corner > 0 ? [['corner', lay.corner, lay.cornerEdge]] : []),
             ...(looks.length > 0 ? [looks] : [])]);
         // cyrb53 — enough to tell one drawing from the next, not a secret.
         let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
@@ -1320,7 +1323,9 @@ export function mountPlates(host) {
     let unsure = [];
     // Both sides as the editor holds them; numbers to three places, because the server rounds the shares (plates.php, plate_number).
     const canonical = (l) => {
-        const c = JSON.parse(JSON.stringify(l));
+        // The head in the server's order (plates.php, plate_clean): the editor adds its fields as they are set.
+        const { v, gutter, gutterColor, notePt = null, corner, cornerEdge, pages } = JSON.parse(JSON.stringify(l));
+        const c = { v, gutter, gutterColor, notePt, corner, cornerEdge, pages };
         c.pages.forEach(page => adopt(page.root));
         return JSON.stringify(bare(c), (k, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v));
     };
@@ -1787,6 +1792,46 @@ export function mountPlates(host) {
             const now = notePtOf(layout, host.style());
             const at = PT_STEPS.findIndex(p => p >= now);
             layout.notePt = PT_STEPS[clamp((at === -1 ? PT_STEPS.length - 1 : at) + dir, 0, PT_STEPS.length - 1)];
+            // Of the tab's settings this one alone was forgotten by the next plate (until 01.01.2027: „dass neue Tafeln im gleichen Design weitergebaut werden").
+            remember('note_pt', layout.notePt);
+            render();
+        });
+    }
+
+    /* ROUND CORNERS (plateparts.js, cellCorners). The page follows the slider,
+       the account's hand only where it is let go; the question for the paper's
+       edge comes and goes then too, not under the hand. */
+    const cornerRange = document.getElementById('plate-corner');
+    const cornerShown = document.getElementById('plate-corner-shown');
+    const cornerEdge = document.getElementById('plate-corner-edge');
+    function cornerSay() {
+        const mm = layout.corner ?? 0;
+        cornerShown.textContent = mm > 0 ? t('%s mm', mm.toLocaleString(lang)) : t('keine');
+        cornerRange.setAttribute('aria-valuetext', cornerShown.textContent);
+    }
+    cornerRange.addEventListener('input', () => {
+        const mm = Number(cornerRange.value);
+        // Absent where it is square (plateparts.js, cornerIn).
+        if (mm > 0) {
+            layout.corner = mm;
+            layout.cornerEdge ??= plateStyle().corner_edge;
+        } else {
+            delete layout.corner;
+            delete layout.cornerEdge;
+        }
+        cornerSay();
+        bodyFit(pageEl.querySelector(':scope > .plate-body-area'), layout, pageMm);
+        layoutAll(pageEl, ctxNow());
+        saveSync();
+    });
+    cornerRange.addEventListener('change', () => {
+        remember('corner', layout.corner ?? 0);
+        render();
+    });
+    for (const input of win.querySelectorAll('input[name="plate-corner-edge"]')) {
+        input.addEventListener('change', () => {
+            layout.cornerEdge = input.value;
+            remember('corner_edge', layout.cornerEdge);
             render();
         });
     }
@@ -2314,6 +2359,12 @@ export function mountPlates(host) {
         for (const input of win.querySelectorAll('input[name="plate-gutter-color"]')) {
             input.checked = input.value === layout.gutterColor;
         }
+        cornerRange.value = String(layout.corner ?? 0);
+        cornerSay();
+        cornerEdge.hidden = !(layout.corner > 0);
+        for (const input of win.querySelectorAll('input[name="plate-corner-edge"]')) {
+            input.checked = input.value === layout.cornerEdge;
+        }
         noteSize.textContent = t('%d pt', notePtOf(layout, host.style()));
     }
 
@@ -2361,13 +2412,24 @@ export function mountPlates(host) {
         const body = document.createElement('div');
         body.className = 'plate-body-area';
         body.style.background = ctx.layout.gutterColor ?? '#ffffff';
+        bodyFit(body, ctx.layout, ctx.mm);
         body.append(nodeEl(ctx.page.root, ctx));
         el.append(body);
         layoutAll(el, ctx);
     }
 
-    function nodeEl(node, ctx) {
-        if (node.t === 'cell') return cellEl(node, ctx);
+    /** The cells stand off the paper's edge where the plate's round corners ask for it. */
+    function bodyFit(body, lay, mm) {
+        if (body) body.style.padding = pageMargin(lay) * mm + 'px';
+    }
+
+    /** `edges`: which of the paper's edges the node lies on — its cell's corners there may stay square (plateparts.js, cellCorners). */
+    function nodeEl(node, ctx, edges = PAGE_EDGES) {
+        if (node.t === 'cell') {
+            const el = cellEl(node, ctx);
+            el.edges = edges;
+            return el;
+        }
         const box = document.createElement('div');
         box.className = 'plate-split is-' + node.dir;
         node.kids.forEach((kid, i) => {
@@ -2375,7 +2437,7 @@ export function mountPlates(host) {
             const slot = document.createElement('div');
             slot.className = 'plate-slot';
             slot.style.flexGrow = node.sizes[i];
-            slot.append(nodeEl(kid, ctx));
+            slot.append(nodeEl(kid, ctx, kidEdges(edges, node.dir, i, node.kids.length)));
             box.append(slot);
         });
         return box;
@@ -2668,6 +2730,8 @@ export function mountPlates(host) {
         const cell = el.cell;
         const W = el.clientWidth, H = el.clientHeight;
         const box = el.clip;
+        // An inset's own cell gets its corners from its box (below); the clip and the marks take the cell's (plates.css).
+        if (el.edges) el.style.borderRadius = cornersCss(cellCorners(ctx.layout, el.edges, W, H, ctx.mm));
         box.querySelector(':scope > .plate-bar')?.remove();
         box.querySelectorAll(':scope > .plate-med, :scope > .plate-soft').forEach(n => n.remove());
         const g = el.picture ? cutout(cell, W, H, aspectOf(el.picture.pic, el.picture.e)) : null;
@@ -2764,14 +2828,19 @@ export function mountPlates(host) {
         }), ctx.mm).map((j, i) => [boxed[i], j]));
         /* A TEXT'S FRAME (01.01.2027: „einen eigenen Rahmen" for the values,
            the find's details and a keying way), inside the box on every
-           side but the cell's edge (plateparts.js, frameSides). One
-           shadow per side, so a side can stay without. */
+           side but the cell's edge (plateparts.js, frameSides). The
+           paper under it is drawn with it: apart, the browser sets the
+           two on pixels of their own, and white stood beside the line. */
         for (const node of box.querySelectorAll(':scope > .plate-item')) {
-            const j = node.item.frame ? joined.get(node) : null;
-            if (!j) { node.style.boxShadow = ''; continue; }
-            const s = frameSides(j.l, j.t, j.r - j.l, j.b - j.t, W, H, textRim.w, ctx.mm, j.share), o = frameOut(s, j.share);
-            node.style.boxShadow = [['inset ', s.l, 0], ['inset ', -s.r, 0], ['inset ', 0, s.t], ['inset ', 0, -s.b], ['', -o.l, 0], ['', o.r, 0], ['', 0, -o.t], ['', 0, o.b]]
-                .filter(([, x, y]) => x || y).map(([how, x, y]) => `${how}${x}px ${y}px 0 ${textRim.color}`).join(', ') || 'none';
+            const j = joined.get(node);
+            const radii = j ? boxCorners(ctx.layout, j, W, H, ctx.mm) : [0, 0, 0, 0];
+            node.style.borderRadius = cornersCss(radii);
+            if (!j || !node.item.frame) { rimDraw(node, []); continue; }
+            const x = j.l - node.item.x * W, y = j.t - node.item.y * H, w = j.r - j.l, h = j.b - j.t, paper = paperOf(node.item);
+            const s = frameSides(j.l, j.t, w, h, W, H, textRim.w, ctx.mm, j.share);
+            rimDraw(node, [...(paper ? [[paperPath(x, y, w, h, radii, s), paper.fill, groundOpacityOf(node.item) / 100]] : []),
+                [rimPath(x, y, w, h, radii, s, textRim.w, j.share), textRim.color, 1]]);
+            node.style.background = 'transparent';
         }
         // The insets: their boxes, their frame in the colour and width of
         // the page's lines, and their own cells inside it.
@@ -2780,14 +2849,19 @@ export function mountPlates(host) {
             node.share = joined.get(node).share;
             Object.assign(node.style, { left: it.x * W + 'px', top: it.y * H + 'px', width: it.w * W + 'px', height: it.h * H + 'px' });
             const inner = node.querySelector(':scope > .plate-cell');
-            /* The frame is the content's shadow, so it lies in the box
+            /* The frame stands around the content, so it lies in the box
                (plateparts.js, insetContent); on the cell's edge the content
-               reaches the edge and the cell cuts the shadow off. */
+               reaches the edge and the cell cuts the line off. Inwards it
+               runs half a pixel under the content: the browser sets a cell
+               on whole pixels and a path where it says. */
             const c = insetContent(it, W, H, rimOf, ctx.mm, joined.get(node));
+            const radii = boxCorners(ctx.layout, joined.get(node), W, H, ctx.mm), within = cornersInside(radii, c.frame);
+            const left = c.x - it.x * W, top = c.y - it.y * H, f = c.frame;
             if (inner) Object.assign(inner.style, {
-                inset: 'auto', left: c.x - it.x * W + 'px', top: c.y - it.y * H + 'px', width: c.w + 'px', height: c.h + 'px',
-                boxShadow: c.frame > 0 ? `0 0 0 ${c.frame}px ${rimOf.color}` : 'none',
+                inset: 'auto', left: left + 'px', top: top + 'px', width: c.w + 'px', height: c.h + 'px', borderRadius: cornersCss(within),
             });
+            rimDraw(node, f > 0 ? [[roundPath(left - f, top - f, c.w + 2 * f, c.h + 2 * f, radii)
+                + roundPath(left + .5, top + .5, c.w - 1, c.h - 1, within), rimOf.color, 1]] : []);
             /* A distribution on a soft ground (plateparts.js, plotSoft): the
                picture blurred under its box, its ink read off the picture —
                handed to its cell, which draws it (layoutBlock). */
@@ -2883,9 +2957,19 @@ export function mountPlates(host) {
         return node;
     }
 
+    const cornersCss = (radii) => (radii.some(r => r > 0) ? radii.map(r => r + 'px').join(' ') : '');
+    /** What is drawn under a thing lying on a cell — its frame, a framed text's paper: [[path, colour, opacity], …] in the pixels of its node. */
+    function rimDraw(node, paths) {
+        node.querySelector(':scope > .plate-rim')?.remove();
+        if (paths.length === 0) return;
+        node.insertAdjacentHTML('afterbegin', `<svg class="plate-rim" aria-hidden="true">${paths.map(([d, fill, a]) =>
+            `<path d="${d}" fill="${fill}" fill-opacity="${a}" fill-rule="evenodd"/>`).join('')}</svg>`);
+    }
+    /** The ground may let the picture through (opacityControl); the words keep their ink. */
+    const groundOpacityOf = (item) => Math.min(100, Math.max(10, item.groundOpacity ?? 100));
+
     function groundStyle(node, item) {
-        // The ground may let the picture through (opacityControl); the words keep their ink.
-        const a = Math.min(100, Math.max(10, item.groundOpacity ?? 100)), paper = paperOf(item);
+        const a = groundOpacityOf(item), paper = paperOf(item);
         node.style.background = paper ? paper.fill + Math.round(a * 2.55).toString(16).padStart(2, '0') : 'transparent';
         /* A soft ground keeps the box of a white or black one (28.11.2026:
            „unscharf ändert den Rand außenrum" — the words jumped when the

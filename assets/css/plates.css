@@ -745,7 +745,7 @@
 }
 /* AN INSET (plates.js, insetEl): a smaller window lying on its cell —
    over the picture, under the words. Its own cell fills it less its frame —
-   the page's lines, that cell's shadow, inside the box (layoutCell). */
+   the page's lines, drawn under that cell, inside the box (rimDraw). */
 .plate-inset { position: absolute; z-index: 1; }
 .plate-inset > .plate-cell { position: absolute; inset: 0; }
 /* No grey of its own under an inset: a distribution with a see-through
@@ -790,7 +790,12 @@
 
 /* What the cell cuts to its edges — picture, words, bar. The tools stand
    beside it, uncut (plates.js, cellEl). */
-.plate-clip { position: absolute; inset: 0; overflow: hidden; }
+/* Round where the plate is (plates.js, layoutCell sets the cell's corners):
+   the clip cuts to them, an empty cell's dashes and the marks follow. */
+.plate-clip { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+.plate-empty, .plate-window .plate-cell::after { border-radius: inherit; }
+/* A frame, and the paper of a framed text, under what lies in them (plates.js, rimDraw). */
+.plate-rim { position: absolute; left: 0; top: 0; z-index: -1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 /* Unfilled on a finished page is plain paper. */
 .plate-window.is-reading .plate-cell:not(.is-filled),
 .plate-mini .plate-cell:not(.is-filled) { background: #fff; }
@@ -1212,6 +1217,8 @@
 /* A slider beside its heading (Größe) takes the rest of the line. */
 .plate-inline > .plate-slider { flex: 1 1 8rem; min-width: 0; margin: 0; }   /* min-width: the range input's own 129 px would push it into a line of its own */
 .plate-inline > .plate-slider + .button { margin-left: 0; }
+/* Beside „Runde Ecken" the number gives its room to the slider: eleven steps want to be hit. */
+.plate-inline > .plate-slider > #plate-corner-shown { min-width: 2.7rem; font-size: .85rem; }
 /* Narrower than a stepper of its own line: „Schriftgröße" (99 px) and
    A− 10 pt A+ fit a group's 219 px only so (137 px measured before) —
    A− and A+ are signs, so square (CLAUDE.md, a symbol's button). */

@@ -19,6 +19,8 @@
  * hand, and the fine lines would never line up.
  *
  *   {v: 1, gutter: mm, gutterColor: '#ffffff'|'#000000',
+ *    corner: mm, cornerEdge: 'round'|'square'|'margin' — the plate's round corners and what
+ *            they do at the paper's edge (plateparts.js, cellCorners); BOTH ABSENT where it is square,
  *    pages: [{root: node}]}
  *   node  split {t: 'split', dir: 'row'|'col', kids: [node…], sizes: [share…]}
  *         cell  {t: 'cell', pic: 'photo:63'|'cloud:12'|null, z, cx, cy,
@@ -636,12 +638,17 @@ function plate_clean(mixed $layout, array $pictures): array
         $cells = 0;
         $pages[] = ['root' => plate_node(is_array($page) ? ($page['root'] ?? null) : null, 0, $pictures, $cells)];
     }
+    $corner = plate_number($layout['corner'] ?? 0, 0, PLATE_CORNER_MAX, 0, 1);
     return [
         'v'           => 1,
         'gutter'      => plate_number($layout['gutter'] ?? .6, 0, 5, .6, 1),
         'gutterColor' => ($layout['gutterColor'] ?? '') === '#000000' ? '#000000' : '#ffffff',
         // The size of the writing on the pictures, in points; null follows the account's text size.
         'notePt'      => is_numeric($layout['notePt'] ?? null) ? (int) plate_number($layout['notePt'], 4, 72, 10, 0) : null,
+    ] + ($corner > 0 ? [
+        'corner'      => $corner,
+        'cornerEdge'  => in_array($layout['cornerEdge'] ?? null, PLATE_CORNER_EDGES, true) ? $layout['cornerEdge'] : 'round',
+    ] : []) + [
         'pages'       => $pages,
     ];
 }

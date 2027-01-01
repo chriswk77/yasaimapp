@@ -16,7 +16,7 @@
 // What the geometry measures its words with — half the size per letter, as good as any here.
 globalThis.document ??= { createElement: () => ({ getContext: () => ({ font: '', measureText: (s) => ({ width: 50 * String(s).length }) }) }) };
 
-import { commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName, valuesRows, countKeysOf, insetFrame, textFrame, frameSides, insetContent, paperOf, paperUnder, contrastOf, blockPlotInner, insetBoxOn, isBoxed, joinBoxes, frameOut, itemPad, typeAir, LABEL_AIR, WORDS_EDGE, catchLine, barGeometry, mediaGeometry, labelGeometry, BOX_PAD_X, BOX_PAD_Y } from '../assets/js/plateparts.js';
+import { commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName, valuesRows, countKeysOf, insetFrame, textFrame, pageMargin, PAGE_EDGES, kidEdges, cellCorners, boxCorners, cornersInside, roundPath, rimPath, paperPath, frameSides, insetContent, paperOf, paperUnder, contrastOf, blockPlotInner, insetBoxOn, isBoxed, joinBoxes, frameOut, itemPad, typeAir, LABEL_AIR, WORDS_EDGE, catchLine, barGeometry, mediaGeometry, labelGeometry, BOX_PAD_X, BOX_PAD_Y } from '../assets/js/plateparts.js';
 
 let failed = 0;
 function check(b, what) {
@@ -187,6 +187,25 @@ check(loose[1].l === loose[0].r, 'a rounding between them is closed: both edges 
 const words = joinBoxes([at4(100, 100, 300, 300), at4(100, 303, 300, 380, 6, true)], MM);
 check(words[1].share.t === .5 && words[1].t === 300 && frameOut({ l: 6, t: 3, r: 6, b: 6 }, words[1].share).t === 3, 'a framed text under a photo joins it too');
 check(isBoxed({ kind: 'inset' }) && isBoxed({ kind: 'info', ground: 'white' }) && isBoxed({ kind: 'info', ground: 'none', frame: true }) && !isBoxed({ kind: 'info', ground: 'none' }) && !isBoxed(undefined), 'bare words have no edge to join');
+
+console.log('\nRound corners (cellCorners, boxCorners)');
+const two2 = { corner: 2 }, round = (layout, edges, w = 1000, h = 800) => cellCorners(layout, edges, w, h, MM).join();
+const topLeft = kidEdges(kidEdges(PAGE_EDGES, 'col', 0, 2), 'row', 0, 2);
+check(round({}, PAGE_EDGES) === '0,0,0,0' && round(two2, PAGE_EDGES) === '20,20,20,20', 'a plate without them is square, one with them round all about');
+check(topLeft.l && topLeft.t && !topLeft.r && !topLeft.b && round({ corner: 2, cornerEdge: 'square' }, topLeft) === '0,0,20,0', 'square at the paper\'s edge: the top left tile keeps only its inner corner round');
+check(round({ corner: 2, cornerEdge: 'square' }, { l: false, t: false, r: false, b: false }) === '20,20,20,20', 'a tile in the middle is round on all four');
+check(round({ corner: 5 }, PAGE_EDGES, 900, 60) === '20,20,20,20', 'a flat footer takes a third of its height, no half circle');
+check(pageMargin({ corner: 2, cornerEdge: 'margin', gutter: 1.5 }) === 1.5 && pageMargin({ corner: 2, cornerEdge: 'margin', gutter: 0 }) === .6
+    && pageMargin({ corner: 2, cornerEdge: 'round', gutter: 1.5 }) === 0 && pageMargin({ cornerEdge: 'margin', gutter: 1.5 }) === 0, 'the margin is a line wide, and only where the corners are round');
+const turned = (boxes, layout = two2) => joinBoxes(boxes, MM).map(j => boxCorners(layout, j, 1000, 1000, MM).map(Number).join());
+check(turned([at4(100, 100, 300, 300)])[0] === '20,20,20,20' && turned([at4(0, 100, 200, 300)])[0] === '0,20,20,0', 'a thing alone is round, but not where it lies on the cell\'s edge');
+check(turned([at4(100, 100, 300, 300), at4(300, 100, 500, 300), at4(100, 300, 300, 500), at4(300, 300, 500, 500)]).join(' ') === '20,0,0,0 0,20,0,0 0,0,0,20 0,0,20,0', 'four in a square: the block\'s own four corners');
+check(turned([at4(100, 100, 500, 300), at4(200, 300, 400, 400)]).join(' ') === '20,20,20,20 0,0,20,20', 'a text under the middle of a photo: the photo keeps its corners, the text only its lower ones');
+check(turned([at4(100, 100, 500, 300), at4(110, 300, 400, 400)])[0] === '20,20,20,0', 'one reaching nearly to the corner takes it: no notch between the two');
+check(cornersInside([20, 20, 0, 4], 6).join() === '14,14,0,0', 'inside a frame the arcs keep one centre');
+check(roundPath(0, 0, 100, 50, [0, 0, 0, 0]) === 'M0 0H100V50H0V0z' && roundPath(0, 0, 100, 50, [5, 0, 0, 0]) === 'M5 0H100V50H0V5A5 5 0 0 1 5 0z', 'square it is the plain box, a round corner one arc');
+const ends = (path) => path.match(/-?[\d.]+/g).map(Number);
+check(Math.min(...ends(paperPath(100, 100, 200, 100, [0, 0, 0, 0], { l: 6, t: 6, r: 6, b: 0 }))) === 103 && rimPath(100, 100, 200, 100, [20, 20, 20, 20], { l: 6, t: 6, r: 6, b: 6 }, 6, null).includes('A14 14'), 'a framed text\'s paper ends under its line');
 
 console.log('\nThe paper from white to black (paperOf)');
 const paper = (ground, shade, shadeInk) => paperOf({ ground, shade, shadeInk });

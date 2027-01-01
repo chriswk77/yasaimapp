@@ -14,6 +14,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/icons.php';
+require_once __DIR__ . '/photos.php';   // PLATE_CORNER_MAX
 
 function plate_window_render(): void
 {
@@ -173,6 +174,25 @@ function plate_window_render(): void
                         <span class="plate-choices">
                             <label class="plate-ink is-white" title="<?= h(t('weiß')) ?>"><input type="radio" name="plate-gutter-color" value="#ffffff" aria-label="<?= h(t('weiß')) ?>"></label>
                             <label class="plate-ink is-black" title="<?= h(t('schwarz')) ?>"><input type="radio" name="plate-gutter-color" value="#000000" aria-label="<?= h(t('schwarz')) ?>"></label>
+                        </span>
+                    </fieldset>
+                    <?php /* ROUND CORNERS (01.01.2027; plateparts.js, cornerIn): the radius as
+                         a slider in the heading's line, 0 is square. What happens at
+                         the paper's edge is asked only where there is something to
+                         round. */ ?>
+                    <div class="field question plate-inline">
+                        <p class="plate-question" data-tip="<?= h(t('Gilt für Fotos, Einsatzbilder und Texte mit Hintergrund oder Rahmen. Wo zwei davon aneinanderliegen, bleiben die Ecken eckig.')) ?>"><?= h(t('Runde Ecken')) ?></p>
+                        <div class="plate-slider">
+                            <input type="range" id="plate-corner" min="0" max="<?= PLATE_CORNER_MAX ?>" step="0.5" value="0" aria-label="<?= h(t('Runde Ecken, in Millimetern')) ?>">
+                            <output id="plate-corner-shown"></output>
+                        </div>
+                    </div>
+                    <fieldset class="field question plate-swatch-group plate-radio-line" id="plate-corner-edge" hidden>
+                        <legend class="plate-question"><?= h(t('Am Blattrand')) ?></legend>
+                        <span class="plate-choices">
+                            <label class="plate-ink plate-word"><input type="radio" name="plate-corner-edge" value="round"><?= h(t('rund')) ?></label>
+                            <label class="plate-ink plate-word"><input type="radio" name="plate-corner-edge" value="square"><?= h(t('eckig')) ?></label>
+                            <label class="plate-ink plate-word" data-tip="<?= h(t('Um die ganze Tafel läuft dann eine Linie, so breit und in der Farbe wie die Linien zwischen den Fotos.')) ?>"><input type="radio" name="plate-corner-edge" value="margin"><?= h(t('mit Rand')) ?></label>
                         </span>
                     </fieldset>
                     <div class="field question plate-inline">

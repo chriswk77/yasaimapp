@@ -64,7 +64,8 @@
 
 import { t } from './i18n.js';
 import {
-    notePtOf, PT_MM, LINE_ITEM, LINE_TILE, insetFrame, textFrame, frameSides, insetContent, insetBoxOn, isBoxed, joinBoxes, frameOut, itemPad, PAGE_FONT,
+    notePtOf, PT_MM, LINE_ITEM, LINE_TILE, insetFrame, textFrame, frameSides, insetContent, insetBoxOn, isBoxed, joinBoxes, paperPath, rimPath, itemPad, PAGE_FONT,
+    pageMargin, PAGE_EDGES, kidEdges, cellCorners, boxCorners, cornersInside, roundPath,
     loadForDone, developImage, lacksPatch, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, creditGeometry, pictureCredit, rowMediaLabel, rowLabel, drawMedia, detailsRows,
     rowsFor, valuesRows, keyingRows, blockPlotInner, paperOf, paperUnder, plotGroundRect, plotGroundOpacity, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, writeOnCanvas, rowWriting,
     DETAIL_ICONS, EDGE_MM, softRect, softOnCanvas, plotSoft, softStrength,
@@ -147,7 +148,9 @@ export async function renderPage({ layout, page, pics, values, style = null, dpi
     g.fillRect(0, 0, canvas.width, canvas.height);
 
     const boxes = [];
-    place(page.root, 0, 0, canvas.width, canvas.height, (layout.gutter ?? 0) * mm, boxes);
+    const margin = pageMargin(layout) * mm;
+    place(page.root, margin, margin, canvas.width - 2 * margin, canvas.height - 2 * margin, (layout.gutter ?? 0) * mm, PAGE_EDGES, boxes);
+    for (const box of boxes) box.radii = cellCorners(layout, box.edges, box.w, box.h, mm);
     await detailIconsReady();
     let missing = 0;
     // What frames an inset and a text: the lines between the cells (plateparts.js, insetFrame).
@@ -162,7 +165,7 @@ export async function renderPage({ layout, page, pics, values, style = null, dpi
     work.originals = originals.get;
     // The AI tool at a row's edges, the one stretch inside a cell that can take long (drawBlock).
     work.edging = (on) => say({ ...standing(originals.load, cell, boxes.length), edges: on });
-    const at = { pics, values, style, mm, frame, textRim, notePt: notePtOf(layout, style), work };
+    const at = { layout, pics, values, style, mm, frame, textRim, notePt: notePtOf(layout, style), work };
     fetchAhead(boxes, at);
     for (const [i, box] of boxes.entries()) {
         cell = i;
@@ -267,12 +270,13 @@ function fetchAhead(boxes, at) {
  * The cells' rectangles — the flexbox of the screen in numbers: a split
  * shares what its gaps leave over by its shares. Each edge is rounded
  * ONCE, where two neighbours meet, so no hairline of the ground shows
- * between two cells that touch.
+ * between two cells that touch. `edges`: which of the paper's edges the
+ * node lies on (plateparts.js, cellCorners).
  */
-function place(node, x, y, w, h, gap, out) {
+function place(node, x, y, w, h, gap, edges, out) {
     if (node.t === 'cell') {
         const x0 = Math.round(x), y0 = Math.round(y);
-        out.push({ cell: node, x: x0, y: y0, w: Math.round(x + w) - x0, h: Math.round(y + h) - y0 });
+        out.push({ cell: node, edges, x: x0, y: y0, w: Math.round(x + w) - x0, h: Math.round(y + h) - y0 });
         return;
     }
     const across = node.dir === 'row';
@@ -281,17 +285,47 @@ function place(node, x, y, w, h, gap, out) {
     let at = across ? x : y;
     node.kids.forEach((kid, i) => {
         const size = room * node.sizes[i] / sum;
-        if (across) place(kid, at, y, size, h, gap, out);
-        else place(kid, x, at, w, size, gap, out);
+        const on = kidEdges(edges, node.dir, i, node.kids.length);
+        if (across) place(kid, at, y, size, h, gap, on, out);
+        else place(kid, x, at, w, size, gap, on, out);
         at += size + gap;
     });
 }
 
-/** One cell: paper, picture, bar, items. False when its picture would not load. */
+/* ROUND CORNERS ARE PUT BACK, NOT CUT OUT. Cells are drawn square, and what
+   stood under their corners before is laid over them again. A round clip
+   would be simpler and leaves a pale hair along every arc: the paper and the
+   picture on it are each mixed with the ground at the arc's pixels, and the
+   white between them shines through. */
+/** What stands under a box's round corners: [{patch, x, y, arc}] — `arc` the piece outside the arc. Nothing where they are square. */
+function cornersKeep(g, x, y, w, h, radii) {
+    return (radii ?? []).flatMap((r, i) => {
+        if (!(r > 0)) return [];
+        const right = i === 1 || i === 2, low = i > 1, size = Math.ceil(r) + 1;
+        const px = right ? x + w - size : x, py = low ? y + h - size : y;
+        const patch = document.createElement('canvas');
+        patch.width = patch.height = size;
+        patch.getContext('2d').drawImage(g.canvas, px, py, size, size, 0, 0, size, size);
+        const cx = right ? x + w : x, cy = low ? y + h : y;
+        return [{ patch, x: px, y: py, arc: `M${cx} ${cy}h${right ? -r : r}A${r} ${r} 0 0 ${i % 2} ${cx} ${cy + (low ? -r : r)}z` }];
+    });
+}
+function cornersBack(g, kept) {
+    for (const { patch, x, y, arc } of kept) {
+        g.save();
+        g.clip(new Path2D(arc));
+        g.drawImage(patch, x, y);
+        g.restore();
+        patch.width = 0;
+    }
+}
+
+/** One cell: paper, picture, bar, items — in its round corners (box.radii). False when its picture would not load. */
 async function drawCell(g, box, at) {
     const { pics, values, mm } = at;
     const { cell, x, y, w, h } = box;
     let ok = true;
+    const kept = cornersKeep(g, x, y, w, h, box.radii);
     g.save();
     g.beginPath();
     g.rect(x, y, w, h);
@@ -350,6 +384,7 @@ async function drawCell(g, box, at) {
     // An original fetched for this cell alone is let go at once.
     letGo(picture);
     g.restore();
+    cornersBack(g, kept);
     return ok;
 }
 
@@ -432,15 +467,18 @@ async function drawInset(g, box, at, item, joined) {
        the blur (01.01.2027): a filled box lay under a distribution whose
        ground lets the picture through, and the page showed the frame's
        colour there, where the editor showed the picture. */
-    if (inner.frame > 0) {
-        const f = inner.frame;
+    const f = inner.frame, radii = boxCorners(at.layout, joined, box.w, box.h, at.mm);
+    inner.radii = cornersInside(radii, f);
+    const kept = f > 0 ? cornersKeep(g, inner.x - f, inner.y - f, inner.w + 2 * f, inner.h + 2 * f, radii) : [];
+    if (f > 0) {
+        // In the corners the ring reaches a little under the content, or its inner arc would let the picture beneath through.
         g.fillStyle = at.frame.color;
-        g.beginPath();
-        g.rect(inner.x - f, inner.y - f, inner.w + 2 * f, inner.h + 2 * f);
-        g.rect(inner.x, inner.y, inner.w, inner.h);
-        g.fill('evenodd');
+        g.fill(new Path2D(roundPath(inner.x - f, inner.y - f, inner.w + 2 * f, inner.h + 2 * f, [0, 0, 0, 0])
+            + roundPath(inner.x, inner.y, inner.w, inner.h, inner.radii.map(r => (r > 0 ? r + 3 : 0)))), 'evenodd');
     }
-    return drawCell(g, inner, { ...at, beneath });
+    const ok = await drawCell(g, inner, { ...at, beneath });
+    cornersBack(g, kept);
+    return ok;
 }
 
 /**
@@ -829,6 +867,9 @@ function drawItem(g, item, at, box, inkFor, pass = 'all', joined = null) {
     const { mm, textRim } = at, { rows, tops, px, lh, padX, padY, leadW, shift, drop } = m;
     const { x, y, w, h } = joined ? { x: box.x + joined.l, y: box.y + joined.t, w: joined.r - joined.l, h: joined.b - joined.t } : m;
     const paper = paperOf(item);
+    // Its corners and its frame (plateparts.js, boxCorners, frameSides) — only what shows a box has either, and only that is `joined`.
+    const radii = joined ? boxCorners(at.layout, joined, box.w, box.h, mm) : [0, 0, 0, 0];
+    const rim = item.frame ? frameSides(x - box.x, y - box.y, w, h, box.w, box.h, textRim.w, mm, joined?.share) : null;
     let ink;
     if (!paper) {
         /* The ink read off the bare picture, then a soft ground blurs it —
@@ -846,19 +887,14 @@ function drawItem(g, item, at, box, inkFor, pass = 'all', joined = null) {
         g.save();
         g.globalAlpha = Math.min(100, Math.max(10, item.groundOpacity ?? 100)) / 100;
         g.fillStyle = paper.fill;
-        g.fillRect(x, y, w, h);
+        g.fill(new Path2D(paperPath(x, y, w, h, radii, rim)));
         g.restore();
         ink = paper.ink;
     }
     // Its frame, inside the box and under the words (plateparts.js, frameSides).
-    if (item.frame) {
-        const s = frameSides(x - box.x, y - box.y, w, h, box.w, box.h, textRim.w, mm, joined?.share);
-        const o = frameOut(s, joined?.share);
+    if (rim) {
         g.fillStyle = textRim.color;
-        g.beginPath();
-        g.rect(x - o.l, y - o.t, w + o.l + o.r, h + o.t + o.b);
-        g.rect(x + s.l, y + s.t, w - s.l - s.r, h - s.t - s.b);
-        g.fill('evenodd');
+        g.fill(new Path2D(rimPath(x, y, w, h, radii, rim, textRim.w, joined?.share)), 'evenodd');
     }
     g.fillStyle = ink;
     rows.forEach((row, i) => {
