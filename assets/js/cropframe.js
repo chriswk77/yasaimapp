@@ -15,8 +15,9 @@
  * drehe … einfache Klicken und 4 Punkte wie beim Rechteck messen. Durch diese
  * 4 Punkte setze ich gleich schon den Winkel"): the two ends, then the two
  * sides. A long ascus lies askew and wanted a frame, a turn and two pulls
- * before. THE FIRST CLICK IS THE LATER PICTURE'S TOP, as it is on a
- * measure's tile (measurestats.js, sporeDraw). Until the fourth there is no
+ * before. THE FIRST CLICK IS THE LATER PICTURE'S BOTTOM, as it is on a
+ * measure's tile (that evening: „von der Basis zuerst geklickt zur Spitze";
+ * photowindow.js, endsSwapped). Until the fourth there is no
  * frame, and Escape takes the points back with what stood before them.
  *
  * A RIGHT CLICK PUTS THE LAST ONE on what one clicks, centred, in its size
@@ -185,12 +186,12 @@ export function cropFrame(frame, image, zoomState, changed) {
         size = { w: b.w / p.w, h: b.h / p.w, a: box.a };
         resized?.(size);
     }
-    /* THE FRAME OF FOUR POINTS: the axis from the first to the second, the
-       sides through the other two. IT STAYS WHERE IT WAS CLICKED and is not
+    /* THE FRAME OF FOUR POINTS: the axis from the first, below, up to the
+       second, the sides through the other two. IT STAYS WHERE IT WAS CLICKED and is not
        pushed in from the edge as `fit` does it, or it would slide off its
        ascus: what lies outside the picture is taken off the end or the side
        that reaches out, whichever costs the smaller share of it. */
-    function framed([a, b, c, d], p) {
+    function framed([b, a, c, d], p) {
         const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
         const angle = Math.atan2(a[0] - b[0], b[1] - a[1]) * 180 / Math.PI;
         const [u, v] = axes(angle);

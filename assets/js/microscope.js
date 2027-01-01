@@ -2781,7 +2781,7 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
         if (!quickBanner.hidden) {
             quickBanner.textContent = quickTool === 'line'
                 ? t('Klicke auf den Anfang, dann auf das Ende.')
-                : t('Vier Punkte: erst die Längsachse (2), dann die Breite (2) – je den äußersten Punkt links und rechts der Achse.');
+                : t('Vier Punkte: erst das untere Ende, dann das obere, dann die Breite (2) – je den äußersten Punkt links und rechts der Achse.');
         }
         quickStatsDraw(there);
         if (!there) {

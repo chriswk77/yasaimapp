@@ -10292,6 +10292,9 @@ export function mountPhotoWindow(host) {
         };
     }
 
+    /** Four taps with the axis the other way round — the same rectangle, standing on its other end. */
+    const endsSwapped = ([a, b, c, d]) => [b, a, c, d];
+
     /**
      * A text's letter height in natural pixels of the image now shown.
      *
@@ -11170,15 +11173,20 @@ export function mountPhotoWindow(host) {
 
         /* A PICTURE CUTOUT (07.10.2026) measures nothing, so it carries no
            numbers: a fine dashed frame, its name along a long side, and a
-           small wedge beyond the end of the second tap — that end stands
-           up in the plate's row, and the wedge says so before one looks
-           at the plate. */
+           small wedge beyond one end — that end stands up in the plate's
+           row, or right in a lying one, and the wedge says so before one
+           looks at the plate. READ OFF WHAT THE ROW DRAWS (01.01.2027), the
+           tile's mirrors with it: until that day it stood at the end of the
+           second tap, and the row had the other one on top. */
         if (m.type === 'crop') {
             const c = rectGeometry(points).corners;
             const [a, b] = points;
             const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-            const ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len;
-            const tx = (c[1][0] + c[2][0]) / 2, ty = (c[1][1] + c[2][1]) / 2;
+            const turned = String(m.mirror ?? '');
+            const far = m.lie === true ? !turned.includes('h') : turned.includes('v');
+            const way = far ? 1 : -1, [p, q] = far ? [c[1], c[2]] : [c[3], c[0]];
+            const ux = way * (b[0] - a[0]) / len, uy = way * (b[1] - a[1]) / len;
+            const tx = (p[0] + q[0]) / 2, ty = (p[1] + q[1]) / 2;
             const w = screenUnits(6);
             const wedge = [[tx + uy * w, ty - ux * w], [tx + ux * w * 1.3, ty + uy * w * 1.3], [tx - uy * w, ty + ux * w]];
             const mx = (c[0][0] + c[2][0]) / 2, my = (c[0][1] + c[2][1]) / 2;
@@ -11756,15 +11764,15 @@ export function mountPhotoWindow(host) {
     function measureModeHint(mode) {
         return {
             line: t('Klicke auf den Anfang, dann auf das Ende.'),
-            rect: t('Vier Punkte: erst die Längsachse (2), dann die Breite (2) – je den äußersten Punkt links und rechts der Achse.'),
-            cutout: t('Zuerst der Ausschnitt: vier Punkte, erst die Längsachse (2), dann die Breite (2) – je den äußersten Punkt links und rechts der Achse.'),
-            cystid: t('Zuerst der Rahmen: vier Punkte, erst die Längsachse (2), dann die Breite (2). Danach führt die Zeile hier Schritt für Schritt durch die Maße.'),
+            rect: t('Vier Punkte: erst das untere Ende, dann das obere, dann die Breite (2) – je den äußersten Punkt links und rechts der Achse.'),
+            cutout: t('Zuerst der Ausschnitt: vier Punkte, erst das untere Ende, dann das obere, dann die Breite (2) – je den äußersten Punkt links und rechts der Achse.'),
+            cystid: t('Zuerst der Rahmen: vier Punkte, erst das untere Ende, dann das obere, dann die Breite (2). Danach führt die Zeile hier Schritt für Schritt durch die Maße.'),
             path: t('Klicke in kleinen Schritten entlang der gedachten Mittellinie. Ende: letzten Punkt nochmal klicken oder Enter.'),
             text: t('Klicke dorthin, wo der Text stehen soll.'),
             arrow: t('Klicke dorthin, wo der Pfeil hinzeigen soll. Dann klicke dorthin, wo er beginnt.'),
             box: t('Ziehe den Rahmen auf. Er rastet in runden Maßen ein.'),
             sector: t('Drei Punkte: die Mitte des Hutes, dann der Hutrand in der langen Richtung, dann der Rand in der kurzen.'),
-            crop: t('Vier Punkte: erst von unten nach oben (2) – in der Reihe steht der zweite Punkt oben –, dann die Breite (2).'),
+            crop: t('Vier Punkte: erst das untere Ende, dann das obere, dann die Breite (2). In einer liegenden Reihe: erst links, dann rechts.'),
         }[mode];
     }
 
@@ -14840,7 +14848,14 @@ export function mountPhotoWindow(host) {
        the mirrors of the tiles already choose the ends. Written on every
        cutout of the row (m.lie, measurestats.js cropRows) and saved on
        every picture it lies on, so the plate's row lies too. Only where
-       every one of them is the user's to change — as the dragging. */
+       every one of them is the user's to change — as the dragging.
+
+       CLOCKWISE DOWN, AND BACK THE SAME WAY (01.01.2027): what stood below
+       lies left, as a cutout set into a lying row has its first click left.
+       The drawing alone would turn it the other way (measurestats.js,
+       sporeDraw), so a half turn comes on top — both mirrors. One mirror
+       alone stays as it is: screen terms change their meaning with the
+       quarter turn, and that comes to the same. */
     let cropLieRows = [];
     function cropLieSync(rows) {
         const box = document.getElementById('photo-stats-lie');
@@ -14862,10 +14877,14 @@ export function mountPhotoWindow(host) {
             for (const r of rows) {
                 if (lie) r.m.lie = true;
                 else delete r.m.lie;
+                const mirror = String(r.m.mirror ?? '');
+                if (mirror === '') r.m.mirror = 'hv';
+                else if (mirror.length === 2) delete r.m.mirror;
             }
             const pid = statsPointId();
             const sources = [...new Map(rows.map((r) => [r.kind + ':' + r.obj.id, r])).values()];
             statsRefresh();
+            drawOverlay();   // the wedges, should a mirror have been the other way
             try {
                 await Promise.all(sources.map((r) => measureSaveRequest({ kind: r.kind, obj: r.obj, pointId: pid })));
             } catch {
@@ -15503,6 +15522,8 @@ export function mountPhotoWindow(host) {
                 measureSaveStore({ kind: r.kind, obj: r.obj, pointId: statsPointId() });
                 redraw();
                 sync();
+                // A cutout's wedge in the picture follows.
+                if (r.m.type === 'crop' && r.obj === measureSubject()) drawOverlay();
             });
             foot.append(flip);
         }
@@ -16371,6 +16392,17 @@ export function mountPhotoWindow(host) {
                 done.points = [...measurePoints].reverse();
                 arrowJustSet = { m: done, free: statsLabel === MEASURE_FREE };
             }
+            /* THE FIRST CLICK STANDS BELOW (01.01.2027: „von der Basis zuerst
+               geklickt zur Spitze … Können wir das bei beiden umdrehen? Der
+               erste Klick ist unten"). The tile and the plate stand the point
+               STORED first on top (measurestats.js, sporeDraw), and until that
+               day it was the one clicked first — the cutout's hint had
+               promised the opposite all along. Turned HERE, where a measure is
+               born, and not in the drawing: every measure set before, and
+               every plate made of them, stays as it stands. For all that go by
+               four clicks: Länge × Breite, the bent one's and the cystidium's
+               frame, the cutout. */
+            if (done.type === 'rect' || done.type === 'crop') done.points = endsSwapped(measurePoints);
             // An arrow begins in the strength of the last one set — a series
             // of arrows comes out alike (ARROW_WEIGHTS).
             if (done.type === 'arrow') {
@@ -16393,7 +16425,7 @@ export function mountPhotoWindow(host) {
                    Sporen … Diese hätte ich eben alle gerne gleich
                    ausgerichtet … mach das nur bei den Sporenmessungen").
                    The first two clicks stand the axis upright on the tile
-                   (measurestats.js, sporeDraw: the first on top), and the
+                   (endsSwapped above, measurestats.js, sporeDraw), and the
                    picture is only turned, never flipped — so the side of the
                    third click was wherever the picture had it. Where it lies
                    right of the axis, the new spore is born mirrored ('h'), as
@@ -16415,9 +16447,12 @@ export function mountPhotoWindow(host) {
                 const named = cropOfTab(part ?? null);
                 if (named && done.type === 'crop') {
                     done.name = named;
-                    // A new cutout lies where its row lies (cropLieSync).
+                    // A new cutout lies where its row lies (cropLieSync) — there the first click is the left end.
                     if (statsSources().some((src) => (src.obj.measures ?? [])
-                        .some((x) => x.type === 'crop' && measureCrop(x) === named && x.lie === true))) done.lie = true;
+                        .some((x) => x.type === 'crop' && measureCrop(x) === named && x.lie === true))) {
+                        done.lie = true;
+                        done.points = endsSwapped(done.points);
+                    }
                 }
                 // On a picture one may only look at it stays this window's.
                 if (!scaleMayEdit()) done.temporary = true;

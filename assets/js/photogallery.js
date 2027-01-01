@@ -950,7 +950,7 @@ export function mountPhotoGallery(host) {
             { title: t('Foto'), rows: [...zoomRows(), panRow(), [t('Leertaste'), t('Motivnamen übernehmen')],
                 ...(setting ? [] : [['Esc', t('Foto nicht speichern')]])] },
             { title: t('Ausschnitt'), rows: [
-                [t('Klick'), framed ? t('neuen Rahmen setzen') : t('vier Punkte: oben, unten, dann die Seiten')],
+                [t('Klick'), framed ? t('neuen Rahmen setzen') : t('vier Punkte: unten, oben, dann die Seiten')],
                 [t('Rechtsklick'), t('Rahmen wie zuletzt, hier')],
                 [t('Ziehen'), framed ? t('im Rahmen: verschieben, am Rand: Größe ändern') : t('neuen Rahmen aufziehen')],
                 ...(framed ? [[t('Shift + Mausrad'), t('Rahmen größer und kleiner')]] : []),

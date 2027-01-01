@@ -4966,8 +4966,8 @@ return [
         => 'for a row of pictures on the plate, without measuring',
     'Für die Tafel'
         => 'For the plate',
-    'Vier Punkte: erst von unten nach oben (2) – in der Reihe steht der zweite Punkt oben –, dann die Breite (2).'
-        => 'Four points: first from bottom to top (2) – in the row the second point stands at the top –, then the width (2).',
+    'Vier Punkte: erst das untere Ende, dann das obere, dann die Breite (2). In einer liegenden Reihe: erst links, dann rechts.'
+        => 'Four points: first the lower end, then the upper one, then the width (2). In a lying row: first left, then right.',
     'Der Ausschnitt heißt:'
         => 'The cutout is called:',
     'Dieser Ausschnitt heißt:'
@@ -5027,10 +5027,10 @@ return [
         => 'Delete measurements',
     'Klicke auf den Anfang, dann auf das Ende.'
         => 'Click the start, then the end.',
-    'Vier Punkte: erst die Längsachse (2), dann die Breite (2) – je den äußersten Punkt links und rechts der Achse.'
-        => 'Four points: first the long axis (2), then the breadth (2) – the outermost point left and right of the axis.',
-    'Zuerst der Ausschnitt: vier Punkte, erst die Längsachse (2), dann die Breite (2) – je den äußersten Punkt links und rechts der Achse.'
-        => 'First the cutout: four points, first the long axis (2), then the breadth (2) – the outermost point left and right of the axis.',
+    'Vier Punkte: erst das untere Ende, dann das obere, dann die Breite (2) – je den äußersten Punkt links und rechts der Achse.'
+        => 'Four points: first the lower end, then the upper one, then the breadth (2) – the outermost point left and right of the axis.',
+    'Zuerst der Ausschnitt: vier Punkte, erst das untere Ende, dann das obere, dann die Breite (2) – je den äußersten Punkt links und rechts der Achse.'
+        => 'First the cutout: four points, first the lower end, then the upper one, then the breadth (2) – the outermost point left and right of the axis.',
     'Klicke in kleinen Schritten entlang der gedachten Mittellinie. Ende: letzten Punkt nochmal klicken oder Enter.'
         => 'Click in small steps along the imagined midline. To finish: click the last point again, or Enter.',
     'Klicke dorthin, wo der Text stehen soll.'
@@ -8380,8 +8380,8 @@ return [
         => 'Special measurements',
     'Hebeloma: Kopf, Mitte, unten · Conocybe: Bauch, Köpfchen, Hals · Paraphyse: Breite, Kopf'
         => 'Hebeloma: apex, middle, base · Conocybe: belly, head, neck · Paraphysis: breadth, head',
-    'Zuerst der Rahmen: vier Punkte, erst die Längsachse (2), dann die Breite (2). Danach führt die Zeile hier Schritt für Schritt durch die Maße.'
-        => 'First the frame: four points, the long axis first (2), then the width (2). Then this line leads you through the measures step by step.',
+    'Zuerst der Rahmen: vier Punkte, erst das untere Ende, dann das obere, dann die Breite (2). Danach führt die Zeile hier Schritt für Schritt durch die Maße.'
+        => 'First the frame: four points, the lower end first, then the upper one, then the width (2). Then this line leads you through the measures step by step.',
     'Messart:'
         => 'Method:',
     'Hier fehlt noch: %s'
@@ -11632,8 +11632,8 @@ return [
         => 'Click',
     'neuen Rahmen setzen'
         => 'set a new frame',
-    'vier Punkte: oben, unten, dann die Seiten'
-        => 'four points: top, bottom, then the sides',
+    'vier Punkte: unten, oben, dann die Seiten'
+        => 'four points: bottom, top, then the sides',
     'Rahmen wie zuletzt, hier'
         => 'the last frame again, here',
     'Punkte verwerfen'

@@ -360,7 +360,8 @@ export function cropNames(sources, label) {
  * A LAYER'S CUTOUTS OF ONE NAME as the rows of a plate's row
  * (07.10.2026: „eine Bildausschnittreihe, ohne Messen") — shaped like the
  * structures' rows, so drawSporeRow stands them upright by their axis,
- * base down and tip up, with no second geometry. Where every cutout's
+ * the end clicked first below (photowindow.js turns the taps where the
+ * cutout is born), with no second geometry. Where every cutout's
  * picture has a scale they keep their sizes in µm — the row has one
  * scale and a bar; where one lacks it, all of them are drawn at one
  * length (cropL 1, the breadth in proportion) and the row is `unscaled`,
@@ -1574,6 +1575,11 @@ export function lengthStraight(style, label) {
  * at `pxPerUm` — the caller translates to the frame's centre and clips.
  * The zoom comes from this spore's real length, so every spore drawn at
  * one pxPerUm stands at the same µm scale, whichever photo it came from.
+ *
+ * THE POINT STORED FIRST STANDS ON TOP — and since 01.01.2027 that is the
+ * one clicked SECOND: a measure is clicked from its lower end up, and
+ * photowindow.js turns the two where it is born (endsSwapped). Nothing is
+ * turned here, or every measure from before would stand on its head.
  *
  * THE TILE'S MIRROR, in screen terms about the centre and before the
  * turn — so 'h' always swaps what stands left and right, whichever way
