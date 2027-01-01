@@ -20,15 +20,16 @@
  *   canPlace           whether the find's coordinates may go into the file
  *   many               OPTIONAL: how many files one press makes, where it is
  *                      more than one — source() then says null, values() is
- *                      the first photo's
+ *                      the first photo's, and the choice carries `pack`:
+ *                      'zip' for all of them in one archive, 'single'
  *   drawn              OPTIONAL: {bar, measures, notes} — how many of the
  *                      photos have each of them (photoexport.js, drawnKnown);
  *                      without it the question is not asked
  *   run(choice)        make and download the file, or the files
  *
  * THE ANSWERS ARE KEPT ON THE DEVICE (settings: exportFormat, exportQuality,
- * exportSize, exportSharpen, exportMark, exportDrawn, exportCarry), shared by
- * all callers, so the archive export starts where the last find export ended.
+ * exportSize, exportSharpen, exportMark, exportDrawn, exportCarry,
+ * exportPack), shared by all callers, so the archive export starts where the last find export ended.
  */
 
 import { t } from './i18n.js';
@@ -156,6 +157,10 @@ function wire() {
         };
         // Where the coordinates may not go, they do not — whatever an earlier export left ticked.
         if (!host.canPlace) choice.carry.place = false;
+        if (host.many > 1) {
+            choice.pack = pick('photo-export-pack', 'zip') === 'single' ? 'single' : 'zip';
+            settings.set('exportPack', choice.pack);
+        }
         /* A pattern changed here is the account's from now on — the same one
            Einstellungen → Fotos → Export shows; the next export starts with it. */
         if (choice.pattern !== (host.style().file_name || FILE_NAME_DEFAULT)) host.saveFileName(choice.pattern);
@@ -249,8 +254,12 @@ export function openExport(host) {
     const many = host.many > 1;
     document.getElementById('photo-export-title').textContent = many ? t('%d Fotos exportieren', host.many) : t('Foto exportieren');
     document.getElementById('photo-export-about').textContent = many
-        ? t('Jedes Foto wird als eigene Datei heruntergeladen, mit deiner Bearbeitung. Die Originale bleiben, wie sie sind.')
+        ? t('Die Fotos werden mit deiner Bearbeitung heruntergeladen. Die Originale bleiben, wie sie sind.')
         : t('Das Foto wird so heruntergeladen, wie du es hier siehst. Das Original bleibt, wie es ist.');
+    // One archive or each by itself — asked only where there are several (picturepick.js, exportRun).
+    document.getElementById('photo-export-pack').hidden = !many;
+    const pack = settings.get('exportPack') === 'single' ? 'single' : 'zip';
+    for (const radio of form.querySelectorAll('input[name="photo-export-pack"]')) radio.checked = radio.value === pack;
     drawnSay(host, drawn);
     for (const box of form.querySelectorAll('input[name="photo-export-carry"]')) box.checked = carry[box.value];
     // No coordinates to give — a friend's archive without its find spots, a picture without a place: no tick for them.

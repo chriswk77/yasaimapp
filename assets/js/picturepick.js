@@ -27,11 +27,13 @@
  * nur in der Fußzeile … einen Button machen, 3 ausgewählt … erst dann geht
  * das Fragefenster auf"). The first draft stood a box of four buttons under
  * the pictures the whole time one chose, and read as a window of its own.
- * In the window (gallery_windows.php) name, medium and scale are dropdowns
- * that start on „Nicht ändern", saved together in one request per picture;
+ * In the window (gallery_windows.php) name, medium and scale are menus that
+ * start on „Nicht ändern", saved together in one request per picture;
  * the move turns the same window into the list of one's finds, and
  * „Exportieren" goes on to the export window, the viewer's own, for all of
- * them at once (29.12.2026).
+ * them at once (29.12.2026). THE MENUS ARE THE PHOTO WINDOW'S (pickmenu.js,
+ * titlemenu.js) since 01.01.2027; plain <select>s until then, eighty names
+ * in one long list and a single medium. The same day brought „Löschen".
  *
  * ONE'S OWN FIND ONLY: the move takes one's own pictures from one's own
  * find into another (includes/picture_move.php says why), and the batch
@@ -45,27 +47,31 @@
  */
 
 import { t } from './i18n.js';
-import { request } from './api.js';
-import { choose, report } from './dialogs.js';
+import { api, request } from './api.js';
+import { choose, confirm, report } from './dialogs.js';
 import { tickBox } from './tickbox.js';
 import { shortcutsProvide, typingIn } from './shortcuts.js';
-import { MEDIA, mediaAlphabetical } from './media.js';
+import { MEDIA, mediaAlphabetical, mediaLabel } from './media.js';
+import { pickMount, pickRow, pickSay } from './pickmenu.js';
+import { titleMenuDraw, titleOwnAsk } from './titlemenu.js';
+import { deleteQuestion } from './picturedelete.js';
 import { presetFit, presetFitKnown, presetScale } from './presetfit.js';
 import { readMicro } from './exifstamp.js';
 import { originalHead } from './originalcache.js';
-import { titleGroups } from './titlegroups.js';
 import { vocab } from './vocabulary.js';
 import { readableDate } from './dates.js';
-import { openExport, exportDownload } from './exportwindow.js';
+import { openExport, exportDownload, exportName } from './exportwindow.js';
+import { findDetails } from './finddetails.js';
 import { photoExporter, drawnKnown, nameFree } from './photoexport.js';
+import { zipWriter, ZIP_MAX } from './zipfile.js';
 
 /** How many saves run side by side — the server and the cloud behind it belong to someone else. */
 const PICK_PARALLEL = 3;
 /** How many finds the move's list shows at once — the search narrows the rest. */
 const PICK_FINDS_SHOWN = 80;
-/** „Nicht ändern" — the value every dropdown starts on. */
+/** „Nicht ändern" — the value every menu starts on. */
 const KEEP = '';
-/** „Ohne …" — the value that takes a name, medium or scale away. */
+/** „Ohne Medium", „Maßstab entfernen" — the value that takes it away. */
 const CLEAR = '-';
 
 export function mountPicturePick(host) {
@@ -77,9 +83,6 @@ export function mountPicturePick(host) {
     const title = $('picture-pick-title');
     const editView = $('picture-pick-edit');
     const moveView = $('picture-pick-move');
-    const nameSelect = $('picture-pick-name');
-    const mediumSelect = $('picture-pick-medium');
-    const scaleSelect = $('picture-pick-scale');
     const search = $('picture-pick-search');
     const findsHint = $('picture-pick-finds-hint');
     const findsList = $('picture-pick-finds');
@@ -137,7 +140,7 @@ export function mountPicturePick(host) {
         for (const head of heads.filter(Boolean)) {
             const box = tickBox(picking ? 'on' : 'off', t('Mehrere Fotos auswählen'),
                 picking ? t('Auswahl beenden. %s wählt alle Fotos aus.', /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘A' : t('Strg+A'))
-                    : t('Mehrere Fotos auswählen, um sie gemeinsam zu benennen, zu exportieren oder zu verschieben'),
+                    : t('Mehrere Fotos auswählen, um sie gemeinsam zu benennen, zu exportieren, zu verschieben oder zu löschen'),
                 () => (picking ? end() : begin()));
             box.classList.add('picture-pick-switch');
             box.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -190,9 +193,11 @@ export function mountPicturePick(host) {
             for (const tile of tiles()) tile.classList.remove('is-picked');
             return;
         }
-        // Pictures that left the find (moved, deleted) leave the choice too.
-        const present = new Set(tiles().map((el) => el.dataset.picture));
-        for (const key of [...picked]) if (!present.has(key)) picked.delete(key);
+        /* Pictures that left the find (moved, deleted) leave the choice too —
+           asked of the lists, not of the tiles: a gallery drawn anew stands
+           without the cloud's pictures for a moment (photogallery.js), and
+           what a deletion had failed at lost its tick there (01.01.2027). */
+        for (const key of [...picked]) if (!host.record(key)) picked.delete(key);
         for (const tile of tiles()) {
             const key = tile.dataset.picture;
             const on = picked.has(key);
@@ -286,60 +291,124 @@ export function mountPicturePick(host) {
 
     /* --- The window ---------------------------------------------------------- */
 
-    const option = (parent, value, label) => {
-        const o = document.createElement('option');
-        o.value = value;
-        o.textContent = label;
-        parent.append(o);
-        return o;
-    };
-    const optgroup = (parent, label) => {
-        const g = document.createElement('optgroup');
-        g.label = label;
-        parent.append(g);
-        return g;
-    };
+    /* WHAT IS CHOSEN IN THE THREE MENUS: a stored name, a set of media, a
+       preset's id — or KEEP, or CLEAR. They are the photo window's menus
+       (pickmenu.js; 01.01.2027: „ein einfaches, ungestyltes Dropdown-Menü.
+       Wir haben ja in der Kopfzeile schöne gestylte"), drawn at every opening:
+       the account's names, scales and devices may have changed since. */
+    const values = { name: KEEP, medium: KEEP, scale: KEEP };
+    const picks = { name: $('picture-pick-name'), medium: $('picture-pick-medium'), scale: $('picture-pick-scale') };
+    const presets = () => host.start.photo_scales ?? [];
 
-    /* The three dropdowns are filled each time the window opens: the
-       account's names, scales and devices may have changed since. */
-    function fillName() {
-        nameSelect.textContent = '';
-        option(nameSelect, KEEP, t('Nicht ändern'));
-        option(nameSelect, CLEAR, t('Ohne Motivnamen'));
-        // Grouped as in the photo window's menu (titlegroups.js).
-        for (const group of titleGroups(host.measureStyle())) {
-            const g = optgroup(nameSelect, group.within ? `${group.within} · ${group.head}` : group.head);
-            for (const w of group.words) option(g, w, vocab(w));
-        }
+    /** The choices that are no value, as buttons across the menu's top. */
+    function topRows(menu, rows) {
+        const pair = document.createElement('span');
+        pair.className = 'photo-pick-pair';
+        pair.classList.toggle('is-single', rows.length === 1);
+        menu.append(pair);
+        for (const [value, label] of rows) pickRow(pair, value, label).classList.add('photo-pick-tile');
     }
-    /* ONE MEDIUM per dropdown: a series lies in one medium; whoever needs
-       two on a picture sets them in the viewer. */
-    function fillMedium() {
-        mediumSelect.textContent = '';
-        option(mediumSelect, KEEP, t('Nicht ändern'));
-        option(mediumSelect, CLEAR, t('Ohne Medium'));
-        const common = optgroup(mediumSelect, t('Häufig'));
-        for (const m of MEDIA.filter((x) => x.common).sort(mediaAlphabetical)) option(common, m.key, m.short).title = m.name();
-        const more = optgroup(mediumSelect, t('Weitere'));
-        for (const m of MEDIA.filter((x) => !x.common).sort(mediaAlphabetical)) option(more, m.key, m.short).title = m.name();
+    /** A group on its own ground: its head and the box its rows go into. */
+    function column(into, head) {
+        const box = document.createElement('span');
+        box.className = 'photo-pick-column';
+        into.append(box);
+        if (head) pickRow(box, null, head);
+        const rows = document.createElement('span');
+        rows.className = 'photo-pick-rows';
+        box.append(rows);
+        return rows;
     }
-    function fillScale() {
-        scaleSelect.textContent = '';
-        const presets = host.start.photo_scales ?? [];
-        option(scaleSelect, KEEP, presets.length ? t('Nicht ändern')
-            : t('Nicht ändern — Vorlagen legst du in der Verwaltung unter „Mikroskop“ an'));
-        option(scaleSelect, CLEAR, t('Maßstab entfernen'));
-        const devices = new Map();
-        for (const p of presets) {
-            const name = p.device_id > 0 ? (p.device ?? t('Gerät')) : t('Ohne Gerät');
-            if (!devices.has(name)) devices.set(name, []);
-            devices.get(name).push(p);
-        }
-        for (const [device, items] of devices) {
-            const parent = devices.size > 1 ? optgroup(scaleSelect, device) : scaleSelect;
-            for (const p of items) option(parent, String(p.id), p.name);
-        }
+    function columns(menu) {
+        const el = document.createElement('span');
+        el.className = 'photo-pick-columns is-titles';
+        menu.append(el);
+        return el;
     }
+
+    /** What the buttons say: what would be set, or quietly that nothing is. */
+    function say() {
+        const preset = presets().find((p) => String(p.id) === values.scale);
+        const words = {
+            name: vocab(values.name),
+            medium: values.medium === CLEAR ? t('Ohne Medium') : mediaLabel(values.medium || []),
+            scale: values.scale === CLEAR ? t('Maßstab entfernen') : preset?.name ?? '',
+        };
+        for (const [key, pick] of Object.entries(picks)) {
+            pickSay(pick.id, words[key] || t('Nicht ändern'),
+                key === 'name' && values.name !== KEEP ? 'word:' + values.name : values[key]);
+            pick.classList.toggle('is-keep', values[key] === KEEP);
+        }
+        okState();
+    }
+    const set = (key, value) => { values[key] = value; say(); };
+
+    /* NO „OHNE MOTIVNAMEN" ANY MORE (01.01.2027, with the menu): the window had
+       it against the rule of 15.11.2026 — „jedes Bild braucht einen
+       Motivnamen" —, which the photo window's menu has kept since. */
+    pickMount(picks.name, {
+        within: win,
+        draw(menu) {
+            topRows(menu, [[KEEP, t('Nicht ändern')]]);
+            titleMenuDraw(menu, host.measureStyle(), host.status);
+        },
+        async choose(value) {
+            if (value !== 'own') return set('name', value === KEEP ? KEEP : value.slice(5));
+            const word = await titleOwnAsk(values.name, host.measureStyle(), host.status);
+            if (word !== null) set('name', word);
+        },
+    });
+    /* SEVERAL MEDIA, as in the photo window (01.01.2027: „ein Medium können wir
+       ja auch mehrere Medien auswählen, weil man die ja auch mischen kann"):
+       the list stays open while one ticks. What is ticked takes the place of
+       what the photos had — a line under the field says so once it would. */
+    pickMount(picks.medium, {
+        within: win,
+        draw(menu) {
+            topRows(menu, [[KEEP, t('Nicht ändern')], [CLEAR, t('Ohne Medium')]]);
+            const groups = columns(menu);
+            groups.classList.add('is-media');
+            for (const [head, list] of [[t('Häufig'), MEDIA.filter((m) => m.common)], [t('Weitere'), MEDIA.filter((m) => !m.common)]]) {
+                const rows = column(groups, head);
+                rows.classList.toggle('is-wide', list.length > 12);
+                for (const m of [...list].sort(mediaAlphabetical)) pickRow(rows, m.key, m.short).title = m.name();
+            }
+            const on = new Set(Array.isArray(values.medium) ? values.medium : [values.medium]);
+            for (const row of menu.querySelectorAll('[data-value]')) {
+                row.classList.toggle('is-active', on.has(row.dataset.value));
+                row.setAttribute('aria-selected', String(on.has(row.dataset.value)));
+            }
+        },
+        choose(key) {
+            if (key === KEEP || key === CLEAR) return set('medium', key);
+            const now = new Set(Array.isArray(values.medium) ? values.medium : []);
+            if (!now.delete(key)) now.add(key);
+            // In the list's order, as the microscope stores them.
+            set('medium', now.size ? MEDIA.map((m) => m.key).filter((k) => now.has(k)) : KEEP);
+        },
+    });
+    pickMount(picks.scale, {
+        within: win,
+        draw(menu) {
+            topRows(menu, [[KEEP, t('Nicht ändern')], [CLEAR, t('Maßstab entfernen')]]);
+            const devices = new Map();
+            for (const p of presets()) {
+                const name = p.device_id > 0 ? (p.device ?? t('Gerät')) : t('Ohne Gerät');
+                if (!devices.has(name)) devices.set(name, []);
+                devices.get(name).push(p);
+            }
+            if (devices.size === 0) {
+                pickRow(menu, 'none', t('Vorlagen legst du in der Verwaltung unter „Mikroskop“ an'), { disabled: true });
+                return;
+            }
+            const groups = columns(menu);
+            for (const [device, items] of devices) {
+                const rows = column(groups, devices.size > 1 ? device : '');
+                for (const p of items) pickRow(rows, String(p.id), p.name);
+            }
+        },
+        choose: (value) => set('scale', value),
+    });
 
     let mode = 'edit';
     let target = null;
@@ -347,17 +416,16 @@ export function mountPicturePick(host) {
 
     function windowOpen() {
         $('picture-pick-export').hidden = !desk.matches;
-        fillName();
-        fillMedium();
-        fillScale();
+        Object.assign(values, { name: KEEP, medium: KEEP, scale: KEEP });
+        say();
         target = null;
         search.value = '';
         show('edit');
         win.showModal();
-        nameSelect.focus();
+        picks.name.querySelector('button').focus();
     }
 
-    /* TWO VIEWS OF ONE WINDOW: the dropdowns, and the finds to move into.
+    /* TWO VIEWS OF ONE WINDOW: the menus, and the finds to move into.
        The footer follows — „Abbrechen · Übernehmen" there, „Zurück ·
        Verschieben" here —, so saving stays the last thing in either. */
     function show(which) {
@@ -377,12 +445,13 @@ export function mountPicturePick(host) {
     }
     function okState() {
         ok.disabled = mode === 'edit'
-            ? [nameSelect, mediumSelect, scaleSelect].every((s) => s.value === KEEP)
+            ? Object.values(values).every((v) => v === KEEP)
             : target === null;
+        $('picture-pick-medium-hint').hidden = !Array.isArray(values.medium);
     }
-    for (const s of [nameSelect, mediumSelect, scaleSelect]) s.addEventListener('change', okState);
     $('picture-pick-move-open').addEventListener('click', () => show('move'));
     $('picture-pick-export').addEventListener('click', () => { win.close(); exportOpen(); });
+    $('picture-pick-delete').addEventListener('click', () => remove());
     back.addEventListener('click', () => (mode === 'move' ? show('edit') : win.close()));
 
     /* THE FINDS, NEWEST FIRST (the maintainer: „eine Artenliste zeitlich
@@ -444,9 +513,8 @@ export function mountPicturePick(host) {
         e.preventDefault();
         if (ok.disabled) return;
         if (mode === 'edit') {
-            const values = { name: nameSelect.value, medium: mediumSelect.value, scale: scaleSelect.value };
             win.close();
-            apply(values);
+            apply({ ...values });
         } else {
             const to = target;
             win.close();
@@ -457,38 +525,97 @@ export function mountPicturePick(host) {
     /* --- Doing it ------------------------------------------------------------ */
 
     /**
-     * One save per picture, a few side by side, the count on the foot button
-     * while it runs. The doors are the viewer's own: a voucher photo through
-     * photos.php, a recording through cloud.php — each asks its rights, and
-     * each takes name, medium and scale in one request.
+     * One request per picture, a few side by side, the count on the foot
+     * button while it runs.
+     * @param {function} work  (picture) → a promise; false where there was nothing to do
+     * @param {function} words  (so far, of how many) → what the button says
+     * @returns {Promise<{done: object[], failed: object[]}>} the pictures it went through for, and the others
      */
-    async function batch(list, body, after) {
+    async function each(list, work, words) {
         busy = true;
         draw();
-        let done = 0, failed = 0, next = 0;
-        const at = host.pointId();
+        const done = [], failed = [];
+        let next = 0;
         const one = async () => {
             while (next < list.length) {
                 const p = list[next++];
-                const fields = body(p);
-                if (fields === null) continue;
                 try {
-                    const answer = p.kind === 'cloud'
-                        ? await request(`cloud.php?id=${at}&action=scale`, { method: 'POST', body: JSON.stringify({ file: p.id, ...fields }) })
-                        : await request('photos.php', { method: 'POST', body: JSON.stringify({ id: p.id, ...fields, _methode: 'PATCH' }) });
-                    after(p, answer, fields);
-                    done++;
-                } catch {
-                    failed++;
+                    if (await work(p) === false) continue;
+                    done.push(p);
+                } catch (e) {
+                    console.warn('Mehrere Fotos:', p.key, e);
+                    failed.push(p);
                 }
-                open.textContent = t('%d von %d gespeichert …', done + failed, list.length);
+                open.textContent = words(done.length + failed.length, list.length);
             }
         };
         await Promise.all(Array.from({ length: Math.min(PICK_PARALLEL, list.length) }, one));
         busy = false;
+        return { done, failed };
+    }
+
+    /**
+     * The saves. The doors are the viewer's own: a voucher photo through
+     * photos.php, a recording through cloud.php — each asks its rights, and
+     * each takes name, medium and scale in one request.
+     */
+    async function batch(list, body, after) {
+        const at = host.pointId();
+        const { done, failed } = await each(list, async (p) => {
+            const fields = body(p);
+            if (fields === null) return false;
+            const answer = p.kind === 'cloud'
+                ? await request(`cloud.php?id=${at}&action=scale`, { method: 'POST', body: JSON.stringify({ file: p.id, ...fields }) })
+                : await request('photos.php', { method: 'POST', body: JSON.stringify({ id: p.id, ...fields, _methode: 'PATCH' }) });
+            after(p, answer, fields);
+            return true;
+        }, (n, of) => t('%d von %d gespeichert …', n, of));
         host.redraw();
         draw();
-        return { ok: done, failed };
+        return { ok: done.length, failed: failed.length };
+    }
+
+    /* --- Deleting them --------------------------------------------------------
+
+       01.01.2027: „Dort hätte ich gerne auch noch, dass ich mehrfach Bilder
+       löschen kann." Through the same two doors as one photo's „Löschen" in
+       the viewer, after one question for all of them (picturedelete.js) that
+       says where they can still be brought back and that measurements go too.
+
+       ONLY ONE'S OWN: on a find several people work at, the others' pictures
+       stay — a picture belongs to whoever took it. The question names them,
+       instead of a refusal per picture afterwards. */
+    const mine = (p) => (p.kind === 'cloud' ? p.obj.mine !== false
+        : !p.obj.photographer_id || p.obj.photographer_id === host.start.user?.id);
+
+    async function remove() {
+        const all = chosen(), list = all.filter(mine), here = host.pointId();
+        if (!all.length || busy) return;
+        if (!list.length) {
+            await report({
+                title: t('Diese Fotos gehören dir nicht'),
+                text: t('Jemand anderes hat sie aufgenommen. Löschen kann ein Foto nur, wer es gemacht hat.'),
+            });
+            return;
+        }
+        if (!await confirm(deleteQuestion(list, all.length - list.length))) return;
+        win.close();
+        // The viewer lets go of a picture that goes before it does (photowindow.js).
+        document.dispatchEvent(new CustomEvent('picturesgo', { detail: { keys: list.map((p) => p.key) } }));
+        const { done, failed } = await each(list, (p) => {
+            if (p.kind !== 'cloud') return api.remove('photos', p.id).then(() => true);
+            const body = new FormData();
+            body.append('file', String(p.id));
+            return request(`cloud.php?id=${here}&action=remove`, { method: 'POST', body }).then(() => true);
+        }, (n, of) => t('%d von %d gelöscht …', n, of));
+        for (const p of done) picked.delete(p.key);
+        host.deleted(done.map((p) => p.key), here);
+        draw();
+        if (failed.length) {
+            host.status(t('%d von %d Fotos gelöscht. Die anderen sind noch ausgewählt, versuche es noch einmal.', done.length, list.length), true);
+        } else {
+            host.status(done.length === 1 ? t('Foto gelöscht.') : t('%d Fotos gelöscht.', done.length));
+        }
     }
 
     /* NAME, MEDIUM AND SCALE AT ONCE. The scale is stamped at each picture's
@@ -554,8 +681,8 @@ export function mountPicturePick(host) {
         }
         const result = await batch(list, (p) => {
             const fields = {};
-            if (name !== KEEP) fields.title = name === CLEAR ? null : name;
-            if (medium !== KEEP) fields.media = medium === CLEAR ? null : [medium];
+            if (name !== KEEP) fields.title = name;
+            if (medium !== KEEP) fields.media = medium === CLEAR ? null : medium;
             if (scale === CLEAR) fields.scale = null;
             if (preset) {
                 const [w] = size(p);
@@ -592,9 +719,15 @@ export function mountPicturePick(host) {
 
        ONE AFTER THE OTHER, not three side by side like the saves: every one
        is a whole original rendered on a canvas of its own, and two of forty
-       megapixels at once is what a browser gives up on. SINGLE FILES AND NO
-       ZIP: a forum takes photos, not an archive one would have to unpack
-       first. */
+       megapixels at once is what a browser gives up on.
+
+       ONE ARCHIVE, OR EACH BY ITSELF (01.01.2027: „will ich 30 Bilder
+       exportieren, muss ich 30 Mal Speichern klicken … vielleicht dann packen
+       als ZIP"). Single files were the only way until then — a forum takes
+       photos, not an archive —, but a browser set to ask where a download
+       should go asks for every one of them, and a page cannot answer for the
+       user. So the window asks (exportwindow.js, `pack`), the archive preset;
+       the other answer is for whoever lets the browser save without asking. */
     const desk = window.matchMedia('(min-width: 861px)');
     const exporter = photoExporter({ start: host.start, measureStyle: host.measureStyle(), status: host.status });
 
@@ -615,6 +748,12 @@ export function mountPicturePick(host) {
         });
     }
 
+    /** The archive's name, and so the folder's it unpacks to: the find's number and species. */
+    const archiveName = (point) => {
+        const { number, species } = findDetails(point, true);
+        return exportName([number, species].filter(Boolean).join(' ') || t('Fotos'), {}, 'zip');
+    };
+
     /* IT GOES ON WHEN ONE LEAVES THE FIND: the photos were chosen, forty of
        them take minutes, and the next find is what one does meanwhile. The
        foot stays in sight as long, with how far it is and a way to stop. */
@@ -624,21 +763,33 @@ export function mountPicturePick(host) {
         stop.hidden = false;
         stop.disabled = false;
         draw();
-        const names = new Set(), failed = [];
-        let done = 0;
+        const names = new Set(), failed = [], archives = new Set();
+        let done = 0, zip = choice.pack === 'zip' ? zipWriter() : null;
+        const zipOut = () => {
+            if (zip?.count) exportDownload(new File([zip.blob()], nameFree(archiveName(point), archives), { type: 'application/zip' }));
+        };
         for (const [i, p] of list.entries()) {
             if (mine.stopped) break;
             open.textContent = t('Foto %d von %d wird exportiert …', i + 1, list.length);
             try {
                 const made = await exporter.make({ kind: p.kind, subject: p.obj }, point, choice);
                 if (mine.stopped) break;
-                exportDownload(new File([made.bytes], nameFree(made.name, names), { type: made.type }));
+                const name = nameFree(made.name, names);
+                if (zip) {
+                    // A very long series goes into several archives — one holds only so much (zipfile.js).
+                    if (zip.count && zip.size + made.bytes.length > ZIP_MAX) { zipOut(); zip = zipWriter(); }
+                    zip.add(name, made.bytes);
+                } else {
+                    exportDownload(new File([made.bytes], name, { type: made.type }));
+                }
                 done++;
             } catch (e) {
                 console.warn('Foto exportieren:', p.key, e);
                 failed.push(p.key);
             }
         }
+        // Stopped, the archive begun goes with it: half a series in a file that says „all" helps nobody.
+        if (zip && !mine.stopped) zipOut();
         exporting = null;
         busy = false;
         stop.hidden = true;
@@ -649,7 +800,10 @@ export function mountPicturePick(host) {
             for (const key of failed) picked.add(key);
         }
         draw();
-        if (mine.stopped) {
+        if (mine.stopped && zip) {
+            host.status(archives.size ? t('Abgebrochen. Nur ein Teil der Fotos wurde heruntergeladen.')
+                : t('Abgebrochen. Es wurde nichts heruntergeladen.'));
+        } else if (mine.stopped) {
             host.status(t('Abgebrochen. %d von %d Fotos wurden heruntergeladen.', done, list.length));
         } else if (failed.length) {
             host.status(here ? t('%d von %d Fotos wurden heruntergeladen. Die fehlenden sind noch ausgewählt.', done, list.length)
@@ -680,6 +834,8 @@ export function mountPicturePick(host) {
         busy = false;
         const moved = answer?.moved ?? [];
         for (const key of moved) picked.delete(key);
+        // As with a deletion: what stood large goes over to a picture that stayed.
+        document.dispatchEvent(new CustomEvent('picturesgo', { detail: { keys: moved } }));
         // The target's count of pictures changed; the list is fetched anew next time.
         finds = null;
         await host.moved(moved, to.id);

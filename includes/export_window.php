@@ -49,6 +49,17 @@ function export_window_render(): void
                  column on the phone. */ ?>
             <div class="photo-export-columns">
                 <div class="photo-export-column">
+            <?php /* SEVERAL PHOTOS AT ONCE: one file or many (01.01.2027: „will
+                 ich 30 Bilder exportieren, muss ich 30 Mal Speichern klicken").
+                 First, because it decides what one gets; shown only for more
+                 than one (exportwindow.js). */ ?>
+            <fieldset class="field question" id="photo-export-pack" hidden>
+                <legend><?= h(t('Wie möchtest du die Fotos bekommen?')) ?></legend>
+                <label class="choice-row"><input type="radio" name="photo-export-pack" value="zip">
+                    <span><?= h(t('Alle in einer ZIP-Datei')) ?> <span class="choice-note"><?= h(t('Du speicherst nur einmal. Ein Doppelklick auf die Datei packt die Fotos aus.')) ?></span></span></label>
+                <label class="choice-row"><input type="radio" name="photo-export-pack" value="single">
+                    <span><?= h(t('Jedes Foto einzeln')) ?> <span class="choice-note"><?= h(t('Je nach Einstellung fragt dein Browser bei jedem Foto, wohin es soll.')) ?></span></span></label>
+            </fieldset>
             <fieldset class="field question">
                 <legend><?= h(t('Format')) ?></legend>
                 <label class="choice-row">

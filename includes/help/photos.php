@@ -159,7 +159,7 @@ help_list([
     t('**Was steht in der Datei?** Der Urheber steht immer darin. **Der Fundort ist zuerst ausgeschaltet.** Hakst du ihn an, kann jeder, der die Datei bekommt, die genaue Stelle auslesen.'),
     t('**Dateiname:** Du setzt ihn aus Bausteinen zusammen, zum Beispiel Art, Datum und Fundnummer.'),
 ]);
-help_p(t('Du kannst auch **mehrere Fotos auf einmal** exportieren: Hake sie im Reiter „Fotos“ an ([[fotos]]), klicke unten auf „… ausgewählt“ und dann auf „Exportieren“. Jedes Foto wird eine eigene Datei. Das geht am Computer.'));
+help_p(t('Du kannst auch **mehrere Fotos auf einmal** exportieren: Hake sie im Reiter „Fotos“ an ([[fotos]]), klicke unten auf „… ausgewählt“ und dann auf „Exportieren“. Du bekommst sie zusammen in einer ZIP-Datei oder jedes Foto einzeln. Das geht am Computer.'));
 
 /* ===== Plates ============================================================= */
 help_section('tafeln');

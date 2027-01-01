@@ -41,38 +41,43 @@ function gallery_windows_render(): void
          ONE window, opened from the button „3 ausgewählt" at the foot of the
          gallery — not a box of four buttons standing in the sidebar the whole
          time („das würde ich aber auch gar nicht in so ein großes Fenster
-         packen"). Name, medium and scale are three dropdowns that start on
+         packen"). Name, medium and scale are three menus that start on
          „Nicht ändern", so one changes only what one touches and saves all
          of it at once; the move is a button that turns the same window into
          the choice of the find, newest first, and „Exportieren" one that
-         goes on to the export window. */ ?>
+         goes on to the export window. AT THE DESK IT STANDS NEAR THE TOP and
+         not in the middle (01.01.2027: „sodass die Dropdowns, die ja ziemlich
+         groß sind, nach unten Platz haben"). */ ?>
     <dialog class="form-window picture-pick-window pinned-footer" id="picture-pick-window">
         <form method="dialog" id="picture-pick-form">
             <h2 id="picture-pick-title"></h2>
 
             <div class="picture-pick-view" id="picture-pick-edit">
                 <p class="hint-text"><?= h(t('Was du hier wählst, gilt für alle ausgewählten Fotos. Was auf „Nicht ändern“ steht, bleibt, wie es ist.')) ?></p>
+                <?php /* The photo window's own menus (pickmenu.js), here as
+                     fields: as wide as the window, on the phone as well. */
+                foreach (['name' => t('Motivname'), 'medium' => t('Medium'), 'scale' => t('Maßstab')] as $key => $label): ?>
                 <div class="field">
-                    <label for="picture-pick-name"><?= h(t('Motivname')) ?></label>
-                    <select id="picture-pick-name"></select>
+                    <label for="picture-pick-<?= $key ?>-button"><?= h($label) ?></label>
+                    <span class="photo-pick<?= $key === 'medium' ? ' photo-medium-pick' : '' ?>" id="picture-pick-<?= $key ?>" data-field<?= $key === 'medium' ? ' data-multi' : '' ?>>
+                        <button type="button" class="photo-pick-button" id="picture-pick-<?= $key ?>-button" aria-haspopup="listbox" aria-expanded="false"></button>
+                        <span class="photo-pick-menu" role="listbox"<?= $key === 'medium' ? ' aria-multiselectable="true"' : '' ?> hidden></span>
+                    </span>
+                    <?php if ($key === 'medium'): ?><p class="hint-text small" id="picture-pick-medium-hint" hidden><?= h(t('Ersetzt das Medium, das bisher an den Fotos steht.')) ?></p><?php endif; ?>
                 </div>
-                <div class="field">
-                    <label for="picture-pick-medium"><?= h(t('Medium')) ?></label>
-                    <select id="picture-pick-medium"></select>
-                </div>
-                <div class="field">
-                    <label for="picture-pick-scale"><?= h(t('Maßstab')) ?></label>
-                    <select id="picture-pick-scale"></select>
-                </div>
-                <?php /* TWO WAYS ON FROM HERE, neither of them a value to save: the
+                <?php endforeach; ?>
+                <?php /* THREE WAYS ON FROM HERE, neither of them a value to save: the
                      files to take away (29.12.2026: „Wir haben ja schon ein
                      Auswählen an der Seite … Dort könnten wir quasi auch den
                      Mehrfachexport reinpacken") and the other find. The export
                      is there at the desk only, as the viewer's is
-                     (picturepick.js). */ ?>
+                     (picturepick.js). „Löschen" since 01.01.2027, quiet until
+                     the pointer is on it like the viewer's: one comes here to
+                     name photos, and red would shout over that. */ ?>
                 <div class="button-row">
                     <button type="button" class="button subtle" id="picture-pick-export"><?= icon('import') ?><?= h(t('Exportieren')) ?></button>
                     <button type="button" class="button subtle" id="picture-pick-move-open"><?= icon('move') ?><?= h(t('In einen anderen Fund verschieben')) ?></button>
+                    <button type="button" class="button subtle picture-pick-delete" id="picture-pick-delete"><?= icon('delete') ?><?= h(t('Löschen')) ?></button>
                 </div>
             </div>
 

@@ -570,6 +570,34 @@
 .photo-medium-pick.is-read .photo-pick-button { border-color: transparent; background: none; cursor: default; }
 .photo-medium-pick.is-read .photo-pick-arrow { display: none; }
 .photo-medium-pick .photo-pick-row.is-active::before { content: '✓ '; }
+/* A PICK AS A FIELD IN A FORM (data-field; pickmenu.js says what it is) —
+   the window for several photos (gallery_windows.php, 01.01.2027). As wide
+   as the form and with the arrow at its end, on the phone as at the desk;
+   „Nicht ändern" stands quiet, so what one has set catches the eye. Its
+   list lies over the page (fixed, placed by the script) and not in the
+   window, which would cut off or scroll what is wider and taller than it. */
+.photo-pick[data-field] { position: static; display: flex; }
+.photo-pick[data-field] .photo-pick-button { width: 100%; background: var(--ground); }
+.photo-pick[data-field] .photo-pick-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.photo-pick[data-field].is-keep .photo-pick-text { color: var(--text-quiet); }
+/* max-content: left to itself it would take only the room right of the button, and the script moves it by that wrong width. */
+.photo-pick[data-field] .photo-pick-menu { position: fixed; right: auto; width: max-content; max-width: calc(100vw - 16px); }
+/* The further media in three columns from the start: forty of them in one were a list to scroll. */
+.photo-pick-rows.is-wide { column-count: 3; }
+/* The few common ones take their own width, the many the rest. */
+.photo-pick-columns.is-media { grid-auto-flow: row; grid-template-columns: max-content 1fr; }
+/* The tick's place is kept beside every medium, or a tick would push its column wider. */
+.photo-pick[data-field][data-multi] .photo-pick-rows .photo-pick-row::before { content: '✓'; visibility: hidden; margin-right: .35em; }
+.photo-pick[data-field][data-multi] .photo-pick-rows .photo-pick-row.is-active::before { visibility: visible; }
+.photo-pick[data-field][data-multi] .photo-pick-tile.is-active::before { content: none; }
+.photo-pick-pair.is-single { grid-template-columns: 1fr; margin-top: 0; }
+.photo-pick[data-field] .photo-pick-pair { margin-top: 0; }
+@media (max-width: 860px) {
+    /* The groups one below the other, across the screen — side by side there is no room. */
+    .photo-pick[data-field] .photo-pick-columns { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr); }
+    .photo-pick[data-field] .photo-pick-row { white-space: normal; }
+    .photo-pick[data-field] .photo-pick-columns :is(.photo-pick-rows, .photo-pick-parts) { column-count: 2; }
+}
 /* „Motivname" in two columns, Makro and Mikro (15.11.2026, photowindow.js):
    each its own list under its head, the closing rows across both below. */
 /* Each column as wide as its longest word: the menu hangs from a narrow
@@ -3175,6 +3203,8 @@
 @media (max-width: 860px) {
     .photo-export-columns { grid-template-columns: minmax(0, 1fr); gap: .9rem; }
 }
+/* The two ways to get several photos: a word each, its explanation beneath (app.css, .choice-note). */
+#photo-export-pack .choice-note { margin-top: .1rem; }
 #photo-export-name { margin-left: 1.6rem; width: calc(100% - 1.6rem); }
 .photo-export-chips { margin: .1rem 0 0 1.6rem; }
 #photo-export-name-result { margin: .4rem 0 0 1.6rem; color: var(--text); word-break: break-word; }

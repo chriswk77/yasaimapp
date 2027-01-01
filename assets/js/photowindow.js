@@ -85,6 +85,9 @@ import { hoverPick } from './hoverpick.js';
 import { personName } from './names.js';
 import { wordsOrSigns } from './wordsorsigns.js';
 import { titleGroups } from './titlegroups.js';
+import { titleMenuDraw, titleOwnAsk } from './titlemenu.js';
+import { deleteQuestion } from './picturedelete.js';
+import { pickMount, pickRow, pickSay } from './pickmenu.js';
 import { vocab, vocabPhrase, vocabStored } from './vocabulary.js';
 import {
     measureLabel, measureMark, measurePart, measureRows, partRows, partLines, rowsMarked, valueLines, plotSvg, spreadText,
@@ -13840,215 +13843,6 @@ export function mountPhotoWindow(host) {
        stand for stay the truth and go on as hidden wiring at the desk (the
        phone keeps them): a pick goes into the field and its event, so every
        place that reads or sets them goes on speaking to the field. */
-    /* data-multi on a pick: its rows are ticks (the medium) — the list stays
-       open while one ticks and is drawn anew after each, and draw marks the
-       ticked rows itself. A list that draws nothing does not open (a
-       picture one may not change, with nothing to show). */
-    /* WIDER, NOT A SCROLLBAR (20.11.2026: „bei kleineren
-       Bildschirmen zum Beispiel die Mikrospalte zweispaltig … dass man den
-       Scrollbalken, den vertikalen, versucht zu vermeiden, dass es eher in
-       die Breite wächst … zwischen den Spalten, wenn die umbrechen, eine
-       kleine, dezente Trennlinie"). A menu ends at the window's lower edge
-       (pickMount) and scrolled beyond it — on a laptop the micro names ran
-       past the edge. Measured with the menu open: while it still scrolls,
-       the tallest list of words (.photo-pick-rows — the Motivname's Makro
-       and Mikro) takes one column more, up to four; its head stays one
-       across them, the group's ground holds them together, a hairline
-       stands between (photowindow.css). Where four do not suffice, it
-       scrolls after all. Undone at each opening, so a taller window gets
-       its single columns back. */
-    function pickFold(menu) {
-        const lists = [...menu.querySelectorAll('.photo-pick-rows, .photo-pick-parts')];
-        for (const list of lists) list.style.columnCount = '';
-        // The parts of the Basidiomyceten stand in two from the start (photowindow.css).
-        const count = (list) => Number(list.style.columnCount) || (list.matches('.photo-pick-parts') ? 2 : 1);
-        while (menu.scrollHeight > menu.clientHeight + 1) {
-            const tallest = lists.filter((list) => count(list) < 4).sort((a, b) => b.offsetHeight - a.offsetHeight)[0];
-            if (!tallest) break;
-            const before = tallest.style.columnCount;
-            tallest.style.columnCount = String(count(tallest) + 1);
-            // Never wider than the window: a list that scrolls down is read, one that runs out at the side is not.
-            if (menu.offsetWidth > document.documentElement.clientWidth - 16) {
-                tallest.style.columnCount = before;
-                break;
-            }
-        }
-    }
-    function pickMount(pick, { draw, choose }) {
-        const multi = pick.hasAttribute('data-multi');
-        const button = pick.querySelector('.photo-pick-button');
-        const menu = pick.querySelector('.photo-pick-menu');
-        pick._draw = draw;
-        let timer = null;
-        const open = (yes) => {
-            clearTimeout(timer);
-            if (menu.hidden === !yes) return;
-            if (yes) {
-                menu.textContent = '';
-                draw(menu);
-                pickWidth(pick, menu);
-                if (!menu.querySelector('[data-value]')) return;
-                if (!multi) pickMarkActive(pick);
-                // To the window's lower edge and no further — a long list scrolls inside.
-                menu.style.maxHeight = Math.max(160, window.innerHeight - button.getBoundingClientRect().bottom - 16) + 'px';
-            }
-            menu.hidden = !yes;
-            button.setAttribute('aria-expanded', String(yes));
-            if (yes) pickFold(menu);
-            /* A WIDE LIST STAYS IN THE WINDOW: from a button far right it moves
-               left as far as it must, else its last column hung over the edge. */
-            menu.style.marginLeft = '';
-            if (yes) {
-                const box = menu.getBoundingClientRect();
-                const over = Math.min(box.right - (document.documentElement.clientWidth - 8), box.left - 8);
-                if (over > 0) menu.style.marginLeft = `${-over}px`;
-            }
-            if (yes) menu.querySelector('.is-active')?.scrollIntoView({ block: 'nearest' });
-        };
-        /* data-click: opened by a click only, never by passing over it —
-           the Motivname, a name changed seldom and read often, would drop
-           its list over the picture whenever the pointer crossed the bar.
-           Asked at each pass, not once: Maßstab and Medium carry it only
-           while the picture has one (scalePickLabel, mediumPickLabel). */
-        const byHover = () => !pick.hasAttribute('data-click');
-        pick.addEventListener('pointerenter', (e) => { if (byHover() && e.pointerType === 'mouse') open(true); });
-        pick.addEventListener('pointerleave', (e) => {
-            if (!byHover() || e.pointerType !== 'mouse') return;
-            clearTimeout(timer);
-            timer = setTimeout(() => open(false), 250);
-        });
-        button.addEventListener('click', (e) => {
-            e.preventDefault();   // inside a <label>: no click passed on to its field
-            open(menu.hidden);
-        });
-        menu.addEventListener('click', (e) => {
-            e.preventDefault();
-            const row = e.target.closest('[data-value]');
-            if (!row || row.disabled) return;
-            if (!multi) {
-                open(false);
-                choose(row.dataset.value);
-                return;
-            }
-            choose(row.dataset.value);
-            const scroll = menu.scrollTop;
-            menu.textContent = '';
-            draw(menu);
-            menu.scrollTop = scroll;
-        });
-        pick.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && !menu.hidden) {
-                e.stopPropagation();
-                e.preventDefault();
-                open(false);
-                button.focus();
-            }
-        });
-        document.addEventListener('pointerdown', (e) => {
-            if (!menu.hidden && !pick.contains(e.target)) open(false);
-        });
-        photoWindow.addEventListener('close', () => open(false));
-    }
-
-    /**
-     * EVERY MENU AS WIDE AS ITS LONGEST ENTRY (18.11.2026:
-     * „Können die Dropdowns so breit sein wie ihr längster Text, damit ich
-     * bei einem Wechsel nicht einen Versprung der danach stehenden Einträge
-     * habe?"). The button took the width of what stood chosen, so a switch
-     * from „Sporen" to „Cheilozystiden" pushed the quick switches, the
-     * medium and everything after it sideways under the pointer. Now its
-     * words take at least the width of the widest entry one can choose,
-     * measured in the button's own font. What only leads somewhere is left
-     * out — „Eigener Name …", „+ Neue Beschriftungsebene …", the red
-     * „Maßstab entfernen", a row that waits for the original —, or one long
-     * action would widen the bar for good. Taken when the button's words
-     * change and whenever the list opens (`drawn`, the list just drawn);
-     * a name typed longer than all of them still widens it, it never cuts.
-     */
-    function pickWidth(pick, drawn = null) {
-        const button = pick.querySelector('.photo-pick-button');
-        const words = button?.querySelector('.photo-pick-text');
-        /* NOT THE MEDIUM (data-multi): its words are the ticked list, not one
-           entry, and it stands last in the bar — nothing after it jumps, and
-           its width was what pushed the quick switches into two rows at a
-           narrower desk (measured at 1400 px with the gallery open). */
-        /* NOR THE TEXT WITH A PENCIL (data-click): the pencil follows the
-           name it edits; a width of the widest entry left it standing apart. */
-        if (pick.hasAttribute('data-multi') || pick.hasAttribute('data-click')) {
-            pick._wordsWidth = '';
-            return;
-        }
-        if (!words || !pick._draw) return;
-        let list = drawn;
-        if (list === null) {
-            list = document.createElement('div');
-            try { pick._draw(list); } catch { return; }
-        }
-        const texts = [...list.querySelectorAll('[data-value]')]
-            .filter((r) => !r.disabled && !r.classList.contains('is-danger') && !r.textContent.trim().endsWith('…'))
-            .map((r) => r.textContent.trim());
-        const style = getComputedStyle(words);
-        // On the function, not a const beside it: pickSay may run before the lines around it (see there).
-        const ruler = (pickWidth.ruler ??= document.createElement('canvas').getContext('2d'));
-        ruler.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-        const widest = Math.max(0, ...texts.map((x) => ruler.measureText(x).width));
-        pick._wordsWidth = widest > 0 ? Math.ceil(widest) + 'px' : '';
-        words.style.minWidth = pick._wordsWidth;
-    }
-
-    /** A row of a menu (draw), or a group's head when value is null. */
-    function pickRow(menu, value, text, { disabled = false, danger = false } = {}) {
-        const el = document.createElement(value === null ? 'span' : 'button');
-        el.textContent = text;
-        if (value === null) {
-            el.className = 'photo-pick-head';
-        } else {
-            el.type = 'button';
-            el.className = 'photo-pick-row' + (danger ? ' is-danger' : '');
-            el.setAttribute('role', 'option');
-            el.dataset.value = value;
-            el.disabled = disabled;
-        }
-        menu.append(el);
-        return el;
-    }
-
-    /* The button's words, and the row of what stands chosen (data-chosen on
-       the pick). Function declarations that look their elements up
-       themselves: layerChipsSync and scaleTopbarSync, declared earlier,
-       call them, possibly before the lines below have run. */
-    function pickSay(id, text, chosen = null, lead = null) {
-        const pick = document.getElementById(id);
-        if (!pick) return;
-        const button = pick.querySelector('.photo-pick-button');
-        // Drawn anew when the words change, or the pencil comes or goes (data-click).
-        const click = String(pick.hasAttribute('data-click'));
-        if (button.dataset.text !== text || button.dataset.click !== click || pick._wordsWidth === undefined) {
-            button.dataset.text = text;
-            button.dataset.click = click;
-            const words = document.createElement('span');
-            words.className = 'photo-pick-text';
-            words.textContent = text;
-            // A small sign in front where the bar has no word for the menu (Motivname, Maßstab).
-            // A pick opened by a click (data-click) ends in a pencil, not a select's arrow.
-            button.replaceChildren(...(lead ? [icon(lead, { class: 'photo-pick-lead' })] : []), words,
-                pick.hasAttribute('data-click') ? icon('pencil', { class: 'photo-pick-edit' })
-                    : icon('fold-triangle', { class: 'photo-pick-arrow' }));
-            // As wide as the widest entry (pickWidth) — measured anew, the list may have changed with the words.
-            pickWidth(pick);
-        }
-        pick.dataset.chosen = chosen ?? '';
-        pickMarkActive(pick);
-    }
-    function pickMarkActive(pick) {
-        if (pick.hasAttribute('data-multi')) return;
-        for (const row of pick.querySelectorAll('.photo-pick-menu [data-value]')) {
-            const on = row.dataset.value === pick.dataset.chosen;
-            row.classList.toggle('is-active', on);
-            row.setAttribute('aria-selected', String(on));
-        }
-    }
-
     /* „MESSUNG": drawn from the select's options and groups — „+ Neue
        Beschriftungsebene …" included, which asks for the name in the
        select's change handler. */
@@ -14059,6 +13853,7 @@ export function mountPhotoWindow(host) {
         const pick = document.getElementById('photo-stats-pick');
         if (pick) {
             pickMount(pick, {
+                within: photoWindow,
                 draw(menu) {
                     // The groups that are columns stand side by side (statsLabelSync, MEASURE_COLUMNS).
                     // Only what fits the picture (measureOptionsFit) — asked anew at each opening.
@@ -14150,149 +13945,21 @@ export function mountPhotoWindow(host) {
             photoTitleListClose();
             titlePickLabel();
         };
-        /* ONE'S OWN NAMES CAN GO AGAIN (15.11.2026: „Kann ja
-           sein, dass man sich da verschrieben hat … dann wäre der sonst
-           immer bei einem in der Liste"). Own is every name of the account's
-           lists that the stock (photos.php, PHOTO_TITLES_MACRO/MICRO —
-           handed out as *_known) does not hold; the stock names stay, as
-           there is no other place left to edit the lists (the tab
-           „Motivnamen" went on 14.11.2026). The BUCKET, not a cross: the
-           name ceases to exist in the list (CLAUDE.md, three farewells).
-           Pictures that carry it keep it. */
-        const titleOwn = (w) => {
-            const stock = [...(measureStyle.photo_titles_macro_known ?? []), ...(measureStyle.photo_titles_micro_known ?? [])];
-            return stock.length > 0 && !stock.includes(w);
-        };
-        const titleBin = (row, word) => {
-            const wrap = document.createElement('span');
-            wrap.className = 'photo-pick-own';
-            row.replaceWith(wrap);
-            const bin = document.createElement('button');
-            bin.type = 'button';
-            bin.className = 'photo-pick-bin';
-            bin.append(icon('delete'));
-            bin.title = t('„%s" aus deinen Motivnamen löschen', vocab(word));
-            bin.setAttribute('aria-label', bin.title);
-            bin.addEventListener('click', async (e) => {
-                // Not the row's click: the menu would take the name for the picture.
-                e.preventDefault();
-                e.stopPropagation();
-                if (!await confirm({
-                    title: t('Motivnamen löschen'),
-                    text: t('„%s" steht dann nicht mehr in deinen Motivnamen. Fotos, die so heißen, behalten ihren Namen.', vocab(word)),
-                    button: t('Löschen'),
-                    danger: true,
-                })) return;
-                try {
-                    const answer = await request('measure_style.php', { method: 'POST', body: JSON.stringify({ photo_title: { name: word, remove: true } }) });
-                    for (const key of ['photo_titles', 'photo_titles_macro', 'photo_titles_micro']) {
-                        if (answer.measure_style?.[key]) measureStyle[key] = answer.measure_style[key];
-                    }
-                    host.status(t('„%s" ist aus deinen Motivnamen gelöscht.', vocab(word)));
-                } catch (error) {
-                    host.status(error?.message || t('Der Name ließ sich nicht löschen.'), true);
-                }
-            });
-            wrap.append(row, bin);
-        };
         if (pick && field) {
             pickMount(pick, {
+                within: photoWindow,
                 draw(menu) {
-                    /* IN BLOCKS, AS THE MEASURING MENU HAS THEM (25.12.2026;
-                       titlegroups.js says which word stands where). From
-                       15.11.2026 on it had two columns, Makro and Mikro, each
-                       by the alphabet — good while Mikro was short, and with
-                       forty names an ascus stood between cap and stem. Four
-                       grounds side by side: Makro · the general micro names
-                       and one's own · the cup fungi and the hyphae · the
-                       Basidiomyceten, their parts under one head in two
-                       columns. */
-                    const blocks = titleGroups(measureStyle);
-                    const make = (cls, into) => {
-                        const el = document.createElement('span');
-                        el.className = cls;
-                        into.append(el);
-                        return el;
-                    };
-                    const fill = (rows, { words }) => {
-                        for (const w of words) {
-                            const row = pickRow(rows, 'word:' + w, vocab(w));
-                            if (titleOwn(w)) titleBin(row, w);
-                        }
-                    };
-                    const columns = make('photo-pick-columns is-titles', menu);
-                    const parts = blocks.filter((b) => b.within);
-                    for (const keys of [['all', 'macro'], ['micro', 'general', 'rest'], ['asco', 'hyphae']]) {
-                        const here = blocks.filter((b) => !b.within && keys.includes(b.key));
-                        if (!here.length) continue;
-                        const stack = make('photo-pick-stack', columns);
-                        for (const block of here) {
-                            const column = make('photo-pick-column', stack);
-                            if (block.key !== 'all') pickRow(column, null, block.head);
-                            // The words in a box of their own, which pickFold may break into columns below the head.
-                            fill(make('photo-pick-rows', column), block);
-                        }
-                    }
-                    if (parts.length) {
-                        const column = make('photo-pick-column', columns);
-                        pickRow(column, null, parts[0].within);
-                        const box = make('photo-pick-parts', column);
-                        for (const block of parts) {
-                            const part = make('photo-pick-part', box);
-                            pickRow(part, null, block.head);
-                            fill(part, block);
-                        }
-                    }
-                    if (!columns.childElementCount) columns.remove();
                     /* NO „NAMEN ENTFERNEN" (15.11.2026: „ein Bild
                        kann nicht ohne haben … jedes Bild braucht einen
                        Motivnamen"): the menu only ever swaps a name. */
-                    pickRow(menu, null, '');
-                    pickRow(menu, 'own', t('Eigener Name …'));
+                    titleMenuDraw(menu, measureStyle, host.status);
                     // The words' rows answer to the name as it stands.
                     pick.dataset.chosen = 'word:' + vocabStored(field.value);
                 },
                 async choose(value) {
                     if (value.startsWith('word:')) return setTitle(value.slice(5));
-                    const typed = (await prompt({
-                        title: t('Motivname'),
-                        text: t('Was zeigt das Foto? Zum Beispiel „Hauptmotiv", „Sporen" oder „Schnittbild".'),
-                        value: vocab(field.value),
-                        button: t('Übernehmen'),
-                    }))?.trim().slice(0, 120);
-                    // „Spores" typed is the stored „Sporen" (vocabulary.js) — one name, whichever word one knows.
-                    const word = typed === undefined ? undefined : vocabStored(typed);
-                    if (word === undefined || word === '') return;
-                    /* A NAME OF ONE'S OWN NAMES ITS COLUMN
-                       (15.11.2026: „wer einen eigenen Namen angibt, muss
-                       entscheiden, ob Makro oder Mikro"). It joins that list
-                       of the account (Einstellungen → Messen) and stands in
-                       the menu from then on. Without the answer the name is
-                       not taken — the decision is the point. A name one of
-                       the lists already holds asks nothing. */
-                    const listed = [...(measureStyle.photo_titles_macro ?? []), ...(measureStyle.photo_titles_micro ?? [])]
-                        .some((w) => w.toLowerCase() === word.toLowerCase());
-                    if (!listed && (measureStyle.photo_titles_macro || measureStyle.photo_titles_micro)) {
-                        const kind = await choose({
-                            title: t('Makro oder Mikro?'),
-                            text: t('„%s" kommt in deine Motivnamen. In welche Spalte gehört er?', vocab(word)),
-                            options: [
-                                { value: 'macro', label: t('Makro'), hint: t('Ein Foto vom Pilz oder von seinen Teilen, ohne Mikroskop.') },
-                                { value: 'micro', label: t('Mikro'), hint: t('Ein Foto durch das Mikroskop.') },
-                            ],
-                        });
-                        if (!kind) return;
-                        try {
-                            const answer = await request('measure_style.php', { method: 'POST', body: JSON.stringify({ photo_title: { name: word, kind } }) });
-                            for (const key of ['photo_titles', 'photo_titles_macro', 'photo_titles_micro']) {
-                                if (answer.measure_style?.[key]) measureStyle[key] = answer.measure_style[key];
-                            }
-                        } catch (error) {
-                            // The picture keeps its name all the same; only the list did not learn it.
-                            host.status(error?.message || t('Der Name ließ sich nicht in deine Motivnamen aufnehmen.'), true);
-                        }
-                    }
-                    setTitle(word);
+                    const word = await titleOwnAsk(field.value, measureStyle, host.status);
+                    if (word !== null) setTitle(word);
                 },
             });
             field.addEventListener('input', titlePickLabel);
@@ -14326,6 +13993,7 @@ export function mountPhotoWindow(host) {
         const pick = document.getElementById('photo-scale-pick');
         if (pick) {
             pickMount(pick, {
+                within: photoWindow,
                 draw(menu) {
                     const presets = presetList();
                     const devices = presetDevices(presets);
@@ -14416,6 +14084,7 @@ export function mountPhotoWindow(host) {
         const pick = document.getElementById('photo-medium-pick');
         if (pick) {
             pickMount(pick, {
+                within: photoWindow,
                 draw(menu) {
                     const subject = measureSubject();
                     if (subject === null || !scaleMayEdit()) return;
@@ -19237,22 +18906,6 @@ export function mountPhotoWindow(host) {
     });
 
     /**
-     * Delete a cloud recording — in the storage and here.
-     *
-     * THE QUESTION SAYS WHAT HAPPENS, not merely "really?". And it can say
-     * something reassuring, because it was measured (19.08.2026): pCloud
-     * answers deletefile with isdeleted:true and keeps the file in its own
-     * trash. So this is not the one-way street that deleting a voucher photo
-     * is — and the two questions must not sound alike, or the harmless one
-     * teaches you to click the other away too.
-     *
-     * PER CLOUD since every cloud takes pictures (26.09.2026): Drive and
-     * OneDrive keep a trash as pCloud does (storage_file_delete), S3 has
-     * none — there the question must not promise one.
-     */
-    const CLOUD_TRASH_KEEPERS = { pcloud: 'pCloud', gdrive: 'Google Drive', onedrive: 'OneDrive' };
-
-    /**
      * Fetch the recording itself into the window.
      *
      * The preview is there in an instant and covers most looking; this is for
@@ -19337,15 +18990,8 @@ export function mountPhotoWindow(host) {
         const f = cloudInWindow;
         if (!f) return;
 
-        const keeper = CLOUD_TRASH_KEEPERS[f.provider || 'pcloud'];
-        if (!await confirm({
-            title: t('Foto löschen?'),
-            text:  keeper
-                ? t('„%s" wird in der Cloud gelöscht. %s legt es in seinen Papierkorb, dort lässt es sich noch zurückholen — hier ist es sofort weg.', f.name, keeper)
-                : t('„%s" wird in deinem S3-Speicher gelöscht. Dort gibt es keinen Papierkorb — es ist danach für immer weg, dort und hier.', f.name),
-            button: t('Löschen'),
-            danger: true,
-        })) return;
+        // Where it is gone and where not: picturedelete.js, which asks for several photos too.
+        if (!await confirm(deleteQuestion([{ kind: 'cloud', obj: f }]))) return;
 
         const pointId = host.pointId();
         const place = galleryPlace(`cloud:${f.id}`);
@@ -19378,12 +19024,7 @@ export function mountPhotoWindow(host) {
         // THERE IS NO TRASH FOR PHOTOS, and that is why the question stands
         // here. An image in the trash keeps occupying space; a trash that does
         // not free the quota would be none. So gone means gone.
-        if (!await confirm({
-            title: t('Foto löschen?'),
-            text:  t('Das Foto wird sofort entfernt. Es gibt dafür keinen Papierkorb.'),
-            button: t('Löschen'),
-            danger: true,
-        })) return;
+        if (!await confirm(deleteQuestion([{ kind: 'photo', obj: f }]))) return;
 
         const place = galleryPlace(`photo:${f.id}`);
         // Kept BEFORE closing: the Fundbrowser may open the next picture
@@ -19410,6 +19051,25 @@ export function mountPhotoWindow(host) {
     /** The picture standing in the window as the gallery keys it („photo:63", „cloud:17"), or null. */
     const pictureKey = () => (photoInWindow ? `photo:${photoInWindow.id}`
         : cloudInWindow ? `cloud:${cloudInWindow.id}` : null);
+
+    /* PICTURES ARE ABOUT TO GO, several at once (picturepick.js, remove): in
+       the Fundbrowser this window stands open beside the gallery, and the
+       picture in it may be one of them. It goes over to the next one that
+       stays — before the deletion, so a measure still waiting to be stored is
+       stored while there is something to store it at. None left, it closes. */
+    document.addEventListener('picturesgo', (e) => {
+        const key = pictureKey();
+        if (!photoWindow.open || key === null || !e.detail.keys.includes(key)) return;
+        const gallery = document.querySelector(`[data-picture="${CSS.escape(key)}"]`)?.closest('.photo-gallery');
+        const all = [...(gallery?.querySelectorAll('[data-picture]') ?? [])];
+        const at = all.findIndex((el) => el.dataset.picture === key);
+        const stays = (el) => !e.detail.keys.includes(el.dataset.picture);
+        // First among those in sight — where a menu shows one name's pictures, that name's.
+        const seen = (el) => el.getClientRects().length > 0;
+        const row = [...all.slice(at + 1), ...all.slice(0, at).reverse()].filter(stays);
+        const next = row.find(seen) ?? row[0];
+        if (next) next.querySelector('img, a')?.click(); else photoWindow.close();
+    });
 
     /* The zoom of the picture standing, out and back in — the Fundbrowser
        keeps it per find with the picture (finds.js, keptPicture). */

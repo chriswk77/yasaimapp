@@ -9003,8 +9003,22 @@ return [
         => 'The first file is named: %s. Photos that come to the same name get a number behind it.',
     '%d Fotos exportieren'
         => 'Export %d photos',
-    'Jedes Foto wird als eigene Datei heruntergeladen, mit deiner Bearbeitung. Die Originale bleiben, wie sie sind.'
-        => 'Every photo is downloaded as a file of its own, with your edit. The originals stay as they are.',
+    'Die Fotos werden mit deiner Bearbeitung heruntergeladen. Die Originale bleiben, wie sie sind.'
+        => 'The photos are downloaded with your edits. The originals stay as they are.',
+    'Wie möchtest du die Fotos bekommen?'
+        => 'How would you like to get the photos?',
+    'Alle in einer ZIP-Datei'
+        => 'All in one ZIP file',
+    'Du speicherst nur einmal. Ein Doppelklick auf die Datei packt die Fotos aus.'
+        => 'You save only once. A double click on the file unpacks the photos.',
+    'Jedes Foto einzeln'
+        => 'Every photo by itself',
+    'Je nach Einstellung fragt dein Browser bei jedem Foto, wohin es soll.'
+        => 'Depending on its settings, your browser asks for every photo where it should go.',
+    'Abgebrochen. Es wurde nichts heruntergeladen.'
+        => 'Stopped. Nothing was downloaded.',
+    'Abgebrochen. Nur ein Teil der Fotos wurde heruntergeladen.'
+        => 'Stopped. Only part of the photos was downloaded.',
     'Maßstabsbalken'
         => 'Scale bar',
     'Was steht auf dem Foto?'
@@ -10855,8 +10869,38 @@ return [
         => 'Identification — web links and finds for the name',
 
     // Choosing photos in the gallery: move, name, medium, scale at once (picturepick.js, picture_move.php, 03.12.2026)
-    'Mehrere Fotos auswählen, um sie gemeinsam zu benennen, zu exportieren oder zu verschieben'
-        => 'Choose several photos to name, export or move them together',
+    'Mehrere Fotos auswählen, um sie gemeinsam zu benennen, zu exportieren, zu verschieben oder zu löschen'
+        => 'Choose several photos to name, export, move or delete them together',
+    '%d Fotos löschen?'
+        => 'Delete %d photos?',
+    'Die Fotos werden auch in deiner Cloud gelöscht. %s legt sie in seinen Papierkorb. Dort kannst du sie noch zurückholen, hier sind sie sofort weg.'
+        => 'The photos are deleted in your cloud as well. %s puts them into its trash. You can still bring them back from there, here they are gone at once.',
+    'Fotos in deinem S3-Speicher sind danach für immer weg. Dort gibt es keinen Papierkorb.'
+        => 'Photos in your S3 storage are gone for good afterwards. There is no trash there.',
+    'Belegfotos werden sofort entfernt. Für sie gibt es keinen Papierkorb.'
+        => 'Voucher photos are removed at once. There is no trash for them.',
+    'Auf dem Foto liegen Messungen. Sie gehen mit verloren.'
+        => 'The photo holds measurements. They are lost with it.',
+    'Auf einem dieser Fotos liegen Messungen. Sie gehen mit verloren.'
+        => 'One of these photos holds measurements. They are lost with it.',
+    'Auf %d dieser Fotos liegen Messungen. Sie gehen mit verloren.'
+        => '%d of these photos hold measurements. They are lost with them.',
+    '1 ausgewähltes Foto hat jemand anderes aufgenommen. Es bleibt.'
+        => 'Somebody else took 1 of the chosen photos. It stays.',
+    '%d der ausgewählten Fotos hat jemand anderes aufgenommen. Sie bleiben.'
+        => 'Somebody else took %d of the chosen photos. They stay.',
+    'Diese Fotos gehören dir nicht'
+        => 'These photos are not yours',
+    'Jemand anderes hat sie aufgenommen. Löschen kann ein Foto nur, wer es gemacht hat.'
+        => 'Somebody else took them. Only whoever took a photo can delete it.',
+    '%d von %d gelöscht …'
+        => '%d of %d deleted …',
+    '%d von %d Fotos gelöscht. Die anderen sind noch ausgewählt, versuche es noch einmal.'
+        => '%d of %d photos deleted. The others are still ticked, try again.',
+    '%d Fotos gelöscht.'
+        => '%d photos deleted.',
+    'Ersetzt das Medium, das bisher an den Fotos steht.'
+        => 'Replaces the medium the photos have had so far.',
     'Abwählen'
         => 'Untick',
     'Mehrere Fotos auswählen'
@@ -10923,8 +10967,8 @@ return [
         => 'What you choose here applies to all chosen photos. Whatever says “Leave as it is” stays as it is.',
     'Nicht ändern'
         => 'Leave as it is',
-    'Nicht ändern — Vorlagen legst du in der Verwaltung unter „Mikroskop“ an'
-        => 'Leave as it is — you create presets in the administration under “Microscope”',
+    'Vorlagen legst du in der Verwaltung unter „Mikroskop“ an'
+        => 'You create presets in the administration under “Microscope”',
     'In einen anderen Fund verschieben'
         => 'Move into another find',
     'Nichts ausgewählt'

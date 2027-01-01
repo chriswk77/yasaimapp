@@ -451,9 +451,16 @@ export function mountPhotoGallery(host) {
     let galleryPoint = null;
 
     /* „AUSWÄHLEN" (03.12.2026, picturepick.js): several pictures ticked, and
-       moved into another find, exported, or given one name, medium or scale. On
+       moved into another find, exported, deleted, or given one name, medium or scale. On
        one's own find, where one may tend the pictures — the move asks the
        server for one's own finds on both sides anyway. */
+    const picturesOut = (point, keys) => {
+        const gone = new Set(keys);
+        point.photos = (point.photos ?? []).filter((f) => !gone.has('photo:' + f.id));
+        if (cloudFilesShown.pointId === point.id) {
+            cloudFilesShown.files = cloudFilesShown.files.filter((f) => !gone.has('cloud:' + f.id));
+        }
+    };
     const pick = mountPicturePick({
         gallery: photoFields.gallery,
         // Where the switch stands when no picture carries a name and no heading is drawn.
@@ -473,17 +480,22 @@ export function mountPhotoGallery(host) {
             return list.find((f) => f.id === Number(id)) ?? null;
         },
         redraw: () => { if (galleryPoint) drawPhotoGallery(galleryPoint); },
+        /* Deleted: out of the lists the page holds, and the gallery drawn from
+           what is left — the same object, which the viewer and the
+           Fundbrowser's own list read too (finds.js, syncStage). */
+        deleted(keys, pointId) {
+            const from = galleryPoint;
+            if (!from || from.id !== pointId || keys.length === 0) return;
+            picturesOut(from, keys);
+            drawPhotoGallery(from);
+        },
         /* The pictures went: out of this find's lists at once, and both finds
            fetched afresh where the page holds them — the tile, the counts and
            the next opening of the other find show where they are now. */
         async moved(keys, toId) {
             const from = galleryPoint;
             if (!from || keys.length === 0) return;
-            const gone = new Set(keys);
-            from.photos = (from.photos ?? []).filter((f) => !gone.has('photo:' + f.id));
-            if (cloudFilesShown.pointId === from.id) {
-                cloudFilesShown.files = cloudFilesShown.files.filter((f) => !gone.has('cloud:' + f.id));
-            }
+            picturesOut(from, keys);
             for (const id of [from.id, toId]) {
                 if (!state.points.has(id)) continue;
                 try {
