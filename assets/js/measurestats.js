@@ -1336,6 +1336,8 @@ export function boxDensity(m, n, tr = t) {
  * holds; the angle drops out, both kinds were counted in the same slice.
  * „L/l", slash and no spaces (the same day): L the lamellae, l
  * the lamellulae, as keys abbreviate them.
+ * Each line carries its `key` — the kind's, or 'ratio' — so a plate can leave
+ * one out (plateparts.js, valuesRows).
  * `askew` says how many sectors lie past 35° of tilt — the window notes it.
  */
 export function sectorSummary(sectors, tr = t) {
@@ -1346,15 +1348,15 @@ export function sectorSummary(sectors, tr = t) {
             .map((m) => sectorTakenRound(m, m[kind.key].length));
         if (rounds.length === 0) continue;
         const avg = Math.round(rounds.reduce((a, v) => a + v, 0) / rounds.length);
-        lines.push(rounds.length >= 2
+        lines.push({ key: kind.key, text: rounds.length >= 2
             ? tr('%s: Ø ≈ %d (%d–%d), N = %d', kind.name(tr), avg, Math.min(...rounds), Math.max(...rounds), rounds.length)
-            : tr('%s: ≈ %d, N = 1', kind.name(tr), avg));
+            : tr('%s: ≈ %d, N = 1', kind.name(tr), avg) });
     }
     const both = withSlice.filter((m) => (m.count ?? []).length > 0 && (m.lamellulae ?? []).length > 0);
     if (both.length > 0) {
         const lamellae = both.reduce((a, m) => a + m.count.length, 0);
         const lamellulae = both.reduce((a, m) => a + m.lamellulae.length, 0);
-        lines.push(tr('L/l ≈ 1 : %s', (lamellulae / lamellae).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })));
+        lines.push({ key: 'ratio', text: tr('L/l ≈ 1 : %s', (lamellulae / lamellae).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })) });
     }
     const askew = withSlice.filter((m) => (sectorShape(m.points)?.tilt ?? 0) > 35).length;
     return { lines, askew };
@@ -1388,8 +1390,8 @@ export function countMeasures(sources, label) {
  */
 export function countLines(sources, label, tr = t, mark = null) {
     const found = rowsMarked(countMeasures(sources, label), mark);
-    const lines = sectorSummary(found.filter((r) => r.m.type === 'sector').map((r) => r.m), tr).lines.map((text) => ({ text, named: true }));
-    for (const r of found) if (r.m.type === 'box') lines.push({ text: boxLine(r.m, (r.m.count ?? []).length, tr), named: false });
+    const lines = sectorSummary(found.filter((r) => r.m.type === 'sector').map((r) => r.m), tr).lines.map((line) => ({ ...line, named: true }));
+    for (const r of found) if (r.m.type === 'box') lines.push({ key: 'box', text: boxLine(r.m, (r.m.count ?? []).length, tr), named: false });
     return lines;
 }
 

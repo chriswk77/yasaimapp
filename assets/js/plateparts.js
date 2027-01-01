@@ -877,12 +877,28 @@ function valueParts(item, pics) {
  *  without it the first part read as a fourth line of the spores. A row
  *  carries `gap`, the air before it in lines — a whole one under the
  *  structure, PART_GAP between two parts, so each stands as its own.
- *  Both renderers read it, the editor's and the print's. */
+ *  Both renderers read it, the editor's and the print's.
+ *
+ *  WHAT IS LEFT OUT (01.01.2027: „bei anderen Messungen, Basidien,
+ *  Zystiden, wird das oftmals nicht angegeben … nur den reinen
+ *  Durchschnittswert anzuzeigen, ohne den Q-Wert", and for the lamellae „ob
+ *  ich nur den Quotienten anzeigen will oder auch die Zählung an sich"):
+ *  item.without names it — 'q', and of a cap's counts 'count', 'lamellulae',
+ *  'ratio' (sectorSummary). Named by what goes and not by what stays, so a
+ *  plate of before shows what it always showed. Q goes from every line at
+ *  once: a text without it at the average but with its span above would say
+ *  it after all. */
 export const PART_GAP = .5;
+
+/** What of a layer's counts can be left out: the kinds and the ratio, as far as the series holds them. */
+export function countKeysOf(pics, layer, mark = null) {
+    return countLines(sourcesOf(pics), layer, plateT, mark).map(l => l.key).filter(key => key !== 'box');
+}
 
 export function valuesRows(item, rows, pics = null) {
     const name = seriesWord(item, vocab);
-    const lines = valueLines(rows, plateT).filter(l => item.lines.includes(l.key));
+    const without = item.without ?? [];
+    const lines = valueLines(without.includes('q') ? rows.map(r => ({ ...r, Q: null })) : rows, plateT).filter(l => item.lines.includes(l.key));
     // Spread and outliers after the classic lines — without N, the Q line has it (spreadText).
     const spread = item.lines.includes('spread') ? spreadText(rows, false, plateT) : '';
     if (spread) lines.push({ text: spread });
@@ -915,7 +931,7 @@ export function valuesRows(item, rows, pics = null) {
            a layer's name before them said „Lamellen: Lamellen: …". Only a
            frame's line, which says no kind, takes the name where it opens
            the text. */
-        countLines(sourcesOf(pics), item.layer, plateT, typeof item.mark === 'string' ? item.mark : null).forEach(({ text, named }, i) => {
+        countLines(sourcesOf(pics), item.layer, plateT, typeof item.mark === 'string' ? item.mark : null).filter(l => !without.includes(l.key)).forEach(({ text, named }, i) => {
             const r = row(text, i === 0 && out.length > 0 ? 1 : 0);
             if (i === 0 && out.length === 0 && item.name && !named) r.lead = name + ': ';
             out.push(r);

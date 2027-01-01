@@ -230,6 +230,14 @@ check(plate_block(['kind' => 'plot', 'layer' => 'Sporen', 'part' => ' Keimporus 
 check(plate_value_lines(['part:Keimporus', 'mean', 'part:Keimporus', 'range', 'part:', 'nonsense', 7])
       === ['range', 'mean', 'part:Keimporus'],
     'a values text keeps its lines in their order and each part once after them');
+// What a values text leaves out (01.01.2027) — and what the next one of the layer starts with.
+$leaving = static fn(mixed $without): array => plate_clean(['pages' => [['root' => ['t' => 'cell', 'info' => ['fields' => ['name']],
+    'items' => [['kind' => 'values', 'layer' => 'Basidien', 'lines' => ['mean'], 'without' => $without]]]]]], [])['pages'][0]['root']['items'][0];
+check($leaving(['ratio', 'nonsense', 'q', 7])['without'] === ['q', 'ratio'] && !isset($leaving([])['without']) && !isset($leaving('q')['without']),
+    'a values text keeps what it leaves out, and says nothing where that is nothing');
+check(plate_hand_clean(['values' => ['without' => ['Basidien' => ['q', 'nonsense'], 'Sporen' => [], 'Lamellen' => ['count', 'lamellulae']]]])['values']['without']
+      === ['Basidien' => ['q'], 'Lamellen' => ['count', 'lamellulae']] && !isset(plate_hand_clean(['values' => ['without' => []]])['values']['without']),
+    'the hand keeps it per layer');
 check($blocks[2]['block'] === null && $blocks[2]['items'] === [],
     'a picture wins over a block; a values text without a layer is dropped');
 

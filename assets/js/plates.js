@@ -47,7 +47,7 @@ import { subjectGroups } from './gallerysort.js';
 import {
     detailLabels, DETAIL_GAP, notePtOf, PT_MM, LINE_ITEM, LINE_TILE, BOX_PAD_X, BOX_PAD_Y, TILE_PAD, clamp, esc,
     load, loadAnew, loadFor, picView, pictureOf, measureBack, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, creditOf, creditGeometry, pictureCredit, rowCredit, pictureMarks, rowMediaLabel, rowLabelSubs, rowLabel, rowWord, drawMedia, detailsHtml,
-    ROW_AIR_MIN_CROP, labelShortens, seriesHeld, partsOf, cropsOf, countsOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, keyingRows, blockPlotInner, plotEvenSize, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, ROW_PAD_THIN, EDGE_MM,
+    ROW_AIR_MIN_CROP, labelShortens, seriesHeld, partsOf, cropsOf, countsOf, countKeysOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, keyingRows, blockPlotInner, plotEvenSize, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, ROW_PAD_THIN, EDGE_MM,
     inkFor, softRect, softWanted, softStrength, writeOnCanvas, rowWriting, SOFT_FEATHER, SOFT_FEATHER_Y, SOFT_BLUR,
 } from './plateparts.js';
 import { valueLines, CROP_LAYER, cropBlock } from './measurestats.js';
@@ -146,6 +146,8 @@ const content = c => ({ pic: c.pic, z: c.z, cx: c.cx, cy: c.cy, bar: c.bar, barO
    09.11.2026) — is a fourth line one ticks; a new values text starts
    with the classic three, as the books print them. */
 const VALUE_KEYS = ['range', 'qn', 'mean', 'spread'];
+// What a values text may leave out (plateparts.js, valuesRows), in the server's order (plates.php, PLATE_WITHOUT).
+const WITHOUT_KEYS = ['q', 'count', 'lamellulae', 'ratio'];
 const valuesNew = (layer, mark, pt = 9) => ({ kind: 'values', layer, mark, lines: ['range', 'qn', 'mean'], name: true, pt, ground: 'none' });
 
 /**
@@ -320,6 +322,15 @@ export function mountPlates(host) {
         }
         // A values text keeps which of the three lines it shows — its parts are its layer's.
         if (kind === 'values' && Array.isArray(now.lines)) now.lines = now.lines.filter(k => VALUE_KEYS.includes(k));
+        /* WHAT IS LEFT OUT IS KEPT PER LAYER (01.01.2027): basidia go without
+           Q, spores never — one memory for all would take the spores' Q along
+           with the basidia's. */
+        if (kind === 'values') {
+            const without = { ...(hand0.without ?? {}) };
+            if (from.without?.length > 0) without[from.layer] = from.without;
+            else delete without[from.layer];
+            if (Object.keys(without).length > 0) now.without = without;
+        }
         const hand = plateStyle().hand ?? {};
         if (JSON.stringify(hand[kind] ?? {}) === JSON.stringify(now)) return;
         remember('hand', { ...hand, [kind]: now });
@@ -3982,11 +3993,15 @@ export function mountPlates(host) {
     /** A new values text of a series — its part measures ticked from the
      *  start: ONE values text says the structure and its parts (07.10.2026). */
     function valuesFor(layer, mark) {
-        const { lines, ...hand } = handOf('values');
+        const { lines, without, ...hand } = handOf('values');
         const item = { ...valuesNew(layer, mark, plateStyle().values_pt), ...hand };
         // The three lines as last ticked, in their order; the parts always — they are this layer's.
         const three = Array.isArray(lines) ? VALUE_KEYS.filter(k => lines.includes(k)) : item.lines;
         item.lines = [...three, ...partsOf(pics, layer, mark).map(p => 'part:' + p)];
+        // As last left out for this layer — but never all there is: a cap with its lamellae alone counted has no ratio to show instead.
+        const counts = countKeysOf(pics, layer, mark);
+        const out = (without?.[layer] ?? []).filter(key => key === 'q' || !counts.every(k => without[layer].includes(k)));
+        if (out.length > 0) item.without = out;
         return item;
     }
 
@@ -5041,13 +5056,31 @@ export function mountPlates(host) {
             // The structure's three lines, then one per part measure of the layer.
             const partKeys = [...new Set([...partsOf(pics, d.layer, d.mark).map(p => 'part:' + p), ...d.lines.filter(k => k.startsWith('part:'))])];
             const order = [...VALUE_KEYS, ...partKeys];
-            // A layer that is only counted has no lengths to choose among: its lines are the counts' (countLines).
-            if (rowsOf(pics, d.layer).length > 0 || partKeys.length > 0) ticks(t('Welche Zeilen'),
-                [['range', t('Länge × Breite, mit Bereich')], ['qn', t('Q und Anzahl')], ['mean', t('Durchschnitt')],
-                 ['spread', t('Streuung und Ausreißer')],
-                 ...partKeys.map(k => [k, vocab(k.slice(5))])],
-                key => d.lines.includes(key),
-                (key, on) => { d.lines = order.filter(k => (k === key ? on : d.lines.includes(k))); });
+            // A layer that is only counted has no lengths to choose among: its lines are the counts' (countLines, countKeysOf).
+            const gone = (key) => (d.without ?? []).includes(key);
+            const leave = (key, out) => {
+                const now = [...(d.without ?? []).filter(k => k !== key), ...(out ? [key] : [])];
+                // Absent where nothing is left out, as the server keeps it (plates.php) — the autosave compares the two as text.
+                if (now.length > 0) d.without = WITHOUT_KEYS.filter(k => now.includes(k));
+                else delete d.without;
+            };
+            const measured = rowsOf(pics, d.layer).length > 0 || partKeys.length > 0;
+            const counts = countKeysOf(pics, d.layer, d.mark);
+            const countNames = { count: t('Anzahl der Lamellen'), lamellulae: t('Anzahl der Lamelletten'), ratio: t('Verhältnis L/l') };
+            if (measured || counts.length > 0) ticks(t('Welche Zeilen'),
+                [...(measured ? [['range', t('Länge × Breite, mit Bereich')], ['qn', gone('q') ? t('Anzahl') : t('Q und Anzahl')], ['mean', t('Durchschnitt')],
+                    ['spread', t('Streuung und Ausreißer')]] : []),
+                 ...partKeys.map(k => [k, vocab(k.slice(5))]),
+                 ...counts.map(k => [k, countNames[k]])],
+                key => (key in countNames ? !gone(key) : d.lines.includes(key)),
+                (key, on) => {
+                    if (key in countNames) leave(key, !on);
+                    else d.lines = order.filter(k => (k === key ? on : d.lines.includes(k)));
+                });
+            // Q with every number or with none — only where the layer has one.
+            if (rowsFor(pics, d, styleNow()).some(r => r.Q != null)) {
+                selBox.append(switchQuestion(t('Mit Q-Wert'), !gone('q'), on => leave('q', !on)));
+            }
             selBox.append(switchQuestion(t('Mit dem Namen davor'), !!d.name, on => { d.name = on; }));
         }
         if (kind === 'plot') {

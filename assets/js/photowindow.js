@@ -15275,9 +15275,9 @@ export function mountPhotoWindow(host) {
            — then a line per counting frame, and last, quietly, where a cap
            lies very askew. Each sector's tile below leads to it. */
         const { lines, askew } = sectorSummary(rows.filter((r) => r.m.type === 'sector').map((r) => r.m));
-        for (const words of lines) {
+        for (const { text } of lines) {
             const line = document.createElement('div');
-            line.textContent = words;
+            line.textContent = text;
             box.append(line);
         }
         for (const r of rows) {

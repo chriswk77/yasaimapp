@@ -63,7 +63,8 @@
  *             cleaned like notes — the same picture twice shows two layers
  *   item  {kind: 'text', s, x, y, pt, ground, groundOpacity}
  *         {kind: 'info', x, y, …details}
- *         {kind: 'values', layer, lines: ['range'|'qn'|'mean'|'spread'…], name, x, y, pt, ground, groundOpacity, straight}
+ *         {kind: 'values', layer, lines: ['range'|'qn'|'mean'|'spread'…], name, x, y, pt, ground, groundOpacity, straight, without}
+ *           without: what it leaves out (PLATE_WITHOUT); absent where nothing
  *         {kind: 'keying', key_id, show: 'both'|'path'|'remark', label: 'both'|'book'|'key', x, y, pt, ground, groundOpacity}
  *           — a keying way of the find (point_keyings.php), named by the key it ends in
  *   details {fields: [key…], labels, flow: 'lines'|'one', pt, ground, groundOpacity}
@@ -134,6 +135,9 @@ const PLATE_CORNERS   = ['br', 'bl', 'tr', 'tl', 'off'];
 const PLATE_GROUNDS   = ['none', 'white', 'black', 'soft'];
 const PLATE_BLOCKS    = ['plot', 'row'];
 const PLATE_LINES     = ['range', 'qn', 'mean', 'spread'];
+// What a values text may leave out: Q from every line, a cap's counts, their ratio (01.01.2027; plateparts.js, valuesRows).
+// photos.php, plate_hand_clean, keeps the same list for the next text of the layer.
+const PLATE_WITHOUT   = ['q', 'count', 'lamellulae', 'ratio'];
 const PLATE_SORTS     = ['L', 'B', 'Q'];
 /* THE DETAILS A FIELD MAY SHOW, by key — the JavaScript twin is
    PLATE_DETAILS in assets/js/plates.js, which carries the labels and
@@ -350,6 +354,8 @@ function plate_node(mixed $n, int $depth, array $pictures, int &$cells): array
             if ($layer === null) {
                 continue;
             }
+            // Absent where nothing is left out, as the editor keeps it: the autosave compares the two as text.
+            $without = array_values(array_intersect(PLATE_WITHOUT, is_array($item['without'] ?? null) ? $item['without'] : []));
             $items[] = [
                 'kind'   => 'values',
                 'layer'  => $layer,
@@ -362,7 +368,7 @@ function plate_node(mixed $n, int $depth, array $pictures, int &$cells): array
                 'groundOpacity' => plate_ground_opacity($item),
                 'straight' => is_bool($item['straight'] ?? null) ? $item['straight'] : null,
                 'mark'   => plate_mark($item['mark'] ?? null),
-            ] + plate_item_box($item);
+            ] + plate_item_box($item) + ($without === [] ? [] : ['without' => $without]);
             continue;
         }
         /* NOTHING ELSE LIES ON A CELL — the free text went on 09.11.2026

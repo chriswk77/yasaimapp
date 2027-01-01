@@ -16,7 +16,7 @@
 // What the geometry measures its words with — half the size per letter, as good as any here.
 globalThis.document ??= { createElement: () => ({ getContext: () => ({ font: '', measureText: (s) => ({ width: 50 * String(s).length }) }) }) };
 
-import { commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName } from '../assets/js/plateparts.js';
+import { commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName, valuesRows, countKeysOf } from '../assets/js/plateparts.js';
 
 let failed = 0;
 function check(b, what) {
@@ -122,6 +122,19 @@ check(namedRow({ mark: '=Spores without perispore' }) === 'Spores without perisp
 check(namedRow({ mark: 'without perispore' }, ['without perispore']) === 'Spores without perispore', '… of before too');
 check(namedRow({ mark: '=Spores large', part: 'Keimporus' }, ['Keimporus']).startsWith('Spores large · '), 'its part behind a dot');
 check(blockName({ layer: 'Sporen', mark: '=Spores large' }) === 'Spores large', 'the tile says the same');
+
+console.log('\nWhat a values text leaves out (01.01.2027)');
+const textOf = (d, rows, pics = null) => valuesRows({ layer: 'Basidien', lines: ['range', 'qn', 'mean'], name: false, ...d }, rows, pics).map(r => r.map(x => x.s).join(''));
+const basidia = [[30, 8], [34, 9], [32, 10]].map(([L, B]) => ({ L, B, Q: L / B }));
+const withQ = textOf({}, basidia), noQ = textOf({ without: ['q'] }, basidia);
+check(withQ[1].startsWith('Q = ') && withQ[2].includes('Q ≈') && noQ.length === 3 && !noQ.join().includes('Q'), `Q goes from every line: ${noQ.join(' | ')}`);
+check(noQ[1] === 'N = 3' && noQ[2] === withQ[2].split(' · ')[0], 'the count and the plain average stay');
+check(!textOf({ without: ['q'] }, basidia.slice(0, 1)).join().includes('Q'), 'a single one too');
+const cap = { type: 'sector', label: 'Lamellen', points: [[1000, 1000], [1400, 1000], [1000, 1400]], arc: [0, 90], count: [[1, 1], [2, 2]], lamellulae: [[3, 3], [4, 4], [5, 5]] };
+const capPics = new Map([['c1', { measures: [cap], scale: null }]]);
+const counted = (without) => textOf({ layer: 'Lamellen', without }, [], capPics);
+check(countKeysOf(capPics, 'Lamellen').join() === 'count,lamellulae,ratio', 'a cap offers its two counts and the ratio');
+check(counted([]).length === 3 && counted(['count', 'lamellulae']).join() === 'L/l ≈ 1 : 1,5' && counted(['ratio']).length === 2, `the ratio alone, or the counts alone: ${counted([]).join(' | ')}`);
 
 console.log(failed === 0 ? '\nAll good.' : `\n${failed} check(s) failed.`);
 process.exit(failed === 0 ? 0 : 1);

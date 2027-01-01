@@ -8271,6 +8271,14 @@ return [
         => 'Length × breadth, with range',
     'Q und Anzahl'
         => 'Q and count',
+    'Mit Q-Wert'
+        => 'With Q value',
+    'Anzahl der Lamellen'
+        => 'Number of lamellae',
+    'Anzahl der Lamelletten'
+        => 'Number of lamellulae',
+    'Verhältnis L/l'
+        => 'Ratio L/l',
     'Streuung und Ausreißer'
         => 'Spread and outliers',
     // measurestats.js, spreadText (09.11.2026)

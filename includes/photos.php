@@ -2299,6 +2299,18 @@ function plate_hand_clean(mixed $h): array
             // The three of every layer, in their order; part lines are a layer's own.
             $o['lines'] = array_values(array_intersect(['range', 'qn', 'mean', 'spread'], $h['values']['lines']));
         }
+        /* What is left out, per layer (01.01.2027; plates.js, handTake): basidia
+           without Q, spores with it. The list is plates.php's PLATE_WITHOUT. */
+        $without = [];
+        foreach (is_array($h['values']['without'] ?? null) ? $h['values']['without'] : [] as $layer => $keys) {
+            $keys = array_values(array_intersect(['q', 'count', 'lamellulae', 'ratio'], is_array($keys) ? $keys : []));
+            if ($keys !== [] && mb_strlen((string) $layer) <= 120 && count($without) < 40) {
+                $without[$layer] = $keys;
+            }
+        }
+        if ($without !== []) {
+            $o['without'] = $without;
+        }
         $out['values'] = $o + $words($h['values']);
     }
     // A keying way's choices (plates.php, kind 'keying'; 09.11.2026).
