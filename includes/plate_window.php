@@ -195,14 +195,6 @@ function plate_window_render(): void
                             <label class="plate-ink plate-word" data-tip="<?= h(t('Um die ganze Tafel läuft dann eine Linie, so breit und in der Farbe wie die Linien zwischen den Fotos.')) ?>"><input type="radio" name="plate-corner-edge" value="margin"><?= h(t('mit Rand')) ?></label>
                         </span>
                     </fieldset>
-                    <div class="field question plate-inline">
-                        <p class="plate-question"><?= h(t('Schriftgröße der Beschriftungen')) ?></p>
-                        <div class="plate-stepper">
-                            <button type="button" class="button subtle small" id="plate-note-smaller" title="<?= h(t('Kleiner')) ?>">A−</button>
-                            <output id="plate-note-size"></output>
-                            <button type="button" class="button subtle small" id="plate-note-bigger" title="<?= h(t('Größer')) ?>">A+</button>
-                        </div>
-                    </div>
                 </div>
             </aside>
         </div>

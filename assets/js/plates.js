@@ -56,7 +56,7 @@ import { seriesSplit, seriesKey, seriesName, seriesCategory, seriesTicked, serie
 import { mediaLabel } from './media.js';
 import { developEmpty, developThumb } from './develop.js';
 import { renderPage, jpegBytes, pdfBlob, fileBase } from './plateprint.js';
-import { noteLayers, measureLayers, noteShapes, noteSvg } from './plateannot.js';
+import { noteLayers, measureLayers, notesSized, noteShapes, noteSvg } from './plateannot.js';
 import { ARROW_WEIGHTS, arrowWeightOf, arrowWeightSet, arrowTextLook, arrowWordsGrip, textStep } from './measuredraw.js';
 import { subjectIcon } from './subjecticons.js';
 import { edgePatch, edgeOf, edgeModelNow, edgeModelAsked } from './edgefill.js';
@@ -138,7 +138,7 @@ function writingOf(v, keep) {
    server set off the next save, every few seconds (09.11.2026). */
 const bare = (layout) => JSON.parse(JSON.stringify(layout, (k, v) => (k === 'id' || (k === 'credit' && v === 'off') || (k === 'creditLine' && v !== true) ? undefined
     : (k === 'ink' || k === 'soft' || k === 'softBlur') && Array.isArray(v) ? {} : v)));
-const content = c => ({ pic: c.pic, z: c.z, cx: c.cx, cy: c.cy, bar: c.bar, barOver: !!c.barOver, med: c.med ?? 'off', medFull: !!c.medFull, medLine: !!c.medLine, labelLine: !!c.labelLine, labelShort: !!c.labelShort, labelDoubt: !!c.labelDoubt, label: c.label ?? 'off', labelMarks: c.labelMarks ?? [], credit: c.credit ?? 'off', creditLine: !!c.creditLine, ink: c.ink ?? {}, soft: c.soft ?? {}, softBlur: c.softBlur ?? {}, info: c.info, block: c.block, items: c.items, notes: c.notes ?? [], measures: c.measures ?? [], stacked: !!c.stacked });
+const content = c => ({ pic: c.pic, z: c.z, cx: c.cx, cy: c.cy, bar: c.bar, barOver: !!c.barOver, med: c.med ?? 'off', medFull: !!c.medFull, medLine: !!c.medLine, labelLine: !!c.labelLine, labelShort: !!c.labelShort, labelDoubt: !!c.labelDoubt, label: c.label ?? 'off', labelMarks: c.labelMarks ?? [], credit: c.credit ?? 'off', creditLine: !!c.creditLine, ink: c.ink ?? {}, soft: c.soft ?? {}, softBlur: c.softBlur ?? {}, info: c.info, block: c.block, items: c.items, notes: c.notes ?? [], measures: c.measures ?? [], stacked: !!c.stacked, ...(c.notePt ? { notePt: c.notePt } : {}) });
 // All the lines a values text may show — and since 07.10.2026 all of them
 // when it is laid down, the average too („bei den Werten ist der
 // Durchschnitt initial nicht angehakt … dass der angehakt ist, jedenfalls
@@ -274,7 +274,7 @@ export function mountPlates(host) {
         rowCell: ['bar', 'barOver', 'med', 'medFull', 'medLine', 'label', 'labelLine', 'labelShort', 'labelSub', 'credit', 'creditLine', 'ink', 'soft', 'softBlur'],
         plot: ['ground', 'shade', 'shadeInk', 'groundOpacity', 'spread', 'softBlur'],
         inset: ['frame'],
-        pic: ['med', 'medFull', 'label', 'labelShort', 'credit', 'ink', 'soft', 'softBlur'],
+        pic: ['med', 'medFull', 'label', 'labelShort', 'credit', 'ink', 'soft', 'softBlur', 'notePt'],
     };
     const handOf = (kind) => ({ ...(plateStyle().hand?.[kind] ?? {}) });
     const CORNERS = ['tl', 'tr', 'bl', 'br'];
@@ -304,8 +304,8 @@ export function mountPlates(host) {
            NEXT FRIEND'S (28.12.2026). In between stand one's own, whose
            cells know nothing of it — and any click at their label would
            have taken it out of the hand again. What a cell does not say
-           stays as the hand has it. */
-        for (const key of ['credit', 'creditLine']) {
+           stays as the hand has it — the size of the writing too. */
+        for (const key of ['credit', 'creditLine', 'notePt']) {
             if (HAND_KEYS[kind].includes(key) && now[key] === undefined && hand0[key] !== undefined) now[key] = hand0[key];
         }
         /* THE LAST CORNER, KEPT APART FROM ON AND OFF (30.11.2026: „jedes
@@ -664,7 +664,7 @@ export function mountPlates(host) {
         plate = p ?? { id: null, mine: true, may_edit: true, maker: '' };
         const hand = plateStyle();
         layout = p ? JSON.parse(JSON.stringify(p.layout))
-            : { v: 1, gutter: hand.gutter, gutterColor: hand.gutter_color, ...(hand.note_pt ? { notePt: hand.note_pt } : {}),
+            : { v: 1, gutter: hand.gutter, gutterColor: hand.gutter_color,
                 ...(hand.corner > 0 ? { corner: hand.corner, cornerEdge: hand.corner_edge } : {}), pages: [{ root: cellNew() }] };
         layout.pages.forEach(page => adopt(page.root));
         // A new plate is „saved" as its empty page: quiet until something lands on it.
@@ -1323,11 +1323,12 @@ export function mountPlates(host) {
     let unsure = [];
     // Both sides as the editor holds them; numbers to three places, because the server rounds the shares (plates.php, plate_number).
     const canonical = (l) => {
-        // The head in the server's order (plates.php, plate_clean): the editor adds its fields as they are set.
-        const { v, gutter, gutterColor, notePt = null, corner, cornerEdge, pages } = JSON.parse(JSON.stringify(l));
-        const c = { v, gutter, gutterColor, notePt, corner, cornerEdge, pages };
+        const c = JSON.parse(JSON.stringify(l));
+        c.notePt ??= null;
         c.pages.forEach(page => adopt(page.root));
-        return JSON.stringify(bare(c), (k, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v));
+        // By name, not as they stand: the editor adds its fields as they are set, the server writes them in its own order.
+        return JSON.stringify(bare(c), (k, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000
+            : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
     };
     async function unsureSettle() {
         const sent = unsure;
@@ -1784,19 +1785,6 @@ export function mountPlates(host) {
         });
     }
 
-    /* THE WRITING'S SIZE, one for the whole plate (08.10.2026), in the same
-       steps as every other text; unset, it follows the account's text size. */
-    const noteSize = document.getElementById('plate-note-size');
-    for (const [id, dir] of [['plate-note-smaller', -1], ['plate-note-bigger', 1]]) {
-        document.getElementById(id).addEventListener('click', () => {
-            const now = notePtOf(layout, host.style());
-            const at = PT_STEPS.findIndex(p => p >= now);
-            layout.notePt = PT_STEPS[clamp((at === -1 ? PT_STEPS.length - 1 : at) + dir, 0, PT_STEPS.length - 1)];
-            // Of the tab's settings this one alone was forgotten by the next plate (until 01.01.2027: „dass neue Tafeln im gleichen Design weitergebaut werden").
-            remember('note_pt', layout.notePt);
-            render();
-        });
-    }
 
     /* ROUND CORNERS (plateparts.js, cellCorners). The page follows the slider,
        the account's hand only where it is let go; the question for the paper's
@@ -1985,7 +1973,7 @@ export function mountPlates(host) {
      * every other plate showing that layer follow.
      *
      * A PLAIN TEXT HAS NO SIZE GRIP HERE, on purpose: on a plate its size is
-     * the plate's own („Schriftgröße der Beschriftungen" under „Allgemein",
+     * the cell's own („Schriftgröße" in its panel, noteSizeControl;
      * plateannot.js), and a text set larger in the viewer stays larger only
      * beside a smaller one — a grip would do nothing on a lone label. It
      * moves, as before.
@@ -2365,7 +2353,6 @@ export function mountPlates(host) {
         for (const input of win.querySelectorAll('input[name="plate-corner-edge"]')) {
             input.checked = input.value === layout.cornerEdge;
         }
-        noteSize.textContent = t('%d pt', notePtOf(layout, host.style()));
     }
 
     /**
@@ -2752,7 +2739,7 @@ export function mountPlates(host) {
            picture's places for where they stand (plateannot.js). */
         box.querySelector(':scope > .plate-notes')?.remove();
         if (g && (cell.notes?.length || cell.measures?.length)) {
-            const px = notePtOf(ctx.layout, ctx.style) * PT_MM * ctx.mm;
+            const px = notePtOf(cell, ctx.layout, ctx.style) * PT_MM * ctx.mm;
             const shapes = noteShapes(el.picture.pic, cell.notes, g, umPerShownPx(el.picture.pic, g.pw, e), px, cell.measures);
             if (shapes.length > 0) {
                 const style = { line_color: '#000000', seam_color: '#ffffff', ...(ctx.style ?? {}) };
@@ -2838,7 +2825,8 @@ export function mountPlates(host) {
             const j = joined.get(node);
             const radii = j ? boxCorners(ctx.layout, j, W, H, ctx.mm) : [0, 0, 0, 0];
             node.style.borderRadius = cornersCss(radii);
-            if (!j || !node.item.frame) { rimDraw(node, []); continue; }
+            // None on a page that is not shown yet: nothing on it has a size to draw around.
+            if (!j || !node.item.frame || !(j.r > j.l)) { rimDraw(node, []); continue; }
             const x = j.l - node.item.x * W, y = j.t - node.item.y * H, w = j.r - j.l, h = j.b - j.t, paper = paperOf(node.item);
             const s = frameSides(j.l, j.t, w, h, W, H, textRim.w, ctx.mm, j.share);
             rimDraw(node, [...(paper ? [[paperPath(x, y, w, h, radii, s), paper.fill, groundOpacityOf(node.item) / 100]] : []),
@@ -3950,6 +3938,7 @@ export function mountPlates(host) {
         add('delete', cell.pic ? t('Foto entfernen') : filled ? t('Inhalt entfernen') : t('Kachel entfernen'), async () => {
             if (filled) {
                 Object.assign(cell, { pic: null, info: null, block: null, notes: [], measures: [], barOver: false, med: 'off', medFull: false, medLine: false, label: 'off', labelLine: false, labelShort: false, labelDoubt: false, labelMarks: [], credit: 'off', creditLine: false, ink: {}, soft: {}, z: 1, cx: .5, cy: .5 });
+                delete cell.notePt;
                 if (framing === cell) framing = null;
             } else {
                 if (cell.items.length > 1 && !await confirm({
@@ -5134,7 +5123,7 @@ export function mountPlates(host) {
             const tools = insetPanel(item);
             if (!item.cell.block) {
                 handAt = { kind: 'pic', d: null, cell: item.cell };
-                selBox.append(cutoutHint(), measuresControl(item.cell), notesControl(item.cell), ...cornerControls(item.cell), tools);
+                selBox.append(cutoutHint(), measuresControl(item.cell), notesControl(item.cell), ...noteSizeControl(item.cell), ...cornerControls(item.cell), tools);
                 return;
             }
             inset = tools;
@@ -5405,34 +5394,10 @@ export function mountPlates(host) {
         }
 
         if (kind === 'info' || kind === 'values' || kind === 'keying') {
-            const size = document.createElement('div');
-            size.className = 'field question plate-inline';
-            size.innerHTML = `<p class="plate-question">${esc(t('Schriftgröße'))}</p>`;
-            const stepper = document.createElement('div');
-            stepper.className = 'plate-stepper';
-            const smaller = document.createElement('button');
-            smaller.type = 'button';
-            smaller.className = 'button subtle small';
-            smaller.textContent = 'A−';
-            smaller.title = t('Kleiner');
-            const shown = document.createElement('output');
-            shown.textContent = t('%d pt', d.pt);
-            const bigger = document.createElement('button');
-            bigger.type = 'button';
-            bigger.className = 'button subtle small';
-            bigger.textContent = 'A+';
-            bigger.title = t('Größer');
-            const step = (dir) => {
-                const at = PT_STEPS.findIndex(p => p >= d.pt);
-                d.pt = PT_STEPS[clamp((at === -1 ? PT_STEPS.length - 1 : at) + dir, 0, PT_STEPS.length - 1)];
-                remember(sizeKey(kind), d.pt);
-                render();
-            };
-            smaller.addEventListener('click', () => step(-1));
-            bigger.addEventListener('click', () => step(1));
-            stepper.append(smaller, shown, bigger);
-            size.append(stepper);
-            selBox.append(size);
+            selBox.append(sizeStepper(d.pt, (pt) => {
+                d.pt = pt;
+                remember(sizeKey(kind), pt);
+            }));
 
             // On a picture words may stand on no ground; a tile is paper. A
             // preset may land either way, so it offers all three.
@@ -5482,7 +5447,7 @@ export function mountPlates(host) {
         const title = document.createElement('h3');
         title.className = 'plate-side-title';
         title.textContent = vocab(pics.get(cell.pic)?.title) || t('Foto');
-        selBox.append(title, cutoutHint(), measuresControl(cell), notesControl(cell), ...cornerControls(cell), viewerButton(cell.pic));
+        selBox.append(title, cutoutHint(), measuresControl(cell), notesControl(cell), ...noteSizeControl(cell), ...cornerControls(cell), viewerButton(cell.pic));
     }
     /* HOW A PICTURE'S CUTOUT IS SET (28.11.2026: „dieser Hinweis ist
        noch nirgends in der Tafel vermerkt"): the double click, the wheel,
@@ -5503,6 +5468,49 @@ export function mountPlates(host) {
         b.innerHTML = iconHtml('photo') + esc(t('Im Bildbetrachter öffnen'));
         b.addEventListener('click', () => viewPicture(key));
         return b;
+    }
+
+    /** „Schriftgröße": smaller, the size as it stands, larger — in the steps every text on a plate has. */
+    function sizeStepper(pt, set) {
+        const size = document.createElement('div');
+        size.className = 'field question plate-inline';
+        size.innerHTML = `<p class="plate-question">${esc(t('Schriftgröße'))}</p>`;
+        const stepper = document.createElement('div');
+        stepper.className = 'plate-stepper';
+        const button = (words, title, dir) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'button subtle small';
+            b.textContent = words;
+            b.title = title;
+            b.addEventListener('click', () => {
+                const at = PT_STEPS.findIndex(p => p >= pt);
+                set(PT_STEPS[clamp((at === -1 ? PT_STEPS.length - 1 : at) + dir, 0, PT_STEPS.length - 1)]);
+                render();
+            });
+            return b;
+        };
+        const shown = document.createElement('output');
+        shown.textContent = t('%d pt', pt);
+        stepper.append(button('A−', t('Kleiner'), -1), shown, button('A+', t('Größer'), 1));
+        size.append(stepper);
+        return size;
+    }
+
+    /**
+     * HOW LARGE THE WRITING ON THIS PICTURE IS (01.01.2027: „verschiebe sie
+     * zur einzelnen Karte. Die Schriftgrößen"). Until then one size under
+     * „Allgemein" held for every picture of the plate, the last of the
+     * plate's sizes that was not set where the thing stands. The next
+     * picture starts with the last one chosen (HAND_KEYS, pic). Only where
+     * a ticked layer has letters that follow it; nowhere else would it do
+     * anything.
+     */
+    function noteSizeControl(cell) {
+        if (!notesSized(pics.get(cell.pic), cell)) return [];
+        const field = sizeStepper(notePtOf(cell, layout, host.style()), (pt) => { cell.notePt = pt; });
+        field.querySelector('.plate-question').dataset.tip = t('Für die Texte und Zahlen auf diesem Foto.');
+        return [field];
     }
 
     /* A tick names one series alone (measureseries.js, seriesTick), a writing
@@ -5554,12 +5562,7 @@ export function mountPlates(host) {
             l.append(tick, words);
             list.append(l);
         }
-        const hint = document.createElement('p');
-        hint.className = 'hint-text small';
-        hint.textContent = t('Die Größe der Schrift stellst du unter „Allgemein“ ein.');
-        const box = document.createElement('div');
-        box.append(list, hint);
-        return box;
+        return list;
     }
 
     /**

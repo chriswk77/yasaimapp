@@ -176,7 +176,7 @@ help_point(t('So ordnest du an'));
 help_list([
     t('**Auf den Rand einer Kachel ziehen** teilt sie dort. **In die Mitte ziehen** füllt eine leere Kachel; auf einer vollen liegt das Foto dann klein obenauf.'),
     t('**Die Linien** zwischen den Kacheln lassen sich verschieben.'),
-    t('**Linien, runde Ecken und Schriftgröße** stellst du rechts unter „Allgemein“ ein. Das gilt für die ganze Tafel, und deine nächste neue Tafel beginnt genauso.'),
+    t('**Linien und runde Ecken** stellst du rechts unter „Allgemein“ ein. Das gilt für die ganze Tafel, und deine nächste neue Tafel beginnt genauso.'),
     t('**Den Ausschnitt eines Fotos ändern:** Doppelklick auf das Foto, dann mit dem Mausrad vergrößern und mit der Maus verschieben. Ein weiterer Doppelklick beendet es.'),
     t('**Ein Foto auswechseln:** Zeige auf die Kachel und wähle „Foto entfernen“. Was darauf lag, bleibt stehen. Ziehe dann ein anderes Foto in die Mitte, und es liegt wieder darunter.'),
     t('**Entfernen:** Ist die Kachel leer, entfernt „Kachel entfernen“ sie ganz, mit allem, was noch darauf liegt. Die Fotos selbst bleiben am Fund.'),

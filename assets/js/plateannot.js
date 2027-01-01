@@ -14,7 +14,7 @@
  * („dass die Schrift dann in der Tafel mit dem Zoom wächst oder
  * schrumpft, halte ich eigentlich für einen Nachteil"). The anchor of a text
  * is a point of the picture, so it moves with the cutout; its letters are
- * the plate's: one size in points for the whole plate (layout.notePt), and
+ * the cell's: one size in points for what it shows (cell.notePt), and
  * the sizes the writer chose in the viewer count as a RATIO to the
  * SMALLEST text the cell shows of that picture — a heading set large stays
  * larger than the labels beside it, the labels themselves come out at the
@@ -54,6 +54,12 @@ function layersWith(pic, types) {
 export const noteLayers = (pic) => layersWith(pic, NOTE_TYPES);
 /** The series of a picture that carry measures to draw. */
 export const measureLayers = (pic) => layersWith(pic, MEASURE_TYPES);
+
+/** Does a cell show letters that take its own size? Texts, a counting box's
+ *  name, a measure's number — an arrow's words grow with the picture. */
+export const notesSized = (pic, cell) => (pic?.measures ?? []).some(m =>
+    (m.type !== 'arrow' && NOTE_TYPES.includes(m.type) && seriesTicked(cell.notes ?? [], m))
+    || (MEASURE_TYPES.includes(m.type) && seriesTicked(cell.measures ?? [], m)));
 
 /** µm for people, as the photo window writes them („84,2 µm", „1,3 mm"). */
 function formatUm(um) {

@@ -58,8 +58,11 @@
  *             cell the layer's name, and behind it its marks or its part
  *             (rowLabel, 09.11.2026) — a row's medium: its pictures'
  *   notes     on a picture cell: the measuring layers whose texts, arrows
- *             and counting boxes it shows (plateannot.js); the layout's
- *             notePt is the size of that writing, one for the plate
+ *             and counting boxes it shows (plateannot.js)
+ *   notePt    on a picture cell: the size of that writing and of its
+ *             measures' numbers, in points (01.01.2027). ABSENT until it is
+ *             set; then the layout's notePt holds, the one size for all
+ *             pictures an older plate was given — nothing writes that any more
  *   measures  on a picture cell: the layers whose lines, bent lengths and
  *             length × breadth it draws with their numbers (30.10.2026),
  *             cleaned like notes — the same picture twice shows two layers
@@ -447,6 +450,7 @@ function plate_node(mixed $n, int $depth, array $pictures, int &$cells): array
            Absent, the old fixed order holds: soft grounds, insets, words
            (plateprint.js, drawCell). */
         'stacked' => ($n['stacked'] ?? false) === true,
+        ...plate_note_pt($n, $pic),
     ];
 }
 
@@ -503,6 +507,7 @@ function plate_inset(array $item, array $pictures): ?array
             'block' => $block,
             'items' => [],
             ...plate_credit($inner, $named, ($block['kind'] ?? '') === 'row'),
+            ...plate_note_pt($inner, $pic),
         ],
     ];
 }
@@ -515,6 +520,12 @@ function plate_credit(array $n, bool $named, bool $row): array
         return [];
     }
     return ['credit' => $corner] + ($row && ($n['creditLine'] ?? false) === true ? ['creditLine' => true] : []);
+}
+
+/** The size of the writing on a cell's picture — nothing at all where none was set (the head of this file). */
+function plate_note_pt(array $n, ?string $pic): array
+{
+    return $pic !== null && is_numeric($n['notePt'] ?? null) ? ['notePt' => (int) plate_number($n['notePt'], 4, 72, 10, 0)] : [];
 }
 
 /** The layers whose writing a picture cell shows (08.10.2026): names, each once. */
@@ -643,7 +654,7 @@ function plate_clean(mixed $layout, array $pictures): array
         'v'           => 1,
         'gutter'      => plate_number($layout['gutter'] ?? .6, 0, 5, .6, 1),
         'gutterColor' => ($layout['gutterColor'] ?? '') === '#000000' ? '#000000' : '#ffffff',
-        // The size of the writing on the pictures, in points; null follows the account's text size.
+        // An older plate's one size for the writing on its pictures (a cell's own goes before it); null follows the account's text size.
         'notePt'      => is_numeric($layout['notePt'] ?? null) ? (int) plate_number($layout['notePt'], 4, 72, 10, 0) : null,
     ] + ($corner > 0 ? [
         'corner'      => $corner,

@@ -8268,10 +8268,8 @@ return [
         => 'Show writing',
     'Dieses Foto hat noch keine Beschriftung. Text, Pfeil und Zählrechteck setzt du im Bildbetrachter, auf einer Messebene.'
         => 'This picture has no writing yet. You set text, arrows and counting boxes in the viewer, on a measuring layer.',
-    'Die Größe der Schrift stellst du unter „Allgemein“ ein.'
-        => 'You set the size of the writing under “Allgemein”.',
-    'Schriftgröße der Beschriftungen'
-        => 'Size of the writing',
+    'Für die Texte und Zahlen auf diesem Foto.'
+        => 'For the texts and numbers on this photo.',
     'Nur diese Seite, scharf bis A3'
         => 'Only this page, sharp up to A3',
     // Plates, step 3 — the measures' blocks (plates.js, plateparts.js; 06.10.2026)

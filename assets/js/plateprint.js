@@ -165,7 +165,7 @@ export async function renderPage({ layout, page, pics, values, style = null, dpi
     work.originals = originals.get;
     // The AI tool at a row's edges, the one stretch inside a cell that can take long (drawBlock).
     work.edging = (on) => say({ ...standing(originals.load, cell, boxes.length), edges: on });
-    const at = { layout, pics, values, style, mm, frame, textRim, notePt: notePtOf(layout, style), work };
+    const at = { layout, pics, values, style, mm, frame, textRim, work };
     fetchAhead(boxes, at);
     for (const [i, box] of boxes.entries()) {
         cell = i;
@@ -352,7 +352,7 @@ async function drawCell(g, box, at) {
             const b = barGeometry(cell, w, h, mm, umPerShownPx(pic, geo.pw, picture));
             if (cell.notes?.length || cell.measures?.length) {
                 // The measures and the writing of the ticked layers: the plate's size, the picture's places.
-                const shapes = noteShapes(pic, cell.notes, geo, umPerShownPx(pic, geo.pw, picture), at.notePt * PT_MM * mm, cell.measures);
+                const shapes = noteShapes(pic, cell.notes, geo, umPerShownPx(pic, geo.pw, picture), notePtOf(cell, at.layout, at.style) * PT_MM * mm, cell.measures);
                 drawNotes(g, shapes, { line_color: '#000000', seam_color: '#ffffff', ...(at.style ?? {}) }, Math.max(1, .15 * mm), x, y);
             }
             // The medium as the page draws it (plates.js, layoutCell).

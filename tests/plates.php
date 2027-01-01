@@ -145,7 +145,14 @@ check($measured['measures'] === ['Sporen', 'Cheilozystiden'] && $unmeasured['mea
       'a picture cell keeps the layers whose measures it shows, an emptied one loses them');
 $sized = plate_clean(['pages' => [['root' => ['t' => 'cell']]], 'notePt' => 200], []);
 $unsized = plate_clean(['pages' => [['root' => ['t' => 'cell']]]], []);
-check($sized['notePt'] === 72 && $unsized['notePt'] === null, 'the writing\'s size is a number in points, or none');
+check($sized['notePt'] === 72 && $unsized['notePt'] === null, 'an older plate\'s one size for its writing is a number in points, or none');
+$large = plate_node(['t' => 'cell', 'pic' => 'photo:1', 'notePt' => '14'], 0, $insetPictures, $cells0);
+$gone  = plate_node(['t' => 'cell', 'pic' => 'photo:9', 'notePt' => 14], 0, $insetPictures, $cells0);
+check($large['notePt'] === 14 && !array_key_exists('notePt', $gone) && !array_key_exists('notePt', $noted)
+      && plate_inset(['cell' => ['pic' => 'photo:1', 'notePt' => 14]], $insetPictures)['cell']['notePt'] === 14,
+    'a picture\'s writing has its own size, in an inset too; unset or without a picture the cell says nothing of it');
+$lying = plate_node(['t' => 'cell', 'pic' => null, 'items' => [['kind' => 'inset', 'x' => .1, 'y' => .2, 'w' => .3, 'h' => .3, 'cell' => ['pic' => 'photo:1']]]], 0, $insetPictures, $cells0);
+check($lying['pic'] === null && count($lying['items']) === 1 && $lying['items'][0]['x'] === .1, 'what lay on a picture stays where it was once the picture is taken away');
 check(plate_inset(['cell' => ['pic' => 'photo:9']], $insetPictures) === null
       && plate_inset(['cell' => ['block' => ['kind' => 'row', 'layer' => 'Asci', 'crop' => 'Spitzen']]], $insetPictures)['cell']['block']['crop'] === 'Spitzen',
     'an inset of a picture the find no longer has goes; one of a row of cutouts stays');

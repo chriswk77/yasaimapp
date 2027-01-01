@@ -78,8 +78,9 @@ export const GAP_LINES = .5;
 export const GAP_EM = 1;
 
 export const PT_MM = 25.4 / 72;
-/** The size of the writing on the plate's pictures, in points: the plate's own, else the account's text size. */
-export const notePtOf = (layout, style) => layout?.notePt ?? style?.plate?.text_pt ?? 10;
+/** The size of the writing on a picture, in points: the cell's own (01.01.2027), else the one an older plate
+ *  was given for all its pictures, else the account's text size. */
+export const notePtOf = (cell, layout, style) => cell?.notePt ?? layout?.notePt ?? style?.plate?.text_pt ?? 10;
 // The round lengths a bar may take, in µm (Reul's plates use 20 to 500).
 export const NICE_UM = [1, 2, 5, 10, 20, 30, 50, 100, 200, 300, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000];
 // The lengths a bar steps up through when its words outreach it (barGeometry): the usual ones and 15, 75 in every decade.
