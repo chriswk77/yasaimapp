@@ -217,7 +217,7 @@ Antwort:
                 ["Substrat / Wirt", "Quercus robur"],
                 ["Sporenpulverfarbe", "weiß bis creme", "#F3E9D2"]],
       "description": "Alter Eichenbestand …",
-      "keyings": [{ "book": "…", "keys": ["…"], "steps": ["1a", "4b"],
+      "keyings": [{ "book": "…", "year": 2012, "keys": ["…"], "steps": ["1a", "4b"],
                     "result": "Leotia lubrica", "remarks": ["…"], "by": "" }],
       "plates": [{ "id": "t12-1", "k": "3f9a…", "w": 1654, "h": 2339,
                    "credit": ["…"], "note": "" }],
@@ -242,7 +242,8 @@ Antwort:
   des Punktfensters. Ein Paket zeigt sie, wie sie kommen; es muss kein
   Feld kennen, auch kein eigenes Feld einer Liste.
 - `description` ist die Fundbeschreibung, getrennt, weil sie Fließtext
-  ist. `keyings` die Schlüsselwege, nur bestätigte. Endet einer in einer
+  ist. `keyings` die Schlüsselwege, nur bestätigte. `year` ist das
+  Erscheinungsjahr des Buches und fehlt, wo es nicht bekannt ist. Endet einer in einer
   Art, die **mit Vorbehalt** bestätigt wurde, steht dort zusätzlich
   `"doubt": "cf"`, `"agg"` oder `"sl"`; `result` trägt das Kürzel dann
   schon im Namen. Ohne `doubt` ist die Art ohne Vorbehalt bestätigt. Ein

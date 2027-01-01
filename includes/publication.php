@@ -579,6 +579,7 @@ function publication_find_keyings(PDO $pdo, int $userId, int $pointId): array
         $keys = array_values(array_filter(array_map(static fn($k) => trim((string) ($k['title'] ?? '')), (array) ($w['keys'] ?? []))));
         $out[] = [
             'book'    => trim((string) ($w['book'] ?? '')),
+            ...(!empty($w['year']) ? ['year' => (int) $w['year']] : []),   // when the book appeared; missing where the tool does not know
             'keys'    => $keys !== [] ? $keys : array_values(array_filter([trim((string) ($w['key'] ?? ''))])),
             'steps'   => array_values(array_map(static fn($s) => trim((string) ($s['label'] ?? '')) . (empty($s['sure']) ? '?' : ''), (array) ($w['steps'] ?? []))),
             'result'  => trim((string) ($w['result'] ?? '')),

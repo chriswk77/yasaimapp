@@ -293,7 +293,7 @@ function point_keying_save(PDO $pdo, array $me, int $pointId, array $walk, ?stri
  * draws synchronously, in the editor and in print, from the find object.
  * `key_id` is the key the way ends in — the plate remembers the way by it.
  *
- * @return list<array{key_id:?string, source:?string, book:?string, key:?string,
+ * @return list<array{key_id:?string, source:?string, book:?string, year:?int, key:?string,
  *   keys:list<array{key_id:string, title:?string}>,
  *   steps:list<array{key_id:?string, label:string, sure:bool}>, result:?string,
  *   doubt:?string, remarks:list<array{key_id:string, key:?string, text:string}>, mine:bool, by:string}>
@@ -313,6 +313,7 @@ function point_keyings_plate(PDO $pdo, int $userId, int $pointId): array
                 'key_id'  => $way['key_id'] ?? null,
                 'source'  => $way['source'] ?? null,
                 'book'    => $way['book'] ?? null,
+                'year'    => (int) ($way['year'] ?? 0) ?: null,
                 'key'     => $way['last_key'] ?? $way['key'] ?? null,
                 'keys'    => $way['keys'] ?? [],
                 'steps'   => $way['steps'],
