@@ -5648,6 +5648,28 @@ export function mountPlates(host) {
         return l;
     }
 
+    /** „Schriftfarbe" and its three squares in one line: Auto, black, white (writingControls, groundQuestion). */
+    function inkRow(now, onPick) {
+        const row = document.createElement('div');
+        row.className = 'plate-ink-row';
+        const lead = document.createElement('span');
+        lead.textContent = t('Schriftfarbe');
+        row.append(lead);
+        for (const [ink, words] of [['auto', t('automatisch')], ['black', t('schwarz')], ['white', t('weiß')]]) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'plate-ink is-' + ink;
+            b.classList.toggle('is-active', now === ink);
+            b.title = words;
+            b.setAttribute('aria-label', words);
+            b.setAttribute('aria-pressed', String(now === ink));
+            if (ink === 'auto') b.textContent = t('Auto');
+            b.addEventListener('click', () => onPick(ink));
+            row.append(b);
+        }
+        return row;
+    }
+
     /* EACH PIECE OF WRITING ITS OWN INK AND SOFT GROUND
        (09.11.2026: „für jeden Text einzeln … unten rechts trifft Auto zu,
        unten links für das Medium nicht") — under its corners, in the
@@ -5665,28 +5687,11 @@ export function mountPlates(host) {
            black, one white — the swatch IS the answer, its word stays in
            the title. Before, three radios stood one per line under the
            caption, because written out side by side they did not fit. */
-        const inks = document.createElement('div');
-        inks.className = 'plate-ink-row';
-        const lead = document.createElement('span');
-        lead.textContent = t('Schriftfarbe');
-        inks.append(lead);
-        const now = cell.ink?.[key] ?? 'auto';
-        for (const [ink, words] of [['auto', t('automatisch')], ['black', t('schwarz')], ['white', t('weiß')]]) {
-            const b = document.createElement('button');
-            b.type = 'button';
-            b.className = 'plate-ink is-' + ink;
-            b.classList.toggle('is-active', now === ink);
-            b.title = words;
-            b.setAttribute('aria-label', words);
-            b.setAttribute('aria-pressed', String(now === ink));
-            if (ink === 'auto') b.textContent = t('Auto');
-            b.addEventListener('click', () => {
-                const { [key]: _, ...rest } = cell.ink ?? {};
-                cell.ink = ink === 'auto' ? rest : { ...rest, [key]: ink };
-                render();
-            });
-            inks.append(b);
-        }
+        const inks = inkRow(cell.ink?.[key] ?? 'auto', (ink) => {
+            const { [key]: _, ...rest } = cell.ink ?? {};
+            cell.ink = ink === 'auto' ? rest : { ...rest, [key]: ink };
+            render();
+        });
         const l = document.createElement('label');
         l.className = 'choice-row';
         const tick = document.createElement('input');
@@ -6023,27 +6028,25 @@ export function mountPlates(host) {
      * of a white and a black square („fände ich auch eigentlich einen Regler
      * besser, der so zwischen weiß zu schwarz … den Hintergrund einstellt") —,
      * beside it „keiner" and „unscharf" where the thing lies on a picture.
-     * The writing's line offers what reads: black and white on the greys on
-     * which both do, elsewhere the one („dann würde ich einfach die Textfarbe
-     * nur noch als schwarz anbieten"; plateparts.js, paperOf). The line itself
-     * always stands there. Coming and going with the slider it made the panel
-     * longer, a scrollbar took its width, and the slider jumped in the hand.
-     * For the same reason the panel is not drawn anew while it moves.
+     * The writing's colour is asked as under a photo's label: by itself the
+     * one that reads better on the paper, or black, or white (inkRow). The
+     * panel is not drawn anew while the slider moves, and no line of it comes
+     * or goes: a scrollbar would take its width, and the slider jumped in the
+     * hand.
      *
      * The square wears the paper's own grey, and on a thing without paper the
      * one it would get: the last one worked with, so a look at „unscharf" and
      * back loses nothing, and a second text takes over the first one's grey.
      */
     let paperLast = { ground: 'white' };
-    const paperKeep = (d) => { paperLast = { ground: d.ground, ...(d.ground === 'grey' ? { shade: d.shade, ...(d.shadeInk ? { shadeInk: d.shadeInk } : {}) } : {}) }; };
-    /** `d`'s ground. Its grey goes last, as the server writes it: the autosave compares the two as text (bare). */
+    const paperKeep = (d) => { paperLast = { ground: d.ground, shade: d.shade, shadeInk: d.shadeInk }; };
+    /** `d`'s ground. Its grey and its ink go last, as the server writes them: the autosave compares the two as text (bare). */
     function paperSet(d, { ground, shade, shadeInk }) {
         delete d.shade;
         delete d.shadeInk;
         d.ground = ground;
-        if (ground !== 'grey') return;
-        d.shade = shade;
-        if (shadeInk && paperOf(d).both) d.shadeInk = shadeInk;
+        if (ground === 'grey') d.shade = shade;
+        if (shadeInk && paperOf(d)) d.shadeInk = shadeInk;
     }
     function groundQuestion(cell, d, { none = false, soft = false, change = (fn) => fn() }) {
         // What fills a cell has no picture beneath: what it says of „keiner" or „unscharf" reads white (paperUnder).
@@ -6059,41 +6062,17 @@ export function mountPlates(host) {
             return box;
         }
 
-        const ink = document.createElement('div');
-        ink.className = 'plate-ink-row plate-opacity';
-        const lead = document.createElement('span');
-        lead.textContent = t('Schriftfarbe');
-        ink.append(lead);
-        const inks = new Map();
-        for (const [color, words] of [['black', t('schwarz')], ['white', t('weiß')]]) {
-            const b = document.createElement('button');
-            b.type = 'button';
-            b.className = 'plate-ink is-' + color;
-            b.title = words;
-            b.setAttribute('aria-label', words);
-            b.addEventListener('click', () => {
-                if (paperUnder(d).both) paperSet(d, { ...d, shadeInk: color });
-                render();
-            });
-            inks.set(color, b);
-            ink.append(b);
-        }
-        const inkFit = () => {
-            const now = paperUnder(d);
-            for (const [color, b] of inks) {
-                b.hidden = !now.both && color !== now.ink;
-                b.classList.toggle('is-active', color === now.ink);
-                b.setAttribute('aria-pressed', String(color === now.ink));
-            }
-        };
-        inkFit();
         box.append(greyControl(cell, d, () => {
             paperKeep(d);
             if (square) square.style.background = paperOf(d).fill;
-            inkFit();
         }));
         // See-through only where a picture lies beneath: a tile and a distribution of its own stand on the page.
         if (none || soft) box.append(opacityControl(cell, d));
+        const ink = inkRow(d.shadeInk ?? 'auto', (color) => {
+            paperSet(d, { ground: paperOf(d) ? d.ground : 'white', shade: d.shade, shadeInk: color === 'auto' ? null : color });
+            render();
+        });
+        ink.classList.add('plate-opacity');
         box.append(ink);
         return box;
     }

@@ -70,8 +70,8 @@
  *         each of them also frame: true where it wears a frame in the page's lines (plate_item_box)
  *   details {fields: [key…], labels, flow: 'lines'|'one', pt, ground, groundOpacity}
  *           groundOpacity: how much the ground covers a picture, 10–100 %, 100 unset
- *           on a 'grey' ground alone also shade, 5–95 % of black, and shadeInk 'black'|'white' where the
- *           writing's colour was chosen (plate_shade)
+ *           on a 'grey' ground also shade, 5–95 % of black; on white, grey and black shadeInk
+ *           'black'|'white' where the writing's colour was chosen (plate_shade)
  *           as a tile also x, y — where its words stand, null at the padding
  *   stacked   true where the items stack as they stand in the list, the
  *             last on top (the „Nach vorne" of plates.js); absent, soft
@@ -214,17 +214,18 @@ function plate_ground_opacity(array $item): int
     return (int) (round(plate_number($item['groundOpacity'] ?? 100, 10, 100, 100, 0) / 5) * 5);
 }
 
-/** A grey ground's own two (plateparts.js, paperOf; 01.01.2027): how dark it
- *  is, and the writing's colour where one was chosen. Nothing on any other
- *  ground, and last of a thing's fields — the editor writes it there, and the
+/** What a white, grey or black ground says besides (plateparts.js, paperOf;
+ *  01.01.2027): how dark a grey one is, and the writing's colour where one was
+ *  chosen. Nothing on no ground or a soft one, and last of a thing's fields — the editor writes it there, and the
  *  autosave compares the two as text. photos.php, plate_hand_clean, keeps the
  *  same for the next text. */
 function plate_shade(array $item): array
 {
-    if (($item['ground'] ?? '') !== 'grey') {
+    $ground = $item['ground'] ?? '';
+    if (!in_array($ground, ['white', 'grey', 'black'], true)) {
         return [];
     }
-    return ['shade' => (int) (round(plate_number($item['shade'] ?? 50, 5, 95, 50, 0) / 5) * 5)]
+    return ($ground === 'grey' ? ['shade' => (int) (round(plate_number($item['shade'] ?? 50, 5, 95, 50, 0) / 5) * 5)] : [])
         + (in_array($item['shadeInk'] ?? '', ['black', 'white'], true) ? ['shadeInk' => $item['shadeInk']] : []);
 }
 

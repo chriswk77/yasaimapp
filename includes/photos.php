@@ -2250,9 +2250,9 @@ function plate_hand_clean(mixed $h): array
         return [];
     }
     $grounds = ['none', 'white', 'black', 'grey', 'soft'];
-    // A grey ground's darkness and the writing chosen on it (01.01.2027; plates.php, plate_shade).
-    $shade = static fn(array $k): array => ($k['ground'] ?? null) !== 'grey' || !is_numeric($k['shade'] ?? null) ? []
-        : ['shade' => (int) (round(min(95, max(5, (float) $k['shade'])) / 5) * 5)]
+    // A grey ground's darkness, and the writing chosen on a white, grey or black one (01.01.2027; plates.php, plate_shade).
+    $shade = static fn(array $k): array => !in_array($k['ground'] ?? null, ['white', 'grey', 'black'], true) ? []
+        : ($k['ground'] === 'grey' ? ['shade' => is_numeric($k['shade'] ?? null) ? (int) (round(min(95, max(5, (float) $k['shade'])) / 5) * 5) : 50] : [])
             + (in_array($k['shadeInk'] ?? null, ['black', 'white'], true) ? ['shadeInk' => $k['shadeInk']] : []);
     $corners = ['br', 'bl', 'tr', 'tl', 'off'];
     $words = static function (array $k) use ($grounds, $shade): array {

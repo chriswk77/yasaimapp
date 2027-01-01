@@ -1156,22 +1156,21 @@ const PLOT_INK_DARK = { axis: '#a8a8a8', quiet: '#b8b8b8', accent: '#8cc8ff', do
    so every plate from before reads as it did and keeps its page.
 
    THE WRITING STAYS BLACK OR WHITE („ich weiß nicht, ob der Text in Grau …
-   da sollten wir eine Einheit lassen"), whichever reads better. On a middle
-   grey both do, and there one may choose (`shadeInk`; „im mittleren
-   Graubereich könnte man vermutlich beides wählen"); outside it only the one
-   that reads is offered. GREY_BOTH is where black and white both stand at
-   least 3 : 1 off the ground. */
-export const GREY_BOTH = [45, 65];
+   da sollten wir eine Einheit lassen"), by itself the one that reads better
+   on the paper, or the one chosen (`shadeInk`) — ON EVERY PAPER. For an
+   evening only a middle grey offered the choice; but a ground may be all but
+   see-through, and then the picture under it says what reads, not the paper
+   („würde ich trotzdem über den ganzen Bereich einen manuellen Auswahl der
+   Schriftfarbe bevorzugen"). */
 /** The paper of a text, a details tile or a distribution: {shade, fill, ink:
- *  'black'|'white', both: whether the ink is free} — null on no ground or a soft one. */
+ *  'black'|'white', chosen: whether somebody chose the ink} — null on no ground or a soft one. */
 export function paperOf(d) {
     const shade = d?.ground === 'white' ? 0 : d?.ground === 'black' ? 100
         : d?.ground === 'grey' ? Math.min(95, Math.max(5, Number(d.shade) || 50)) : null;
     if (shade === null) return null;
-    const both = shade >= GREY_BOTH[0] && shade <= GREY_BOTH[1];
-    const own = both && ['black', 'white'].includes(d.shadeInk) ? d.shadeInk : null;
+    const own = ['black', 'white'].includes(d.shadeInk) ? d.shadeInk : null;
     const v = Math.round(255 * (1 - shade / 100)).toString(16).padStart(2, '0');
-    return { shade, both, fill: '#' + v + v + v, ink: own ?? (shade < 55 ? 'black' : 'white') };
+    return { shade, fill: '#' + v + v + v, ink: own ?? (shade < 55 ? 'black' : 'white'), chosen: own !== null };
 }
 const PAPER_WHITE = paperOf({ ground: 'white' });
 /** A distribution's or a details tile's paper: white where it says none — a
@@ -1232,23 +1231,24 @@ export function contrastOf(a, b) {
    white, the light ones for black, and on a middle grey the green was all but
    gone (1.3 : 1). So each goes towards the writing's own black or white until
    it reads — no further, and never beyond four fifths of what black or white
-   itself reaches there. On white and on black nothing moves. */
-function inkOnPaper(color, paper) {
-    const pure = paper.ink === 'white' ? 255 : 0;
-    return (reads) => {
-        const want = Math.min(reads, .8 * contrastOf(pure ? '#ffffff' : '#000000', paper.fill));
-        let out = color;
-        for (let k = .05; contrastOf(out, paper.fill) < want && k < 1.01; k += .05) {
-            out = '#' + rgbOf(color).map(v => Math.round(v + (pure - v) * Math.min(1, k)).toString(16).padStart(2, '0')).join('');
-        }
-        return out;
-    };
+   itself reaches there. On white and on black nothing moves. AN INK CHOSEN BY
+   HAND is measured against the paper as it lies there, see-through over a
+   picture that asked for it: white writing on a white veil means a dark photo
+   beneath, and the light blue stays light blue. */
+function inkOnPaper(color, paper, opacity, reads) {
+    const pure = paper.ink === 'white' ? 255 : 0, hex = (v) => Math.round(v).toString(16).padStart(2, '0');
+    const fill = paper.chosen ? '#' + rgbOf(paper.fill).map(v => hex(v * opacity + (255 - pure) * (1 - opacity))).join('') : paper.fill;
+    const want = Math.min(reads, .8 * contrastOf(pure ? '#ffffff' : '#000000', fill));
+    const away = (c) => (pure ? lightOf(rgbOf(c)) > lightOf(rgbOf(fill)) : lightOf(rgbOf(c)) < lightOf(rgbOf(fill))) && contrastOf(c, fill) >= want;
+    let out = color;
+    for (let k = 1; k <= 20 && !away(out); k++) out = '#' + rgbOf(color).map(v => hex(v + (pure - v) * k / 20)).join('');
+    return out;
 }
 // On a soft ground the ink the picture beneath asks for: light over a dark one.
 function plotInk(block, beneath = null) {
     if (plotSoft(block, beneath)) return beneath === '#fff' ? PLOT_INK_DARK : PLOT_INK;
     const paper = paperUnder(block), inks = paper.ink === 'white' ? PLOT_INK_DARK : PLOT_INK;
-    return Object.fromEntries(Object.entries(inks).map(([key, color]) => [key, inkOnPaper(color, paper)(key === 'axis' || key === 'quiet' ? 4.5 : 3)]));
+    return Object.fromEntries(Object.entries(inks).map(([key, color]) => [key, inkOnPaper(color, paper, plotGroundOpacity(block), key === 'axis' || key === 'quiet' ? 4.5 : 3)]));
 }
 
 /**

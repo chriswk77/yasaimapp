@@ -178,16 +178,18 @@ check($box === ['w' => 1.0, 'h' => null, 'align' => 'center', 'valign' => 'top',
       && plate_block(['kind' => 'plot', 'layer' => 'Sporen', 'softBlur' => 400])['softBlur'] === 100
       && plate_writing(['bar' => 6, 'med' => 'stark', 'label' => 150, 'x' => 3], 'softBlur') === ['bar' => 6],
     'a text\'s pulled width into the cell, its alignment left unless asked, every soft ground\'s strength 5–100 %');
-// A grey ground (01.01.2027): its darkness in fives, the writing's colour where chosen — and nothing of it on any other.
+// A grey ground (01.01.2027): its darkness in fives; the writing's colour where chosen, on white, grey and black alike.
 check(plate_shade(['ground' => 'grey', 'shade' => 47, 'shadeInk' => 'white']) === ['shade' => 45, 'shadeInk' => 'white']
       && plate_shade(['ground' => 'grey', 'shade' => 400, 'shadeInk' => 'grün']) === ['shade' => 95]
       && plate_shade(['ground' => 'grey']) === ['shade' => 50]
       && plate_shade(['ground' => 'white', 'shade' => 40]) === []
+      && plate_shade(['ground' => 'white', 'shade' => 40, 'shadeInk' => 'white']) === ['shadeInk' => 'white']
+      && plate_shade(['ground' => 'soft', 'shadeInk' => 'white']) === []
       && array_slice(plate_details(['ground' => 'grey', 'shade' => 30, 'frame' => true], true), -2) === ['frame' => true, 'shade' => 30]
       && array_slice(plate_block(['kind' => 'plot', 'layer' => 'Sporen', 'ground' => 'grey', 'shade' => 30]), -1) === ['shade' => 30]
-      && plate_hand_clean(['plot' => ['ground' => 'grey', 'shade' => 30], 'info' => ['ground' => 'grey', 'shade' => 60, 'shadeInk' => 'black'], 'values' => ['ground' => 'white', 'shade' => 60]])
-         === ['info' => ['ground' => 'grey', 'shade' => 60, 'shadeInk' => 'black'], 'values' => ['ground' => 'white'], 'plot' => ['ground' => 'grey', 'shade' => 30]],
-    'a grey ground keeps its tone and the writing chosen on it, in the plate and in the hand');
+      && plate_hand_clean(['plot' => ['ground' => 'grey', 'shade' => 30], 'info' => ['ground' => 'grey', 'shade' => 60, 'shadeInk' => 'black'], 'values' => ['ground' => 'black', 'shade' => 60, 'shadeInk' => 'black']])
+         === ['info' => ['ground' => 'grey', 'shade' => 60, 'shadeInk' => 'black'], 'values' => ['ground' => 'black', 'shadeInk' => 'black'], 'plot' => ['ground' => 'grey', 'shade' => 30]],
+    'a grey ground keeps its tone, every paper the writing chosen on it, in the plate and in the hand');
 // A text's own frame (01.01.2027): kept where ticked, absent otherwise — in the plate and in the hand.
 check(plate_item_box(['frame' => true])['frame'] === true && !array_key_exists('frame', plate_item_box(['frame' => false])) && !array_key_exists('frame', plate_item_box(['frame' => 'ja']))
       && plate_details(['frame' => true], true)['frame'] === true && !array_key_exists('frame', plate_details(['frame' => true], false))
