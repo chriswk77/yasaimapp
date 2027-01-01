@@ -1,6 +1,10 @@
-# Die Fundbuch-Schnittstelle — Entwurf für Version 2
+# Die Fundbuch-Schnittstelle — Version 2
 
-Stand: 01.01.2027. Gebaut sind Stufe 1 (mehrere Fundbücher, Version 2, Migration 0210) und Stufe 2 (Kommentare, Migration 0211; Antworten aus dem Chat, Migration 0219); die Bilder folgen.
+Stand: 01.01.2027. Gebaut sind Stufe 1 (mehrere Fundbücher, Version 2, Migration 0210) und Stufe 2 (Kommentare, Migration 0211; Antworten aus dem Chat, Migration 0219); die Bilder folgen (Abschnitt 13).
+
+**Diese Schnittstelle ist der Standard für jede Seite außerhalb von
+YASAIMAPP, die Inhalte daraus zeigt** — nicht nur für das erste Fundbuch.
+Was eine weitere Seite davon fertig vorfindet, steht in Abschnitt 12.
 
 Diese Beschreibung ist zugleich das, was jemand braucht, der ein eigenes
 Fundbuch bauen will. Wo „heute" steht, ist Version 1 gemeint, wie sie live
@@ -424,3 +428,97 @@ löscht sie dort.
 5. **Name des ersten Pakets:** „Tafelbuch".
 6. **Reihenfolge:** erst Umbau und Version 2 mit dem bestehenden Paket als
    Beweis (sichtbar ändert sich nichts), dann Kommentare, dann Bilder.
+
+
+## 12. Der Standard für jede weitere Seite (01.01.2027)
+
+„Diesen Kommunikationsweg kannst du als Standard für weitere externe Seiten
+bauen." Der Weg ist bewährt: Holen, Zeigen, Kommentieren und Antworten
+laufen mit dem Tafelbuch im Betrieb. Eine weitere Seite — ein zweites
+Fundbuch, eine Bilderseite, etwas anderes mit Inhalten aus YASAIMAPP —
+geht deshalb denselben Weg und bekommt keinen eigenen daneben.
+
+**In YASAIMAPP ist dafür nichts zu bauen.** Kein Teil davon kennt eine
+bestimmte Homepage oder ein bestimmtes Paket:
+
+| Was | Woher es kommt |
+|---|---|
+| eigener Schlüssel, eigene Einstellungen, Farben, Betreiber, Lizenz | Einstellungen → Fundbuch, sobald die Seite eingerichtet ist |
+| Haken am Fund, Einverständnis der Fotografen | Weltkugel-Menü, ein Haken pro Seite |
+| Kommentare samt Wortlisten, „Abgefangen" und Löschen | `"comments"` unter `supports` |
+| Meldung neuer Kommentare, Antworten, Freigeben im Chat | kommt mit den Kommentaren, ohne weitere Angabe; bei mehreren Seiten steht die Adresse statt „Fundbuch" im Namen der Unterhaltung |
+| Antwort sofort auf der Seite | ein Pfad unter `refresh` |
+
+**Was die neue Seite selbst mitbringen muss:**
+
+1. `fundbuch.json` mit eigener Kennung (Abschnitt 3);
+2. das Abholen: die Liste, die fehlenden Dateien, das Aufräumen
+   (Abschnitt 6) — mit einer Bremse, damit Besucher es anstoßen dürfen;
+3. wenn sie Kommentare will: das Formular mit den drei Bremsen, die den
+   Besucher sehen müssen (Abschnitt 9), und eine erkennbare Darstellung
+   für `"answer": true`;
+4. Impressum und Datenschutz, gefüllt aus `book.operator`;
+5. ihre Gestaltung.
+
+Punkt 1 bis 4 übernimmt man aus dem Tafelbuch: `pull.php`, `inc/pull.php`,
+`inc/book.php`, `comment.php`, `inc/comments.php`, `refresh/`,
+`impressum.php`, `datenschutz.php`. **Beim zweiten Paket** lohnt es sich,
+diese Dateien in einen gemeinsamen Ordner zu ziehen, den beide Pakete
+unverändert enthalten; vorher wüsste niemand, wo die Grenze liegt.
+
+**Kann eine Seite etwas Neues**, bekommt es einen Namen unter `supports`
+oder `shows` und ein eigenes Feld in der Antwort. Der Grundsatz aus
+Abschnitt 2 gilt dafür genauso: Was nicht eingeschaltet ist, wird nicht
+geschickt. Kein eigener Endpunkt pro Seite, kein Abruf aus der Datenbank
+vorbei an `publication_plan()`.
+
+**Nicht gemeint sind die Module in `modules/`.** Sie laufen innerhalb von
+YASAIMAPP, für angemeldete Nutzer, und sprechen über
+`includes/modules.php`. Diese Schnittstelle ist für Seiten, die jeder
+sehen kann.
+
+
+## 13. Vorgemerkt: Fundbücher mit Bildern
+
+Noch nicht gebaut. Gewünscht ist (01.01.2027) ein Fundbuch, „was nicht nur
+die Tafeln zeigt, sondern alle Bilder etc. Oder selektierte Bilder, die
+man zeigen will. Vielleicht nur Bilder ohne Mikromerkmale."
+
+Daraus drei Arten, Bilder auszuwählen, eine Einstellung pro Fundbuch:
+
+1. **alle Bilder** des freigegebenen Fundes;
+2. **alle ohne Mikrobilder**;
+3. **einzeln angehakte** — ein Haken am Bild, wie heute an der Tafel.
+
+Schon festgelegt ist die Form: `"pictures"` unter `shows`, `pictures` am
+Fund, `?file=p<id>` für die Datei, eine eigene Lizenz (`kind` =
+`pictures`).
+
+**Was beim Bauen zu klären ist:**
+
+- **Woran man ein Mikrobild erkennt.** Am Motivnamen: YASAIMAPP trennt
+  Makro und Mikro schon, in zwei Listen pro Konto (`photo_titles_micro`
+  und `photo_titles_micro_retired`, `includes/photos.php`; im Browser
+  liest sie `pictureIsMicro`). Ein Bild ohne
+  oder mit selbst erfundenem Namen ist damit nicht sicher einzuordnen.
+  Vorschlag: Bei „ohne Mikrobilder" bleibt es draußen und steht in
+  `notes` — zu wenig zeigen lässt sich nachholen, zu viel nicht.
+- **Bearbeitete Bilder.** Zuschnitt, Farben und Ausbessern entstehen im
+  Browser; der Server kennt nur das Original. Ohne Weiteres ginge also
+  das unbearbeitete Foto hinaus. Vorschlag: wie bei den Tafelseiten — der
+  Browser legt beim Freigeben das fertige Bild in die Cloud, und nur das
+  wird durchgereicht.
+- **Aufnahmeort in der Datei.** YASAIMAPP schreibt die genaue Koordinate
+  des Fundes selbst in die Bilddateien (`includes/picture_stamps.php`).
+  Sie muss heraus, sonst verrät das Bild, was die Ortsstufe (Abschnitt 4)
+  gerade verschweigt. Für die Tafelseiten nimmt `includes/publication.php`
+  EXIF und XMP schon heraus; die Bilder müssen denselben Weg gehen, und
+  ein Test muss es an einer Datei mit Koordinate nachweisen.
+- **Bilder anderer.** Das Einverständnis gilt hier pro Bild und
+  Fundbuch, nicht pro Tafel.
+- **Funde ohne Tafel.** `publication_plan()` beginnt heute bei den Tafeln;
+  ein Bilder-Fundbuch braucht auch Funde, die keine haben. Kommentare und
+  Chat hängen am Fund und laufen dann unverändert mit.
+- **Menge.** Alle Bilder eines Fundes sind ein Vielfaches der Tafelseiten.
+  Das Abholen in Scheiben gibt es schon; der Platz auf der Homepage ist
+  neu zu messen.
