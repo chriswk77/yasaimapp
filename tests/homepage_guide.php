@@ -46,8 +46,8 @@ check(($m = $missing(array_keys(FIND_BOOK_LICENCES))) === [], 'every licence ' .
 $place = publication_find_place(['country' => 'DE', 'region' => 'HES', 'mtb' => '5716', 'mtb_quadrant' => '231', 'lat' => '50', 'lon' => '8'],
     ['area' => max(array_keys(FIND_BOOK_AREAS)), 'sheet' => max(array_keys(FIND_BOOK_SHEETS)), 'coordinate' => true]);
 check(($m = $missing(array_keys($place))) === [], 'every part of the place ' . implode(', ', $m));
-check(str_contains($guide, PUBLICATION_EDGE_SMALL . ' Pixel') && str_contains($guide, PUBLICATION_EDGE_LARGE . ' Pixel'), 'both picture sizes');
-check(str_contains($guide, FIND_BOOK_COMMENT_NAME_MAX . ' Zeichen lang sein, der Text') && str_contains($guide, "\n" . FIND_BOOK_COMMENT_TEXT_MAX . '.'), 'how long a comment may be');
+check(str_contains($guide, PUBLICATION_EDGE_SMALL . ' pixels') && str_contains($guide, PUBLICATION_EDGE_LARGE . ' pixels'), 'both picture sizes');
+check(str_contains($guide, FIND_BOOK_COMMENT_NAME_MAX . ' characters long, the text') && str_contains($guide, "\n" . FIND_BOOK_COMMENT_TEXT_MAX . '.'), 'how long a comment may be');
 
 echo "Its examples:\n";
 preg_match_all('/^```(json|php)\n(.*?)^```$/ms', $guide, $blocks, PREG_SET_ORDER);
@@ -68,7 +68,7 @@ check(count($php) === 3 && $broken === [], 'three PHP files without a syntax err
 $word = find_book_package_clean($json[0]);
 check($word !== null && $word['api'] === [PUBLICATION_VERSION] && $word['supports'] === array_values(array_intersect(FIND_BOOK_SUPPORTS, $json[0]['supports'])),
     'the self-description is understood');
-$fetch = implode('', array_filter($php, static fn(string $c): bool => str_contains($c, 'const SEITE')));
+$fetch = implode('', array_filter($php, static fn(string $c): bool => str_contains($c, 'const SITE')));
 check(preg_match("~'refresh' => '([^']+)'~", $fetch, $m) === 1 && find_book_package_clean(['refresh' => $m[1]] + $json[0])['refresh'] === $m[1], 'its refresh address is accepted');
 
 /* THE FIELDS OF A FIND, read out of the function that makes them: the example

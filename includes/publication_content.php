@@ -306,7 +306,7 @@ function publication_render_key(string $key, string $way, string $url, string $d
             <p class="hint-text"><strong><?= h(t('Kopiere den Schlüssel jetzt.')) ?></strong>
                 <?= h(t('Er erscheint nur dieses eine Mal. Geht er verloren, erzeugst du hier einen neuen.')) ?></p>
             <?php $field(); ?>
-            <p class="hint-text"><?= h(t('Mit diesem Schlüssel fragt deine Seite nach deinen Funden. Wie das geht, steht in der Anleitung. Programmiere selbst danach, oder gib sie einer KI.')) ?></p>
+            <p class="hint-text"><?= h(t('Mit diesem Schlüssel fragt deine Seite nach deinen Funden. Wie das geht, steht in der Anleitung, auf Englisch. Programmiere selbst danach, oder gib sie einer KI und mach mit ihr auf Deutsch weiter.')) ?></p>
             <div class="button-row">
                 <a class="button subtle small" href="<?= h(url('pages/homepage_guide.php')) ?>" download><?= icon('file') ?><?= h(t('Anleitung herunterladen')) ?></a>
             </div>
@@ -344,13 +344,13 @@ function publication_render_create(string $target, bool $first): void
                 <label class="choice-row"><input type="radio" name="way" value="package" checked>
                     <span><?= h(t('Mit dem fertigen Fundbuch')) ?> <span class="choice-note"><?= h(t('Eine fertige Seite mit Suche, Karte und deinen Tafeln. Du lädst sie gleich herunter und legst sie auf deinen Webspace. Nötig ist dort PHP 8.1 oder neuer, aber keine Datenbank.')) ?></span></span></label>
                 <label class="choice-row"><input type="radio" name="way" value="own">
-                    <span><?= h(t('Mit meiner eigenen Seite')) ?> <span class="choice-note"><?= h(t('Für eine Homepage, die es schon gibt oder die du selbst baust. Du bekommst einen Schlüssel und eine Anleitung zum Programmieren. Die Anleitung kannst du auch einer KI geben, zum Beispiel Claude oder ChatGPT.')) ?></span></span></label>
+                    <span><?= h(t('Mit meiner eigenen Seite')) ?> <span class="choice-note"><?= h(t('Für eine Homepage, die es schon gibt oder die du selbst baust. Du bekommst einen Schlüssel und eine Anleitung zum Programmieren. Die Anleitung ist auf Englisch. Du kannst sie auch einer KI geben, zum Beispiel Claude oder ChatGPT, und mit ihr auf Deutsch weitermachen.')) ?></span></span></label>
                 <?php /* Within reach before the choice, not only after it: one reads it to decide. */ ?>
                 <div class="button-row homepage-guide"><?php $guide(); ?></div>
             </fieldset>
             <?php else: ?>
             <input type="hidden" name="way" value="own">
-            <p><?= h(t('Du bekommst einen Schlüssel und eine Anleitung zum Programmieren. Die Anleitung kannst du auch einer KI geben, zum Beispiel Claude oder ChatGPT.')) ?></p>
+            <p><?= h(t('Du bekommst einen Schlüssel und eine Anleitung zum Programmieren. Die Anleitung ist auf Englisch. Du kannst sie auch einer KI geben, zum Beispiel Claude oder ChatGPT, und mit ihr auf Deutsch weitermachen.')) ?></p>
             <div class="button-row"><?php $guide(); ?></div>
             <?php endif; ?>
             <div class="field">

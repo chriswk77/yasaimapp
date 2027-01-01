@@ -1,180 +1,182 @@
-# Eine Homepage an YASAIMAPP anschließen
+# Connecting a homepage to YASAIMAPP
 
-**Für den Menschen, der diese Datei bekommen hat:** Du musst sie nicht
-verstehen. Gib sie deiner KI (zum Beispiel Claude Code oder Codex) und schreib
-dazu:
+**For the person who was given this file:** you do not have to understand it.
+Give it to your AI (for example Claude Code or Codex) and write:
 
-> Lies diese Anleitung ganz und führe mich Schritt für Schritt durch.
+> Read this guide completely and take me through it step by step.
 
-Kannst du selbst programmieren, findest du hier alles, was deine Seite
-braucht. Es geht mit einer neuen Seite und mit einer, die es schon gibt.
+You can talk to the AI in your own language. If you program yourself, you find
+everything here that your site needs. It works for a new site and for one that
+exists already.
 
-**Der kürzere Weg:** Willst du nur deine Funde zeigen und hast keine besonderen
-Wünsche, nimm das fertige **Fundbuch**. Du bekommst es in YASAIMAPP unter
-Einstellungen → Homepage. Dann brauchst du diese Anleitung nicht.
+**The shorter way:** if you only want to show your finds and have no special
+wishes, take the ready-made **Fundbuch** ("find book"). You get it in YASAIMAPP
+under Einstellungen → Homepage (Settings → Homepage). Then you do not need this
+guide.
 
-**Was du brauchst:** einen Webspace, auf dem Programme laufen, zum Beispiel
-PHP. Das hat fast jeder Anbieter. Ein reiner Homepage-Baukasten reicht meistens
-nicht. Warum, steht im Kapitel „Andere Systeme“.
-
----
-
-## Für dich, die KI: worum es geht
-
-YASAIMAPP ({{YASAIMAPP}}) ist eine Fundverwaltung für Pilze, Pflanzen und
-Tiere. Dein Nutzer legt dort seine Funde ab und gestaltet zu einem Fund eine
-**Tafel**: eine fertige Seite im Format A4 mit Fotos und Text, als Bild. Gibt
-er eine Tafel frei, darf seine Homepage sie zeigen, zusammen mit den Angaben
-zum Fund.
-
-Deine Aufgabe ist die Seite auf der anderen Seite der Leitung:
-
-1. Sie **fragt** YASAIMAPP von Zeit zu Zeit, welche Funde freigegeben sind.
-2. Sie **holt** jede neue Tafel einmal und legt sie bei sich ab.
-3. Sie **zeigt** ihren Besuchern, was bei ihr liegt.
-
-Wie die Seite aussieht, entscheidet ihr. YASAIMAPP schreibt keine Gestaltung
-vor.
-
-### Wie du mit deinem Nutzer arbeitest
-
-Dein Nutzer kennt sich mit Pilzen oder Pflanzen aus, mit Programmieren
-vielleicht gar nicht.
-
-1. **Erkläre jeden Schritt, bevor du ihn machst.** Kurze Sätze, keine
-   Fachwörter ohne Erklärung.
-2. **Immer nur ein Schritt.** Frag nach, was er sieht, wenn du es selbst nicht
-   sehen kannst.
-3. **Sichere, was es schon gibt.** Bevor du an einer bestehenden Homepage
-   etwas änderst, legt ihr eine Kopie davon an. Neue Dateien kommen in einen
-   eigenen Ordner.
-4. **Der Schlüssel ist ein Geheimnis.** Er kommt in eine eigene Datei auf dem
-   Server. Nicht in eine Seite, nicht in JavaScript, nicht in ein
-   öffentliches Repository.
-
-### Was du zuerst fragst
-
-- Gibt es schon eine Homepage? Unter welcher Adresse?
-- Womit ist sie gemacht: einzelne Dateien, WordPress, ein Baukasten?
-- Läuft auf dem Webspace PHP, und welche Version?
-- Wie kommen Dateien dorthin (SFTP, Dateimanager des Anbieters)?
-- Wo sollen die Funde stehen: auf einer eigenen Seite, in einem Unterordner,
-  auf der Startseite?
-- Was soll zu sehen sein: nur die Tafeln, eine Liste, eine Suche, eine Karte?
+**What you need:** a web space that runs programs, for example PHP. Almost every
+hoster offers that. A pure website builder is usually not enough. The chapter
+"Other systems" says why.
 
 ---
 
-## Die Regeln
+## For you, the AI: what this is about
 
-Sie gelten für jede Seite, egal womit sie gebaut ist.
+YASAIMAPP ({{YASAIMAPP}}) is an application for managing finds of fungi, plants
+and animals. Your user keeps their finds there and designs a **plate** for a
+find: a finished A4 page with photos and text, as a picture. When they release a
+plate, their homepage may show it, together with the details of the find.
 
-1. **Nur der Server fragt, nie der Browser des Besuchers.** Im Browser könnte
-   jeder den Schlüssel lesen. YASAIMAPP erlaubt den Aufruf von einer fremden
-   Webseite aus deshalb gar nicht erst.
-2. **Der Besucher merkt von YASAIMAPP nichts.** Er bekommt alles von der
-   Homepage. Bilder werden einmal geholt und dort abgelegt, nicht
-   durchgereicht.
-3. **Höchstens einmal pro Stunde nach der Liste fragen**, und nie mehrere
-   Abfragen gleichzeitig.
-4. **Zeig, was kommt, und lass weg, was fehlt.** Was dein Nutzer in YASAIMAPP
-   ausschaltet, fehlt in der Antwort ganz. Kein Feld ist sicher da, außer `id`,
-   `name` und `plates`.
-5. **Was aus der Liste verschwindet, verschwindet auch von der Homepage**,
-   samt den Bilddateien. Dein Nutzer hat die Freigabe zurückgenommen, oder
-   jemand, der mit auf der Tafel ist, ist nicht mehr einverstanden.
-6. **Zu jeder Tafel gehören die Namen und die Lizenz.** Beides kommt mit
-   (`credit`, `note`, `licences`) und steht sichtbar bei der Tafel.
-7. **Ein schlechter Tag leert die Seite nicht.** Antwortet YASAIMAPP nicht,
-   bleibt der letzte Stand stehen.
-8. **Maskiere jeden Text, bevor er in die Seite kommt** (in PHP mit
-   `htmlspecialchars`). Die Texte sind reiner Text, kein HTML.
+Your task is the site at the other end of the line:
 
----
+1. It **asks** YASAIMAPP from time to time which finds are released.
+2. It **fetches** every new plate once and stores it on its own web space.
+3. It **shows** its visitors what is stored there.
 
-## Schritt für Schritt
+What the site looks like is up to you and your user. YASAIMAPP prescribes no
+design.
 
-### Schritt 1: Die Homepage in YASAIMAPP verbinden
+### How you work with your user
 
-1. Dein Nutzer öffnet in YASAIMAPP **Einstellungen → Homepage**.
-2. Er wählt „Mit meiner eigenen Seite“ und trägt die Adresse ein, unter der
-   die Funde zu sehen sein werden. Ein Unterordner ist erlaubt, zum Beispiel
-   `https://beispiel.de/funde/`.
-3. YASAIMAPP zeigt **einmal** den Schlüssel: 64 Zeichen. Geht er verloren,
-   erzeugt man dort einen neuen; der alte gilt dann nicht mehr.
+Your user knows about fungi or plants, perhaps nothing at all about programming.
 
-### Schritt 2: Den Schlüssel auf den Server legen
+1. **Talk to them in their language.** Most users of YASAIMAPP speak German.
+   What visitors read on the site is in the language of the site. Names and
+   comments in the code are English, like in this guide.
+2. **Explain every step before you take it.** Short sentences, no technical
+   terms without an explanation.
+3. **One step at a time.** Ask what they see whenever you cannot see it
+   yourself.
+4. **Back up what exists.** Before you change anything on an existing homepage,
+   make a copy of it together. New files go into a folder of their own.
+5. **The key is a secret.** It belongs in a file of its own on the server. Not
+   in a page, not in JavaScript, not in a public repository.
 
-In eine Datei, die der Webserver nicht als Text ausliefert. In PHP ist das
-eine Datei, die den Schlüssel nur zurückgibt (siehe Beispiel).
+YASAIMAPP itself is German, and it can be switched to English. This guide names
+buttons and menus in German, with the English label in brackets.
 
-### Schritt 3: Abholen
+### What you ask first
 
-Übernimm das Beispiel weiter unten oder schreib dasselbe in der Sprache der
-Seite. Ruf es einmal von Hand auf und sieh nach, ob Liste und Bilder ankommen.
-
-Kommt eine leere Liste, ist noch nichts freigegeben, oder es fehlt etwas: Der
-Grund steht in `notes` (im Beispiel in der Datei `.ht-hinweise.txt`).
-
-### Schritt 4: Eine Tafel freigeben
-
-Dein Nutzer öffnet in YASAIMAPP im **Fundbrowser** einen Fund, der eine Tafel
-hat, und klickt oben auf den Knopf mit der **Weltkugel**. Dort setzt er den
-Haken für seine Homepage.
-
-### Schritt 5: Zeigen
-
-Bau die Seite so, wie dein Nutzer sie haben möchte. Prüfe sie am Handy und am
-Computer.
-
-### Schritt 6: Regelmäßig abholen
-
-Entweder ein Zeitplan (Cronjob) einmal pro Stunde, oder ein Besuch der Seite
-stößt es im Hintergrund an. Das zweite braucht keine Einrichtung und steht im
-Beispiel.
-
-### Schritt 7: Impressum und Datenschutz
-
-Eine öffentliche Seite braucht in Deutschland in der Regel beides. Gibt es
-schon eine Homepage, steht es dort wahrscheinlich schon; die Kommentare kämen
-dazu, wenn ihr sie einschaltet. Name und Anschrift, die dein Nutzer in
-YASAIMAPP eingetragen hat, kommen als `book.operator` mit. Du bist keine
-Rechtsberatung: Sag ihm das, und lass ihn die Texte selbst prüfen.
+- Is there a homepage already? At which address?
+- What is it made with: single files, WordPress, a website builder?
+- Does the web space run PHP, and which version?
+- How do files get there (SFTP, the hoster's file manager)?
+- Where should the finds appear: on a page of their own, in a subfolder, on the
+  front page?
+- What should be shown: only the plates, a list, a search, a map?
 
 ---
 
-## Die Schnittstelle genau
+## The rules
 
-Es gibt **eine** Adresse:
+They hold for every site, no matter what it is built with.
+
+1. **Only the server asks, never the visitor's browser.** In the browser anybody
+   could read the key. That is why YASAIMAPP does not allow calls from a foreign
+   web page in the first place.
+2. **The visitor never touches YASAIMAPP.** They get everything from the
+   homepage. Pictures are fetched once and stored there, not passed through.
+3. **Ask for the list at most once an hour**, and never run several requests at
+   the same time.
+4. **Show what arrives and leave out what is missing.** Whatever your user
+   switches off in YASAIMAPP is not in the answer at all. No field is guaranteed
+   except `id`, `name` and `plates`.
+5. **What disappears from the list disappears from the homepage too**, including
+   its picture files. Your user has taken the release back, somebody whose photo
+   is on the plate no longer agrees, or a photo on it was deleted.
+6. **Every plate comes with its names and its licence.** Both are delivered
+   (`credit`, `note`, `licences`) and stand visibly next to the plate.
+7. **A bad day does not empty the site.** If YASAIMAPP does not answer, the last
+   state stays.
+8. **Escape every text before it goes into the page** (in PHP with
+   `htmlspecialchars`). The texts are plain text, not HTML.
+
+---
+
+## Step by step
+
+### Step 1: Connect the homepage in YASAIMAPP
+
+1. Your user opens **Einstellungen → Homepage** (Settings → Homepage) in
+   YASAIMAPP.
+2. They choose „Mit meiner eigenen Seite“ (With my own site) and enter the
+   address at which the finds will be seen. A subfolder is allowed, for example
+   `https://example.org/finds/`.
+3. YASAIMAPP shows the key **once**: 64 characters. If it gets lost, a new one
+   is created there, and the old one stops working.
+
+### Step 2: Put the key on the server
+
+Into a file that the web server does not deliver as text. In PHP that is a file
+which only returns the key (see the example).
+
+### Step 3: Fetch
+
+Take the example below, or write the same thing in the language of the site.
+Call it once by hand and check that the list and the pictures arrive.
+
+If the list is empty, nothing has been released yet, or something is missing:
+the reason is in `notes` (in the example, in the file `.ht-notes.txt`).
+
+### Step 4: Release a plate
+
+In YASAIMAPP, your user opens a find that has a plate in the **Fundbrowser**
+(find browser) and clicks the button with the **globe** at the top. There they
+tick their homepage.
+
+### Step 5: Show it
+
+Build the site the way your user wants it. Check it on a phone and on a
+computer.
+
+### Step 6: Fetch regularly
+
+Either a schedule (cron job) once an hour, or a visit to the site triggers it in
+the background. The second way needs no setup and is in the example.
+
+### Step 7: Legal notice and privacy statement
+
+In Germany a public site usually needs both, an „Impressum“ and a
+„Datenschutzerklärung“. If there is a homepage already, they are probably there;
+comments would have to be added, if you switch them on. The name and address
+your user entered in YASAIMAPP arrive as `book.operator`. You do not give legal
+advice: tell your user so, and let them check the texts themselves.
+
+---
+
+## The interface in detail
+
+There is **one** address:
 
 ```
 {{YASAIMAPP}}api/v1/publication.php
 ```
 
-Der Schlüssel steht bei jeder Anfrage im Kopf:
+The key goes into a header of every request:
 
 ```
-X-Fundbuch-Key: <der Schlüssel>
+X-Fundbuch-Key: <the key>
 ```
 
-(„Fundbuch“ hieß die erste Homepage, die so angeschlossen war. Der Name ist
-geblieben.) Kann dein System keine eigenen Köpfe senden, geht auch
-`Authorization: Bearer <der Schlüssel>`. Häng ihn nicht an die Adresse an: Dort
-landet er in Protokollen.
+("Fundbuch" was the name of the first homepage connected this way. The name has
+stayed.) If your system cannot send headers of its own, `Authorization: Bearer
+<the key>` works too. Do not append the key to the address: it would end up in
+log files there.
 
-| Anfrage | wofür |
+| Request | What for |
 |---|---|
-| `POST publication.php` | die Liste der freigegebenen Funde |
-| `GET publication.php?file=<id>` | eine Seite einer Tafel, als Bild |
-| `POST publication.php?comment` | der Kommentar eines Besuchers |
+| `POST publication.php` | the list of released finds |
+| `GET publication.php?file=<id>` | one page of a plate, as a picture |
+| `POST publication.php?comment` | a visitor's comment |
 
-### Die Liste holen
+### Fetching the list
 
-Schick einen **POST**. Im Inhalt stellt sich deine Seite vor, als JSON:
+Send a **POST**. In its body your site introduces itself, as JSON:
 
 ```json
 {
-  "package": "meine-pilzseite",
-  "name": "Meine Pilzseite",
+  "package": "my-mushroom-site",
+  "name": "My Mushroom Site",
   "version": "1.0",
   "api": [2],
   "shows": ["plates"],
@@ -182,40 +184,40 @@ Schick einen **POST**. Im Inhalt stellt sich deine Seite vor, als JSON:
 }
 ```
 
-| Feld | Bedeutung |
+| Field | Meaning |
 |---|---|
-| `package` | Pflicht. Eine Kennung für deine Seite, nur `a–z`, `0–9` und `-`, höchstens 40 Zeichen. |
-| `api` | Pflicht. `[2]`, die Version dieser Schnittstelle. Ohne sie bekommst du eine ältere Form der Antwort. |
-| `name`, `version` | Zeigt YASAIMAPP deinem Nutzer an. |
-| `homepage` | Freiwillig. Eine `https://`-Adresse mit mehr über dein Programm. |
-| `shows` | Was deine Seite zeigt. Zurzeit gibt es nur `plates`, die Tafeln. |
-| `supports` | Welche Einstellungen deine Seite beachtet, siehe unten. |
-| `refresh` | Freiwillig. Siehe „Sofort aktualisieren“. |
-| `operator` | Freiwillig. `{"name", "address", "phone", "mail"}`, wenn deine Seite ihren Betreiber schon kennt. YASAIMAPP füllt damit einmal seine leeren Felder. |
+| `package` | Required. An identifier for your site, only `a–z`, `0–9` and `-`, at most 40 characters. |
+| `api` | Required. `[2]`, the version of this interface. Without it you get an older form of the answer. |
+| `name`, `version` | YASAIMAPP shows them to your user. |
+| `homepage` | Optional. An `https://` address with more about your program. |
+| `shows` | What your site shows. At present there is only `plates`. |
+| `supports` | Which settings your site respects, see below. |
+| `refresh` | Optional. See "Refreshing at once". |
+| `operator` | Optional. `{"name", "address", "phone", "mail"}`, if your site already knows who runs it. YASAIMAPP fills its own empty fields with it once. |
 
-**`supports` steuert, was dein Nutzer in YASAIMAPP einstellen kann.** Nenne
-nur, was deine Seite wirklich zeigt:
+**`supports` decides what your user can set in YASAIMAPP.** Name only what your
+site really shows:
 
-| Name | Was dein Nutzer damit einstellt | In der Antwort |
+| Name | What your user sets with it | In the answer |
 |---|---|---|
-| `facts` | welche Angaben zum Fund hinausgehen, jede einzeln | `facts` |
-| `description` | ob die Fundbeschreibung hinausgeht | `description` |
-| `keyings` | ob die Bestimmungswege hinausgehen | `keyings` |
-| `place` | wie genau der Fundort hinausgeht | `place` |
-| `colours` | drei Farben für die Seite | `book.settings.colours` |
-| `operator` | Name und Anschrift für das Impressum | `book.operator` |
-| `comments` | ob Besucher Kommentare schreiben dürfen | `book.settings.comments`, `comments` |
+| `facts` | which details of the find go out, each one separately | `facts` |
+| `description` | whether the description of the find goes out | `description` |
+| `keyings` | whether the identification paths go out | `keyings` |
+| `place` | how precisely the place goes out | `place` |
+| `colours` | three colours for the site | `book.settings.colours` |
+| `operator` | name and address for the legal notice | `book.operator` |
+| `comments` | whether visitors may write comments | `book.settings.comments`, `comments` |
 
-Welche Funde gezeigt werden und unter welcher Lizenz die Tafeln stehen, kann
-dein Nutzer immer einstellen.
+Which finds are shown, and under which licence the plates stand, can always be
+set by your user.
 
-### Die Antwort
+### The answer
 
 ```json
 {
   "v": 2,
   "book": {
-    "url": "https://beispiel.de/funde/",
+    "url": "https://example.org/finds/",
     "settings": {
       "colours": { "ground": "#0e110f", "accent": "#d9b26a", "text": "#ece8de" },
       "comments": false
@@ -224,7 +226,7 @@ dein Nutzer immer einstellen.
       "name": "Anna Beispiel",
       "address": "Musterweg 1\n12345 Musterstadt",
       "phone": "",
-      "mail": "anna@beispiel.de"
+      "mail": "anna@example.org"
     },
     "licences": {
       "plates": {
@@ -257,9 +259,9 @@ dein Nutzer immer einstellen.
       "description": "Alter Eichenbestand, in kleinen Gruppen.",
       "keyings": [
         {
-          "book": "Name des Buches",
+          "book": "Title of the book",
           "year": 2012,
-          "keys": ["Schlüssel A"],
+          "keys": ["Key A"],
           "steps": ["1a", "4b", "12b?"],
           "result": "Leotia lubrica",
           "remarks": [],
@@ -285,246 +287,250 @@ dein Nutzer immer einstellen.
 }
 ```
 
-**Zum Ganzen**
+Field names are English. The values are what your user wrote, usually in
+German; the labels in `facts` and the sentences in `notes` and `error` are
+German as well.
 
-- `book.settings` enthält nur, was deine Seite unter `supports` nennt.
-  `colours` fehlt, solange dein Nutzer keine eigenen Farben gewählt hat.
-- `book.operator` ist `null`, solange Name oder Anschrift fehlen. Zeig dann
-  weiter, was du vorher hattest; ein Impressum darf nicht leer werden.
-- `book.licences.plates`: `url` ist leer, wenn als `code` `ARR` steht. Das
-  heißt „Alle Rechte vorbehalten“, und `name` sagt es in Worten. Sonst ist es
-  eine dieser Lizenzen: `CC BY 4.0`, `CC BY-SA 4.0`, `CC BY-NC 4.0`,
-  `CC BY-NC-SA 4.0`, `CC BY-NC-ND 4.0`.
-- `notes` erklärt **deinem Nutzer**, warum ein freigegebener Fund fehlt. Zeig
-  das nie den Besuchern.
+**About the whole**
 
-**Zu einem Fund**
+- `book.settings` contains only what your site names under `supports`.
+  `colours` is missing as long as your user has not chosen colours of their own.
+- `book.operator` is `null` as long as the name or the address is missing. Keep
+  showing what you had before; a legal notice must never become empty.
+- `book.licences.plates`: `url` is empty when `code` is `ARR`. That means "all
+  rights reserved", and `name` says it in words. Otherwise it is one of these
+  licences: `CC BY 4.0`, `CC BY-SA 4.0`, `CC BY-NC 4.0`, `CC BY-NC-SA 4.0`,
+  `CC BY-NC-ND 4.0`.
+- `notes` explains to **your user** why a released find is missing. Never show
+  it to visitors.
 
-- Die neuesten Funde stehen zuerst.
-- `id` ist immer da und eindeutig. Nimm sie für die Adresse eines Fundes auf
-  deiner Seite. Sie ist die Fundnummer, wenn dein Nutzer sie zeigt, sonst ein
-  `f` mit einer Zahl. `number` ist nur da, wenn die Fundnummer gezeigt werden
-  soll.
-- `name` ist der wissenschaftliche Name, `german` der deutsche oder leer.
-- `date` ist `JJJJ-MM-TT` oder leer.
-- `place` enthält nur die Teile, die dein Nutzer zeigt, jeder für sich. Es kann
-  auch leer sein:
+**About a find**
 
-| Feld | Bedeutung |
+- The newest finds come first.
+- `id` is always there and unique. Use it for the address of a find on your
+  site. It is the find number if your user shows that, otherwise an `f` followed
+  by a number. `number` is only there if the find number is to be shown.
+- `name` is the scientific name, `german` the German one, or empty.
+- `date` is `YYYY-MM-DD`, or empty.
+- `place` contains only the parts your user shows, each one on its own. It can
+  also be empty:
+
+| Field | Meaning |
 |---|---|
-| `country`, `state` | Land und Bundesland |
-| `municipality` | die Gemeinde |
-| `district` | der Ortsteil |
-| `locality` | die Ortslage: der **nächste** Flurname, Weiler oder Wald im Umkreis von einem Kilometer. Der Fund muss nicht darin liegen, schreib also „bei“ davor. |
-| `mtb` | die Nummer des Messtischblatts, nur in Deutschland |
-| `quarter` | eine bis drei Ziffern, die man dahinter schreibt: `5716/2`, `5716/23`, `5716/231` |
-| `lat`, `lon` | die genaue Koordinate |
+| `country`, `state` | country and federal state |
+| `municipality` | the municipality |
+| `district` | the district of the municipality |
+| `locality` | the **nearest** named field, hamlet or wood within one kilometre. The find need not lie in it, so write "near" (German: „bei“) before it. |
+| `mtb` | the number of the German topographic map sheet („Messtischblatt“), in Germany only |
+| `quarter` | one to three digits that are written after it: `5716/2`, `5716/23`, `5716/231` |
+| `lat`, `lon` | the exact coordinate |
 
-- `facts` sind Zeilen aus Bezeichnung und Wert, in der richtigen Reihenfolge.
-  Zeig sie, wie sie kommen; du musst keine Bezeichnung kennen. Bei der
-  Sporenpulverfarbe steht als drittes die Farbe.
-- `description` ist Fließtext und kann Zeilenumbrüche enthalten.
-- `keyings` sind Bestimmungswege durch ein Buch: `steps` die Schritte
-  (ein `?` heißt: war unsicher), `result` das Ergebnis. `year` fehlt, wenn es
-  nicht bekannt ist. Steht `doubt` dabei (`cf`, `agg` oder `sl`), wurde die Art
-  nur mit Vorbehalt bestätigt. `by` nennt den, der bestimmt hat, wenn es nicht
-  dein Nutzer selbst war.
-- `plates` sind die Seiten der Tafel, mindestens eine. `w` und `h` sind die
-  Maße des Originals; nimm sie für das Seitenverhältnis. `credit` sind die
-  Namen derer, von denen Tafel und Fotos sind; fehlen sie, hat dein Nutzer in
-  seinem Konto noch keinen Namen eingetragen. `note` ist ein Zusatz zur Lizenz,
-  zum Beispiel „Foto unten rechts mit freundlicher Genehmigung von …“.
-- `comments` siehe „Kommentare“.
+- `facts` are rows of label and value, in the right order. Show them as they
+  come; you do not have to know any label. The spore print colour
+  („Sporenpulverfarbe“) carries the colour itself as a third entry.
+- `description` is running text and may contain line breaks.
+- `keyings` are identification paths through a book: `steps` are the steps (a
+  `?` means: was not sure), `result` is the outcome. `year` is missing if it is
+  not known. If `doubt` is there (`cf`, `agg` or `sl`), the species was confirmed
+  only with reservation. `by` names whoever identified it, if that was not your
+  user.
+- `plates` are the pages of the plate, at least one. `w` and `h` are the size of
+  the original; use them for the aspect ratio. `credit` are the names of those
+  who made the plate and the photos; if they are missing, your user has not
+  entered a name in their account yet. `note` is an addition to the licence, for
+  example "photo bottom right by courtesy of …".
+- `comments`: see "Comments".
 
-### Eine Tafelseite holen
+### Fetching a page of a plate
 
-`GET publication.php?file=t12-1`, mit der `id` aus `plates`.
+`GET publication.php?file=t12-1`, with the `id` from `plates`.
 
-Die Antwort ist **eine** Datei mit **beiden** Größen hintereinander:
+The answer is **one** file with **both** sizes, one after the other:
 
-1. zehn Ziffern: die Länge des kleinen Bildes in Bytes,
-2. ein Zeilenumbruch (`\n`),
-3. das kleine Bild, JPEG, längste Seite 720 Pixel,
-4. das große Bild, JPEG, längste Seite höchstens 2600 Pixel.
+1. ten digits: the length of the small picture in bytes,
+2. a line feed (`\n`),
+3. the small picture, JPEG, longest side 720 pixels,
+4. the large picture, JPEG, longest side at most 2600 pixels.
 
-Das kleine Bild beginnt also bei Byte 11, das große bei Byte 11 + Länge.
+So the small picture starts at byte 11, and the large one at byte 11 + length
+(counted from 0).
 
-Der Kopf `X-Fundbuch-File` nennt noch einmal das `k`. Ist es ein anderes als in
-deiner Liste, wurde die Tafel gerade geändert: Lass sie liegen und hol beim
-nächsten Mal die Liste neu.
+The header `X-Fundbuch-File` repeats the `k`. If it differs from the one in your
+list, the plate has just been changed: leave it, and fetch the list again next
+time.
 
-**`k` ist der Dateiname auf deiner Seite** (20 Zeichen, `0–9` und `a–f`). Es
-ändert sich, sobald sich am Bild, an den Namen oder an der Lizenz etwas ändert.
-Daraus folgt alles Weitere:
+**`k` is the file name on your site** (20 characters, `0–9` and `a–f`). It
+changes as soon as anything about the picture, the names or the licence changes.
+Everything else follows from that:
 
-- Liegt `k` schon bei dir, musst du nichts holen.
-- Ist ein `k` neu, hol es.
-- Kommt ein `k` in der Liste nicht mehr vor, lösche die Dateien.
+- If you have `k` already, there is nothing to fetch.
+- If a `k` is new, fetch it.
+- If a `k` is no longer in the list, delete its files.
 
-Eine Seite zu holen dauert einige Sekunden, weil sie aus der Cloud deines
-Nutzers kommt. Hol sie nacheinander. Wird ein Aufruf deiner Seite nach 30
-Sekunden abgebrochen, arbeite in Portionen wie im Beispiel.
+Fetching a page takes a few seconds, because it comes from your user's cloud.
+Fetch them one after the other. If your hoster stops a request after 30 seconds,
+work in portions as in the example.
 
-In den Bildern steht kein Fundort. Auch die Koordinate aus der Kamera ist
-entfernt. In den Dateiangaben (XMP) stehen die Namen und die Lizenz; lass sie
-darin.
+The pictures contain no place. The coordinate from the camera has been removed
+too. The file's metadata (XMP) holds the names and the licence; leave it in.
 
-### Wenn etwas nicht geht
+### When something goes wrong
 
-Jeder Fehler kommt als `{"error": "…"}` mit einem dieser Codes:
+Every error arrives as `{"error": "…"}` with one of these codes:
 
-| Code | heißt | was tun |
+| Code | Means | What to do |
 |---|---|---|
-| 403 | Der Schlüssel fehlt oder ist falsch. Bei `?comment`: Kommentare sind ausgeschaltet. | In YASAIMAPP einen neuen Schlüssel erzeugen. |
-| 404 | Diese Tafel oder dieser Fund ist nicht (mehr) freigegeben. | Liste neu holen. |
-| 422 | Ein Kommentar wurde abgelehnt. | Den Satz aus `error` dem Besucher zeigen. |
-| 502 | Die Tafel ließ sich nicht aus der Cloud holen. | Später noch einmal. |
-| 503 | YASAIMAPP ist noch nicht so weit eingerichtet. | Später noch einmal. |
+| 403 | The key is missing or wrong. With `?comment`: comments are switched off. | Create a new key in YASAIMAPP. |
+| 404 | This plate or this find is not released (any more). | Fetch the list again. |
+| 422 | A comment was refused. | Show the sentence in `error` to the visitor. |
+| 502 | The plate could not be fetched from the cloud. | Try again later. |
+| 503 | YASAIMAPP is not set up for this yet. | Try again later. |
 
 ---
 
-## Ein Beispiel zum Übernehmen
+## An example to start from
 
-Drei Dateien für einen Webspace mit PHP 8. Sie holen die Funde und zeigen sie
-schlicht untereinander. Eine Datenbank ist nicht nötig. Leg einen Ordner
-`yasaimapp` an.
+Three files for a web space with PHP 8. They fetch the finds and show them
+plainly, one below the other. No database is needed. Create a folder
+`yasaimapp`. What visitors read is German here, because most of these sites are;
+change it to the language of your site.
 
-**`yasaimapp/schluessel.php`**
+**`yasaimapp/key.php`**
 
 ```php
 <?php
-return 'HIER DEN SCHLÜSSEL EINTRAGEN';
+return 'PUT THE KEY HERE';
 ```
 
-**`yasaimapp/holen.php`** holt ab, in Portionen von höchstens 15 Sekunden:
+**`yasaimapp/fetch.php`** fetches, in portions of at most 15 seconds:
 
 ```php
 <?php
 declare(strict_types=1);
 
 const YASAIMAPP = '{{YASAIMAPP}}';
-const PAUSE = 3600;     // Sekunden zwischen zwei Runden
-const ARBEITSZEIT = 15; // Sekunden Arbeit pro Aufruf
+const INTERVAL = 3600;   // seconds between two rounds
+const WORK_SECONDS = 15; // seconds of work per call
 
-// Wie sich diese Seite vorstellt.
-const SEITE = [
-    'package' => 'meine-pilzseite', 'name' => 'Meine Pilzseite', 'version' => '1.0',
+// How this site introduces itself.
+const SITE = [
+    'package' => 'my-mushroom-site', 'name' => 'My Mushroom Site', 'version' => '1.0',
     'api' => [2], 'shows' => ['plates'],
     'supports' => ['facts', 'description', 'place'],
-    'refresh' => 'yasaimapp/holen.php?now=1',
+    'refresh' => 'yasaimapp/fetch.php?now=1',
 ];
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
-header('Access-Control-Allow-Origin: *'); // siehe „Sofort aktualisieren“
+header('Access-Control-Allow-Origin: *'); // see "Refreshing at once"
 
-$daten = __DIR__ . '/daten';
-$bilder = $daten . '/bilder';
-if (!is_dir($bilder) && !mkdir($bilder, 0775, true)) {
-    exit('{"error":"Der Ordner daten lässt sich nicht anlegen."}');
+$dataDir = __DIR__ . '/data';
+$imageDir = $dataDir . '/images';
+if (!is_dir($imageDir) && !mkdir($imageDir, 0775, true)) {
+    exit('{"error":"The folder data cannot be created."}');
 }
 
-// Immer nur eine Runde zur gleichen Zeit, und höchstens eine pro Stunde.
-$sperre = fopen($daten . '/.ht-sperre', 'c');
-if (!$sperre || !flock($sperre, LOCK_EX | LOCK_NB)) {
+// Only one round at a time, and at most one per hour.
+$lock = fopen($dataDir . '/.ht-lock', 'c');
+if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) {
     exit('{"idle":true}');
 }
-$fertig = $daten . '/.ht-fertig';
-$pause = isset($_GET['now']) ? 60 : PAUSE;
-if (is_file($fertig) && time() - filemtime($fertig) < $pause) {
+$doneFile = $dataDir . '/.ht-done';
+$wait = isset($_GET['now']) ? 60 : INTERVAL;
+if (is_file($doneFile) && time() - filemtime($doneFile) < $wait) {
     exit('{"idle":true}');
 }
 
-function frage(string $zusatz, ?array $inhalt = null): array
+function ask(string $query, ?array $body = null): array
 {
-    $kopf = ['X-Fundbuch-Key: ' . trim(require __DIR__ . '/schluessel.php')];
-    $c = curl_init(YASAIMAPP . 'api/v1/publication.php' . $zusatz);
+    $headers = ['X-Fundbuch-Key: ' . trim(require __DIR__ . '/key.php')];
+    $curl = curl_init(YASAIMAPP . 'api/v1/publication.php' . $query);
     $k = '';
-    curl_setopt_array($c, [
+    curl_setopt_array($curl, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_TIMEOUT => 90,
-        CURLOPT_HEADERFUNCTION => function ($c, string $zeile) use (&$k): int {
-            if (stripos($zeile, 'X-Fundbuch-File:') === 0) {
-                $k = trim(substr($zeile, 16));
+        CURLOPT_HEADERFUNCTION => function ($curl, string $line) use (&$k): int {
+            if (stripos($line, 'X-Fundbuch-File:') === 0) {
+                $k = trim(substr($line, 16));
             }
-            return strlen($zeile);
+            return strlen($line);
         },
     ]);
-    if ($inhalt !== null) {
-        $kopf[] = 'Content-Type: application/json';
-        curl_setopt($c, CURLOPT_POSTFIELDS, json_encode($inhalt));
+    if ($body !== null) {
+        $headers[] = 'Content-Type: application/json';
+        curl_setopt($curl, CURLOPT_POSTFIELDS, json_encode($body));
     }
-    curl_setopt($c, CURLOPT_HTTPHEADER, $kopf);
-    $antwort = curl_exec($c);
-    return [(int) curl_getinfo($c, CURLINFO_RESPONSE_CODE), (string) $antwort, $k];
+    curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
+    $answer = curl_exec($curl);
+    return [(int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE), (string) $answer, $k];
 }
 
-// 1. Die Liste.
+// 1. The list.
 $start = microtime(true);
-[$code, $antwort] = frage('', SEITE);
-$liste = json_decode($antwort, true);
-if ($code !== 200 || !is_array($liste['finds'] ?? null)) {
-    // Der letzte Stand bleibt stehen. In fünf Minuten der nächste Versuch.
-    touch($fertig, time() - PAUSE + 300);
-    error_log('YASAIMAPP antwortet mit ' . $code . ': ' . substr($antwort, 0, 200));
-    exit('{"error":"YASAIMAPP hat keine Liste geschickt."}');
+[$status, $answer] = ask('', SITE);
+$list = json_decode($answer, true);
+if ($status !== 200 || !is_array($list['finds'] ?? null)) {
+    // The last state stays. The next try follows in five minutes.
+    touch($doneFile, time() - INTERVAL + 300);
+    error_log('YASAIMAPP answers with ' . $status . ': ' . substr($answer, 0, 200));
+    exit('{"error":"YASAIMAPP sent no list."}');
 }
 
-// 2. Jede Tafelseite, die hier noch fehlt.
-$behalten = [];
-$fehlt = 0;
-foreach ($liste['finds'] as $fund) {
-    foreach ($fund['plates'] as $seite) {
-        $k = (string) $seite['k'];
+// 2. Every page of a plate that is still missing here.
+$keep = [];
+$missing = 0;
+foreach ($list['finds'] as $find) {
+    foreach ($find['plates'] as $plate) {
+        $k = (string) $plate['k'];
         if (!preg_match('/^[0-9a-f]{20}$/', $k)) {
             continue;
         }
-        $behalten[$k] = true;
-        if (is_file("$bilder/$k-gross.jpg")) {
+        $keep[$k] = true;
+        if (is_file("$imageDir/$k-large.jpg")) {
             continue;
         }
-        if (microtime(true) - $start > ARBEITSZEIT) {
-            $fehlt++;
+        if (microtime(true) - $start > WORK_SECONDS) {
+            $missing++;
             continue;
         }
-        [$code, $datei, $jetzt] = frage('?file=' . rawurlencode($seite['id']));
-        if ($code !== 200 || $jetzt !== $k) {
-            continue; // kommt in einer späteren Runde
+        [$status, $file, $current] = ask('?file=' . rawurlencode($plate['id']));
+        if ($status !== 200 || $current !== $k) {
+            continue; // comes in a later round
         }
-        $laenge = (int) substr($datei, 0, 10);
-        file_put_contents("$bilder/$k-klein.jpg", substr($datei, 11, $laenge));
-        file_put_contents("$bilder/$k-gross.jpg", substr($datei, 11 + $laenge));
+        $length = (int) substr($file, 0, 10);
+        file_put_contents("$imageDir/$k-small.jpg", substr($file, 11, $length));
+        file_put_contents("$imageDir/$k-large.jpg", substr($file, 11 + $length));
     }
 }
-if ($fehlt > 0) {
-    exit(json_encode(['done' => false, 'left' => $fehlt]));
+if ($missing > 0) {
+    exit(json_encode(['done' => false, 'left' => $missing]));
 }
 
-// 3. Erst wenn die Bilder da sind, kommt die neue Liste an ihren Platz.
-// Die Hinweise sind nur für den Besitzer. Apache gibt Dateien mit .ht nicht heraus.
-file_put_contents($daten . '/.ht-hinweise.txt', implode("\n", $liste['notes'] ?? []));
-unset($liste['notes']);
-file_put_contents($daten . '/funde.json.neu', json_encode($liste, JSON_UNESCAPED_UNICODE));
-rename($daten . '/funde.json.neu', $daten . '/funde.json');
+// 3. Only when the pictures are here does the new list take its place.
+// The notes are for the owner alone. Apache does not hand out files that start with .ht.
+file_put_contents($dataDir . '/.ht-notes.txt', implode("\n", $list['notes'] ?? []));
+unset($list['notes']);
+file_put_contents($dataDir . '/finds.json.new', json_encode($list, JSON_UNESCAPED_UNICODE));
+rename($dataDir . '/finds.json.new', $dataDir . '/finds.json');
 
-// 4. Aufräumen, was in keiner Liste mehr steht.
-foreach (glob($bilder . '/*.jpg') as $datei) {
-    if (!isset($behalten[substr(basename($datei), 0, 20)])) {
-        unlink($datei);
+// 4. Delete what is in no list any more.
+foreach (glob($imageDir . '/*.jpg') as $file) {
+    if (!isset($keep[substr(basename($file), 0, 20)])) {
+        unlink($file);
     }
 }
-touch($fertig);
+touch($doneFile);
 echo '{"done":true}';
 ```
 
-**`funde.php`** zeigt sie. Den mittleren Teil kannst du in eine Seite
-einsetzen, die es schon gibt:
+**`finds.php`** shows them. The middle part can go into a page that exists
+already:
 
 ```php
 <?php
-$pfad = __DIR__ . '/yasaimapp/daten/';
-$liste = is_file($pfad . 'funde.json') ? json_decode(file_get_contents($pfad . 'funde.json'), true) : [];
-$lizenz = $liste['book']['licences']['plates'] ?? ['name' => '', 'url' => ''];
+$dataDir = __DIR__ . '/yasaimapp/data/';
+$list = is_file($dataDir . 'finds.json') ? json_decode(file_get_contents($dataDir . 'finds.json'), true) : [];
+$licence = $list['book']['licences']['plates'] ?? ['name' => '', 'url' => ''];
 $h = fn($text) => htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8');
 ?>
 <!doctype html>
@@ -535,43 +541,43 @@ $h = fn($text) => htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8');
 <style>img { max-width: 100%; height: auto; } article { margin-bottom: 3em; }</style>
 
 <h1>Meine Funde</h1>
-<?php foreach ($liste['finds'] ?? [] as $fund):
-    $ort = $fund['place'] ?? [];
-    $wo = array_filter([$ort['municipality'] ?? '', $ort['district'] ?? '', $ort['state'] ?? '']);
+<?php foreach ($list['finds'] ?? [] as $find):
+    $place = $find['place'] ?? [];
+    $where = array_filter([$place['municipality'] ?? '', $place['district'] ?? '', $place['state'] ?? '']);
 ?>
-<article id="<?= $h($fund['id']) ?>">
-  <h2><em><?= $h($fund['name']) ?></em> <?= $h($fund['german']) ?></h2>
-  <p><?= $h($fund['date']) ?> <?= $h(implode(', ', $wo)) ?></p>
+<article id="<?= $h($find['id']) ?>">
+  <h2><em><?= $h($find['name']) ?></em> <?= $h($find['german']) ?></h2>
+  <p><?= $h($find['date']) ?> <?= $h(implode(', ', $where)) ?></p>
 
-  <?php foreach ($fund['plates'] as $seite):
-      $bild = 'yasaimapp/daten/bilder/' . $h($seite['k']);
-      if (!is_file($pfad . 'bilder/' . $seite['k'] . '-gross.jpg')) continue; ?>
+  <?php foreach ($find['plates'] as $plate):
+      $image = 'yasaimapp/data/images/' . $h($plate['k']);
+      if (!is_file($dataDir . 'images/' . $plate['k'] . '-large.jpg')) continue; ?>
   <figure>
-    <a href="<?= $bild ?>-gross.jpg"><img src="<?= $bild ?>-klein.jpg" loading="lazy" alt="Tafel zu <?= $h($fund['name']) ?>"></a>
+    <a href="<?= $image ?>-large.jpg"><img src="<?= $image ?>-small.jpg" loading="lazy" alt="Tafel zu <?= $h($find['name']) ?>"></a>
     <figcaption>
-      Tafel: <?= $h(implode(', ', $seite['credit'])) ?> ·
-      <?php if ($lizenz['url'] !== ''): ?><a href="<?= $h($lizenz['url']) ?>" rel="license"><?= $h($lizenz['name']) ?></a><?php else: ?><?= $h($lizenz['name']) ?><?php endif; ?>
-      <?= $h($seite['note']) ?>
+      Tafel: <?= $h(implode(', ', $plate['credit'])) ?> ·
+      <?php if ($licence['url'] !== ''): ?><a href="<?= $h($licence['url']) ?>" rel="license"><?= $h($licence['name']) ?></a><?php else: ?><?= $h($licence['name']) ?><?php endif; ?>
+      <?= $h($plate['note']) ?>
     </figcaption>
   </figure>
   <?php endforeach; ?>
 
   <dl>
-  <?php foreach ($fund['facts'] ?? [] as $angabe): ?>
-    <dt><?= $h($angabe[0]) ?></dt><dd><?= $h($angabe[1]) ?></dd>
+  <?php foreach ($find['facts'] ?? [] as $fact): ?>
+    <dt><?= $h($fact[0]) ?></dt><dd><?= $h($fact[1]) ?></dd>
   <?php endforeach; ?>
   </dl>
-  <p><?= nl2br($h($fund['description'] ?? '')) ?></p>
+  <p><?= nl2br($h($find['description'] ?? '')) ?></p>
 </article>
 <?php endforeach; ?>
 
 <script>
-// Der Besuch stößt das Abholen an. Zu sehen ist das Neue beim nächsten Besuch.
+// The visit triggers the fetching. What is new shows at the next visit.
 (async () => {
   for (let i = 0; i < 60; i++) {
-    const r = await (await fetch('yasaimapp/holen.php')).json();
-    if (r.done !== false) break;
-    await new Promise(weiter => setTimeout(weiter, 1500));
+    const result = await (await fetch('yasaimapp/fetch.php')).json();
+    if (result.done !== false) break;
+    await new Promise(resolve => setTimeout(resolve, 1500));
   }
 })().catch(() => {});
 </script>
@@ -579,33 +585,33 @@ $h = fn($text) => htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8');
 
 ---
 
-## Andere Systeme
+## Other systems
 
-- **WordPress:** Schreib ein kleines Plugin, ändere nicht das Theme. Der
-  Schlüssel kommt als Konstante in `wp-config.php`. Abholen mit
-  `wp_remote_post` und `wp_remote_get`, angestoßen von WP-Cron
-  (`wp_schedule_event`, `hourly`). Bilder in einen eigenen Ordner unter
-  `wp-content/uploads`. Anzeigen über einen Shortcode, zum Beispiel `[funde]`.
-- **Eine Seite aus fertigen Dateien** (Hugo, Jekyll, Eleventy): Das Abholen
-  läuft beim Bauen der Seite. Der Schlüssel liegt als Geheimnis beim
-  Bauprogramm, nicht im Repository.
-- **Node, Python und andere:** dasselbe Vorgehen. Achte bei der Tafelseite
-  darauf, die Antwort als Bytes zu lesen, nicht als Text.
-- **Homepage-Baukasten** (Wix, Jimdo und ähnliche): Meistens läuft dort kein
-  eigenes Programm auf dem Server, und im Browser darf der Schlüssel nicht
-  stehen. Der Ausweg: ein kleiner Webspace mit PHP, dort das fertige Fundbuch
-  oder dieses Beispiel, und auf der Baukasten-Seite ein Link dorthin.
+- **WordPress:** write a small plugin, do not change the theme. The key goes
+  into `wp-config.php` as a constant. Fetch with `wp_remote_post` and
+  `wp_remote_get`, triggered by WP-Cron (`wp_schedule_event`, `hourly`).
+  Pictures go into a folder of their own under `wp-content/uploads`. Show them
+  through a shortcode, for example `[finds]`.
+- **A site made of finished files** (Hugo, Jekyll, Eleventy): the fetching runs
+  while the site is built. The key is a secret of the build system, not part of
+  the repository.
+- **Node, Python and others:** the same procedure. Make sure to read the answer
+  for a page of a plate as bytes, not as text.
+- **Website builders** (Wix, Jimdo and the like): usually no program of your own
+  runs on the server there, and the key must not be in the browser. The way out:
+  a small web space with PHP that holds the ready-made Fundbuch or this example,
+  and a link to it on the website builder's page.
 
 ---
 
-## Kommentare
+## Comments
 
-Nur wenn ihr sie wollt. Nenne `comments` unter `supports`; dann kann dein
-Nutzer sie in YASAIMAPP einschalten. Zeig das Formular nur, wenn
-`book.settings.comments` `true` ist.
+Only if you and your user want them. Name `comments` under `supports`; then your
+user can switch them on in YASAIMAPP. Show the form only if
+`book.settings.comments` is `true`.
 
-**Senden:** Der Besucher schickt das Formular an **deine** Seite, und dein
-Server gibt es weiter, mit dem Schlüssel wie immer:
+**Sending:** the visitor sends the form to **your** site, and your server passes
+it on, with the key as always:
 
 `POST publication.php?comment`
 
@@ -613,84 +619,81 @@ Server gibt es weiter, mit dem Schlüssel wie immer:
 { "find": "F-00042", "name": "Erik", "text": "Schöner Fund!" }
 ```
 
-`find` ist die `id` aus der Liste. Der Name darf 60 Zeichen lang sein, der Text
+`find` is the `id` from the list. The name may be 60 characters long, the text
 2000.
 
-| Antwort | heißt |
+| Answer | Means |
 |---|---|
-| 200 `{"ok": true, "comment": {"id", "name", "text", "date"}}` | angenommen, darf sofort zu sehen sein |
-| 200 `{"ok": true, "held": true}` | zurückgehalten. Sag dem Besucher: „Dein Kommentar wird noch geprüft.“ |
-| 422 `{"error": "…"}` | abgelehnt. Der Satz ist für den Besucher geschrieben. |
+| 200 `{"ok": true, "comment": {"id", "name", "text", "date"}}` | accepted, may be shown at once |
+| 200 `{"ok": true, "held": true}` | held back. Tell the visitor that the comment is being checked (German: „Dein Kommentar wird noch geprüft.“). |
+| 422 `{"error": "…"}` | refused. The sentence is written for the visitor, in German. |
 
-**Schick die IP-Adresse des Besuchers nicht mit.**
+**Do not send the visitor's IP address along.**
 
-**Lesen:** mit der nächsten Liste, als `comments` am Fund, die ältesten zuerst.
-`[]` heißt: noch keiner. Fehlt das Feld, sind Kommentare ausgeschaltet. Willst
-du einen angenommenen Kommentar sofort zeigen, merk ihn dir, bis die nächste
-Liste ihn bringt.
+**Reading:** with the next list, as `comments` of the find, the oldest first.
+`[]` means: none yet. If the field is missing, comments are switched off. If you
+want to show an accepted comment at once, remember it until the next list brings
+it.
 
-**Die Antwort deines Nutzers:** Er schreibt sie in YASAIMAPP im Chat. Sie kommt
-als weiterer Eintrag mit `"answer": true`. Mach sie als Antwort erkennbar.
+**Your user's answer:** they write it in the chat of YASAIMAPP. It arrives as
+another entry with `"answer": true`. Make it recognisable as an answer.
 
-**Gegen Werbung und Roboter** prüft YASAIMAPP Links, E-Mail-Adressen und
-Schimpfwörter. Was nur deine Seite sehen kann, prüft sie selbst:
+**Against advertising and robots** YASAIMAPP checks links, e-mail addresses and
+swear words. What only your site can see, it checks itself:
 
-- ein unsichtbares Feld im Formular; ist es ausgefüllt, war es ein Roboter;
-- ein paar Sekunden Mindestzeit zwischen dem Öffnen der Seite und dem Absenden;
-- eine Grenze pro Besucher, zum Beispiel fünf Versuche in zehn Minuten. Merk
-  dir dafür die IP-Adresse höchstens als Prüfsumme und höchstens einen Tag.
+- an invisible field in the form; if it is filled in, it was a robot;
+- a few seconds of minimum time between opening the page and sending;
+- a limit per visitor, for example five attempts in ten minutes. For that, keep
+  the IP address as a checksum at most, and for a day at most.
 
-Nimm die Kommentare in die Datenschutzerklärung auf.
-
----
-
-## Sofort aktualisieren
-
-Das Beispiel oben kann das schon. Ohne diesen Teil erscheint eine Änderung mit der nächsten Runde, also innerhalb
-einer Stunde. Soll es sofort gehen, nenne unter `refresh` einen Pfad auf deiner
-Seite, zum Beispiel `"refresh": "yasaimapp/holen.php?now=1"`. Er gilt ab der
-Adresse, die dein Nutzer in YASAIMAPP eingetragen hat, und darf nur
-Buchstaben, Ziffern und die Zeichen `_ - . / ? = &` enthalten.
-
-Ändert dein Nutzer in YASAIMAPP etwas an den Einstellungen oder antwortet er
-auf einen Kommentar, ruft **sein Browser** diese Adresse auf. Deshalb muss sie:
-
-- den Kopf `Access-Control-Allow-Origin: *` senden;
-- JSON antworten: `{"done": true}` wenn alles geholt ist, `{"done": false}`
-  solange noch etwas fehlt (dann wird gleich wieder gefragt), `{"idle": true}`
-  wenn die letzte Runde zu kurz her ist (dann wird nach gut einer Minute noch
-  einmal gefragt);
-- sich selbst bremsen, denn jeder kann sie aufrufen: höchstens eine Runde pro
-  Minute.
+Mention the comments in the privacy statement.
 
 ---
 
-## Prüfen, ob alles stimmt
+## Refreshing at once
 
-- [ ] Der Schlüssel steht in keiner Seite und in keinem Skript, das der Browser
-      lädt. Such im Quelltext der fertigen Seite danach.
-- [ ] Die Adresse der Schlüsseldatei zeigt im Browser eine leere Seite.
-- [ ] Ein freigegebener Fund erscheint, mit Namen und Lizenz an der Tafel.
-- [ ] Ohne Freigabe verschwindet er nach der nächsten Runde, und seine
-      Bilddateien sind vom Server gelöscht.
-- [ ] Schaltet dein Nutzer in YASAIMAPP eine Angabe aus, bleibt keine leere
-      Zeile zurück.
-- [ ] Mit falschem Schlüssel bleibt der letzte Stand stehen.
-- [ ] Impressum und Datenschutzerklärung sind von jeder Seite aus zu erreichen.
+The example above can do this already. Without this part, a change appears with
+the next round, that is within an hour. If it should happen at once, name a path
+on your site under `refresh`, for example
+`"refresh": "yasaimapp/fetch.php?now=1"`. It counts from the address your user
+entered in YASAIMAPP, and it may contain only letters, digits and the characters
+`_ - . / ? = &`.
+
+When your user changes a setting in YASAIMAPP or answers a comment, **their
+browser** calls this address. Therefore it has to:
+
+- send the header `Access-Control-Allow-Origin: *`;
+- answer in JSON: `{"done": true}` when everything is fetched, `{"done": false}`
+  while something is still missing (then it is asked again right away),
+  `{"idle": true}` when the last round was too recent (then it is asked once more
+  after a good minute);
+- slow itself down, because anybody can call it: at most one round per minute.
 
 ---
 
-## Was noch nicht geht
+## Checking that everything is right
 
-- **Nur Funde mit einer freigegebenen Tafel** gehen hinaus. Einzelne Fotos oder
-  Funde ohne Tafel folgen später, unter dem Namen `pictures`. Versprich deinem
-  Nutzer das heute nicht.
-- Gelesen wird in eine Richtung: Außer Kommentaren nimmt YASAIMAPP von einer
-  Homepage nichts an.
+- [ ] The key is in no page and in no script that the browser loads. Search the
+      source of the finished page for it.
+- [ ] The address of the key file shows an empty page in the browser.
+- [ ] A released find appears, with names and licence at the plate.
+- [ ] Without the release it disappears after the next round, and its picture
+      files are deleted from the server.
+- [ ] If your user switches a detail off in YASAIMAPP, no empty line remains.
+- [ ] With a wrong key the last state stays.
+- [ ] The legal notice and the privacy statement can be reached from every page.
 
-## Worauf du dich verlassen kannst
+---
 
-Felder kommen hinzu, keines wird umbenannt oder bekommt eine andere Bedeutung.
-Übergeh also, was du nicht kennst. Eine Seite, die heute läuft, läuft weiter.
-Die neueste Fassung dieser Anleitung gibt es in YASAIMAPP unter Einstellungen →
-Homepage.
+## What does not work yet
+
+- **Only finds with a released plate** go out. Single photos, or finds without a
+  plate, will follow later under the name `pictures`. Do not promise that to
+  your user today.
+- Apart from comments, YASAIMAPP accepts nothing from a homepage.
+
+## What you can rely on
+
+Fields are added; none is renamed or changes its meaning. So ignore what you do
+not know. A site that works today keeps working. The latest version of this
+guide is in YASAIMAPP under Einstellungen → Homepage (Settings → Homepage).

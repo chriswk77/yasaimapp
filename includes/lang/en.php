@@ -11098,7 +11098,7 @@ return [
         => 'Copy the key now.',
     'Er erscheint nur dieses eine Mal. Geht er verloren, erzeugst du hier einen neuen.'
         => 'It appears only this once. If it gets lost, you create a new one here.',
-    'Mit diesem Schlüssel fragt deine Seite nach deinen Funden. Wie das geht, steht in der Anleitung. Programmiere selbst danach, oder gib sie einer KI.'
+    'Mit diesem Schlüssel fragt deine Seite nach deinen Funden. Wie das geht, steht in der Anleitung, auf Englisch. Programmiere selbst danach, oder gib sie einer KI und mach mit ihr auf Deutsch weiter.'
         => 'With this key your site asks for your finds. The guide says how. Program it yourself, or give the guide to an AI.',
     'Das ist keine Adresse einer Homepage. Ein Beispiel: https://beispiel.de/'
         => 'That is not the address of a homepage. An example: https://example.org/',
@@ -11725,9 +11725,9 @@ return [
         => 'A finished site with search, map and your plates. You download it in a moment and put it on your web space. It needs PHP 8.1 or newer there, but no database.',
     'Mit meiner eigenen Seite'
         => 'With my own site',
-    'Für eine Homepage, die es schon gibt oder die du selbst baust. Du bekommst einen Schlüssel und eine Anleitung zum Programmieren. Die Anleitung kannst du auch einer KI geben, zum Beispiel Claude oder ChatGPT.'
+    'Für eine Homepage, die es schon gibt oder die du selbst baust. Du bekommst einen Schlüssel und eine Anleitung zum Programmieren. Die Anleitung ist auf Englisch. Du kannst sie auch einer KI geben, zum Beispiel Claude oder ChatGPT, und mit ihr auf Deutsch weitermachen.'
         => 'For a homepage that exists already or that you build yourself. You get a key and a guide for programming it. You can also give the guide to an AI, for example Claude or ChatGPT.',
-    'Du bekommst einen Schlüssel und eine Anleitung zum Programmieren. Die Anleitung kannst du auch einer KI geben, zum Beispiel Claude oder ChatGPT.'
+    'Du bekommst einen Schlüssel und eine Anleitung zum Programmieren. Die Anleitung ist auf Englisch. Du kannst sie auch einer KI geben, zum Beispiel Claude oder ChatGPT, und mit ihr auf Deutsch weitermachen.'
         => 'You get a key and a guide for programming it. You can also give the guide to an AI, for example Claude or ChatGPT.',
     'Unter dieser Adresse sind deine Funde später zu sehen. Ein Unterordner geht auch, zum Beispiel https://beispiel.de/funde/.'
         => 'Your finds will be seen at this address. A subfolder works too, for example https://example.org/finds/.',
@@ -11739,4 +11739,6 @@ return [
         => 'This key no longer works. Create a new one in the settings under “Homepage”.',
     'Das fertige Fundbuch gibt es auf diesem Server nicht.'
         => 'The ready-made Fundbuch is not available on this server.',
+    'Noch nicht zu sehen: Auf der Tafel ist ein Foto, das nicht mehr bei diesem Fund liegt. Öffne die Tafel und nimm das Foto heraus, oder setze ein anderes ein.'
+        => 'Not visible yet: there is a photo on the plate that is no longer at this find. Open the plate and take the photo out, or put another one in.',
 ];
