@@ -47,7 +47,7 @@ import { subjectGroups } from './gallerysort.js';
 import {
     detailLabels, DETAIL_GAP, notePtOf, PT_MM, LINE_ITEM, LINE_TILE, insetFrame, textFrame, frameSides, insetContent, itemPad, typeAir, LABEL_AIR, TILE_PAD, clamp, esc,
     load, loadAnew, loadFor, picView, pictureOf, measureBack, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, creditOf, creditGeometry, pictureCredit, rowCredit, pictureMarks, rowMediaLabel, rowLabelSubs, rowLabel, rowWord, drawMedia, detailsHtml,
-    ROW_AIR_MIN_CROP, labelShortens, seriesHeld, partsOf, cropsOf, countsOf, countKeysOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, keyingRows, blockPlotInner, plotEvenSize, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, ROW_PAD_THIN, EDGE_MM,
+    ROW_AIR_MIN_CROP, labelShortens, seriesHeld, partsOf, cropsOf, countsOf, countKeysOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, keyingRows, blockPlotInner, plotEvenSize, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, ROW_PAD_THIN, EDGE_MM, WORDS_EDGE, catchLine,
     inkFor, softRect, softWanted, softStrength, writeOnCanvas, rowWriting, SOFT_FEATHER, SOFT_FEATHER_Y, SOFT_BLUR,
 } from './plateparts.js';
 import { valueLines, CROP_LAYER, cropBlock } from './measurestats.js';
@@ -894,9 +894,9 @@ export function mountPlates(host) {
      *
      * ROW_DRAWING, a number raised whenever a row comes out differently
      * from the same plate (2: the empty end of the last line wears the
-     * pictures' ground; 3: the bar keeps the margin everything keeps). Each
-     * page with a row is then drawn anew once, the next time its maker sees
-     * it at the desk.
+     * pictures' ground; 4: the bar's line stands on the labels' feet — 3
+     * was on for an hour). Each page with a row is then drawn anew once,
+     * the next time its maker sees it at the desk.
      *
      * `filled`: whether the AI tool lay on the device that drew it and so
      * carried the tiles past their photos' edges (edgefill.js). A page
@@ -905,12 +905,12 @@ export function mountPlates(host) {
      *
      * FRAMES_INSIDE the same way where the page frames an inset: since
      * 01.01.2027 the frame lies inside its box (plateparts.js, frameSides).
-     * NOT FOR THE BAR AND THE WORDS, which moved a millimetre in from the
-     * edge the same day: nearly every page has them, and a page nobody
-     * touches may keep them where they were.
+     * NOT FOR THE BAR, whose line came up by half a millimetre the same day:
+     * nearly every page has one, and a page nobody touches may keep it
+     * where it was.
      */
-    const ROW_DRAWING = 3;
-    const FRAMES_INSIDE = 'frames inside';
+    const ROW_DRAWING = 4;
+    const FRAMES_INSIDE = 'frames inside 2';
     function pageHash(lay, i, from, filled = false) {
         const pictures = [...from.pics.values()].map(p => [p.key, p.w, p.h, p.scale ?? null, p.measures ?? []]);
         const looks = pageLooks(lay.pages[i].root, from.pics);
@@ -3407,15 +3407,17 @@ export function mountPlates(host) {
             .filter(o => o !== node && !node.contains(o) && !o.contains(node) && o.closest('.plate-cell') === box)
             .map(o => {
                 const r = o.getBoundingClientRect(), seen = seenIn(o.item, mm);
-                return { l: r.left - cellAt.left, t: r.top - cellAt.top + seen.t, r: r.right - cellAt.left, b: r.bottom - cellAt.top - seen.b };
+                return { l: r.left - cellAt.left, t: r.top - cellAt.top + seen.t, r: r.right - cellAt.left, b: r.bottom - cellAt.top - seen.b, words: o.item?.kind !== 'inset' };
             })
-            .concat(box.writing ?? []);
+            .concat((box.writing ?? []).map(w => ({ ...w, words: true })));
     }
     /**
-     * The lines each side of the box `at` may catch on:
+     * The lines each side of the box `at` may catch on, each with how far
+     * off the thing it belongs to stands (catchLine):
      *
-     *   the cell's own edges, and the margin at EDGE_MM — the one the bar,
-     *   the medium and the label keep too, on all four sides;
+     *   the cell's own edges, and the margin: EDGE_MM from the sides, and for
+     *   a photo from the top and the bottom too; words stand there where the
+     *   bar, the medium and the label do (WORDS_EDGE);
      *   the same distance from every other thing, beside or above one
      *   another — only where they face each other, a text far below gives no
      *   reason to stop;
@@ -3423,27 +3425,31 @@ export function mountPlates(host) {
      *   einbauen"): left on left, right on right, top on top, bottom on
      *   bottom — wherever they stand, so two texts far apart still line up.
      *   Bottom on bottom is foot on foot between words, whatever their size:
-     *   a value set behind the picture's label stands on its line.
+     *   a value set behind the picture's label stands on its line. A PHOTO
+     *   DOES NOT FOLLOW WORDS INTO THEIR NARROWER MARGIN: that close to the
+     *   edge it looks askew (01.01.2027).
      */
-    function snapLines(at, others, W, H) {
-        const edge = EDGE_MM * ctxNow().mm;
-        const on = { l: [0, edge], r: [W, W - edge], t: [0, edge], b: [H, H - edge] };
+    function snapLines(at, others, W, H, photo) {
+        const mm = ctxNow().mm, edge = EDGE_MM * mm;
+        const top = photo ? edge : WORDS_EDGE.t * mm, foot = photo ? edge : WORDS_EDGE.b * mm;
+        const own = (rim, margin) => [{ at: rim, rim: true }, { at: margin }];
+        const on = { l: own(0, edge), r: own(W, W - edge), t: own(0, top), b: own(H, H - foot) };
         for (const o of others) {
+            const over = awayFrom(at, o, 'y'), beside = awayFrom(at, o, 'x');
             // Side by side where their heights overlap, one over the other where their widths do.
-            if (at.t < o.b && at.b > o.t) { on.l.push(o.r + edge); on.r.push(o.l - edge); }
-            if (at.l < o.r && at.r > o.l) { on.t.push(o.b + edge); on.b.push(o.t - edge); }
-            for (const side of ['l', 'r', 't', 'b']) on[side].push(o[side]);
+            if (at.t < o.b && at.b > o.t) { on.l.push({ at: o.r + edge, near: over }); on.r.push({ at: o.l - edge, near: over }); }
+            if (at.l < o.r && at.r > o.l) { on.t.push({ at: o.b + edge, near: beside }); on.b.push({ at: o.t - edge, near: beside }); }
+            on.l.push({ at: o.l, near: over });
+            on.r.push({ at: o.r, near: over });
+            if (!(photo && o.words && o.t < edge)) on.t.push({ at: o.t, near: beside });
+            if (!(photo && o.words && o.b > H - edge)) on.b.push({ at: o.b, near: beside });
         }
         return on;
     }
-    /** The place nearest to v within SNAP_PX, or v itself. */
-    function snapNearest(v, places) {
-        let best = v, gap = SNAP_PX;
-        for (const p of places) {
-            if (Math.abs(p - v) < gap) { gap = Math.abs(p - v); best = p; }
-        }
-        return best;
-    }
+    /** How far apart two boxes stand, sideways ('x') or up and down ('y'); 0 where they overlap. */
+    const awayFrom = (a, o, way) => (way === 'x' ? Math.max(0, o.l - a.r, a.l - o.r) : Math.max(0, o.t - a.b, a.t - o.b));
+    /** The line `v` catches on (catchLine), or v itself. */
+    const snapTo = (v, lines) => catchLine(v, lines, SNAP_PX, TWIN_PX)?.at ?? v;
     /**
      * A WEAK SNAP WHILE MOVING (09.11.2026: „die Abstände
      * einrasten, dass das gleich aussieht … bei den Labels, bei den Medium
@@ -3459,14 +3465,15 @@ export function mountPlates(host) {
      * Returns (x, y) → {x, y}, the node's top left in the cell's pixels.
      */
     function snapMove(node, box, W, H) {
-        const others = othersIn(node, box), seen = seenIn(node.item, ctxNow().mm);
+        const others = othersIn(node, box), seen = seenIn(node.item, ctxNow().mm), photo = node.item?.kind === 'inset';
+        const less = (lines, d) => lines.map(l => ({ ...l, at: l.at - d }));
         return (x, y) => {
             // Asked each time: a keying way's width follows its place (layoutCell).
             const { w, h: whole } = sizeOf(node), h = whole - seen.t - seen.b, top = y + seen.t;
-            const on = snapLines({ l: x, t: top, r: x + w, b: top + h }, others, W, H);
+            const on = snapLines({ l: x, t: top, r: x + w, b: top + h }, others, W, H, photo);
             return {
-                x: snapNearest(x, [...on.l, ...on.r.map(r => r - w)]),
-                y: snapNearest(top, [...on.t, ...on.b.map(b => b - h)]) - seen.t,
+                x: snapTo(x, [...on.l, ...less(on.r, w)]),
+                y: snapTo(top, [...on.t, ...less(on.b, h)]) - seen.t,
             };
         };
     }
@@ -3488,14 +3495,17 @@ export function mountPlates(host) {
      * in the cell's pixels.
      */
     function snapResize(node, box, W, H) {
-        const others = othersIn(node, box);
+        const others = othersIn(node, box), photo = node.item?.kind === 'inset';
         return (at, sx, sy) => {
-            const out = { ...at }, on = snapLines(at, others, W, H);
+            const out = { ...at }, on = snapLines(at, others, W, H, photo);
             // [the pulled side, the one that stays]
             for (const [side, held] of [sx > 0 ? ['r', 'l'] : sx < 0 ? ['l', 'r'] : null, sy > 0 ? ['b', 't'] : sy < 0 ? ['t', 'b'] : null].filter(Boolean)) {
                 const places = on[side];
-                for (const o of others) places.push(o[held], at[held] + (o[side] - o[held]));
-                out[side] = snapNearest(at[side], places);
+                for (const o of others) {
+                    const near = awayFrom(at, o, side === 'l' || side === 'r' ? 'y' : 'x');
+                    places.push({ at: o[held], near }, { at: at[held] + (o[side] - o[held]), near });
+                }
+                out[side] = snapTo(at[side], places);
             }
             return out;
         };
@@ -3518,8 +3528,8 @@ export function mountPlates(host) {
             const seen = seenIn(item, ctxNow().mm), l = item.x * W, t = item.y * H, { w, h } = sizeOf(node);
             return { l, t: t + seen.t, r: l + w, b: t + h - seen.b };
         };
-        const was = seenNow(), on = snapLines(was, othersIn(node, box), W, H);
-        const inLine = (side) => on[side].some(p => Math.abs(p - was[side]) < 1);
+        const was = seenNow(), on = snapLines(was, othersIn(node, box), W, H, false);
+        const inLine = (side) => on[side].some(l => Math.abs(l.at - was[side]) < 1);
         change();
         layoutCell(box, ctxNow());
         const now = seenNow();
@@ -3528,7 +3538,8 @@ export function mountPlates(host) {
         item.x = clamp(item.x + (was[x] - now[x]) / W, 0, most.x);
         item.y = clamp(item.y + (was[y] - now[y]) / H, 0, most.y);
     }
-    const SNAP_PX = 6;
+    // How far a line catches; how close together two of them are one to the hand (catchLine).
+    const SNAP_PX = 6, TWIN_PX = 3;
 
     /**
      * A DISTRIBUTION CATCHES WHERE ITS AXES SHARE ONE SCALE (22.11.2026:

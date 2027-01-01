@@ -16,7 +16,7 @@
 // What the geometry measures its words with — half the size per letter, as good as any here.
 globalThis.document ??= { createElement: () => ({ getContext: () => ({ font: '', measureText: (s) => ({ width: 50 * String(s).length }) }) }) };
 
-import { commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName, valuesRows, countKeysOf, insetFrame, textFrame, frameSides, insetContent, itemPad, typeAir, LABEL_AIR, barGeometry, mediaGeometry, labelGeometry, BOX_PAD_X, BOX_PAD_Y } from '../assets/js/plateparts.js';
+import { commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName, valuesRows, countKeysOf, insetFrame, textFrame, frameSides, insetContent, itemPad, typeAir, LABEL_AIR, WORDS_EDGE, catchLine, barGeometry, mediaGeometry, labelGeometry, BOX_PAD_X, BOX_PAD_Y } from '../assets/js/plateparts.js';
 
 let failed = 0;
 function check(b, what) {
@@ -94,13 +94,13 @@ const at = (cell, bar, med, lab) => creditGeometry(cell, 100, 80, 1, '© Ben', b
 check(at({ credit: 'off' }) === null && at({}) === null && creditGeometry({ credit: 'tr' }, 100, 80, 1, '', null, null, null) === null, 'no corner or no name: nothing to draw');
 const alone = at({ credit: 'tr' });
 const nearly = (a, b) => Math.abs(a - b) < 1e-9;
-check(alone && nearly(alone.y + LABEL_AIR.t * alone.font, 2.6) && nearly(alone.x + alone.w, 100 - 2.6), 'alone it stands in its corner, its capitals 2.6 mm from the edge above and beside');
-/* ONE MARGIN ON ALL SIDES, TO WHAT ONE SEES (01.01.2027) */
+check(alone && nearly(alone.y, 1.5) && nearly(alone.x + alone.w, 100 - 2.6), 'alone it stands in its corner at the others\' distance from the edge');
+/* ONE LINE FOR ALL WORDS AND THE BAR, to what one SEES (01.01.2027) */
 const foot = (g) => g.y + g.h - LABEL_AIR.b * g.font, top = (g) => g.y + LABEL_AIR.t * g.font;
 const bars = { b: barGeometry({ bar: 'br' }, 100, 80, 1, 1), t: barGeometry({ bar: 'tl' }, 100, 80, 1, 1) };
 const meds = ['tl', 'bl'].map(med => mediaGeometry({ med }, 100, 80, 1, 'KOH', null)), labs = ['tr', 'br'].map(label => labelGeometry({ label }, 100, 80, 1, 'Sporen', null, null));
-check(nearly(bars.b.y + bars.b.boxH, 77.4) && nearly(foot(meds[1]), 77.4) && nearly(foot(labs[1]), 77.4), 'below, the bar\'s line and the words\' feet stand on one line');
-check(nearly(top(bars.t), 2.6) && nearly(top(meds[0]), 2.6) && nearly(top(labs[0]), 2.6) && nearly(bars.t.x, 2.6) && nearly(meds[0].x, 2.6), 'above, their capitals do, and sideways it is the same margin');
+check([bars.b.y + bars.b.boxH, foot(meds[1]), foot(labs[1])].every(v => nearly(v, 80 - WORDS_EDGE.b)), 'below, the bar\'s line and the words\' feet stand on the line a text catches on');
+check([top(meds[0]), top(labs[0]), top(alone)].every(v => nearly(v, WORDS_EDGE.t)) && nearly(meds[0].y, 1.5) && nearly(bars.t.y, 1.5), 'above, their capitals do — 1.5 mm from the edge with the line\'s air');
 check(nearly(alone.font / 25.4 * 72, 8), 'their letters are 8 pt — a size a text can have');
 const label = { y: 70, h: 3.3 }, bar = { y: 74, boxH: 4 };
 check(at({ credit: 'br', bar: 'br', label: 'br' }, bar, null, label).y < label.y - alone.h + 1e-9, 'sharing the corner it lies beyond bar and label, over neither');
@@ -109,6 +109,15 @@ const strips = (cell) => rowStrips(cell, 1, 'KOH', 'Sporen', false, '© Ben');
 const none = strips({ bar: 'off', med: 'off', label: 'bl', labelLine: true, credit: 'br' });
 const both = strips({ bar: 'off', med: 'off', label: 'bl', labelLine: true, credit: 'br', creditLine: true });
 check(none.at.credit === undefined && both.at.credit?.side === 'b' && both.at.credit.off > both.at.label.off && both.bottom > none.bottom, 'in a line of its own it takes a strip beyond the label\'s, and the row gives up its height');
+
+console.log('\nWhat a moved side catches on (catchLine)');
+const rim = { at: 0, rim: true }, margin = { at: 4 }, label4 = { at: 4, near: 30 }, photo5 = { at: 5, near: 10 };
+const caught = (v, lines, twin = 3) => catchLine(v, lines, 6, twin)?.at ?? null;
+check(caught(3, [rim, margin]) === 4 && caught(1, [rim, margin]) === 0 && caught(11, [rim, margin]) === null, 'the nearest line within reach, beyond it none');
+check(caught(3, [rim, margin, photo5]) === 5, 'two lines the hand cannot tell apart: the photo beside it says which, not the margin');
+check(caught(6, [rim, margin, { ...label4, near: 2 }, photo5]) === 4 && caught(3, [rim, margin, label4, photo5]) === 5, '… and between a label and a photo, the nearer of the two');
+check(caught(3.9, [rim, margin, label4, photo5], .5) === 4 && caught(5.1, [rim, margin, label4, photo5], .5) === 5, 'zoomed in, where they part, the hand chooses');
+check(caught(.5, [rim, { at: 2, near: 0 }]) === 0, 'the cell\'s edge gives way to no neighbour');
 
 console.log('\nA series in the label (29.12.2026): one phrase, no brackets');
 const labelled = (title, marks, short = false) => pictureLabel({ title, measures: marks.map(([label, mark]) => ({ type: 'rect', label, mark })) },

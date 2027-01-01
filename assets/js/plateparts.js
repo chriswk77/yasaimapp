@@ -91,16 +91,18 @@ const BAR_EDGE = 2.6, BAR_THICK = .7, BAR_GAP = .6;
    lieber auf 8"): a value or a detail set behind the label steps by whole
    points (plates.js, PT_STEPS). The 3 mm of before were 8.5 — none of them. */
 const BAR_FONT = 8 * PT_MM;
-/* ONE MARGIN FOR EVERYTHING, ON ALL FOUR SIDES (01.01.2027: „außen zum Rand
-   soll auch alles gleich sein, also auch die Label, Maßstabsbalken, Medium
-   etc."), measured to what one SEES: the capitals' top, the foot of the
-   letters, the bar's line (WORDS_TOP, WORDS_FOOT below). Since 20.11.2026
-   the bar and the words had stood closer above and below than sideways
-   („Da ist oft noch zu viel Platz") — measured by their boxes, 2.6 mm had
-   left 3.1 to the letters. But their 1.5 mm was theirs alone: the bar's line
-   stood at 1.5, a label's foot beside it at 2.1, and a photo or a text set
-   into the next corner at 2.6. */
-/** The bar's, the medium's and the label's distance from the cell's edge, in mm — what moved things snap to (plates.js, snapLines). */
+/* UP AND DOWN CLOSER THAN SIDEWAYS (20.11.2026: „die
+   horizontale Position gut. Die vertikale Position würde ich etwas näher
+   an den Bildrand schieben. Da ist oft noch zu viel Platz"). Bar, medium
+   and label keep 2.6 mm from the side and their lines stand 1.5 mm from the
+   top or the bottom; a row's own strip for the bar shrinks with it.
+   ON 01.01.2027 THEY STOOD AT 2.6 ALL ROUND for an hour, so that everything
+   shared one margin: „diese 1,5 oben und unten, das hatte schon einen Sinn …
+   bei den Labels ist das schön" — while a photo that close to the edge looks
+   askew. So words have their margin and photos theirs, and where a text
+   lands beside either, that neighbour says which (catchLine). */
+const BAR_EDGE_Y = 1.5;
+/** The distance from the cell's edge moved things snap to, in mm: everything from the sides, photos from the top and the bottom too (plates.js, snapLines). */
 export const EDGE_MM = BAR_EDGE;
 // Line heights of the page's type, as multiples of the size.
 export const LINE_ITEM = 1.25, LINE_TILE = 1.3;
@@ -156,10 +158,33 @@ export function itemPad(item, mm, frame) {
 export const typeAir = (line) => ({ t: (line - 1.117) / 2 + .189, b: (line - 1.117) / 2 + .212 });
 /** The air of the bar's, the medium's and the label's letters (plates.css: line-height 1.1). */
 export const LABEL_AIR = typeAir(1.1);
-// How far in the box of such words stands so that its letters keep the margin: from the top, from the foot.
-const WORDS_TOP = BAR_EDGE - LABEL_AIR.t * BAR_FONT, WORDS_FOOT = BAR_EDGE - LABEL_AIR.b * BAR_FONT;
-// Between a row's words in a line of their own and its pictures (rowStrips).
-const STRIP_AIR = 1.5;
+/** Where the letters of such words stand, in mm from the cell's top and bottom:
+ *  their capitals, their feet. A text catches on the same two lines, so it
+ *  reads as one line with the label; the bar's line stands on the lower one
+ *  (01.01.2027: „also auch die Label, Maßstabsbalken, Medium etc."). */
+export const WORDS_EDGE = { t: BAR_EDGE_Y + LABEL_AIR.t * BAR_FONT, b: BAR_EDGE_Y + LABEL_AIR.b * BAR_FONT };
+/**
+ * The line a side at `v` catches on: the nearest of `lines` ({at, near?,
+ * rim?}) within `reach`, or null.
+ *
+ * WHERE THE HAND CANNOT TELL TWO LINES APART, THE NEIGHBOUR DOES (01.01.2027:
+ * „1,5 und 2,6 für Texte. Dass man einmal bündig zum Label stellt und einmal
+ * bündig zu einem Bild, das da eventuell nebendran ist"). A label's foot and
+ * a photo's edge lie half a millimetre apart, one pixel of the page on the
+ * screen. Lines closer together than `twin` count as one place, and of them
+ * the one of the thing standing nearest (`near`) is taken. Zoomed in they
+ * part, and the hand chooses again. The cell's own edge (`rim`) is no twin of
+ * anything: a thing pushed into the corner goes into the corner.
+ */
+export function catchLine(v, lines, reach, twin) {
+    const off = (l) => Math.abs(l.at - v);
+    let best = null;
+    for (const l of lines) if (off(l) < (best ? off(best) : reach)) best = l;
+    if (!best || best.rim) return best;
+    const near = (l) => l.near ?? Infinity;
+    return lines.filter(l => !l.rim && Math.abs(l.at - best.at) < twin)
+        .reduce((a, l) => (near(l) < near(a) || (near(l) === near(a) && off(l) < off(a)) ? l : a), best);
+}
 export const PAGE_FONT = 'Arial, Helvetica, sans-serif';
 
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -519,7 +544,7 @@ export function barGeometry(cell, W, H, mm, umPx, share = .2) {
     const boxH = font * 1.15 + gap + thick, edge = BAR_EDGE * mm;
     return {
         x: cell.bar.endsWith('r') ? W - edge - len : edge,
-        y: cell.bar.startsWith('b') ? H - edge - boxH : WORDS_TOP * mm,
+        y: cell.bar.startsWith('b') ? H - WORDS_EDGE.b * mm - boxH : BAR_EDGE_Y * mm,
         len, font, thick, gap, boxH,
         label: barText(um),
     };
@@ -539,10 +564,10 @@ const barText = (um) => (um >= 1000 ? `${String(um / 1000).replace('.', ',')} m
  */
 export function mediaGeometry(cell, W, H, mm, label, bar) {
     if (!label || !cell.med || cell.med === 'off') return null;
-    const font = BAR_FONT * mm, edge = BAR_EDGE * mm, h = font * 1.1;
+    const font = BAR_FONT * mm, edge = BAR_EDGE * mm, edgeY = BAR_EDGE_Y * mm, h = font * 1.1;
     const w = mediaCanvas().measureText(label).width * font / 100;
     const bottom = cell.med.startsWith('b');
-    let y = bottom ? H - WORDS_FOOT * mm - h : WORDS_TOP * mm;
+    let y = bottom ? H - edgeY - h : edgeY;
     /* BEYOND THE BAR AS IT STANDS, not as a picture's would: a row's bar
        over its pictures lies in a frame, a little in from the cell's edge
        (rowBarOver). On a picture both come to the same place. */
@@ -656,10 +681,10 @@ export function rowLabel(d, rows, cell) {
  */
 export function labelGeometry(cell, W, H, mm, label, bar, med) {
     if (!label || !cell.label || cell.label === 'off') return null;
-    const font = BAR_FONT * mm, edge = BAR_EDGE * mm, h = font * 1.1;
+    const font = BAR_FONT * mm, edge = BAR_EDGE * mm, edgeY = BAR_EDGE_Y * mm, h = font * 1.1;
     const w = mediaCanvas().measureText(label).width * font / 100;
     const bottom = cell.label.startsWith('b');
-    let y = bottom ? H - WORDS_FOOT * mm - h : WORDS_TOP * mm;
+    let y = bottom ? H - edgeY - h : edgeY;
     // Beyond what shares the corner, the medium being already beyond the bar.
     if (bar && cell.bar === cell.label) y = bottom ? bar.y - font * .5 - h : bar.y + bar.boxH + font * .5;
     if (med && cell.med === cell.label) y = bottom ? med.y - font * .25 - h : med.y + med.h + font * .25;
@@ -707,10 +732,10 @@ export function rowCredit(rows) {
 /** Where the photographer stands: in his corner (cell.credit), beyond bar, medium and label where they share it. */
 export function creditGeometry(cell, W, H, mm, text, bar, med, label) {
     if (!text || !cell.credit || cell.credit === 'off') return null;
-    const font = BAR_FONT * mm, edge = BAR_EDGE * mm, h = font * 1.1;
+    const font = BAR_FONT * mm, edge = BAR_EDGE * mm, edgeY = BAR_EDGE_Y * mm, h = font * 1.1;
     const w = mediaCanvas().measureText(text).width * font / 100;
     const bottom = cell.credit.startsWith('b');
-    let y = bottom ? H - WORDS_FOOT * mm - h : WORDS_TOP * mm;
+    let y = bottom ? H - edgeY - h : edgeY;
     if (bar && cell.bar === cell.credit) y = bottom ? bar.y - font * .5 - h : bar.y + bar.boxH + font * .5;
     for (const [there, corner] of [[med, cell.med], [label, cell.label]]) {
         if (there && corner === cell.credit) y = bottom ? there.y - font * .25 - h : there.y + there.h + font * .25;
@@ -1328,27 +1353,27 @@ export function rowGeometry(rows, W, H, look, mm, corner, strips = null) {
  * written — an empty one takes no line.
  */
 export function rowStrips(cell, mm, medText, labelText, barOwn, creditText = '') {
-    const font = BAR_FONT * mm, h = font * 1.1;
+    const font = BAR_FONT * mm, edgeY = BAR_EDGE_Y * mm, h = font * 1.1;
     const out = { top: 0, bottom: 0, at: {} };
     for (const side of ['t', 'b']) {
         let reach = 0;       // how far from this edge the lines reach
         let last = null;     // what stands outermost so far
         // The bar's strip: as high as the bar and its margin.
         if (barOwn && typeof cell.bar === 'string' && cell.bar.startsWith(side)) {
-            reach = (BAR_FONT * 1.15 + BAR_GAP + BAR_THICK + (side === 't' ? WORDS_TOP : BAR_EDGE)) * mm;
+            reach = (BAR_FONT * 1.15 + BAR_GAP + BAR_THICK + (side === 't' ? BAR_EDGE_Y : WORDS_EDGE.b)) * mm;
             last = 'bar';
         }
         for (const [key, text, own] of [['med', medText, cell.medLine], ['label', labelText, cell.labelLine], ['credit', creditText, cell.creditLine]]) {
             const corner = cell[key];
             if (!own || !text || typeof corner !== 'string' || corner === 'off' || !corner.startsWith(side)) continue;
             // At the edge its margin; beyond the bar half a line, beyond another line of words a quarter (mediaGeometry, labelGeometry).
-            reach += last === null ? (side === 't' ? WORDS_TOP : WORDS_FOOT) * mm : last === 'bar' ? font * .5 : font * .25;
+            reach += last === null ? edgeY : last === 'bar' ? font * .5 : font * .25;
             out.at[key] = { side, off: reach };
             reach += h;
             last = key;
         }
-        // The last text line keeps some air to the pictures.
-        if (last !== null && last !== 'bar') reach += STRIP_AIR * mm;
+        // The last text line keeps the margin to the pictures that it keeps to the edge.
+        if (last !== null && last !== 'bar') reach += edgeY;
         out[side === 't' ? 'top' : 'bottom'] = reach;
     }
     return out;
@@ -1641,8 +1666,8 @@ export function commonColour(runs) {
    Untergrund … spiegelt jetzt quasi die Außenlinie mit rein. Der ist etwas
    weitläufig um den Text gesetzt … Er soll ja nicht das halbe Bild
    verdecken"). It reached 2.4 mm past the writing and faded over 1.8 mm;
-   once bar, medium and label stood 1.5 mm from the top and the bottom
-   (until 01.01.2027), it reached past the cell's edge, and the blur took the
+   once bar, medium and label moved to 1.5 mm from the top and the bottom
+   (BAR_EDGE_Y), it reached past the cell's edge, and the blur took the
    white line between the pictures into itself — the browser mirrors the
    backdrop at an element's edge, the canvas reads what lies there.
    ONLY IN HEIGHT (the same minute: „nur in der Höhe etwas den unscharfen
