@@ -588,6 +588,9 @@ export function mountPlates(host) {
        device", or would carry the old name back. `follow` changes one
        layout in place. */
     function platesFollowed(now, follow) {
+        // The strip's presets are kept by the names of before.
+        drafts.clear();
+        chosenDraft = null;
         plates = now;
         const there = plate?.id ? now.find(x => x.id === plate.id) : null;
         if (there && layout) {
@@ -609,9 +612,6 @@ export function mountPlates(host) {
     document.addEventListener('seriesfollow', (e) => {
         const { point, change, plates: now } = e.detail ?? {};
         if (point !== pointId || !Array.isArray(now)) return;
-        // The strip's presets are kept by the names of before.
-        drafts.clear();
-        chosenDraft = null;
         platesFollowed(now, lay => plateSeriesFollow(lay, change));
     });
 
@@ -3038,7 +3038,9 @@ export function mountPlates(host) {
             g.fillStyle = '#6f7674';
             g.font = `${3 * ctx.mm}px Arial, Helvetica, sans-serif`;
             g.textAlign = 'center';
-            g.fillText(empty(t('Noch nichts gemessen')), W / 2, H / 2);
+            // A row of cutouts names the one it looks for: deleted, or called otherwise by now — the side panel offers the others.
+            const sought = typeof cell.block.crop === 'string' ? cropBlock(cell.block).crop : null;
+            g.fillText(empty(sought === null ? t('Noch nichts gemessen') : t('Keine Ausschnitte „%s“', vocab(sought) || t('ohne Namen'))), W / 2, H / 2);
             return;
         }
         /* ONE CALL PER PICTURE, NOT PER SPORE: thirteen spores of one photo
@@ -5395,6 +5397,17 @@ export function mountPlates(host) {
             selBox.append(choiceLine(t('Zeigen'),
                 [...marks.map(mark => [mark === '' ? '=' : mark, seriesName(seriesKey(d.layer, mark))]), ['*', t('Alle zusammen')]],
                 typeof d.mark === 'string' ? d.mark || '=' : '*', v => { d.mark = v === '*' ? null : v === '=' ? '' : v; }));
+        }
+        /* WHICH CUTOUTS, the same (01.01.2027) — the way back for a row
+           whose name no cutout carries any more: it takes another name and
+           keeps its place, its lines and its frame. Not at a preset: each
+           name has a tile of its own in the strip. */
+        if (cropRow && !draft) {
+            const now = cropBlock(d).crop, names = cropsOf(pics, CROP_LAYER);
+            if (names.some(name => name !== now)) {
+                selBox.append(choiceLine(t('Zeigen'), names.map(name => [name, name === '' ? t('ohne Namen') : vocab(name)]),
+                    now, v => { d.layer = CROP_LAYER; d.crop = v; }));
+            }
         }
         if (kind === 'row') {
             if (d.count === true) {

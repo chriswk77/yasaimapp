@@ -13011,6 +13011,11 @@ export function mountPhotoWindow(host) {
        for a part's tab and „Alles". */
     const cropTab = name => '\ncrop:' + name;
     const cropOfTab = tab => (typeof tab === 'string' && tab.startsWith('\ncrop:') ? tab.slice(6) : null);
+    /* NO LONGER THAN THE SERVER KEEPS IT (01.01.2027; photos.php, 40): a
+       Motivname may have 120 letters, and a cutout that took a long one was
+       stored short while the plate's row laid down in the same visit kept it
+       long — found at once, and after the next load no more. */
+    const cropWord = word => [...String(word ?? '').trim()].slice(0, 40).join('').trim();
     /* A CUTOUT ALWAYS HAS A NAME (13.12.2026: „Ausschnitte brauchen ab
        sofort immer einen Namen … Somit gibt es in der Sidebar auch nicht den
        Reiter Alles. Jede Ausschnittreihe hat einen Namen"). The cutouts'
@@ -13027,7 +13032,7 @@ export function mountPhotoWindow(host) {
         const names = cropNames(statsSources(), CROP_LAYER);
         const now = cropOfTab(statsTabs.get(CROP_LAYER) ?? null);
         if (now !== null && (now !== '' || names.includes(''))) return;
-        const name = names.filter(n => n !== '').at(-1) ?? (String(measureSubject()?.title ?? '').trim() || null);
+        const name = names.filter(n => n !== '').at(-1) ?? (cropWord(measureSubject()?.title) || null);
         if (name !== null) statsTabs.set(CROP_LAYER, cropTab(name));
         else statsTabs.delete(CROP_LAYER);
     }
@@ -14627,7 +14632,7 @@ export function mountPhotoWindow(host) {
             if (done) return;
             done = true;
             // Shown international, kept as stored: „Spores" typed is „Sporen" (vocabulary.js).
-            const to = keep ? '' : vocabStored(field.value).slice(0, 40);
+            const to = keep ? '' : cropWord(vocabStored(field.value));
             layerChipsKey = '';
             if (to !== '' && to !== name) {
                 cropRename(name, to);
@@ -14897,7 +14902,8 @@ export function mountPhotoWindow(host) {
      * EVERY CUTOUT OF A NAME UNDER A NEW ONE (22.11.2026: „Ausschnitte
      * nachträglich umbenennen … auch natürlich schon vergebene Namen").
      * One cutout could always be given another name — chosen, then a word
-     * in the line over the picture —, but a name with ten cutouts on six
+     * in the line over the picture, which comes here too where it was the
+     * last of its name (markPanelBuild) —, but a name with ten cutouts on six
      * pictures had to be given ten times. Here the row's name renames them
      * all, on every picture of the find, and every plate of the find
      * follows (plates.php, crop_rename), or its row would stand empty.
@@ -14915,12 +14921,12 @@ export function mountPhotoWindow(host) {
      * nothing. Now the field closes on the key; a picture that could not be
      * stored takes its old name back and says so (renameStore).
      */
-    /** The statistics drawn anew, and the row on view stays on view under its other name. */
-    function cropTabFollow(from, to) {
-        if (statsLabel === CROP_LAYER && cropOfTab(statsTabs.get(CROP_LAYER) ?? null) === from) statsTabSet(cropTab(to));
+    /** The statistics drawn anew, and the row on view stays on view under its other name. `keep`: a chosen cutout stays chosen. */
+    function cropTabFollow(from, to, keep = false) {
+        if (statsLabel === CROP_LAYER && cropOfTab(statsTabs.get(CROP_LAYER) ?? null) === from) statsTabSet(cropTab(to), keep);
         else { statsRefresh(); drawOverlay(); }
     }
-    function cropRename(from, to) {
+    function cropRename(from, to, keep = false) {
         // A row always has a name (cropTabEnsure): an emptied field renames nothing.
         if (to === '' || to === from) return;
         const may = (src) => (src.kind === 'cloud' ? src.obj.mine !== false : host.mayEditPhotos());
@@ -14953,7 +14959,7 @@ export function mountPhotoWindow(host) {
             }
         }
         const pid = statsPointId();
-        cropTabFollow(from, to);
+        cropTabFollow(from, to, keep);
         renaming = renaming.then(() => renameStore(hits, pid, {
             back: () => cropTabFollow(to, from),
             plates: async () => {
@@ -18343,6 +18349,22 @@ export function mountPhotoWindow(host) {
         say.textContent = m ? k.sayChosen() : k.say();
         row.append(say);
         const set = (word) => {
+            /* THE LAST CUTOUT OF ITS NAME TAKES THE ROW ALONG (01.01.2027:
+               „nach dem Umbenennen einer Bildausschnittreihe hat die Tafel
+               die Ausschnittsreihe nicht mehr wiedergefunden"). Given
+               another name here, one cutout moves from one row to another,
+               and that is no renaming — as long as the old row keeps
+               others. Without any, its name is gone from the find: a row of
+               one cutout, or ten renamed one after the other. Then it IS
+               the renaming of the row, and goes its way (cropRename), or
+               the plate would look for a name nothing carries any more. */
+            if (m && kind === 'name' && !chosen.free && m.temporary !== true && scaleMayEdit() && word !== '' && word !== current
+                && !statsSources().some(s => (s.obj.measures ?? [])
+                    .some(x => x !== m && x.type === 'crop' && x.temporary !== true && measureCrop(x) === current))) {
+                markPanelFor = null;
+                cropRename(current, word, true);
+                return;
+            }
             if (m) {
                 if (word === '') delete m[k.key];
                 else m[k.key] = word;
@@ -18373,7 +18395,7 @@ export function mountPhotoWindow(host) {
            apart from the layers it would tie them back together. Chosen by
            itself only for the first cutout of a find (cropTabEnsure, since
            13.12.2026); after that it is picked like any other name. */
-        const motif = String(measureSubject()?.title ?? '').trim();
+        const motif = cropWord(measureSubject()?.title);
         if (kind === 'name' && motif !== '' && !options.includes(motif)) options.unshift(motif);
         if (current !== '' && !options.includes(current)) options.push(current);
         // A cutout has no „ohne Namen" any more (cropTabEnsure); a part may still be nothing.
@@ -18402,7 +18424,7 @@ export function mountPhotoWindow(host) {
                 if (e2.key === 'Enter') {
                     e2.preventDefault();
                     // „Germ pore" typed is the stored „Keimporus" (vocabulary.js).
-                    const word = vocabStored(field.value);
+                    const word = kind === 'name' ? cropWord(vocabStored(field.value)) : vocabStored(field.value);
                     if (word !== '') set(word);
                 }
             });
