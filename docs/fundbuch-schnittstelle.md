@@ -242,7 +242,11 @@ Antwort:
   des Punktfensters. Ein Paket zeigt sie, wie sie kommen; es muss kein
   Feld kennen, auch kein eigenes Feld einer Liste.
 - `description` ist die Fundbeschreibung, getrennt, weil sie Fließtext
-  ist. `keyings` die Schlüsselwege.
+  ist. `keyings` die Schlüsselwege, nur bestätigte. Endet einer in einer
+  Art, die **mit Vorbehalt** bestätigt wurde, steht dort zusätzlich
+  `"doubt": "cf"`, `"agg"` oder `"sl"`; `result` trägt das Kürzel dann
+  schon im Namen. Ohne `doubt` ist die Art ohne Vorbehalt bestätigt. Ein
+  Schritt mit Fragezeichen (`"12b?"`) war eine unsichere Entscheidung.
 - `id` ist die Fundnummer, wenn sie eingeschaltet ist, sonst `f` und eine
   Zahl. Sie bildet die Adresse eines Fundes auf der Homepage — wer die
   Fundnummer später aus- oder einschaltet, ändert diese Adressen.

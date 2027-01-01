@@ -561,7 +561,10 @@ function publication_find_description(array $p): string
  * THE KEY WAYS — the confirmed ones, as a plate gets them
  * (point_keyings_plate): book, key, the couplets walked („1a → 4b"), the
  * result and the remarks written on the way. Numbers and names only, no
- * text of the book. Another keyer's way carries his name.
+ * text of the book. Another keyer's way carries his name. A way confirmed
+ * with reservation says so in `doubt`, only then (01.01.2027: „Eine bestätigte
+ * Art grün, eine mit Vorbehalt bestätigte Art … Orange"): the mark in the
+ * name alone would not do, for a key may end in an „agg." one is sure of.
  */
 function publication_find_keyings(PDO $pdo, int $userId, int $pointId): array
 {
@@ -579,6 +582,7 @@ function publication_find_keyings(PDO $pdo, int $userId, int $pointId): array
             'keys'    => $keys !== [] ? $keys : array_values(array_filter([trim((string) ($w['key'] ?? ''))])),
             'steps'   => array_values(array_map(static fn($s) => trim((string) ($s['label'] ?? '')) . (empty($s['sure']) ? '?' : ''), (array) ($w['steps'] ?? []))),
             'result'  => trim((string) ($w['result'] ?? '')),
+            ...(!empty($w['doubt']) ? ['doubt' => (string) $w['doubt']] : []),
             'remarks' => array_values(array_filter(array_map(static fn($r) => trim((string) ($r['text'] ?? '')), (array) ($w['remarks'] ?? [])))),
             'by'      => empty($w['mine']) ? trim((string) ($w['by'] ?? '')) : '',
         ];

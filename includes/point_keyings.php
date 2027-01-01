@@ -296,7 +296,7 @@ function point_keying_save(PDO $pdo, array $me, int $pointId, array $walk, ?stri
  * @return list<array{key_id:?string, source:?string, book:?string, key:?string,
  *   keys:list<array{key_id:string, title:?string}>,
  *   steps:list<array{key_id:?string, label:string, sure:bool}>, result:?string,
- *   remarks:list<array{key_id:string, key:?string, text:string}>, mine:bool, by:string}>
+ *   doubt:?string, remarks:list<array{key_id:string, key:?string, text:string}>, mine:bool, by:string}>
  */
 function point_keyings_plate(PDO $pdo, int $userId, int $pointId): array
 {
@@ -317,6 +317,8 @@ function point_keyings_plate(PDO $pdo, int $userId, int $pointId): array
                 'keys'    => $way['keys'] ?? [],
                 'steps'   => $way['steps'],
                 'result'  => $way['result'],
+                // The reservation it was confirmed under ('cf', 'agg', 'sl') — the result's name carries it already.
+                'doubt'   => is_string($way['doubt'] ?? null) && $way['doubt'] !== '' ? $way['doubt'] : null,
                 'remarks' => $way['remarks'] ?? [],
                 'mine'    => (int) $entry['user_id'] === $userId,
                 'by'      => $entry['name'],
