@@ -27,11 +27,10 @@
  * that minted it, as a paired device's is (settings_content.php): only its
  * hash is kept, so no page can show it again.
  *
- * FOR THE ADMINISTRATORS ONLY, FOR NOW (25.11.2026). The package and the
- * guide are there since 01.01.2027; what is missing before everybody sees
- * the tab are YASAIMAPP's own privacy statement and terms, which do not yet
- * say that finds and visitors' comments go to and from homepages. The
- * condition goes with them (publication_offered).
+ * FOR EVERYBODY SINCE THE TEXTS SAY SO. From 25.11.2026 on the tab stood for
+ * the administrators alone, until the privacy statement and the rules named
+ * what goes to a homepage and what comes back from it. Whoever adds
+ * something that goes out adds it there too.
  *
  * BEFORE MIGRATION 0210 the one find book of map_publications stands here
  * with its address and key alone, under a line that says what is missing.
@@ -44,7 +43,7 @@ require_once __DIR__ . '/find_book_comments.php';
 /** Whether this account sees the Homepage tab — see the head. */
 function publication_offered(PDO $pdo, ?array $user): bool
 {
-    return $user !== null && publication_ready($pdo) && is_admin($user);
+    return $user !== null && publication_ready($pdo);
 }
 
 /**
@@ -542,7 +541,7 @@ function publication_render_book(PDO $pdo, int $userId, array $book, string $tar
             </div>
             <?php endif; ?>
 
-            <?php if ($pkg !== null && in_array('comments', $pkg['supports'], true)): ?>
+            <?php if ($pkg !== null && in_array('comments', $pkg['supports'], true) && find_book_comments_offered($pdo, $userId)): ?>
             <div class="find-book-tile">
                 <fieldset class="field question">
                     <legend><?= h(t('Kommentare')) ?></legend>
@@ -617,7 +616,7 @@ function publication_render_comments(PDO $pdo, int $userId, array $book): void
     }
     find_book_comments_sweep($pdo);
     $rooms = array_filter(find_book_rooms($pdo, $userId), static fn(array $r): bool => $r['book'] === $book['id']);
-    if ($rooms === [] && ($book['package'] === null || !in_array('comments', $book['package']['supports'], true))) {
+    if ($rooms === [] && ($book['package'] === null || !in_array('comments', $book['package']['supports'], true) || !find_book_comments_offered($pdo, $userId))) {
         return;
     }
     ?>

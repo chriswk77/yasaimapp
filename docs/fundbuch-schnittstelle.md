@@ -358,6 +358,12 @@ ersten Veröffentlichung.
 
 ## 9. Kommentare
 
+**Noch nicht für alle (01.01.2027):** Vorerst gibt es Kommentare nur auf
+Homepages von Administratoren (`find_book_comments_offered`). Weil sie hier
+im Auftrag der Homepage liegen, gehört dazu ein Vertrag nach Art. 28 DSGVO;
+den gibt es noch nicht. Bei allen anderen fehlt der Schalter, und die Liste nennt
+`comments: false`.
+
 Nur für Pakete, die `comments` unter `supports` nennen, und nur, wenn der
 Besitzer sie bei diesem Fundbuch eingeschaltet hat. Ein Kommentar gehört
 zu dem Fundbuch, auf dem er geschrieben wurde — steht derselbe Fund in

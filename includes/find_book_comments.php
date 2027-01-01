@@ -49,12 +49,31 @@ function find_book_comments_ready(PDO $pdo): bool
     return $ready ??= find_books_ready($pdo) && table_exists($pdo, 'map_find_book_comments');
 }
 
-/** Whether this find book takes comments: its package can show them and its owner switched them on. */
+/**
+ * COMMENTS ONLY ON AN ADMINISTRATOR'S HOMEPAGE, FOR NOW (01.01.2027, with the
+ * Homepage tab opened to everybody). A comment lies on this server for the
+ * sake of somebody else's homepage, which takes a contract on processing
+ * between the two (Art. 28 DSGVO). It may be free and agreed to with a tick,
+ * but there is none yet. Until then everybody else does not see the switch,
+ * and his homepage is told they are off.
+ */
+function find_book_comments_offered(PDO $pdo, int $userId): bool
+{
+    static $offered = [];
+    if (!isset($offered[$userId])) {
+        $stmt = $pdo->prepare('SELECT * FROM map_users WHERE id = ?');
+        $stmt->execute([$userId]);
+        $offered[$userId] = is_admin($stmt->fetch() ?: null);
+    }
+    return $offered[$userId];
+}
+
+/** Whether this find book takes comments: its package can show them, its owner may have them and switched them on. */
 function find_book_comments_open(PDO $pdo, array $book): bool
 {
     return find_book_comments_ready($pdo) && !$book['legacy']
         && $book['package'] !== null && in_array('comments', $book['package']['supports'], true)
-        && $book['settings']['comments'];
+        && $book['settings']['comments'] && find_book_comments_offered($pdo, $book['user_id']);
 }
 
 /** A text as the lists are held against it: lower case, words parted by one space, a space at both ends. */

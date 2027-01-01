@@ -87,7 +87,8 @@ try {
     $mail = 'bookchat-' . bin2hex(random_bytes(4)) . '@test.invalid';
     $users = [];
     foreach (['a', 'b'] as $who) {
-        $users[$who] = $copy('map_users', ['email' => $who . $mail, 'password_hash' => 'x', 'first_name' => '', 'last_name' => '']);
+        $users[$who] = $copy('map_users', ['email' => $who . $mail, 'password_hash' => 'x', 'first_name' => '', 'last_name' => '',
+            'role' => $who === 'a' ? 'admin' : 'user']);
     }
     $owner = $pdo->query('SELECT * FROM map_users WHERE id = ' . $users['a'])->fetch();
     $point = static fn(string $number): int => $copy('map_points', ['user_id' => $users['a'], 'title' => 'Amanita muscaria', 'find_number' => $number, 'lat' => 50.1, 'lon' => 8.6,
@@ -144,6 +145,8 @@ try {
     $off = $room;
     $off['book']['settings']['comments'] = false;
     check(str_contains((string) $refused($off, 'Danke'), 'ausgeschaltet'), 'refused where comments are off');
+    check(find_book_comments_open($pdo, $book) && !find_book_comments_open($pdo, ['user_id' => $users['b']] + $book),
+        'switched on alone is not enough: for now only an administrator\'s homepage takes them');
 
     echo "The homepage's door:\n";
     $clean = static fn(string $path): string => find_book_package_clean(['refresh' => $path] + $package)['refresh'];

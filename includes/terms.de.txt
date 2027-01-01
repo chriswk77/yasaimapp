@@ -1,8 +1,8 @@
-Stand: 23. November 2026
+Stand: 1. Januar 2027
 
 YASAIMAPP ist eine Karte für deine eigenen Fundstellen. Du kannst Listen
-mit Freunden teilen, in Arbeitsgruppen arbeiten und mit Freunden
-schreiben. Damit das für alle angenehm bleibt, gelten diese Regeln. Sie
+mit Freunden teilen, in Arbeitsgruppen arbeiten, mit Freunden schreiben
+und Funde auf deiner eigenen Homepage zeigen. Damit das für alle angenehm bleibt, gelten diese Regeln. Sie
 gelten für die Webseite und für die Android-App.
 
 Wenn du ein Konto anlegst, sagst du zu, dich an diese Regeln zu halten.
@@ -21,7 +21,7 @@ Wenn du ein Konto anlegst, sagst du zu, dich an diese Regeln zu halten.
 - Werbung und Nachrichten an viele, die das nicht wollen
 - dich als jemand anderes ausgeben oder ein fremdes Konto benutzen
 - Fundstellen, die dir jemand gezeigt oder geteilt hat, ohne seine
-  Erlaubnis weitergeben
+  Erlaubnis weitergeben, auch nicht auf einer Homepage
 
 ## 2. Deine Bilder und Texte
 
@@ -31,7 +31,32 @@ Fund gemeinsam besitzt, bekommt eine Kopie deiner Bilder in seine eigene
 Cloud und behält sie auch, wenn eure Freundschaft endet. Du sagst zu, dass
 du das Recht hast, das Bild so zu teilen.
 
-## 3. Blockieren und Melden
+## 3. Deine Homepage
+
+Du kannst Funde auf deiner eigenen Homepage zeigen. Dort kann sie jeder
+sehen, auch ohne Konto.
+
+- **Du entscheidest:** Nichts geht von selbst auf deine Homepage. Du gibst
+  jede Bildtafel einzeln frei.
+- **Fotos von anderen:** Sind auf der Tafel Fotos von anderen, frag jeden
+  vorher. Sag ihm auch, auf welcher Homepage und unter welcher Lizenz du
+  sie zeigen willst. Manche Lizenzen erlauben jedem, mit dem Foto Geld zu
+  verdienen. Hake „ist einverstanden" erst an, wenn er zugesagt hat. Will
+  er es später nicht mehr, nimm die Tafel wieder herunter.
+- **Gemeinsame Funde:** Gehört der Fund auch anderen, frag sie, bevor du
+  seinen Ort zeigst.
+- **Empfindliche Fundorte:** Wie genau der Ort zu sehen ist, stellst du
+  selbst ein. Bei seltenen Arten wähle ihn grob, zum Beispiel nur das
+  Bundesland.
+- **Kommentare:** Lässt du Kommentare zu, kümmerst du dich um sie. Die
+  Regeln aus Abschnitt 1 gelten auch dort. Lösche, was dagegen verstößt.
+- **Impressum und Datenschutz:** Für deine Homepage bist du selbst
+  verantwortlich. Das fertige Fundbuch bringt beide Seiten mit. Prüfe, ob
+  sie für dich stimmen.
+- **Dein Schlüssel:** Gib ihn nicht weiter. Wer ihn hat, kann abrufen, was
+  du für diese Homepage freigegeben hast.
+
+## 4. Blockieren und Melden
 
 - **Blockieren:** In der Verwaltung unter Kontakte → Freunde steht bei
   jedem Freund der Knopf „Blockieren". Damit endet eure Freundschaft, euer
@@ -42,20 +67,20 @@ du das Recht hast, das Bild so zu teilen.
   bestehen.
 - Du kannst den Betreiber auch per E-Mail erreichen: info@wkpilz.de
 
-## 4. Was der Betreiber tut
+## 5. Was der Betreiber tut
 
 Der Betreiber liest jede Meldung, so bald er kann. Hält sich jemand nicht
-an diese Regeln, kann er Inhalte entfernen und das Konto sperren oder
-löschen. Wer der Betreiber ist, steht in der Datenschutzerklärung.
+an diese Regeln, kann er Inhalte entfernen, eine Homepage trennen und das
+Konto sperren oder löschen. Wer der Betreiber ist, steht in der Datenschutzerklärung.
 
-## 5. Pilze essen
+## 6. Pilze essen
 
 YASAIMAPP sagt nie, ob ein Pilz essbar ist. Namen, Listen und Hinweise in
 der App sind keine Freigabe zum Essen. Wer Pilze essen will, lässt sie
 vorher von einer Pilzsachverständigen oder einem Pilzsachverständigen
 prüfen.
 
-## 6. Ohne Gewähr
+## 7. Ohne Gewähr
 
 YASAIMAPP ist das Projekt einer einzelnen Person und kostet nichts. Es
 kann ausfallen, und Daten können verloren gehen. Wichtige Bilder liegen

@@ -1,4 +1,4 @@
-Stand: 19. Dezember 2026
+Stand: 1. Januar 2027
 
 YASAIMAPP ist eine Karte für Pilzfunde. Es gibt sie als Webseite unter
 wkpilz.de/map und als Android-App. Die App zeigt dieselbe Webseite an und
@@ -76,6 +76,8 @@ Cloud (Abschnitt 4). Ohne Cloud gibt es nur verkleinerte Fotos.
 - **Wegstrecken** aus der App: GPS-Punkte mit Zeit
 - **Gemeinsames:** Freunde, Arbeitsgruppen, Chats, Freigaben und
   Exkursionen samt den Namen ihrer Gäste
+- **Deine Homepage:** ihre Adresse, deine Einstellungen und Freigaben, die
+  Angaben für ihr Impressum und die Kommentare der Besucher (siehe unten)
 - **Blockierungen:** wen du blockiert hast und seit wann. Das bleibt, bis
   du die Blockierung aufhebst oder eines der beiden Konten gelöscht wird.
 - **Deine Einwilligung** zur Fundmeldung an die DGfM, falls du sie
@@ -89,9 +91,10 @@ Cloud (Abschnitt 4). Ohne Cloud gibt es nur verkleinerte Fotos.
 - sonstige Dateien zu einem Fund, etwa Notizen oder PDFs. Diese sieht nur
   der, der sie hochgeladen hat.
 
-**Wer was sieht.** Nichts in YASAIMAPP ist öffentlich. Ohne Konto sieht
-man nur die Anmeldeseite. Die einzige Ausnahme sind Exkursionen, die
-jemand per Link oder Code für Gäste öffnet.
+**Wer was sieht.** Ohne Konto sieht man in YASAIMAPP nur die Anmeldeseite.
+Öffentlich wird etwas nur in zwei Fällen: Jemand öffnet eine Exkursion per
+Link oder Code für Gäste, oder du zeigst einen Fund auf deiner eigenen
+Homepage (siehe unten).
 
 Ein neuer Fund ist nur für dich sichtbar. Andere sehen ihn erst, wenn du
 selbst eines davon tust:
@@ -105,6 +108,8 @@ selbst eines davon tust:
   die anderen, die dort mitmachen, jeden deiner Funde, der zum Filter der
   Liste passt, auch alle künftigen, ohne dass du noch einmal gefragt
   wirst.
+- Du gibst seine Bildtafel für deine Homepage frei. Dann sieht ihn dort
+  jeder.
 
 Für jeden Empfänger legst du einzeln fest, welche Funde er sieht und was
 er an ihnen ändern darf, bis hinunter zu einzelnen Feldern. Einen Fund,
@@ -144,6 +149,61 @@ jedem, der mitmacht, die passenden Funde aus seinen eigenen Listen.
 Wer eingeladen ist, wer wann zugestimmt hat und wer was ändern darf,
 liegt auf unserem Server. Einladung, Zusage und Ausstieg stehen als Zeile
 im Chat.
+
+**Deine Homepage.** Du kannst eine eigene Homepage mit YASAIMAPP verbinden
+und dort Funde zeigen. Was dort steht, kann jeder sehen, auch
+Suchmaschinen.
+- Von selbst geht nichts dorthin. Du gibst jede Bildtafel einzeln frei,
+  für jede Homepage extra.
+- Mit der Tafel gehen Artname und Funddatum hinaus, dazu Ort, Angaben,
+  Beschreibung und Bestimmungswege, so wie du es einstellst. Voreingestellt
+  sind beim Ort die Gemeinde und das Viertel des Messtischblatts, nicht die
+  genaue Koordinate. Die Notiz ist ausgeschaltet.
+- Öffentlich werden auch der volle Name von jedem, dessen Foto auf der
+  Tafel ist, und die Lizenz. Beides steht auch in der Bilddatei. Hat ein
+  anderer den Fund bestimmt, steht sein Name am Bestimmungsweg.
+- Für das Impressum kannst du Name, Anschrift, Telefon und E-Mail-Adresse
+  eintragen. Auch das ist auf der Homepage öffentlich.
+- Die Homepage holt die Tafeln über unseren Server aus deiner Cloud. Der
+  Server behält davon nichts. Er merkt sich, wann die Homepage zuletzt
+  nachgefragt hat. Ihren Schlüssel bewahrt er nur als Hash auf.
+- Nimmst du eine Freigabe zurück oder löschst du den Fund, bekommt die
+  Homepage ihn nicht mehr. Das fertige Fundbuch löscht ihn dann beim
+  nächsten Abruf. Bei einer selbst gebauten Seite musst du selbst dafür
+  sorgen. Was andere schon heruntergeladen haben, können wir nicht
+  zurückholen.
+- Trennst du die Homepage, bekommt sie nichts Neues mehr. Was schon dort
+  liegt, bleibt, bis du es dort löschst.
+
+Für deine Homepage bist du selbst verantwortlich, auch für ihr Impressum
+und ihre eigene Datenschutzerklärung. Rechtsgrundlage für das
+Veröffentlichen ist die Nutzung von YASAIMAPP (Art. 6 Abs. 1 lit. b
+DSGVO).
+
+**Dein Foto auf der Tafel eines anderen.** Will jemand eine Tafel
+veröffentlichen, auf der ein Foto von dir ist, muss er vorher bestätigen,
+dass du einverstanden bist. Ohne das bleibt die Tafel unveröffentlicht.
+YASAIMAPP fragt dich dabei nicht selbst. Grundlage ist deine Einwilligung
+(Art. 6 Abs. 1 lit. a DSGVO). Du kannst sie jederzeit widerrufen: Sag es
+ihm, oder schreib an info@wkpilz.de.
+
+Löschst du dein Foto, bekommt seine Homepage die Tafel nicht mehr, bis er
+sie ohne das Foto gespeichert hat. Kleine Ausschnitte daraus, etwa einzelne
+gemessene Sporen, können auf einer fertigen Tafel noch zu sehen sein, bis
+sie neu gezeichnet wird.
+
+**Kommentare auf Homepages.** Lässt jemand auf seiner Homepage Kommentare
+zu, liegen sie auf unserem Server: der Name, den der Besucher eingibt, sein
+Text und der Zeitpunkt. Die IP-Adresse des Besuchers bekommen wir nicht.
+- Kommentare mit Schimpfwörtern oder Werbung werden zurückgehalten. Gibt
+  der Besitzer der Homepage sie nicht frei, werden sie nach 30 Tagen
+  gelöscht.
+- Alle anderen bleiben, bis der Besitzer sie löscht, den Fund endgültig
+  löscht oder die Homepage trennt.
+- Antwortet der Besitzer, steht seine Antwort dort mit seinem Namen.
+- Wer einen Kommentar geschrieben hat und ihn löschen lassen will, schreibt
+  an die Adresse im Impressum der Homepage. Grundlage ist die Einwilligung
+  beim Absenden (Art. 6 Abs. 1 lit. a DSGVO).
 
 **Administratoren** verwalten die Konten. Dabei sehen sie:
 - deinen Namen und deine E-Mail-Adresse
@@ -361,7 +421,9 @@ Was du selbst löschen kannst:
   dort wiederherstellen. Mit „Endgültig" sind sie gelöscht. Der
   Papierkorb leert sich nicht von selbst.
 - **Eigene Bilder:** Löschst du ein Bild an einem gemeinsamen Fund,
-  verschwindet es bei allen. Die Datei in deiner Cloud bleibt, bis du sie
+  verschwindet es bei allen. Auf einer fertigen Bildtafel bleibt es, bis
+  ihr Ersteller sie neu speichert; auf eine Homepage kommt sie so lange
+  nicht. Die Datei in deiner Cloud bleibt, bis du sie
   dort selbst löschst.
 - **Wegstrecken:** einzeln in der App und auf der Karte.
 - **Offline-Material:** einzeln unter Verwaltung → Offline.
@@ -374,6 +436,8 @@ innerhalb von 30 Tagen und bestätigen es dir per E-Mail.
 Was dabei gelöscht wird:
 - alle zum Konto gespeicherten Daten auf dem Server
 - deine Belegfotos, Vorschaubilder und Logos
+- die Verbindung zu deiner Homepage samt ihren Kommentaren. Was schon auf
+  der Homepage liegt, löschst du dort selbst.
 
 Gemeinsame Listen gehen vorher an das Mitglied über, das am längsten
 mitarbeitet. Die Bilder in deiner eigenen Cloud bleiben dir. Kopien, die

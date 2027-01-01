@@ -164,7 +164,7 @@ json_response([
         'url'      => $book['site_url'],
         'settings' => (object) array_filter([
             'colours'  => find_book_supports($book, 'colours') ? $book['settings']['colours'] : null,
-            'comments' => find_book_supports($book, 'comments') ? $book['settings']['comments'] : null,
+            'comments' => find_book_supports($book, 'comments') ? $book['settings']['comments'] && find_book_comments_offered($pdo, $book['user_id']) : null,
         ], static fn($v): bool => $v !== null),
         // Only what the owner filled in, and only once it is enough; without it the package keeps its own.
         'operator' => find_book_operator_complete($book['operator']) ? $book['operator'] : null,
