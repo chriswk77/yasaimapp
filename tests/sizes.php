@@ -118,6 +118,10 @@ $exceptions = [
     '-slider-thumb',
     '-range-track',
     '-range-thumb',
+    // What a button draws beside its content (a dot in its corner, a frame
+    // round it): laid over the button, it takes no part in its height.
+    '::before',
+    '::after',
 ];
 $real = array_values(array_filter($suspicious, static function (string $line) use ($exceptions): bool {
     foreach ($exceptions as $a) {
