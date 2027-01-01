@@ -16,7 +16,7 @@ import { vocab, vocabStored, vocabShortens, plateWord, plateT } from './vocabula
 import { iconHtml } from './icons.js';
 import { developEmpty, developRenderer, geoSet, geoView, aiPatchesFor } from './develop.js';
 import {
-    measureRows, rowsMarked, valueLines, spreadText, plotSvg, plotPxPerUm, sporeDraw, sporeOrder, sporeAir, lengthStraight,
+    measureRows, rowsMarked, valueLines, cystidStacked, cystidText, CYSTID_SHOWS, spreadText, plotSvg, plotPxPerUm, sporeDraw, sporeOrder, sporeAir, lengthStraight,
     partRows, partLines, curveSvg, lineDraw, partAir, partDirection, cropNames, cropRows, cropBlock, CROP_LAYER, countRows, countLines, countDraw, measureLabel,
 } from './measurestats.js';
 import { seriesIn, seriesKey, seriesName, seriesSplit, categoryOf, markWhole, markWord, nameWith } from './measureseries.js';
@@ -1095,8 +1095,13 @@ function valueParts(item, pics) {
  *  'ratio' (sectorSummary). Named by what goes and not by what stays, so a
  *  plate of before shows what it always showed. Q goes from every line at
  *  once: a text without it at the average but with its span above would say
- *  it after all. */
+ *  it after all. And of Hebeloma's cystidia each span, each average and each
+ *  ratio (CYSTID_SHOWS), whose text has sections with air between them
+ *  (cystidText). */
 export const PART_GAP = .5;
+/** Does a text about Hebeloma's cystidia show this — its line of every text ticked, and the thing itself not left out? */
+export const cystidShown = (item, key) => item.lines.includes(CYSTID_SHOWS.range.includes(key) ? 'range' : CYSTID_SHOWS.mean.includes(key) ? 'mean' : key)
+    && !(item.without ?? []).includes(key);
 
 /** What of a layer's counts can be left out: the kinds and the ratio, as far as the series holds them. */
 export function countKeysOf(pics, layer, mark = null) {
@@ -1106,10 +1111,12 @@ export function countKeysOf(pics, layer, mark = null) {
 export function valuesRows(item, rows, pics = null) {
     const name = seriesWord(item, vocab);
     const without = item.without ?? [];
-    const lines = valueLines(without.includes('q') ? rows.map(r => ({ ...r, Q: null })) : rows, plateT).filter(l => item.lines.includes(l.key));
+    const stacked = cystidStacked(rows);
+    const lines = stacked ? cystidText(rows, key => cystidShown(item, key), plateT).map(l => ({ text: l.text, gap: l.part ? PART_GAP : 0 }))
+        : valueLines(without.includes('q') ? rows.map(r => ({ ...r, Q: null })) : rows, plateT).filter(l => item.lines.includes(l.key));
     // Spread and outliers after the classic lines — without N, the Q line has it (spreadText).
     const spread = item.lines.includes('spread') ? spreadText(rows, false, plateT) : '';
-    if (spread) lines.push({ text: spread });
+    if (spread) lines.push({ text: spread, gap: stacked && lines.length > 0 ? PART_GAP : 0 });
     /* THE NAME IS A COLUMN OF ITS OWN (09.11.2026: „wenn dieser
        Name eingeblendet wird, würde ich das Design der unteren Zeilen so
        machen, als ob das eine Spalte wäre … die unteren Zeilen dann auch
@@ -1120,7 +1127,7 @@ export function valuesRows(item, rows, pics = null) {
        Label Keimporus müsste in die erste Spalte mitwandern") — it is a
        name of its own, not part of the numbers. Without the layer's name
        there is no column, and a part keeps its name in front, as before. */
-    const out = lines.map(l => row(l.text, 0));
+    const out = lines.map(l => row(l.text, l.gap ?? 0));
     if (item.name && out.length > 0) out[0].lead = name + ': ';
     if (pics) {
         const parts = partLines(valueParts(item, pics));

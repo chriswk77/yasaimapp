@@ -16,6 +16,7 @@
 // What the geometry measures its words with — half the size per letter, as good as any here.
 globalThis.document ??= { createElement: () => ({ getContext: () => ({ font: '', measureText: (s) => ({ width: 50 * String(s).length }) }) }) };
 
+import { CYSTID_SHOWS } from '../assets/js/measurestats.js';
 import { commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName, valuesRows, countKeysOf, insetFrame, textFrame, pageMargin, PAGE_EDGES, kidEdges, cellCorners, boxCorners, cornersInside, roundPath, rimPath, paperPath, frameSides, insetContent, paperOf, paperUnder, contrastOf, blockPlotInner, plotEvenSize, plotIsEven, insetBoxOn, isBoxed, joinBoxes, frameOut, itemPad, typeAir, LABEL_AIR, WORDS_EDGE, catchLine, barGeometry, mediaGeometry, labelGeometry, BOX_PAD_X, BOX_PAD_Y } from '../assets/js/plateparts.js';
 
 let failed = 0;
@@ -152,6 +153,19 @@ const capPics = new Map([['c1', { measures: [cap], scale: null }]]);
 const counted = (without) => textOf({ layer: 'Lamellen', without }, [], capPics);
 check(countKeysOf(capPics, 'Lamellen').join() === 'count,lamellulae,ratio', 'a cap offers its two counts and the ratio');
 check(counted([]).length === 3 && counted(['count', 'lamellulae']).join() === 'L/l ≈ 1 : 1,5' && counted(['ratio']).length === 2, `the ratio alone, or the counts alone: ${counted([]).join(' | ')}`);
+
+console.log('\nHebeloma\'s cystidia as a text (01.01.2027)');
+const heb = [[40, 6, 4, 9], [60, 8, 4, 10]].map(([L, A, M, B]) => ({ L, B: null, Q: null, profile: 'hebeloma', parts: { L, A, M, B }, ratios: { 'A/M': A / M, 'A/B': A / B, 'B/M': B / M } }));
+const hebRows = (without, rows = heb, lines = ['range', 'qn', 'mean']) => valuesRows({ layer: 'Cheilozystiden', lines, name: false, without }, rows).map(r => (r.gap ? '~ ' : '') + r.map(x => x.s).join(''));
+const reads = (a, b, what) => check(a.join(' | ') === b.join(' | '), `${what}: ${a.join(' | ')}`);
+const AVERAGES = ['Ø L 50 µm', 'Ø A 7 · M 4 · B 9,5 µm'], RATIOS = 'Ø A/M ≈ 1,75 · A/B ≈ 0,73 · B/M ≈ 2,38';
+reads(hebRows([]), ['L 40 – 60 µm', 'A 6 – 8 µm', 'M 4 µm', 'B 9 – 10 µm', 'N = 2', `~ ${AVERAGES[0]}`, AVERAGES[1], `~ ${RATIOS}`], 'three sections, the averages of A, M and B in one line');
+reads(hebRows(['range:parts']), ['L 40 – 60 µm', 'N = 2', `~ ${AVERAGES[0]}`, AVERAGES[1], `~ ${RATIOS}`], 'without the spans of A, M and B');
+reads(hebRows(['range:parts', 'range:L']), ['N = 2', ...AVERAGES, `~ ${RATIOS}`], 'without a span the count stands over the averages');
+reads(hebRows(['range:parts', 'mean:L', 'A/B', 'B/M']), ['L 40 – 60 µm', 'N = 2', `~ ${AVERAGES[1]}`, '~ Ø A/M ≈ 1,75'], 'one average and one ratio left out of it');
+reads(hebRows([], heb, ['mean']), [...AVERAGES, `~ ${RATIOS}`], 'a line of every text unticked takes all of its own along');
+reads(hebRows(['range:parts'], heb.slice(0, 1)), ['L 40 µm', 'A 6 · M 4 · B 9 µm', '~ A/M ≈ 1,5 · A/B ≈ 0,67 · B/M ≈ 2,25'], 'a single cystidium: its values, without the sign of an average');
+check(hebRows([...CYSTID_SHOWS.range, ...CYSTID_SHOWS.mean], heb, ['range', 'mean']).length === 0, 'nothing ticked, nothing said');
 
 console.log('\nThe frame inside its box (01.01.2027)');
 const MM = 10, fine = { gutter: .6, gutterColor: '#000000' }, same = (a, b) => Math.abs(a - b) < 1e-9;

@@ -568,6 +568,55 @@ function cystidLines(rows, dims, tr = t) {
     return out;
 }
 
+/** All of them cystidia whose parts stand one under the other — Hebeloma's L, A, M and B? */
+export const cystidStacked = (rows) => rows.length > 0 && rows.every(r => CYSTID_PROFILES[r.profile]?.stacked);
+
+/** What a plate's text about them can show or leave out, under the line of every text it belongs to (plateparts.js, valuesRows). */
+export const CYSTID_SHOWS = { range: ['range:L', 'range:parts'], mean: ['mean:L', 'mean:parts', ...CYSTID_PROFILES.hebeloma.ratios.map(r => r.join('/'))] };
+
+/**
+ * THE SAME NUMBERS AS A PLATE PRINTS THEM (01.01.2027: „den Text … könnte man
+ * schöner strukturieren. Er ist unübersichtlich … Durchschnitt L würde ich in
+ * eine eigene Zeile packen, aber Durchschnitt A, M und B, hier würde ich eine
+ * Zeile draus machen … vielleicht fügen wir sogar eine Leerzeile irgendwo
+ * ein"). Twelve lines one under the other are a table without its rules, and
+ * beside a picture there is no room for them. So what belongs together shares
+ * a line, and air parts the three things said: how far the measures reach,
+ * what they average, and the ratios a key asks for.
+ *
+ * THE SPANS STAY ONE UNDER THE OTHER: with their brackets, three of them in a
+ * line run past the eye (08.11.2026) — and they are what goes first where the
+ * text is to be short. The photo window and the report keep valueLines().
+ *
+ * ONE CYSTIDIUM IS ITS OWN SPAN AND ITS OWN AVERAGE, so a value stands while
+ * either is asked for, without the sign of an average.
+ *
+ * @param {(key: string) => boolean} shows a key of CYSTID_SHOWS, or 'qn' for the count
+ * @returns {{text: string, part: boolean}[]} part: the line begins a new section
+ */
+export function cystidText(rows, shows, tr = t) {
+    const profile = CYSTID_PROFILES[rows[0].profile];
+    const one = rows.length === 1, sign = one ? '' : 'Ø ';
+    const some = (...keys) => keys.some(shows);
+    const dims = list => (list.length >= 2 ? rangeText(list, umText) : umText(list[0]));
+    const Ls = rows.map(r => r.L);
+    const parts = profile.parts.filter(p => p.word).map(p => [p.word(tr), rows.map(r => r.parts[p.key]).filter(v => v > 0)]).filter(([, vs]) => vs.length);
+    const ratios = profile.ratios.map(r => r.join('/')).filter(shows)
+        .map(w => [w, rows.map(r => r.ratios[w]).filter(v => v > 0)]).filter(([, vs]) => vs.length);
+    const spans = one ? [] : [...(shows('range:L') ? [`L ${dims(Ls)} µm`] : []),
+        ...(shows('range:parts') ? parts.map(([w, vs]) => `${w} ${dims(vs)} µm`) : [])];
+    const count = !one && shows('qn') ? [`N = ${rows.length}`] : [];
+    const means = [
+        ...((one ? some('range:L', 'mean:L') : shows('mean:L')) ? [`${sign}L ${umText(mean(Ls))} µm`] : []),
+        ...(parts.length && (one ? some('range:parts', 'mean:parts') : shows('mean:parts'))
+            ? [`${sign}${parts.map(([w, vs]) => `${w} ${umText(mean(vs))}`).join(' · ')} µm`] : []),
+    ];
+    // The count alone is no section: it stands over the averages.
+    const sections = [...(spans.length ? [[...spans, ...count], means] : [[...count, ...means]]),
+        ratios.length ? [sign + ratios.map(([w, vs]) => `${w} ≈ ${qText(mean(vs))}`).join(' · ')] : []].filter(s => s.length);
+    return sections.flatMap((lines, s) => lines.map((text, i) => ({ text, part: s > 0 && i === 0 })));
+}
+
 /* --- The distribution ----------------------------------------------------- */
 
 /* THE CORE HOLDS 68 % AND NOT 1 σ, since 10.09.2026. Until then the

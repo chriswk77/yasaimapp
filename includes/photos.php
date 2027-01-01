@@ -2322,11 +2322,16 @@ function plate_hand_clean(mixed $h): array
             $o['lines'] = array_values(array_intersect(['range', 'qn', 'mean', 'spread'], $h['values']['lines']));
         }
         /* What is left out, per layer (01.01.2027; plates.js, handTake): basidia
-           without Q, spores with it. The list is plates.php's PLATE_WITHOUT. */
+           without Q, spores with it. The list is plates.php's PLATE_WITHOUT.
+           An empty one is an answer too: everything is shown (plates.js,
+           withoutKey — Hebeloma's cystidia, kept under a name of their own). */
         $without = [];
         foreach (is_array($h['values']['without'] ?? null) ? $h['values']['without'] : [] as $layer => $keys) {
-            $keys = array_values(array_intersect(['q', 'count', 'lamellulae', 'ratio'], is_array($keys) ? $keys : []));
-            if ($keys !== [] && mb_strlen((string) $layer) <= 120 && count($without) < 40) {
+            if (!is_array($keys)) {
+                continue;
+            }
+            $keys = array_values(array_intersect(['q', 'count', 'lamellulae', 'ratio', 'range:L', 'range:parts', 'mean:L', 'mean:parts', 'A/M', 'A/B', 'B/M'], $keys));
+            if (mb_strlen((string) $layer) <= 120 && count($without) < 40) {
                 $without[$layer] = $keys;
             }
         }

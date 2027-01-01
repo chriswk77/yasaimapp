@@ -8325,6 +8325,16 @@ return [
         => 'Number of lamellulae',
     'Verhältnis L/l'
         => 'Ratio L/l',
+    'Länge L, mit Bereich'
+        => 'Length L, with range',
+    'A, M und B, mit Bereich'
+        => 'A, M and B, with range',
+    'Durchschnitt L'
+        => 'Average L',
+    'Durchschnitt A, M und B'
+        => 'Average A, M and B',
+    'Verhältnis %s'
+        => 'Ratio %s',
     'Streuung und Ausreißer'
         => 'Spread and outliers',
     // measurestats.js, spreadText (09.11.2026)

@@ -48,10 +48,10 @@ import {
     detailLabels, DETAIL_GAP, notePtOf, PT_MM, LINE_ITEM, LINE_TILE, insetFrame, textFrame, frameSides, insetContent, insetBoxOn, isBoxed, joinBoxes, paperPath, rimPath, pageEdgeOf, itemPad,
     pageMargin, PAGE_EDGES, kidEdges, cellCorners, boxCorners, cornersInside, roundPath, typeAir, LABEL_AIR, TILE_PAD, clamp, esc,
     load, loadAnew, loadFor, picView, pictureOf, measureBack, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, creditOf, creditGeometry, pictureCredit, rowCredit, pictureMarks, rowMediaLabel, rowLabelSubs, rowLabel, rowWord, drawMedia, detailsHtml,
-    ROW_AIR_MIN_CROP, labelShortens, seriesHeld, partsOf, cropsOf, countsOf, countKeysOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, keyingRows, blockPlotInner, plotEvenSize, plotIsEven, paperOf, paperUnder, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, ROW_PAD_THIN, EDGE_MM, WORDS_EDGE, catchLine,
+    ROW_AIR_MIN_CROP, labelShortens, seriesHeld, partsOf, cropsOf, countsOf, countKeysOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, cystidShown, keyingRows, blockPlotInner, plotEvenSize, plotIsEven, paperOf, paperUnder, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, ROW_PAD_THIN, EDGE_MM, WORDS_EDGE, catchLine,
     inkFor, softRect, softWanted, softStrength, writeOnCanvas, rowWriting, SOFT_FEATHER, SOFT_FEATHER_Y, SOFT_BLUR,
 } from './plateparts.js';
-import { valueLines, CROP_LAYER, cropBlock } from './measurestats.js';
+import { valueLines, CROP_LAYER, cropBlock, cystidStacked, CYSTID_SHOWS } from './measurestats.js';
 import { seriesSplit, seriesKey, seriesName, seriesCategory, seriesTicked, seriesTickSet, markWhole, markWord, plateSeriesFollow, platePartFollow } from './measureseries.js';
 import { mediaLabel } from './media.js';
 import { developEmpty, developThumb } from './develop.js';
@@ -148,7 +148,8 @@ const content = c => ({ pic: c.pic, z: c.z, cx: c.cx, cy: c.cy, bar: c.bar, barO
    with the classic three, as the books print them. */
 const VALUE_KEYS = ['range', 'qn', 'mean', 'spread'];
 // What a values text may leave out (plateparts.js, valuesRows), in the server's order (plates.php, PLATE_WITHOUT).
-const WITHOUT_KEYS = ['q', 'count', 'lamellulae', 'ratio'];
+const COUNT_KEYS = ['count', 'lamellulae', 'ratio'];
+const WITHOUT_KEYS = ['q', ...COUNT_KEYS, ...CYSTID_SHOWS.range, ...CYSTID_SHOWS.mean];
 const valuesNew = (layer, mark, pt = 9) => ({ kind: 'values', layer, mark, lines: ['range', 'qn', 'mean'], name: true, pt, ground: 'none' });
 
 /**
@@ -327,15 +328,21 @@ export function mountPlates(host) {
            Q, spores never — one memory for all would take the spores' Q along
            with the basidia's. */
         if (kind === 'values') {
-            const without = { ...(hand0.without ?? {}) };
-            if (from.without?.length > 0) without[from.layer] = from.without;
-            else delete without[from.layer];
+            const without = { ...(hand0.without ?? {}) }, key = withoutKey(from);
+            // Of Hebeloma's „nothing" is an answer too: one never answered for begins without the spans of A, M and B (valuesFor).
+            if (from.without?.length > 0 || key !== from.layer) without[key] = from.without ?? [];
+            else delete without[key];
             if (Object.keys(without).length > 0) now.without = without;
         }
         const hand = plateStyle().hand ?? {};
         if (JSON.stringify(hand[kind] ?? {}) === JSON.stringify(now)) return;
         remember('hand', { ...hand, [kind]: now });
     }
+    /** Under which name the hand keeps what a values text leaves out: its
+     *  layer's — and for Hebeloma's cystidia, cheilo and pleuro alike, one of
+     *  their own: cystidia without Q at another genus say nothing about A, M
+     *  and B. */
+    const withoutKey = (item) => (cystidStacked(rowsFor(pics, item, styleNow())) ? 'hebeloma' : item.layer);
     /** What a new picture's cell starts with. */
     const cellHand = () => handCell('pic');
     /** What a new row's cell starts with — its brackets filled from its own rows. */
@@ -918,9 +925,13 @@ export function mountPlates(host) {
      * NOT FOR THE BAR, whose line came up by half a millimetre the same day:
      * nearly every page has one, and a page nobody touches may keep it
      * where it was.
+     *
+     * CYSTID_TEXT where it writes about Hebeloma's cystidia, whose lines
+     * stand in sections since the same day (measurestats.js, cystidText).
      */
     const ROW_DRAWING = 4;
     const FRAMES_INSIDE = 'frames inside 2';
+    const CYSTID_TEXT = 'cystid text 1';
     function pageHash(lay, i, from, filled = false) {
         const pictures = [...from.pics.values()].map(p => [p.key, p.w, p.h, p.scale ?? null, p.measures ?? []]);
         const looks = pageLooks(lay.pages[i].root, from.pics);
@@ -928,6 +939,7 @@ export function mountPlates(host) {
             pictures, from.values, from.style, ...(rowsOn(lay.pages[i].root) ? [ROW_DRAWING, filled === true] : []),
             ...(lay.gutter > 0 && framesOn(lay.pages[i].root) ? [FRAMES_INSIDE] : []),
             ...(lay.corner > 0 ? [['corner 2', lay.corner, pageEdgeOf(lay)]] : []),
+            ...(cystidTextOn(lay.pages[i].root, from) ? [CYSTID_TEXT] : []),
             ...(looks.length > 0 ? [looks] : [])]);
         // cyrb53 — enough to tell one drawing from the next, not a secret.
         let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
@@ -987,6 +999,13 @@ export function mountPlates(host) {
         if (!node) return false;
         if (node.t === 'split') return (node.kids ?? []).some(framesOn);
         return (node.items ?? []).some(item => item.kind === 'inset' && item.frame !== false);
+    }
+    /** Whether a page's tree holds a values text about Hebeloma's cystidia — an inset's cell included. */
+    function cystidTextOn(node, from) {
+        if (!node) return false;
+        if (node.t === 'split') return (node.kids ?? []).some(kid => cystidTextOn(kid, from));
+        return (node.items ?? []).some(item => (item.kind === 'values' ? cystidStacked(rowsFor(from.pics, item, from.style))
+            : item.kind === 'inset' && cystidTextOn(item.cell, from)));
     }
     /** The hash a page is laid down under from THIS device: with the fill where the AI tool lies here. */
     const pageHashHere = (lay, i, from) => pageHash(lay, i, from, edgeModelNow() === true);
@@ -4281,7 +4300,12 @@ export function mountPlates(host) {
         item.lines = [...three, ...partsOf(pics, layer, mark).map(p => 'part:' + p)];
         // As last left out for this layer — but never all there is: a cap with its lamellae alone counted has no ratio to show instead.
         const counts = countKeysOf(pics, layer, mark);
-        const out = (without?.[layer] ?? []).filter(key => key === 'q' || !counts.every(k => without[layer].includes(k)));
+        /* HEBELOMA'S TEXT BEGINS WITHOUT THE SPANS OF A, M AND B (01.01.2027:
+           „das sind halt zu viele Infos") — a tick brings them, and the next
+           such text has them too. */
+        const key = withoutKey(item);
+        const kept = without?.[key] ?? (key === 'hebeloma' ? ['range:parts'] : []);
+        const out = kept.filter(key => !COUNT_KEYS.includes(key) || !counts.every(k => kept.includes(k)));
         if (out.length > 0) item.without = out;
         return item;
     }
@@ -5354,14 +5378,34 @@ export function mountPlates(host) {
             const measured = rowsOf(pics, d.layer).length > 0 || partKeys.length > 0;
             const counts = countKeysOf(pics, d.layer, d.mark);
             const countNames = { count: t('Anzahl der Lamellen'), lamellulae: t('Anzahl der Lamelletten'), ratio: t('Verhältnis L/l') };
+            /* HEBELOMA'S CYSTIDIA HAVE MORE TO CHOOSE (01.01.2027): each span,
+               each average and each ratio for itself (measurestats.js,
+               cystidText). A line of every text („range", „mean") stands over
+               several of them here; ticked where the text has it not yet, the
+               one thing comes and its neighbours stay away. No „Streuung":
+               it asks for a breadth, and these have none (cloudSpread). */
+            const stacked = cystidStacked(rowsFor(pics, d, styleNow()));
+            const cystidNames = { 'range:L': t('Länge L, mit Bereich'), 'range:parts': t('A, M und B, mit Bereich'), 'mean:L': t('Durchschnitt L'),
+                'mean:parts': t('Durchschnitt A, M und B'), ...Object.fromEntries(CYSTID_SHOWS.mean.slice(2).map(r => [r, t('Verhältnis %s', r)])) };
+            const cystidTick = (key, on) => {
+                const line = CYSTID_SHOWS.range.includes(key) ? 'range' : 'mean';
+                if (on && !d.lines.includes(line)) {
+                    d.lines = order.filter(k => k === line || d.lines.includes(k));
+                    for (const other of CYSTID_SHOWS[line]) leave(other, true);
+                }
+                leave(key, !on);
+            };
+            const cystidRows = keys => keys.map(k => [k, cystidNames[k]]);
             if (measured || counts.length > 0) ticks(t('Welche Zeilen'),
-                [...(measured ? [['range', t('Länge × Breite, mit Bereich')], ['qn', gone('q') ? t('Anzahl') : t('Q und Anzahl')], ['mean', t('Durchschnitt')],
+                [...(measured && stacked ? [...cystidRows(CYSTID_SHOWS.range), ['qn', t('Anzahl')], ...cystidRows(CYSTID_SHOWS.mean)]
+                    : measured ? [['range', t('Länge × Breite, mit Bereich')], ['qn', gone('q') ? t('Anzahl') : t('Q und Anzahl')], ['mean', t('Durchschnitt')],
                     ['spread', t('Streuung und Ausreißer')]] : []),
                  ...partKeys.map(k => [k, vocab(k.slice(5))]),
                  ...counts.map(k => [k, countNames[k]])],
-                key => (key in countNames ? !gone(key) : d.lines.includes(key)),
+                key => (key in countNames ? !gone(key) : key in cystidNames ? cystidShown(d, key) : d.lines.includes(key)),
                 (key, on) => {
                     if (key in countNames) leave(key, !on);
+                    else if (key in cystidNames) cystidTick(key, on);
                     else d.lines = order.filter(k => (k === key ? on : d.lines.includes(k)));
                 });
             // Q with every number or with none — only where the layer has one.

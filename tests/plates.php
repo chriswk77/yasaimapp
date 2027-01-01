@@ -312,9 +312,11 @@ $leaving = static fn(mixed $without): array => plate_clean(['pages' => [['root' 
     'items' => [['kind' => 'values', 'layer' => 'Basidien', 'lines' => ['mean'], 'without' => $without]]]]]], [])['pages'][0]['root']['items'][0];
 check($leaving(['ratio', 'nonsense', 'q', 7])['without'] === ['q', 'ratio'] && !isset($leaving([])['without']) && !isset($leaving('q')['without']),
     'a values text keeps what it leaves out, and says nothing where that is nothing');
-check(plate_hand_clean(['values' => ['without' => ['Basidien' => ['q', 'nonsense'], 'Sporen' => [], 'Lamellen' => ['count', 'lamellulae']]]])['values']['without']
-      === ['Basidien' => ['q'], 'Lamellen' => ['count', 'lamellulae']] && !isset(plate_hand_clean(['values' => ['without' => []]])['values']['without']),
-    'the hand keeps it per layer');
+check(plate_hand_clean(['values' => ['without' => ['Basidien' => ['q', 'nonsense'], 'hebeloma' => [], 'Lamellen' => ['count', 'lamellulae']]]])['values']['without']
+      === ['Basidien' => ['q'], 'hebeloma' => [], 'Lamellen' => ['count', 'lamellulae']] && !isset(plate_hand_clean(['values' => ['without' => []]])['values']['without']),
+    'the hand keeps it per layer, and „nothing" too');
+check($leaving(['B/M', 'range:parts', 'A/X'])['without'] === ['range:parts', 'B/M'],
+    'and of a Hebeloma\'s cystidia the spans, averages and ratios it does not show');
 check($blocks[2]['block'] === null && $blocks[2]['items'] === [],
     'a picture wins over a block; a values text without a layer is dropped');
 

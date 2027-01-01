@@ -145,7 +145,8 @@ const PLATE_BLOCKS    = ['plot', 'row'];
 const PLATE_LINES     = ['range', 'qn', 'mean', 'spread'];
 // What a values text may leave out: Q from every line, a cap's counts, their ratio (01.01.2027; plateparts.js, valuesRows).
 // photos.php, plate_hand_clean, keeps the same list for the next text of the layer.
-const PLATE_WITHOUT   = ['q', 'count', 'lamellulae', 'ratio'];
+// Q, a cap's counts, and of Hebeloma's cystidia each span, average and ratio (measurestats.js, CYSTID_SHOWS).
+const PLATE_WITHOUT   = ['q', 'count', 'lamellulae', 'ratio', 'range:L', 'range:parts', 'mean:L', 'mean:parts', 'A/M', 'A/B', 'B/M'];
 const PLATE_SORTS     = ['L', 'B', 'Q'];
 /* THE DETAILS A FIELD MAY SHOW, by key — the JavaScript twin is
    PLATE_DETAILS in assets/js/plates.js, which carries the labels and
