@@ -3201,9 +3201,15 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
      *  nothing over). `from` is the width it is cut from, for cutScale. */
     function cutPixels(rect, { w, h }) {
         // The size rounded by itself, not from the two edges, and the place moved to it: a square stays one.
-        const cw = Math.min(w, Math.round(rect.w * w)), ch = Math.min(h, Math.round(rect.h * h));
+        let cw = Math.round(rect.w * w), ch = Math.round(rect.h * h);
         const angle = rect.angle ?? 0;
         if (angle !== 0) {
+            /* A TURNED FRAME MAY BE LONGER THAN THE PICTURE IS HIGH (01.01.2027:
+               long asci, they fit only diagonally — „die Bilder wurden mir
+               alle oben und unten abgeschnitten"). The picture's own edges
+               bound the upright frame only, and until that day they bounded
+               this one too: what was longer lost its two ends. That no corner
+               leaves the picture is the frame's business (cropframe.js, fit). */
             if (cw < 16 || ch < 16) return null;
             let cx = (rect.x + rect.w / 2) * w, cy = (rect.y + rect.h / 2) * h;
             // On whole pixels where the turn is a quarter: nothing is resampled then.
@@ -3214,6 +3220,8 @@ export function mountMicroscope({ button, presets, devices, setDevices, save, cl
             }
             return { x: cx - cw / 2, y: cy - ch / 2, w: cw, h: ch, angle, from: w };
         }
+        cw = Math.min(w, cw);
+        ch = Math.min(h, ch);
         const x0 = Math.min(w - cw, Math.max(0, Math.round(rect.x * w))), y0 = Math.min(h - ch, Math.max(0, Math.round(rect.y * h)));
         if (cw < 16 || ch < 16 || (cw === w && ch === h)) return null;
         return { x: x0, y: y0, w: cw, h: ch, from: w };

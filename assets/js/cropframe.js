@@ -417,7 +417,8 @@ export function cropFrame(frame, image, zoomState, changed) {
         /** A new picture, whole; `kept` the size a click gives it, `onSize` hears a new one. */
         start(kept, onSize) {
             live = true;
-            size = kept && kept.w > 0 && kept.h > 0 && kept.w <= 1 ? kept : CROP_START;
+            // Turned, a frame may be longer than the picture is wide (its diagonal) — up to twice is no slip.
+            size = kept && kept.w > 0 && kept.h > 0 && kept.w <= 2 ? kept : CROP_START;
             resized = onSize;
             box = before = press = null;
             word = '';
