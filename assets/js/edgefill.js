@@ -81,6 +81,25 @@ let patches = new WeakMap();
 let named = new Map();
 let names = new WeakMap();       // img -> its name
 const NAMED_MAX = 24e6;
+/* NOT WHAT A PRINT IS ABOUT TO DRAW (01.01.2027). The print asks for every
+   patch its row needs, waits for them and draws once. In a row whose patches
+   together passed NAMED_MAX the last to come pushed the first out again, and
+   the exported page showed white corners where the editor showed them filled —
+   the editor draws again with every patch, the print does not. So it holds
+   its pictures' names until it has drawn. name -> how many prints hold it. */
+const held = new Map();
+/** Keep these pictures' fills until the returned function is called. */
+export function edgeHold(images) {
+    const mine = [...new Set(images.map((img) => names.get(img)).filter((name) => name !== undefined))];
+    for (const name of mine) held.set(name, (held.get(name) ?? 0) + 1);
+    return () => {
+        for (const name of mine.splice(0)) {
+            if (held.get(name) > 1) held.set(name, held.get(name) - 1);
+            else held.delete(name);
+        }
+        namedTrim();
+    };
+}
 const pictures = new WeakMap();  // img -> the picture it shows, in whatever state (edgeOf)
 /* PART OF A KEPT FILL'S ADDRESS: raise the number when patchMake asks the
    model differently, or what lies on the devices goes on being shown. A
@@ -154,6 +173,7 @@ function namedTrim() {
     let total = [...named.values()].reduce((sum, m) => sum + size(m), 0);
     for (const [name, m] of named) {
         if (total <= NAMED_MAX || named.size === 1) return;
+        if (held.has(name)) continue;
         total -= size(m);
         named.delete(name);
     }

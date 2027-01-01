@@ -71,7 +71,7 @@ import {
 } from './plateparts.js';
 import { icon } from './icons.js';
 import { sporeImagePxPerUm } from './measurestats.js';
-import { edgePatch, edgeFillsDone, edgeNamed, edgeOf } from './edgefill.js';
+import { edgePatch, edgeFillsDone, edgeHold, edgeNamed, edgeOf } from './edgefill.js';
 import { originalBlob } from './originalcache.js';
 import { mediaLabel } from './media.js';
 import { noteShapes, drawNotes } from './plateannot.js';
@@ -618,25 +618,34 @@ async function drawBlock(g, cell, box, { pics, style, mm, work, beneath = null }
     }
     /* THE EDGE FILLED (edgefill.js): a first pass on a canvas of no
        account asks for every patch the row needs, the page waits for them,
-       and the real pass finds them all — a printed page draws once. */
+       and the real pass finds them all — a printed page draws once.
+       Held until then, or a row with much to fill loses the first ones
+       to the last (edgeHold). */
     const imageOf = r => images.get(r.obj.key)?.img ?? null;
-    drawSporeRow(document.createElement('canvas').getContext('2d'), rows, cell.block.sort, geo, imageOf, edgePatch);
-    const since = performance.now();
-    work.edging(true);
-    if (!await edgeFillsDone([...images.values()].map(e => e?.img).filter(Boolean))) work.filled = false;
-    work.edging(false);
-    work.times.edges += performance.now() - since;
+    const shown = [...images.values()].map(e => e?.img).filter(Boolean);
+    const edgesFree = edgeHold(shown);
     /* FINER AND SHARPENED AS A CELL'S PICTURE (finer): the row is many
        cutouts, each turned and scaled by itself, so the whole row is drawn
        large and brought down. Sharpened frame by frame — across the lines
        between them a sharpening would draw a dark seam along every frame —
        and all alike, as the least shrunk of them allows. */
     const ratios = rows.map(r => (imageOf(r) ? sporeImagePxPerUm(imageOf(r), r) / geo.pxPerUm : 0)).filter(k => k > 0);
-    const drawn = finer(w, h, Math.max(1, ...ratios), (c) => {
-        c.fillStyle = look.ground;
-        c.fillRect(0, 0, w, h);
-        drawSporeRow(c, rows, cell.block.sort, geo, imageOf, edgePatch);
-    });
+    let drawn;
+    try {
+        drawSporeRow(document.createElement('canvas').getContext('2d'), rows, cell.block.sort, geo, imageOf, edgePatch);
+        const since = performance.now();
+        work.edging(true);
+        if (!await edgeFillsDone(shown)) work.filled = false;
+        work.edging(false);
+        work.times.edges += performance.now() - since;
+        drawn = finer(w, h, Math.max(1, ...ratios), (c) => {
+            c.fillStyle = look.ground;
+            c.fillRect(0, 0, w, h);
+            drawSporeRow(c, rows, cell.block.sort, geo, imageOf, edgePatch);
+        });
+    } finally {
+        edgesFree();
+    }
     sharpenFrames(drawn, rows.length, geo, sharpenFor(Math.min(...ratios, Infinity)));
     g.save();
     g.translate(x, y);
