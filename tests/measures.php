@@ -138,9 +138,9 @@ check($s[0] === 'L 20 – 30 µm', 'the length as the first line, named: ' . $s[
 check(array_slice($s, 1, 3) === ['A 6 – 8 µm', 'M 4 µm', 'B 9 – 10 µm'], 'the widths, one under the other: ' . implode(' | ', array_slice($s, 1, 3)));
 check($s[4] === 'N = 2', 'N: ' . $s[4]);
 check(!in_array('A/M = 1,5 – 2', $s, true), 'no span of the ratios — only their averages compare with the books');
-check(array_slice($s, 5) === ['Ø L 25 µm', 'Ø A 7 µm', 'Ø M 4 µm', 'Ø B 9,5 µm', 'Ø A/M ≈ 1,75', 'Ø A/B ≈ 0,73', 'Ø B/M ≈ 2,38'], 'the averages, one under the other: ' . implode(' | ', array_slice($s, 8)));
+check(array_slice($s, 5) === ['Ø L 25 µm', 'Ø A 7 µm', 'Ø M 4 µm', 'Ø B 9,5 µm', 'Q A/M ≈ 1,75', 'Q A/B ≈ 0,73', 'Q B/M ≈ 2,38'], 'the averages, one under the other: ' . implode(' | ', array_slice($s, 8)));
 check(measure_summary(measure_rows([['scale' => $scale, 'measures' => [$cystid('hebeloma', [200, 60, 40, 90])]]], 'Cheilozystiden'))
-    === ['L 20 µm', 'A 6 µm', 'M 4 µm', 'B 9 µm', 'A/M ≈ 1,5', 'A/B ≈ 0,67', 'B/M ≈ 2,25'], 'one Hebeloma cystidium, stacked too');
+    === ['L 20 µm', 'A 6 µm', 'M 4 µm', 'B 9 µm', 'Q A/M ≈ 1,5', 'Q A/B ≈ 0,67', 'Q B/M ≈ 2,25'], 'one Hebeloma cystidium, stacked too');
 // Conocybe: length 20, belly 8, head 5, neck 3 — the belly is the breadth, as Hausknecht's „17–25 × 7–12 µm".
 $con = measure_rows([['scale' => $scale, 'measures' => [$cystid('conocybe', [200, 80, 50, 30])]]], 'Cheilozystiden');
 check(measure_summary($con) === ['20 × 8 µm · Köpfchen 5 · Hals 3'], 'one Conocybe cystidium: length × belly, head and neck: ' . (measure_summary($con)[0] ?? ''));

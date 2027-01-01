@@ -385,7 +385,7 @@ function measure_summary(array $rows): array
                 $lines[] = measure_part_word($word) . ' ' . $um((float) $r['parts'][$key]) . ' µm';
             }
         }
-        foreach ($r['ratios'] as $w => $v) $lines[] = $w . ' ≈ ' . $q((float) $v);
+        foreach ($r['ratios'] as $w => $v) $lines[] = 'Q ' . $w . ' ≈ ' . $q((float) $v);
         return $lines;
     }
     if (isset(MEASURE_CYSTID_PROFILES[$r['profile'] ?? ''])) {
@@ -431,7 +431,7 @@ function measure_cystid_lines(array $rows, callable $dims, callable $um, callabl
             foreach ($parts as [$w, $vs]) $out['range'][] = $w . ' ' . $dims($vs) . ' µm';
             // No span of the ratios — only their averages compare with the books (cystidLines says why).
             foreach ($parts as [$w, $vs]) $out['mean_lines'][] = 'Ø ' . $w . ' ' . $um($mean($vs)) . ' µm';
-            foreach ($ratios as [$w, $vs]) $out['mean_lines'][] = 'Ø ' . $w . ' ≈ ' . $q($mean($vs));
+            foreach ($ratios as [$w, $vs]) $out['mean_lines'][] = 'Q ' . $w . ' ≈ ' . $q($mean($vs));
             continue;
         }
         if ($parts !== []) {

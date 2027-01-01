@@ -277,7 +277,17 @@ export function itemPad(item, mm, frame) {
    them (plates.js, seenIn) — by their box, a values text „flush" with a
    photo's edge stood .8 mm below it. */
 export const typeAir = (line) => ({ t: (line - 1.117) / 2 + .189, b: (line - 1.117) / 2 + .212 });
-/** How far under its line's middle the foot of the type stands, in ems — of any line height, and as the page sets it. */
+/**
+ * How far under its line's middle the foot of the type stands, in ems — of
+ * any line height, and as the page sets it.
+ *
+ * EVERY WORD ON A CANVAS STANDS ON ITS FOOT (01.01.2027: „die Texte bitte
+ * beim Export auch an[gleichen]"). Until then they were set by the canvas'
+ * „middle", which is each browser's own idea of a middle: in Chrome all of
+ * them came out .07 em higher than the page shows them — a quarter of a
+ * millimetre at 11 pt, less for the labels' 8, so a value set on a label's
+ * line stood beside it and no longer on it.
+ */
 export const TYPE_FOOT = (.905 - .212) / 2;
 /** The air of the bar's, the medium's and the label's letters (plates.css: line-height 1.1). */
 export const LABEL_AIR = typeAir(1.1);
@@ -2020,8 +2030,8 @@ export function drawMedia(ctx, m, ink, x = 0, y = 0) {
     ctx.fillStyle = ink;
     ctx.font = `400 ${m.font}px ${PAGE_FONT}`;
     ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(m.label, x + m.x, y + m.y + m.h / 2);
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(m.label, x + m.x, y + m.y + m.h / 2 + TYPE_FOOT * m.font);
     ctx.restore();
 }
 
@@ -2031,9 +2041,9 @@ export function drawBar(ctx, b, ink, x = 0, y = 0) {
     ctx.fillStyle = ink;
     ctx.font = `400 ${b.font}px ${PAGE_FONT}`;
     ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    ctx.textBaseline = 'alphabetic';
     // The label's line box is 1.1 of its size, as .plate-bar draws it.
-    ctx.fillText(b.label, x + b.x + b.len / 2, y + b.y + b.font * 1.1 / 2);
+    ctx.fillText(b.label, x + b.x + b.len / 2, y + b.y + b.font * 1.1 / 2 + TYPE_FOOT * b.font);
     ctx.fillRect(x + b.x, y + b.y + b.font * 1.1 + b.gap, b.len, b.thick);
     ctx.restore();
 }

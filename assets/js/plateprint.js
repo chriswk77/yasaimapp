@@ -142,7 +142,7 @@ export async function renderPage({ layout, page, pics, values, style = null, dpi
     const g = canvas.getContext('2d');
     g.imageSmoothingEnabled = true;
     g.imageSmoothingQuality = 'high';
-    g.textBaseline = 'middle';
+    g.textBaseline = 'alphabetic';   // words stand on their foot (plateparts.js, TYPE_FOOT)
     // The lines between the cells are the page's ground showing through.
     g.fillStyle = layout.gutterColor ?? '#ffffff';
     g.fillRect(0, 0, canvas.width, canvas.height);
@@ -777,8 +777,9 @@ function rowWidth(g, row, px) {
     return w;
 }
 
-/** `foot`: how far below yMiddle the words are set — 0 with the canvas' own middle, TYPE_FOOT where they stand on their foot (detailsTile). */
-function drawRow(g, row, x, yMiddle, px, foot = 0) {
+/** A row of runs whose line has its middle at `yMiddle`: words, signs and colour squares where the page sets them. */
+function drawRow(g, row, x, yMiddle, px) {
+    const foot = yMiddle + TYPE_FOOT * px;
     let at = x;
     for (const run of row) {
         if (run.swatch) {
@@ -797,12 +798,12 @@ function drawRow(g, row, x, yMiddle, px, foot = 0) {
         if (run.icon) {
             const ink = String(g.fillStyle).toLowerCase() === '#ffffff' ? '#ffffff' : '#000000';
             const img = iconImages.get(run.icon + ink);
-            if (img?.complete && img.naturalWidth) g.drawImage(img, at, yMiddle - px * ICON_EM * .55, px * ICON_EM, px * ICON_EM);
+            if (img?.complete && img.naturalWidth) g.drawImage(img, at, foot - px * ICON_EM * .86, px * ICON_EM, px * ICON_EM);   // .14 em under the foot, as in plates.css
             at += px * (ICON_EM + ICON_AIR);
             continue;
         }
         g.font = fontOf(run, px);
-        g.fillText(run.s, at, yMiddle + foot);
+        g.fillText(run.s, at, foot);
         at += g.measureText(run.s).width;
     }
 }
@@ -916,21 +917,13 @@ function detailsTile(g, d, values, box, mm) {
     const lines = detailsRows(d, values).flatMap(row => wrap(g, row, px, at.width)
         .map((line, i) => (i === 0 && row.gap ? Object.assign(line, { gap: row.gap }) : line)));
     g.fillStyle = paper.ink;
-    /* WORDS IN THE MIDDLE ARE SET ON THEIR FOOT (01.01.2027): the canvas'
-       „middle" is each browser's own idea of it — in Chrome it puts 11 pt a
-       quarter of a millimetre higher than the page shows them, and in a
-       footer of 9 mm that is no middle any more. */
     const first = d.mid ? tileMiddle(d, box.h, lines.reduce((s, row) => s + ((row.gap ?? 0) + 1) * lh, 0), mm) : at.top;
-    const foot = d.mid ? TYPE_FOOT * px : 0;
-    g.save();
-    if (d.mid) g.textBaseline = 'alphabetic';
     let top = 0;
     for (const row of lines) {
         top += (row.gap ?? 0) * lh;
-        drawRow(g, row, box.x + at.left, box.y + first + top + lh / 2, px, foot);
+        drawRow(g, row, box.x + at.left, box.y + first + top + lh / 2, px);
         top += lh;
     }
-    g.restore();
 }
 
 /** A row of runs broken into lines no wider than `width`, at the spaces. */

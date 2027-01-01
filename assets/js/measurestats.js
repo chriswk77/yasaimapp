@@ -493,7 +493,7 @@ export function valueLines(rows, tr = t) {
             // One cystidium, stacked: its length, then each part, then each ratio, a line each.
             const parts = profile.parts.filter(p => p.word && p.key !== profile.breadth && r.parts[p.key] > 0)
                 .map(p => ({ key: 'range', quiet: false, text: `${p.word(tr)} ${umText(r.parts[p.key])} µm` }));
-            const ratios = Object.entries(r.ratios).map(([w, v]) => ({ key: 'range', quiet: true, text: `${w} ≈ ${qText(v)}` }));
+            const ratios = Object.entries(r.ratios).map(([w, v]) => ({ key: 'range', quiet: true, text: `Q ${w} ≈ ${qText(v)}` }));
             return [{ key: 'range', quiet: false, text: `L ${umText(r.L)}${r.B != null ? ` × ${umText(r.B)}` : ''} µm` }, ...parts, ...ratios];
         }
         // One cystidium: its parts and ratios in the same line, plainly.
@@ -553,9 +553,12 @@ function cystidLines(rows, dims, tr = t) {
                „A/M = 1.44") — and a species' span is the span of those
                averages over many collections. The spread of the single
                cystidia within one find compares with nothing printed and,
-               laid beside a species' span, misleads. The averages stay. */
+               laid beside a species' span, misleads. The averages stay —
+               AS „Q … ≈" (01.01.2027: „warum haben wir da … ein
+               Durchschnittszeichen, statt ein Q"), which is how every other
+               text writes an average quotient; „Ø" is the lengths'. */
             for (const [w, vs] of parts) out.meanLines.push({ key: 'mean', quiet: true, text: `Ø ${w} ${umText(mean(vs))} µm` });
-            for (const [w, vs] of ratios) out.meanLines.push({ key: 'mean', quiet: true, text: `Ø ${w} ≈ ${qText(mean(vs))}` });
+            for (const [w, vs] of ratios) out.meanLines.push({ key: 'mean', quiet: true, text: `Q ${w} ≈ ${qText(mean(vs))}` });
             continue;
         }
         if (parts.length) out.range.push({ key: 'range', quiet: false, text: parts.map(([w, vs]) => `${w} ${dims(vs)}`).join(' · ') + ' µm' });
@@ -613,7 +616,7 @@ export function cystidText(rows, shows, tr = t) {
     ];
     // The count alone is no section: it stands over the averages.
     const sections = [...(spans.length ? [[...spans, ...count], means] : [[...count, ...means]]),
-        ratios.length ? [sign + ratios.map(([w, vs]) => `${w} ≈ ${qText(mean(vs))}`).join(' · ')] : []].filter(s => s.length);
+        ratios.length ? ['Q ' + ratios.map(([w, vs]) => `${w} ≈ ${qText(mean(vs))}`).join(' · ')] : []].filter(s => s.length);
     return sections.flatMap((lines, s) => lines.map((text, i) => ({ text, part: s > 0 && i === 0 })));
 }
 

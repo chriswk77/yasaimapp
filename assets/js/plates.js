@@ -924,14 +924,15 @@ export function mountPlates(host) {
      * 01.01.2027 the frame lies inside its box (plateparts.js, frameSides).
      * NOT FOR THE BAR, whose line came up by half a millimetre the same day:
      * nearly every page has one, and a page nobody touches may keep it
-     * where it was.
+     * where it was. NOR FOR THE WORDS, which stand on the page's own line
+     * since then (TYPE_FOOT): a page comes out so the next time it is drawn.
      *
      * CYSTID_TEXT where it writes about Hebeloma's cystidia, whose lines
      * stand in sections since the same day (measurestats.js, cystidText).
      */
     const ROW_DRAWING = 4;
     const FRAMES_INSIDE = 'frames inside 2';
-    const CYSTID_TEXT = 'cystid text 1';
+    const CYSTID_TEXT = 'cystid text 2';
     function pageHash(lay, i, from, filled = false) {
         const pictures = [...from.pics.values()].map(p => [p.key, p.w, p.h, p.scale ?? null, p.measures ?? []]);
         const looks = pageLooks(lay.pages[i].root, from.pics);
