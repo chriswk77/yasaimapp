@@ -11176,22 +11176,28 @@ return [
         => 'The plate will no longer be published on %s.',
     'Veröffentlicht. Die Homepage zeigt es nach ihrem nächsten Abholen.'
         => 'Published. The homepage shows it after its next fetch.',
-    'Land und Bundesland'
-        => 'Country and state',
-    'dazu die Gemeinde'
-        => 'plus the municipality',
-    'dazu das Messtischblatt, zum Beispiel 5617 (etwa 11 km)'
-        => 'plus the map sheet (MTB), for example 5617 (about 11 km)',
-    'dazu das Viertel, zum Beispiel 5617/3 (etwa 5,5 km)'
-        => 'plus the quarter, for example 5617/3 (about 5.5 km)',
-    'noch feiner: das Sechzehntel, zum Beispiel 5617/32 (etwa 2,8 km)'
-        => 'finer still: the sixteenth, for example 5617/32 (about 2.8 km)',
-    'noch feiner: das Vierundsechzigstel, zum Beispiel 5617/321 (etwa 1,4 km)'
-        => 'finer still: the sixty-fourth, for example 5617/321 (about 1.4 km)',
-    'Messtischblatt-Viertel und Koordinate, auf etwa 1 km gerundet'
-        => 'quarter of the map sheet and the coordinate, rounded to about 1 km',
-    'die genaue Koordinate'
-        => 'the exact coordinate',
+    'nur Land und Bundesland'
+        => 'country and state only',
+    'bis zur Gemeinde, zum Beispiel Wiesbaden'
+        => 'down to the municipality, for example Wiesbaden',
+    'bis zum Ortsteil, zum Beispiel Rambach'
+        => 'down to the district, for example Rambach',
+    'bis zur Ortslage, zum Beispiel „bei Goldsteintal“'
+        => 'down to the locality, for example “near Goldsteintal”',
+    'Die Ortslage ist der nächste Flurname, Weiler oder Wald im Umkreis von einem Kilometer.'
+        => 'The locality is the nearest field name, hamlet or wood within one kilometre.',
+    'nur das Blatt: 5617 (etwa 11 × 12 km)'
+        => 'the sheet only: 5617 (about 11 × 12 km)',
+    'Quadrant: 5617/3 (etwa 5,5 × 6 km)'
+        => 'quadrant: 5617/3 (about 5.5 × 6 km)',
+    'Viertelquadrant: 5617/32 (etwa 2,8 × 3 km)'
+        => 'quarter quadrant: 5617/32 (about 2.8 × 3 km)',
+    'Sechzehntelquadrant: 5617/321 (etwa 1,4 × 1,5 km)'
+        => 'sixteenth quadrant: 5617/321 (about 1.4 × 1.5 km)',
+    'Messtischblatt'
+        => 'Map sheet (MTB)',
+    'Genaue Koordinate'
+        => 'Exact coordinate',
     'Telefon'
         => 'Phone',
     // Comments on a find book (02.12.2026)

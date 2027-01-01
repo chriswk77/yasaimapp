@@ -8588,6 +8588,11 @@ kbd {
 /* The address is the answer to its question, indented like the answers in the other tiles. */
 .find-book-tile .field.question > input[type="text"] { margin-left: 1.6rem; width: calc(100% - 1.6rem); }
 .find-book-ticks { columns: 15rem; column-gap: 1.5rem; }
+/* A part of the place: its precisions stand indented under its tick, and only while it is set. */
+.place-part { margin-bottom: .5rem; }
+.place-steps { margin-left: 1.6rem; }
+.place-steps .hint-text { margin: .1rem 0 0 1.6rem; }
+.place-part:not(:has(input[type="checkbox"]:checked)) > .place-steps { display: none; }
 .find-book-ticks > .choice-row { break-inside: avoid; }
 /* The licence's plain sentence behind its name — quieter, so the names stay a column one can scan. */
 .choice-note { display: block; font-size: .85rem; color: var(--text-quiet); }

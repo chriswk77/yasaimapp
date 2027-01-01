@@ -64,34 +64,61 @@ const FIND_BOOK_LICENCE_OPENNESS = [
 ];
 
 /**
- * THE PLACE IN STEPS, each saying more than the one before (02.12.2026:
- * „genau die 6 Stufen sind richtig, auch die genaue Koordinate"; two finer
- * ones of the sheet since 01.01.2027). Step 4 is what every find book showed
- * before there was a choice — the quarter of the sheet, about 5.5 × 5.5 km,
- * as the DGfM shows its finds. The district (Ortsteil) comes only with a
- * coordinate: it says more than the quarter does.
+ * THE PLACE IN THREE PARTS, EACH WITH A TICK AND A PRECISION OF ITS OWN
+ * (01.01.2027: „Das sind 3 verschiedene Anzeigeformen und Bereiche. Das will
+ * ich … für jeden Bereich einzeln die Genauigkeit festlegen"). Until then one
+ * row of steps ran from the state to the coordinate, and nobody could show
+ * the sheet without the municipality. Now: where it lies in words (`area`),
+ * the map sheet (`sheet`), the coordinate. The coordinate has one precision,
+ * the exact one — „dann brauchen wir nicht Koordinate noch zu runden".
+ *
+ * In the settings: area 0 (off) or a key of FIND_BOOK_AREAS, sheet null (off)
+ * or the digits behind the sheet, coordinate true or false.
  */
-const FIND_BOOK_PLACE_LEVELS = [
-    1 => 'Land und Bundesland',
-    2 => 'dazu die Gemeinde',
-    3 => 'dazu das Messtischblatt, zum Beispiel 5617 (etwa 11 km)',
-    4 => 'dazu das Viertel, zum Beispiel 5617/3 (etwa 5,5 km)',
-    7 => 'noch feiner: das Sechzehntel, zum Beispiel 5617/32 (etwa 2,8 km)',
-    8 => 'noch feiner: das Vierundsechzigstel, zum Beispiel 5617/321 (etwa 1,4 km)',
-    5 => 'Messtischblatt-Viertel und Koordinate, auf etwa 1 km gerundet',
-    6 => 'die genaue Koordinate',
+const FIND_BOOK_AREAS = [
+    1 => 'nur Land und Bundesland',
+    2 => 'bis zur Gemeinde, zum Beispiel Wiesbaden',
+    3 => 'bis zum Ortsteil, zum Beispiel Rambach',
+    4 => 'bis zur Ortslage, zum Beispiel „bei Goldsteintal“',
 ];
+/** The mappers' own names (mykis.php, MYKIS_PRECISIONS, says how we once got them wrong): one digit a Quadrant, two a Viertelquadrant, three a Sechzehntelquadrant. */
+const FIND_BOOK_SHEETS = [
+    0 => 'nur das Blatt: 5617 (etwa 11 × 12 km)',
+    1 => 'Quadrant: 5617/3 (etwa 5,5 × 6 km)',
+    2 => 'Viertelquadrant: 5617/32 (etwa 2,8 × 3 km)',
+    3 => 'Sechzehntelquadrant: 5617/321 (etwa 1,4 × 1,5 km)',
+];
+/** What every find book showed before there was a choice — municipality and quadrant, as the DGfM shows its finds. */
+const FIND_BOOK_PLACE_DEFAULT = ['area' => 2, 'sheet' => 1, 'coordinate' => false];
+
 /**
- * How many digits behind the sheet each level gives away (01.01.2027: „die
- * Option … Also bis 3 Stellen Genauigkeit … nur das reine Messtischblatt
- * können wir nicht steuern"). 7 and 8 came later and stand between 4 and 5:
- * THE NUMBER IS ONLY A NAME, kept in the find books' settings, the ORDER is
- * the list above. With the rounded coordinate (5) it stays at the quarter: a
- * square of 1.4 km laid over a rounded point narrows the spot down further
- * than „about 1 km" promises.
+ * The place settings as kept, whatever their age. A NUMBER IS THE OLD ROW OF
+ * STEPS (until 01.01.2027) and becomes what it showed, NEVER MORE: step 5 was
+ * the coordinate rounded to about a kilometre, which there is no longer — it
+ * loses the coordinate rather than sharpening it unasked.
+ *
+ * @return array{area: int, sheet: ?int, coordinate: bool}
  */
-const FIND_BOOK_PLACE_DIGITS = [4 => 1, 7 => 2, 8 => 3, 5 => 1, 6 => 3];
-const FIND_BOOK_PLACE_DEFAULT = 4;
+function find_book_place(mixed $v): array
+{
+    if (is_int($v)) {
+        [$area, $sheet, $coordinate] = [
+            1 => [1, null, false], 2 => [2, null, false], 3 => [2, 0, false], 4 => [2, 1, false],
+            7 => [2, 2, false], 8 => [2, 3, false], 5 => [3, 1, false], 6 => [3, 3, true],
+        ][$v] ?? array_values(FIND_BOOK_PLACE_DEFAULT);
+        return ['area' => $area, 'sheet' => $sheet, 'coordinate' => $coordinate];
+    }
+    if (!is_array($v)) {
+        return FIND_BOOK_PLACE_DEFAULT;
+    }
+    $area = (int) ($v['area'] ?? 0);
+    $sheet = is_numeric($v['sheet'] ?? null) ? (int) $v['sheet'] : null;
+    return [
+        'area'       => isset(FIND_BOOK_AREAS[$area]) ? $area : 0,
+        'sheet'      => $sheet !== null && isset(FIND_BOOK_SHEETS[$sheet]) ? $sheet : null,
+        'coordinate' => ($v['coordinate'] ?? false) === true,
+    ];
+}
 
 /** The levels of certainty a find book shows unless told otherwise — the sure ones, as before 02.12.2026. */
 const FIND_BOOK_CERTAIN_DEFAULT = ['makroskopisch sicher', 'mikroskopisch sicher', 'genetisch sicher'];
@@ -333,7 +360,7 @@ function find_book_remove(PDO $pdo, int $userId, int $bookId): void
  * the owner set; a field he never ticked either way follows its default
  * (find_book_field_on), so a field that turns up later needs no migration.
  *
- * @return array{fields: array<string, bool>, description: bool, keyings: bool, place: int, certainty: list<string>, open_names: bool, colours: ?array{ground: string, accent: string, text: string}, comments: bool}
+ * @return array{fields: array<string, bool>, description: bool, keyings: bool, place: array{area: int, sheet: ?int, coordinate: bool}, certainty: list<string>, open_names: bool, colours: ?array{ground: string, accent: string, text: string}, comments: bool}
  */
 function find_book_settings(?array $s): array
 {
@@ -352,12 +379,11 @@ function find_book_settings(?array $s): array
             $fields[$name] = (bool) $on;
         }
     }
-    $place = (int) ($s['place'] ?? FIND_BOOK_PLACE_DEFAULT);
     return [
         'fields'      => $fields,
         'description' => (bool) ($s['description'] ?? true),
         'keyings'     => (bool) ($s['keyings'] ?? true),
-        'place'       => isset(FIND_BOOK_PLACE_LEVELS[$place]) ? $place : FIND_BOOK_PLACE_DEFAULT,
+        'place'       => find_book_place($s['place'] ?? null),
         'certainty'   => is_array($s['certainty'] ?? null)
             ? array_values(array_filter($s['certainty'], 'is_string')) : FIND_BOOK_CERTAIN_DEFAULT,
         'open_names'  => (bool) ($s['open_names'] ?? false),
@@ -441,8 +467,12 @@ function find_book_settings_save(PDO $pdo, int $userId, int $bookId, array $in):
         $s['keyings'] = !empty($in['keyings']);
     }
     if (find_book_supports($book, 'place')) {
-        $place = (int) ($in['place'] ?? FIND_BOOK_PLACE_DEFAULT);
-        $s['place'] = isset(FIND_BOOK_PLACE_LEVELS[$place]) ? $place : FIND_BOOK_PLACE_DEFAULT;
+        // The tick decides whether a part goes out, the radios under it how exactly.
+        $s['place'] = find_book_place([
+            'area'       => !empty($in['place_area_on']) ? ($in['place_area'] ?? 0) : 0,
+            'sheet'      => !empty($in['place_sheet_on']) ? ($in['place_sheet'] ?? null) : null,
+            'coordinate' => !empty($in['place_coordinate']),
+        ]);
     }
     if (find_book_supports($book, 'comments')) {
         $s['comments'] = !empty($in['comments']);

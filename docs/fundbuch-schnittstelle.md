@@ -98,7 +98,7 @@ was das Paket unter `supports` nennt.
 | Angaben | `facts` | **ein Haken pro Feld** — siehe unten | alle an, nur die Notiz aus |
 | Fundbeschreibung | `description` | an/aus | an |
 | Schlüsselwege | `keyings` | an/aus | an |
-| Ort | `place` | Stufe, siehe unten | Messtischblatt-Viertel |
+| Ort | `place` | drei Bereiche, siehe unten | Gemeinde und Quadrant |
 | Farben | `colours` | Grund, Akzent, Schrift | die des Pakets |
 | Betreiber | `operator` | Name, Anschrift, Telefon, E-Mail für Impressum und Datenschutz — **einmal für alle Fundbücher des Kontos** | leer — dann nimmt das Paket seine eigenen Angaben |
 | Kommentare | `comments` | an/aus — Abschnitt 9; erscheint nur, wenn das Paket es ausdrücklich kann | aus |
@@ -131,20 +131,21 @@ Name nicht bis zur Art reicht oder offen ist — nur die Gattung, „cf.",
 Regel fällt, steht in `notes` (Abschnitt 6.1), damit der Besitzer sieht,
 warum ein angehakter Fund fehlt.
 
-**Ort, in Stufen** (jede schließt die vorigen ein):
+**Ort, in drei Bereichen** (01.01.2027; vorher eine einzige Reihe von
+Stufen). Jeder hat einen eigenen Haken und seine eigene Genauigkeit:
 
-1. Land und Bundesland
-2. Gemeinde
-3. Messtischblatt
-4. Messtischblatt-Viertel (`5617/3`), etwa 5,5 × 5,5 km — so wie die DGfM
-   ihre Funde zeigt
-5. Sechzehntel (`5617/32`), etwa 2,8 km
-6. Vierundsechzigstel (`5617/321`), etwa 1,4 km
-7. Koordinate, auf etwa 1 km gerundet, dazu der Ortsteil; das
-   Messtischblatt bleibt hier beim Viertel, weil sich der Ort aus beidem
-   zusammen sonst enger eingrenzen ließe
-8. genaue Koordinate — mit Warnhinweis: seltene und geschützte Arten
-   werden damit für jeden auffindbar
+| Bereich | Genauigkeit |
+|---|---|
+| Ort | Land und Bundesland · Gemeinde · Ortsteil · Ortslage (der nächste Flurname, Weiler oder Wald im Umkreis von einem Kilometer) |
+| Messtischblatt | nur das Blatt (`5617`) · Quadrant (`5617/3`, etwa 5,5 × 6 km) · Viertelquadrant (`5617/32`, etwa 2,8 × 3 km) · Sechzehntelquadrant (`5617/321`, etwa 1,4 × 1,5 km) |
+| Koordinate | nur genau — mit Warnhinweis: seltene und geschützte Arten werden damit für jeden auffindbar |
+
+Die Namen der Felder sind die der Kartierer: Ein Quadrant ist ein Viertel
+des Blattes, ein Viertelquadrant ein Viertel davon.
+
+**Einstellungen aus der Zeit der Stufen** zeigen weiter, was sie zeigten,
+nie mehr. Die auf etwa 1 km gerundete Koordinate gibt es nicht mehr; wer
+sie gewählt hatte, zeigt nun keine, bis er die genaue selbst anhakt.
 
 **Lizenzen:** CC BY 4.0 · CC BY-SA 4.0 · CC BY-NC 4.0 · CC BY-NC-SA 4.0 ·
 CC BY-NC-ND 4.0 · „Alle Rechte vorbehalten" (für eine Seite mit Login oder
@@ -241,11 +242,15 @@ Antwort:
 - **Was ausgeschaltet ist, fehlt ganz** — kein leeres Feld, kein `null`.
   Ein Paket fragt also `if (isset($find['keyings']))`, nicht nach einer
   Einstellung.
-- `place` enthält genau die Teile der eingestellten Stufe. `quarter` hat
-  eine bis drei Ziffern (`"3"`, `"32"`, `"321"`); ein Paket schreibt sie
-  hinter das Blatt, wie sie kommen: `5617/321`. Bei den
-  Koordinaten-Stufen kommen `lat`, `lon` und `district` (der Ortsteil)
-  hinzu.
+- `place` enthält genau die Teile, die eingeschaltet sind, jeden für sich:
+  `country` und `state`, dazu `municipality`, `district` (der Ortsteil) und
+  `locality` (die Ortslage); `mtb` und `quarter`; `lat` und `lon`. Ein
+  Paket darf sich auf keinen davon verlassen — auch `mtb` allein oder gar
+  nichts ist möglich.
+- `locality` ist nur der **nächste** Name, der Fund muss nicht darin
+  liegen. Ein Paket schreibt deshalb „bei" davor.
+- `quarter` hat eine bis drei Ziffern (`"3"`, `"32"`, `"321"`); ein Paket
+  schreibt sie hinter das Blatt, wie sie kommen: `5617/321`.
 - `book.settings` enthält nur, was das Paket unter `supports` nennt;
   `book.operator` ist `null`, solange der Besitzer nichts eingetragen hat.
 - `facts` sind die eingeschalteten Angaben, je `[Etikett, Wert]` (bei der
@@ -421,8 +426,8 @@ löscht sie dort.
 
 1. **Angaben:** jedes gesammelte Feld ein eigener Haken pro Fundbuch,
    auch die Notiz und die eigenen Felder der Listen.
-2. **Ort:** die sechs Stufen, auch die genaue Koordinate; seit dem
-   01.01.2027 acht, mit Sechzehntel und Vierundsechzigstel.
+2. **Ort:** sechs Stufen, auch die genaue Koordinate. Abgelöst am
+   01.01.2027 durch drei Bereiche mit eigener Genauigkeit (Abschnitt 4).
 3. **Bestimmungssicherheit:** eine Einstellung pro Fundbuch.
 4. **Lizenzen:** die sechs reichen vorerst.
 5. **Name des ersten Pakets:** „Tafelbuch".
@@ -510,7 +515,7 @@ Fund, `?file=p<id>` für die Datei, eine eigene Lizenz (`kind` =
   wird durchgereicht.
 - **Aufnahmeort in der Datei.** YASAIMAPP schreibt die genaue Koordinate
   des Fundes selbst in die Bilddateien (`includes/picture_stamps.php`).
-  Sie muss heraus, sonst verrät das Bild, was die Ortsstufe (Abschnitt 4)
+  Sie muss heraus, sonst verrät das Bild, was die Einstellung zum Ort (Abschnitt 4)
   gerade verschweigt. Für die Tafelseiten nimmt `includes/publication.php`
   EXIF und XMP schon heraus; die Bilder müssen denselben Weg gehen, und
   ein Test muss es an einer Datei mit Koordinate nachweisen.

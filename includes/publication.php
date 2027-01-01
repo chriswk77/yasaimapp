@@ -228,6 +228,7 @@ function publication_plan(PDO $pdo, array $book): array
 {
     require_once __DIR__ . '/species.php';
     require_once __DIR__ . '/point_keyings.php';
+    require_once __DIR__ . '/place_names.php';
 
     $userId = $book['user_id'];
     $settings = $book['settings'];
@@ -367,7 +368,8 @@ function publication_plan(PDO $pdo, array $book): array
             'german' => $german[$p['ref']] ?? '',
             'genus'  => strtok($title, ' ') ?: $title,
             'date'   => preg_match('/^\d{4}-\d{2}-\d{2}$/', $day) ? $day : '',
-            'place'  => publication_find_place($p, $settings['place']),
+            'place'  => publication_find_place(
+                $settings['place']['area'] >= 4 ? ['locality' => publication_find_locality($pdo, $p)] + $p : $p, $settings['place']),
             'facts'  => publication_find_facts($p, $settings),
             'plates' => $plates[$id],
         ];
@@ -440,39 +442,55 @@ function publication_plan_v1(PDO $pdo, array $book, array $plan): array
 }
 
 /**
- * The place in the book's step (find_books.php, FIND_BOOK_PLACE_LEVELS) —
- * only the parts that step allows are in the answer. The SHEET exists only
- * in Germany, where the grid is; `quarter` holds as many digits of the
- * stored quadrant (1 NW, 2 NE, 3 SW, 4 SE) as the step gives away —
- * FIND_BOOK_PLACE_DIGITS: „3", „32" or „321".
+ * The place as the book lets it out (find_books.php, find_book_place): each of
+ * the three parts alone, and only what its precision allows is in the answer.
+ * The SHEET exists only in Germany, where the grid is; `quarter` holds as many
+ * digits of the stored quadrant (1 NW, 2 NE, 3 SW, 4 SE) as the setting says:
+ * „3", „32" or „321". `locality` is the Ortslage, the nearest name within a
+ * kilometre (publication_find_locality) — near the find, not around it.
+ *
+ * @param array{area: int, sheet: ?int, coordinate: bool} $set
  */
-function publication_find_place(array $p, int $level): array
+function publication_find_place(array $p, array $set): array
 {
     $country = strtoupper(trim((string) ($p['country'] ?? '')));
-    $sheet = trim((string) ($p['mtb'] ?? ''));
-    $inGrid = $country === 'DE' && preg_match('/^\d{4}$/', $sheet) === 1;
-    $place = [
-        'country' => PUBLICATION_COUNTRY_NAMES[$country] ?? $country,
-        'state'   => PUBLICATION_STATE_NAMES[strtoupper(trim((string) ($p['region'] ?? '')))] ?? '',
-    ];
-    if ($level >= 2) {
-        $place['municipality'] = trim((string) ($p['municipality'] ?? ''));
+    $place = [];
+    if ($set['area'] >= 1) {
+        $place['country'] = PUBLICATION_COUNTRY_NAMES[$country] ?? $country;
+        $place['state'] = PUBLICATION_STATE_NAMES[strtoupper(trim((string) ($p['region'] ?? '')))] ?? '';
     }
-    if ($level >= 3) {
+    foreach ([2 => 'municipality', 3 => 'district', 4 => 'locality'] as $from => $part) {
+        if ($set['area'] >= $from) {
+            $place[$part] = trim((string) ($p[$part] ?? ''));
+        }
+    }
+    if ($set['sheet'] !== null) {
+        $sheet = trim((string) ($p['mtb'] ?? ''));
+        $inGrid = $country === 'DE' && preg_match('/^\d{4}$/', $sheet) === 1;
         $place['mtb'] = $inGrid ? $sheet : '';
+        if ($set['sheet'] > 0) {
+            $place['quarter'] = $inGrid && preg_match('/^[1-4]{1,' . $set['sheet'] . '}/', trim((string) ($p['mtb_quadrant'] ?? '')), $m) ? $m[0] : '';
+        }
     }
-    $digits = FIND_BOOK_PLACE_DIGITS[$level] ?? 0;
-    if ($digits > 0) {
-        $place['quarter'] = $inGrid && preg_match('/^[1-4]{1,' . $digits . '}/', trim((string) ($p['mtb_quadrant'] ?? '')), $m) ? $m[0] : '';
-    }
-    if (($level === 5 || $level === 6) && $p['lat'] !== null && $p['lon'] !== null) {
-        // Two decimals: about 1.1 km north to south, less east to west — „auf etwa 1 km gerundet".
-        $decimals = $level === 6 ? 6 : 2;
-        $place['lat'] = round((float) $p['lat'], $decimals);
-        $place['lon'] = round((float) $p['lon'], $decimals);
-        $place['district'] = trim((string) ($p['district'] ?? ''));
+    if ($set['coordinate'] && $p['lat'] !== null && $p['lon'] !== null) {
+        $place['lat'] = round((float) $p['lat'], 6);
+        $place['lon'] = round((float) $p['lon'], 6);
     }
     return $place;
+}
+
+/**
+ * The Ortslage of a find: the nearest field name, hamlet, wood or peak
+ * (place_names.php). Looked up with the find's state rather than read from
+ * map_points.place_name, which knows no state — a name barred for one
+ * (PLACE_NAME_STATES) must not stand on a homepage either.
+ */
+function publication_find_locality(PDO $pdo, array $p): string
+{
+    if (!place_names_ready($pdo) || !is_numeric($p['lat'] ?? null) || !is_numeric($p['lon'] ?? null)) {
+        return '';
+    }
+    return place_name_at($pdo, (float) $p['lat'], (float) $p['lon'], (string) ($p['region'] ?? ''));
 }
 
 /** The name of a page's files at the find book — see publication_plan. $page: a row of map_plate_images. */

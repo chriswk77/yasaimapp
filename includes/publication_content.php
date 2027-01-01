@@ -380,10 +380,30 @@ function publication_render_book(PDO $pdo, int $userId, array $book, string $tar
             <div class="find-book-tile">
                 <fieldset class="field question">
                     <legend><?= h(t('Wie genau zeigt es den Fundort?')) ?></legend>
-                    <?php foreach (FIND_BOOK_PLACE_LEVELS as $level => $words): ?>
-                    <label class="choice-row"><input type="radio" name="place" value="<?= $level ?>"<?= $level === $s['place'] ? ' checked' : '' ?>>
-                        <span><?= h(t($words)) ?></span></label>
-                    <?php endforeach; ?>
+                    <?php /* THREE PARTS, EACH A TICK WITH ITS OWN PRECISION UNDER IT
+                         (01.01.2027, find_books.php FIND_BOOK_AREAS). The radios
+                         show only while the tick is set (app.css, .place-part):
+                         how exactly nothing is shown is no question. */
+                    $part = static function (string $name, string $words, bool $on, array $steps, int $chosen): void { ?>
+                    <div class="place-part">
+                        <label class="choice-row"><input type="checkbox" name="<?= $name ?>_on" value="1"<?= $on ? ' checked' : '' ?>>
+                            <span><?= h($words) ?></span></label>
+                        <div class="place-steps" role="radiogroup" aria-label="<?= h($words) ?>">
+                            <?php foreach ($steps as $step => $label): ?>
+                            <label class="choice-row"><input type="radio" name="<?= $name ?>" value="<?= $step ?>"<?= $step === $chosen ? ' checked' : '' ?>>
+                                <span><?= h(t($label)) ?></span></label>
+                            <?php endforeach; ?>
+                            <?php if ($name === 'place_area'): ?>
+                            <p class="hint-text small"><?= h(t('Die Ortslage ist der nächste Flurname, Weiler oder Wald im Umkreis von einem Kilometer.')) ?></p>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                    <?php };
+                    $part('place_area', t('Ort'), $s['place']['area'] > 0, FIND_BOOK_AREAS, $s['place']['area'] ?: FIND_BOOK_PLACE_DEFAULT['area']);
+                    $part('place_sheet', t('Messtischblatt'), $s['place']['sheet'] !== null, FIND_BOOK_SHEETS, $s['place']['sheet'] ?? FIND_BOOK_PLACE_DEFAULT['sheet']);
+                    ?>
+                    <label class="choice-row"><input type="checkbox" name="place_coordinate" value="1"<?= $s['place']['coordinate'] ? ' checked' : '' ?>>
+                        <span><?= h(t('Genaue Koordinate')) ?></span></label>
                     <p class="hint-text small"><?= h(t('Mit der genauen Koordinate findet jeder die Stelle wieder — auch die von seltenen und geschützten Arten.')) ?></p>
                 </fieldset>
             </div>

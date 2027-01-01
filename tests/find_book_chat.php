@@ -44,16 +44,23 @@ function check(bool $b, string $what): void
 }
 
 echo "How much of the place goes out:\n";
-$p = ['country' => 'DE', 'region' => 'HE', 'municipality' => 'Musterdorf', 'mtb' => '5617', 'mtb_quadrant' => '321', 'lat' => '50.123456', 'lon' => '8.654321', 'district' => 'Oberdorf'];
-$shown = [];
-foreach (array_keys(FIND_BOOK_PLACE_LEVELS) as $level) {
-    $place = publication_find_place($p, $level);
-    $shown[$level] = ($place['mtb'] ?? '-') . '/' . ($place['quarter'] ?? '-') . ' ' . ($place['lat'] ?? '-');
-}
-check($shown === [1 => '-/- -', 2 => '-/- -', 3 => '5617/- -', 4 => '5617/3 -', 7 => '5617/32 -', 8 => '5617/321 -', 5 => '5617/3 50.12', 6 => '5617/321 50.123456'],
-    'every level its digits, a coordinate only in the last two: ' . json_encode($shown, JSON_UNESCAPED_SLASHES));
-check(publication_find_place(['mtb_quadrant' => '3'] + $p, 8)['quarter'] === '3', 'a point that knows only its quarter shows that');
-check(publication_find_place(['country' => 'AT'] + $p, 8)['quarter'] === '', 'outside Germany no sheet');
+$p = ['country' => 'DE', 'region' => 'HES', 'municipality' => 'Musterdorf', 'mtb' => '5617', 'mtb_quadrant' => '321', 'lat' => '50.123456', 'lon' => '8.654321', 'district' => 'Oberdorf'];
+$p += ['locality' => 'Goldgrund'];
+$out = static fn(int $area, ?int $sheet, bool $coordinate): string => json_encode(publication_find_place($p, compact('area', 'sheet', 'coordinate')), JSON_UNESCAPED_UNICODE);
+check($out(0, null, false) === '[]', 'everything off: nothing goes out');
+check($out(1, null, false) === '{"country":"Deutschland","state":"Hessen"}', 'the state alone');
+check($out(4, null, false) === '{"country":"Deutschland","state":"Hessen","municipality":"Musterdorf","district":"Oberdorf","locality":"Goldgrund"}', 'down to the Ortslage, and no sheet with it');
+check(!str_contains($out(2, null, false), 'Oberdorf') && !str_contains($out(3, null, false), 'Goldgrund'), 'each step keeps the finer ones back');
+check([$out(0, 0, false), $out(0, 1, false), $out(0, 2, false), $out(0, 3, false)]
+    === ['{"mtb":"5617"}', '{"mtb":"5617","quarter":"3"}', '{"mtb":"5617","quarter":"32"}', '{"mtb":"5617","quarter":"321"}'], 'the sheet alone, with its digits');
+check($out(0, null, true) === '{"lat":50.123456,"lon":8.654321}', 'the coordinate alone, exact');
+$sixteenth = ['area' => 0, 'sheet' => 3, 'coordinate' => false];
+check(publication_find_place(['mtb_quadrant' => '3'] + $p, $sixteenth)['quarter'] === '3', 'a point that knows only its quadrant shows that');
+check(publication_find_place(['country' => 'AT'] + $p, $sixteenth) === ['mtb' => '', 'quarter' => ''], 'outside Germany no sheet');
+$old = array_map(static fn(int $step): string => implode('/', array_map(static fn($v): string => json_encode($v), find_book_place($step))), [1, 2, 3, 4, 7, 8, 5, 6]);
+check($old === ['1/null/false', '2/null/false', '2/0/false', '2/1/false', '2/2/false', '2/3/false', '3/1/false', '3/3/true'],
+    'the old steps show what they showed — the rounded coordinate is gone, not sharpened');
+check(find_book_place(null) === FIND_BOOK_PLACE_DEFAULT && find_book_place(['area' => 9, 'sheet' => '7', 'coordinate' => 1]) === ['area' => 0, 'sheet' => null, 'coordinate' => false], 'nonsense never opens anything');
 
 if (!find_book_chat_ready($pdo)) {
     echo "  —     migration 0219 is not applied — the chat is unmeasured\n";
