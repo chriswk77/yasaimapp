@@ -127,8 +127,9 @@ const PASSED_THROUGH = {
     excursion_guest: ['name', 'renamed'],
     // includes/data.php, point_load() → point_prepare(): POST answers with
     // the created point, 'id' first among its keys (collectionui.js reads it
-    // after „Art hinzufügen", 15.10.2026).
-    points: ['id'],
+    // after „Art hinzufügen", 15.10.2026). GET ?id= hands on the same row;
+    // findkeying.js reads its 'extra' for the certainty (01.01.2027).
+    points: ['id', 'extra'],
     // includes/cloud.php, cloud_upload_target(): every provider's way names
     // itself, and action=target hands it on whole. The microscope sends it
     // back with the calibration's picture (25.12.2026).

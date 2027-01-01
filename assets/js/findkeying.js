@@ -11,12 +11,14 @@
  * other side too. keyingBlocks() at the end is a second contract, with
  * the plates (plates.js, through finddetails.js findDetails → keyings).
  *
- * NO FURTHER IMPORTS: finddetails.js imports this module, and with it the
+ * NO HEAVY IMPORTS: finddetails.js imports this module, and with it the
  * map, the plate editor and the plate print — a heavy or page-bound
- * import here would land in all of them. api.js is the one it may carry.
+ * import here would land in all of them. api.js it may carry, and
+ * identification.js, pure words that finddetails.js carries already.
  */
 
 import { api, request } from './api.js';
+import { CERTAINTY_FIELD, certaintyKeyed } from './identification.js';
 
 /**
  * Every walk at the find: { ready, point: {id, title, number}, mine:
@@ -39,22 +41,37 @@ export function save(pointId, walk, options = {}) {
  * the name becomes the find's „Art" — through the ordinary change of a
  * point, so every right holds as in the point window (one's own find, a
  * co-owned one, a share's right to the title). The last confirmed species
- * wins; confirming the one that stands already changes nothing. The
- * certainty is left alone (the maintainer: there are macroscopic keys too).
+ * wins. The name may carry an open mark (cf., agg., s. l.) where it was
+ * confirmed with reservation.
  *
- * @returns {Promise<{taken: boolean}>} taken: the find's „Art" is that name
- *   now (it was, or it was written); false when the walk was stored but the
- *   find's name could not be changed (no right to it).
+ * THE CERTAINTY GOES WITH IT since 01.01.2027 (certaintyKeyed says how);
+ * until then it was left alone, and a find keyed out to the species stayed
+ * „unsicher" — also where the name stood there already. ONLY AT ONE'S OWN
+ * FIND: the fields are written as one, and only the holder is handed them
+ * whole; at a find shared with one the name alone is written, as before.
+ *
+ * @returns {Promise<{taken: boolean, certainty?: string}>} taken: the find's
+ *   „Art" is that name now (it was, or it was written); false when the walk
+ *   was stored but the find's name could not be changed (no right to it).
+ *   certainty: the find's „Bestimmungssicherheit" where it was changed.
  */
 export async function confirm(pointId, walk, name) {
     const answer = await request('keyings.php', {
         method: 'POST', body: JSON.stringify({ point: pointId, walk, confirmed: name }),
     });
     const title = String(answer?.point?.title ?? '').trim();
-    if (title === String(name).trim()) return { taken: true };
+    const change = title === String(name).trim() ? {} : { title: name };
+    const own = await request(`points.php?id=${encodeURIComponent(pointId)}`).catch(() => null);
+    const before = own?.extra?.[CERTAINTY_FIELD];
+    const certainty = own ? certaintyKeyed(name, before) : undefined;
+    if (own && certainty !== (before ?? '')) change.extra = { ...(own.extra ?? {}), [CERTAINTY_FIELD]: certainty };
+    if (Object.keys(change).length === 0) return { taken: true };
     try {
-        const saved = await api.patch('points', pointId, { title: name });
-        return { taken: String(saved?.title ?? name).trim() === String(name).trim() };
+        const saved = await api.patch('points', pointId, change);
+        return {
+            taken: String(saved?.title ?? name).trim() === String(name).trim(),
+            ...(change.extra ? { certainty } : {}),
+        };
     } catch {
         return { taken: false };
     }

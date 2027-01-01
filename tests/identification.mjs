@@ -12,7 +12,7 @@
  * species where a substring comparison would misfire.
  */
 
-import { notIdentified, openMarksIn, identificationMatches, familiarName }
+import { notIdentified, openMarksIn, identificationMatches, familiarName, certaintyKeyed }
     from '../assets/js/identification.js';
 
 let failed = 0;
@@ -175,6 +175,20 @@ for (const [title, name] of [
 }
 for (const title of ['Russula cf. vesca', 'Cortinarius cf anomalus', 'Scutellinia spec', 'Amanita sp.', 'Parkplatz', '']) {
     check(familiarName(title) === null, `"${title}" offers nothing`);
+}
+
+// What a key makes of the certainty (01.01.2027): a plain name ends the doubt, a mark begins it.
+for (const [name, now, after] of [
+    ['Boletus edulis', 'unsicher', 'mikroskopisch sicher'],
+    ['Boletus edulis', 'unbestimmt', 'mikroskopisch sicher'],
+    ['Boletus edulis', undefined, 'mikroskopisch sicher'],
+    ['Boletus edulis', 'makroskopisch sicher', 'makroskopisch sicher'],
+    ['Boletus edulis', 'genetisch sicher', 'genetisch sicher'],
+    ['Boletus cf. edulis', 'mikroskopisch sicher', 'unsicher'],
+    ['Boletus edulis agg.', 'unbestimmt', 'unsicher'],
+    ['Boletus edulis s. l.', undefined, 'unsicher'],
+]) {
+    check(certaintyKeyed(name, now) === after, `keyed to "${name}", "${now ?? ''}" becomes "${after}"`);
 }
 
 console.log(failed === 0 ? '\nAll good.' : `\n${failed} check(s) failed.`);

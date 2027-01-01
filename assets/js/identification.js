@@ -252,3 +252,24 @@ export function workedMatches(sel, recordings) {
     if (wanted === '') return true;
     return wanted === 'yes' ? (recordings ?? 0) > 0 : !(recordings > 0);
 }
+
+/**
+ * The certainty a find has once a key has named it (01.01.2027: „wenn ich
+ * eine Art bestätige und zuvor der Fund auf unsicher stand, wird er mir
+ * nicht auf sicher gestellt").
+ *
+ * A name with an open mark — confirmed with reservation — is 'unsicher', as
+ * when one types the mark (pointwindow.js). A plain name lifts a find that
+ * was open to 'mikroskopisch sicher': a key cannot say whether it was walked
+ * under the microscope, but „meistens ist aber nach dem Schlüsseln die Art
+ * mikroskopisch bestimmt, weil man da Sporenmaße etc. nachprüft". A level
+ * somebody has already called sure stays as it is, the macroscopic one too.
+ *
+ * @param {string} name  the name the find takes
+ * @param {string|undefined} now  the field's value so far
+ */
+export function certaintyKeyed(name, now) {
+    if (notIdentified(name)) return 'unsicher';
+    const value = typeof now === 'string' ? now.trim() : '';
+    return ['', 'unsicher', CERTAINTY_OPEN].includes(value) ? 'mikroskopisch sicher' : value;
+}
