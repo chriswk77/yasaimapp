@@ -701,7 +701,8 @@
 }
 @media (hover: hover) {
     .photo-crop-chip:hover > .photo-crop-chip-edit { visibility: visible; }
-    .photo-crop-chip:hover > .button > .icon { visibility: hidden; }
+    /* Only where there is a pencil to take its place — the plus (seriesPlus) went blank under the pointer. */
+    .photo-crop-chip:has(> .photo-crop-chip-edit):hover > .button > .icon { visibility: hidden; }
 }
 @media (hover: none) {
     .photo-crop-chip.is-active > .photo-crop-chip-edit { visibility: visible; }

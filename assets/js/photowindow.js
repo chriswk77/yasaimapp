@@ -183,6 +183,7 @@ export function mountPhotoWindow(host) {
         // Opened anew, it may be asked for its original anew (developOriginalFetch).
         developOriginalAsked = null;
         scaleTopbarSync();
+        layerChipsSync();
         // The strip carries BOTH worlds since 29.08.2026 — the recordings
         // are exactly the pictures one measures a spore print across.
         fillPhotoStrip(f);
@@ -646,6 +647,8 @@ export function mountPhotoWindow(host) {
         photoOverlay.innerHTML = '';
         scaleBar.hidden = true;
         scaleTopbarSync();
+        // At once, not only when the picture has loaded and is drawn upon.
+        layerChipsSync();
         fillPhotoStrip(f);
         statsAutoReset();
         statsRefresh();
@@ -14550,7 +14553,9 @@ export function mountPhotoWindow(host) {
      * Hauptansicht brauche ich nicht die Schnellauswahl Sporen"). The
      * picture says it with its subject name — one of the account's micro
      * names or one of its macro names (photos.php); a name in neither list,
-     * or none, says nothing, and every layer stays offered.
+     * or none, says nothing, and every layer stays offered. Since 01.01.2027
+     * this thins the chooser only; the quick switches stand whole and lead to
+     * the picture instead (layerGo).
      */
     function pictureScale(subject) {
         const name = String(subject?.title ?? '').trim().toLowerCase();
@@ -14752,6 +14757,39 @@ export function mountPhotoWindow(host) {
         }
     }
 
+    /* THE RECORDINGS MAY COME AFTER THE PICTURE IS OPEN (the gallery draws its
+       cloud half when that has answered): the row takes their layers in then. */
+    document.addEventListener('gallerydrawn', () => { if (photoWindow.open) layerChipsSync(); });
+
+    /**
+     * A quick switch pressed: the layer — and where it has no business on the
+     * picture in the window (layerFits), the find's first picture that holds
+     * it, in the gallery's order. A layer that fits stays on the picture, or
+     * one could not begin to measure spores on the next spore picture.
+     */
+    function layerGo(name) {
+        const open = measureSubject();
+        const holds = (obj) => (obj?.measures ?? []).some((m) => seriesOf(m) === name);
+        if (!layerFits(name, pictureScale(open)) && !holds(open)) {
+            const tiles = [...document.querySelectorAll('[data-picture]')].map((el) => el.dataset.picture);
+            // One that has no tile comes last.
+            const place = (s) => { const at = tiles.indexOf(`${s.kind}:${s.obj.id}`); return at < 0 ? tiles.length : at; };
+            const to = statsSources().filter((s) => holds(s.obj)).sort((a, b) =>
+                layerFits(name, pictureScale(b.obj)) - layerFits(name, pictureScale(a.obj)) || place(a) - place(b))[0];
+            if (to) {
+                // Chosen before the picture comes: arriving keeps a layer that fits (layerAutoPick).
+                cutReturn = null;
+                statsLabel = name;
+                statsScope = 'series';
+                if (isSeries(name)) seriesLast.set(seriesHome(name), name);
+                layerChosen = true;
+                if (to.kind === 'cloud') showCloudPhoto(to.obj); else showPhoto(to.obj);
+                if (statsLabel === name) return;
+            }
+        }
+        layerApply(name);
+    }
+
     function layerChipsSync() {
         // The desk's menu shows the layer too — set in places that fire no change.
         measurePickLabel();
@@ -14762,9 +14800,17 @@ export function mountPhotoWindow(host) {
         if (!box) return;
         const subject = measureSubject();
         const shown = subject !== null && !statsLabelSelect.closest('.photo-topbar-scale').hidden;
-        // Only the layers of the picture's scale (pictureScale) — the one on view always.
-        const scale = pictureScale(subject);
-        const layers = shown ? pictureLayers(true, true).filter((name) => name === statsLabel || layerFits(name, scale)) : [];
+        /* EVERYTHING THE FIND HOLDS, ON EVERY PICTURE (01.01.2027: „werden mir
+           die Messungen zuerst nicht angezeigt. Erst wenn ich auf ein Foto
+           gehe, auf dem diese Messung liegt … Das sollte natürlich von Anfang
+           an angezeigt werden"). From 18.11.2026 the row left out what does
+           not fit the picture's scale — and a find opens on its Hauptmotiv,
+           so its spores and basidia were not there until one went looking for
+           a microscope picture. A spore switch on the cap was no use then, it
+           only laid an empty layer over it; now it LEADS to the picture that
+           holds the spores (layerGo). The chooser beside it goes on offering
+           what the picture itself can be measured with (measureOptionsFit). */
+        const layers = shown ? pictureLayers(true, true) : [];
         /* EVERY CUTOUT ROW IS A SWITCH OF ITS OWN (13.12.2026: „dass dort
            eben der Ausschnittname steht und nicht Ausschnitte … jede Reihe
            an sich oben schon in der Schnellauswahl steht mit ihrem Namen und
@@ -14813,7 +14859,7 @@ export function mountPhotoWindow(host) {
             b.append(vocab(name));
             b.classList.toggle('is-active', name === statsLabel);
             b.setAttribute('aria-pressed', String(name === statsLabel));
-            b.addEventListener('click', () => layerApply(name));
+            b.addEventListener('click', () => layerGo(name));
             box.append(b);
         }
         // In the row or below it (chipsRowSync) — the switches may have grown or gone.
@@ -14841,7 +14887,7 @@ export function mountPhotoWindow(host) {
     function seriesChip(key) {
         return nameChip({
             icon: 'ruler', words: seriesName(key), on: key === statsLabel,
-            choose: () => layerApply(key),
+            choose: () => layerGo(key),
             rename: (chip) => seriesRenameInline(chip, key),
         });
     }
