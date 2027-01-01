@@ -318,6 +318,33 @@ export function catchLine(v, lines, reach, twin) {
     return lines.filter(l => !l.rim && Math.abs(l.at - best.at) < twin)
         .reduce((a, l) => (near(l) < near(a) || (near(l) === near(a) && off(l) < off(a)) ? l : a), best);
 }
+/**
+ * The lines a tile's own words have up and down: its middle, and of `lines`
+ * only those at least `apart` from it.
+ *
+ * FIVE PLACES WITHIN THIRTY PIXELS ARE NO HELP (01.01.2027: „Der Text
+ * rastet ständig irgendwo ein. Ich habe keine Ahnung, wo. Er flattert hin
+ * und her"). In a footer at its smallest the two edges, the two margins and
+ * the middle lay 3 to 6 px apart, each catching 6 px around: the words were
+ * never free, and a hand going sideways took them from one to the next. The
+ * edges are out altogether — bare words have no business touching one.
+ * `first`: whether the middle goes before the margins it is that close to.
+ * One line wants it; a list that nearly fills its tile begins at the top,
+ * and there it is the middle that goes.
+ */
+export function besideMiddle(lines, middle, apart, first = true) {
+    const margins = lines.filter(l => !l.rim), far = l => Math.abs(l.at - middle) >= apart, mid = { at: middle, near: 0, mid: true };
+    return first ? [...margins.filter(far), mid] : margins.every(far) ? [...margins, mid] : margins;
+}
+/**
+ * catchLine with a hand that shakes: the line `held` before goes on holding
+ * until `v` is `hold` away from it, further than it caught. Caught and let
+ * go at one and the same distance, a thing hops there with every tremor.
+ */
+export function catchHeld(held, v, lines, reach, twin, hold) {
+    const same = held && lines.find(l => Math.abs(l.at - held.at) < .5 && !!l.mid === !!held.mid);
+    return same && Math.abs(same.at - v) < hold ? same : catchLine(v, lines, reach, twin);
+}
 export const PAGE_FONT = 'Arial, Helvetica, sans-serif';
 
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -959,14 +986,23 @@ export function detailsRows(d, values) {
  * Fundangaben in der Fußzeile zu verschieben" — on a picture they moved,
  * in a cell of their own they were nailed to the top left). x/y are the
  * words' top left as shares of the cell, null until moved: then at the
- * tile's padding. They wrap at the cell's right edge, less the padding.
+ * tile's padding. They wrap at the cell's right edge, less the padding —
+ * but words that were moved and go WHOLE into `room` do not break
+ * (tileWidth): set flush with a label's margin, .4 mm inside the padding, a
+ * footer's one line fell in two (01.01.2027). The room reaches half that
+ * margin further, for the print measures the same words wider — measured
+ * .7 mm on a line across the whole page —, and it must not break what the
+ * screen shows whole.
  */
 export function tileTextAt(info, W, H, mm) {
     const pad = TILE_PAD * mm;
     const left = info.x == null ? pad : info.x * W;
     const top = info.y == null ? pad : info.y * H;
-    return { left, top, width: Math.max(10 * mm, W - left - pad) };
+    const width = Math.max(10 * mm, W - left - pad);
+    return { left, top, width, room: info.x == null ? width : Math.max(width, W - left - EDGE_MM / 2 * mm) };
 }
+/** How wide the words at `at` (tileTextAt) may run that measure `whole` with no line broken. */
+export const tileWidth = (at, whole) => (whole <= at.room ? at.room : at.width);
 /**
  * The top of a tile's words `high` in its MIDDLE (01.01.2027: a footer of one
  * line, pulled to its smallest — „habe ich oft etwas Probleme, den Text dort

@@ -965,6 +965,11 @@
     font-weight: 700;
     white-space: nowrap;
 }
+/* The line a tile's words hold on to while they are moved (plates.js, snapTile): under them, in the same green. */
+.plate-guide { position: absolute; background: var(--ok); pointer-events: none; }
+.plate-guide.is-across { left: 0; right: 0; height: 1px; margin-top: -.5px; }
+.plate-guide.is-upright { top: 0; bottom: 0; width: 1px; margin-left: -.5px; }
+.plate-details-tile:has(> .plate-guide) > .plate-details-text { z-index: 1; }
 /* An inset wears its frame around itself already. */
 .plate-inset > .plate-even-mark { outline: none; }
 .plate-window .plate-inset.is-selected:has(> .plate-cell.is-even),

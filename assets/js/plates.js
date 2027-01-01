@@ -48,7 +48,7 @@ import {
     detailLabels, DETAIL_GAP, notePtOf, PT_MM, LINE_ITEM, LINE_TILE, insetFrame, textFrame, frameSides, insetContent, insetBoxOn, isBoxed, joinBoxes, paperPath, rimPath, pageEdgeOf, itemPad,
     pageMargin, PAGE_EDGES, kidEdges, cellCorners, boxCorners, cornersInside, roundPath, typeAir, LABEL_AIR, TILE_PAD, clamp, esc,
     load, loadAnew, loadFor, picView, pictureOf, measureBack, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, creditOf, creditGeometry, pictureCredit, rowCredit, pictureMarks, rowMediaLabel, rowLabelSubs, rowLabel, rowWord, drawMedia, detailsHtml,
-    ROW_AIR_MIN_CROP, labelShortens, seriesHeld, partsOf, cropsOf, countsOf, countKeysOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, cystidShown, keyingRows, blockPlotInner, plotEvenSize, plotIsEven, paperOf, paperUnder, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, tileMiddle, ROW_PAD_THIN, EDGE_MM, WORDS_EDGE, catchLine,
+    ROW_AIR_MIN_CROP, labelShortens, seriesHeld, partsOf, cropsOf, countsOf, countKeysOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, cystidShown, keyingRows, blockPlotInner, plotEvenSize, plotIsEven, paperOf, paperUnder, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, tileWidth, tileMiddle, ROW_PAD_THIN, EDGE_MM, WORDS_EDGE, catchLine, catchHeld, besideMiddle,
     inkFor, softRect, softWanted, softStrength, writeOnCanvas, rowWriting, SOFT_FEATHER, SOFT_FEATHER_Y, SOFT_BLUR,
 } from './plateparts.js';
 import { valueLines, CROP_LAYER, cropBlock, cystidStacked, CYSTID_SHOWS } from './measurestats.js';
@@ -2925,8 +2925,9 @@ export function mountPlates(host) {
             const at = tileTextAt(cell.info, W, H, ctx.mm);
             Object.assign(words.style, {
                 fontSize: cell.info.pt * PT_MM * ctx.mm + 'px', lineHeight: LINE_TILE,
-                left: at.left + 'px', top: at.top + 'px', width: at.width + 'px',
+                left: at.left + 'px', top: at.top + 'px',
             });
+            words.style.width = tileWidth(at, unbroken(words)) + 'px';
             // Only now are the words as high as they will be: they wrap at that width.
             if (cell.info.mid) words.style.top = tileMiddle(cell.info, H, sizeOf(words).h, ctx.mm) + 'px';
         }
@@ -3481,7 +3482,7 @@ export function mountPlates(host) {
             const tile = item === null, stood = pos.mid;
             const sx = e.clientX, sy = e.clientY;
             const x0 = tile ? parseFloat(node.style.left) / W : pos.x, y0 = tile ? parseFloat(node.style.top) / H : pos.y;
-            const snap = snapMove(node, box, W, H, tile ? pos : null);
+            const snap = tile ? snapTile(node, box, W, H, pos) : snapMove(node, box, W, H);
             let moved = false;
             const move = (ev) => {
                 moved = true;
@@ -3489,16 +3490,18 @@ export function mountPlates(host) {
                    place must not become the start of the next step, or the
                    snap would hold on and never let go. */
                 const at = snap(x0 * W + ev.clientX - sx, y0 * H + ev.clientY - sy);
-                // An inset stays wholly in its cell; words may reach the edge.
-                const most = farthest(pos, node, W, H);
+                // An inset stays wholly in its cell; words may reach the edge, a tile's own have their bounds already (snapTile).
+                const most = tile ? { x: 1, y: 1 } : farthest(pos, node, W, H);
                 pos.x = clamp(at.x / W, 0, most.x);
                 pos.y = clamp(at.y / H, 0, most.y);
                 if (tile) pos.mid = at.mid;
                 layoutCell(box, ctxNow());
+                if (tile) guidesDraw(node.parentElement, at.guides);
             };
             const up = () => {
                 node.removeEventListener('pointermove', move);
                 node.removeEventListener('pointerup', up);
+                if (tile) guidesDraw(node.parentElement, []);
                 if (moved && tile && pos.mid !== stood) panelFill();   // its tick
                 if (moved) saveSync(); else select(cell, item);
             };
@@ -3525,6 +3528,15 @@ export function mountPlates(host) {
     function sizeOf(node) {
         const cs = getComputedStyle(node);
         return { w: parseFloat(cs.width), h: parseFloat(cs.height) };
+    }
+    /** How wide a thing is while none of its lines is broken — what its
+     *  words measure, where its box takes the room its place leaves it. */
+    function unbroken(node) {
+        const { width, maxWidth } = node.style;
+        Object.assign(node.style, { width: 'max-content', maxWidth: 'none' });
+        const whole = sizeOf(node).w;
+        Object.assign(node.style, { width, maxWidth });
+        return whole;
     }
     /** How far right and down a thing may go, as shares of its cell. Words
      *  may hang over the edge, but a corner of them stays to be taken hold
@@ -3613,33 +3625,92 @@ export function mountPlates(host) {
      * beyond, whatever the zoom. The pointer is followed from where the
      * press began, so pulling on past the margin reaches the edge itself
      * and the corner — the clamp still holds it there.
-     * Returns (x, y) → {x, y, mid}, the node's top left in the cell's pixels.
+     * Returns (x, y) → {x, y}, the node's top left in the cell's pixels.
      *
-     * A TILE'S OWN WORDS (`tile`, its details) HAVE A MIDDLE, AND IT GOES
-     * BEFORE THE MARGINS (01.01.2027: „dass die Schrift einmal oben, einmal
-     * unten einrastet, weil dort die Abstände sehr eng beieinander liegen").
-     * In a footer at its smallest the upper margin's line and the lower one's
-     * lie a millimetre either side of it: the words hopped between the two
-     * and never stood in between. As the nearest neighbour (`near`) it takes
-     * the place of whatever lies that close; zoomed in, or in a higher tile,
-     * the margins catch again.
+     * A KEYING WAY'S WIDTH FOLLOWS ITS PLACE (layoutCell): it takes what is
+     * left up to the margin. Its right side then IS the margin wherever it
+     * stands, and asked for a line it answered with the place it had just
+     * had — the text stuck there and let go in hops (01.01.2027). So its
+     * right side is where its words would end unbroken, and it catches only
+     * while they go into the cell that way.
      */
-    function snapMove(node, box, W, H, tile = null) {
-        const others = othersIn(node, box), mm = ctxNow().mm, air = typeAir(LINE_TILE);
-        const seen = tile ? { t: air.t * tile.pt * PT_MM * mm, b: air.b * tile.pt * PT_MM * mm } : seenIn(node.item, mm);
-        const less = (lines, d) => lines.map(l => ({ ...l, at: l.at - d }));
+    const less = (lines, d) => lines.map(l => ({ ...l, at: l.at - d }));
+    function snapMove(node, box, W, H) {
+        const others = othersIn(node, box), mm = ctxNow().mm, seen = seenIn(node.item, mm), rim = W - EDGE_MM * mm;
+        const whole = node.item.kind === 'keying' && !(node.item.w > 0) ? unbroken(node) : null;
         return (x, y) => {
-            // Asked each time: a keying way's width follows its place (layoutCell).
-            const { w, h: whole } = sizeOf(node), h = whole - seen.t - seen.b, top = y + seen.t;
-            const on = snapLines({ l: x, t: top, r: x + w, b: top + h }, others, W, H, node.item);
-            if (tile) on.t.push({ at: (H - h) / 2, near: 0, mid: true });
-            const caught = catchLine(top, [...on.t, ...less(on.b, h)], SNAP_PX, TWIN_PX);
+            const size = sizeOf(node), w = whole ?? size.w, h = size.h - seen.t - seen.b, top = y + seen.t;
+            const on = snapLines({ l: x, t: top, r: x + size.w, b: top + h }, others, W, H, node.item);
+            const right = whole === null ? on.r : on.r.filter(l => l.at < rim + .5);
             return {
-                x: snapTo(x, [...on.l, ...less(on.r, w)]),
-                y: (caught?.at ?? top) - seen.t,
-                mid: caught?.mid === true,
+                x: snapTo(x, [...on.l, ...less(right, w)]),
+                y: snapTo(top, [...on.t, ...less(on.b, h)]) - seen.t,
             };
         };
+    }
+    /**
+     * A TILE'S OWN WORDS — the find's details in a cell of their own — have
+     * fewer lines than what lies on a picture, and hold on to them
+     * (01.01.2027, on a footer pulled to its smallest: „Der Text rastet
+     * ständig irgendwo ein. Ich habe keine Ahnung, wo. Er flattert hin und
+     * her, wenn ich ihn verschiebe. Leicht. … Zum Außenrand").
+     *
+     *   UP AND DOWN its middle, and the margins only where they stand clear
+     *   of it (besideMiddle) — clear in pixels of the screen, so zoomed in
+     *   or in a higher tile they are there again. WHERE EVEN THE EDGES ARE NO
+     *   FURTHER OFF, THE MIDDLE IS THE ONLY PLACE: let go there, the words
+     *   could but jump to an edge, and a hand going sideways drifts that far.
+     *   That holds for one line, and for a list that stood in the middle.
+     *   SIDEWAYS the two margins. Never the tile's edge.
+     *   MEASURED BY THE WORDS, NOT BY THEIR BOX: that reaches to the padding
+     *   wherever the words begin, so its right side stood on the margin at
+     *   every place — moving right, the line caught on itself at each pixel.
+     *   HELD a little further than it was caught (catchHeld), or a hand that
+     *   shakes at that distance makes the words flutter.
+     *   BETWEEN THE MARGINS: a line that fits stops there instead of
+     *   breaking in two on the right, and below when its feet meet the
+     *   edge. Words that stood beyond before they were taken may stay so far.
+     *   AND SEEN: `guides` are the lines they stand on, drawn green under
+     *   them while the hand is down (guidesDraw).
+     *
+     * Returns (x, y) → {x, y, mid, guides}, in the cell's pixels.
+     */
+    function snapTile(node, box, W, H, info) {
+        const others = othersIn(node, box), mm = ctxNow().mm, rim = W - EDGE_MM * mm, em = info.pt * PT_MM * mm;
+        const air = typeAir(LINE_TILE), seen = { t: air.t * em, b: air.b * em }, whole = unbroken(node), fits = whole <= rim - (W - rim);
+        const x0 = parseFloat(node.style.left), y0 = parseFloat(node.style.top);
+        const first = info.mid === true || sizeOf(node).h < 1.5 * LINE_TILE * em;
+        const [least, most] = fits ? [Math.min(x0, W - rim), Math.max(x0, rim - whole)] : [0, .98 * W];
+        let heldX = null, heldY = null;
+        return (x, y) => {
+            const size = sizeOf(node), h = size.h - seen.t - seen.b, top = y + seen.t;
+            const sides = snapLines({ l: x, t: top, r: x + whole, b: top + h }, others, W, H, null);
+            const across = [...sides.l, ...(fits ? less(sides.r, whole).map(l => ({ ...l, far: whole })) : [])].filter(l => !l.rim);
+            const middle = (H - h) / 2, upright = besideMiddle([...sides.t, ...less(sides.b, h).map(l => ({ ...l, far: h }))], middle, CLEAR_PX, first);
+            heldX = catchHeld(heldX, x, across, SNAP_PX, TWIN_PX, HOLD_PX);
+            heldY = first && middle < CLEAR_PX ? upright.at(-1) : catchHeld(heldY, top, upright, SNAP_PX, TWIN_PX, HOLD_PX);
+            const left = clamp(heldX?.at ?? x, least, most);
+            const side = across.find(l => Math.abs(l.at - left) < .5);
+            return {
+                x: left,
+                y: clamp((heldY?.at ?? top) - seen.t, 0, Math.max(0, y0, H - size.h + seen.b)),
+                mid: heldY?.mid === true,
+                guides: [
+                    ...(side ? [{ left: side.at + (side.far ?? 0) }] : []),
+                    ...(heldY ? [{ top: heldY.mid ? H / 2 : heldY.at + (heldY.far ?? 0) }] : []),
+                ],
+            };
+        };
+    }
+    /** The lines a tile's words hold on to, drawn in it under them; none, and they go. Chrome, never part of the page. */
+    function guidesDraw(tile, guides) {
+        tile.querySelectorAll(':scope > .plate-guide').forEach(n => n.remove());
+        for (const at of guides) {
+            const line = document.createElement('div');
+            line.className = 'plate-guide ' + (at.left != null ? 'is-upright' : 'is-across');
+            line.style[at.left != null ? 'left' : 'top'] = (at.left ?? at.top) + 'px';
+            tile.append(line);
+        }
     }
     /**
      * THE SAME WEAK SNAP WHILE SIZING (09.11.2026, to the
@@ -3702,8 +3773,9 @@ export function mountPlates(host) {
         item.x = clamp(item.x + (was[x] - now[x]) / W, 0, most.x);
         item.y = clamp(item.y + (was[y] - now[y]) / H, 0, most.y);
     }
-    // How far a line catches; how close together two of them are one to the hand (catchLine).
-    const SNAP_PX = 6, TWIN_PX = 3;
+    // How far a line catches; how close together two of them are one to the hand (catchLine);
+    // how far a tile's words are held, and how far from their middle another line has to be (snapTile).
+    const SNAP_PX = 6, TWIN_PX = 3, HOLD_PX = 12, CLEAR_PX = 20;
 
     /**
      * A DISTRIBUTION CATCHES WHERE ITS AXES SHARE ONE SCALE (22.11.2026:

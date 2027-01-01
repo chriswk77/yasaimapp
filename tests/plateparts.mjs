@@ -17,7 +17,7 @@
 globalThis.document ??= { createElement: () => ({ getContext: () => ({ font: '', measureText: (s) => ({ width: 50 * String(s).length }) }) }) };
 
 import { CYSTID_SHOWS } from '../assets/js/measurestats.js';
-import { tileMiddle, commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName, valuesRows, countKeysOf, insetFrame, textFrame, pageMargin, PAGE_EDGES, kidEdges, cellCorners, boxCorners, cornersInside, roundPath, rimPath, paperPath, frameSides, insetContent, paperOf, paperUnder, contrastOf, blockPlotInner, plotEvenSize, plotIsEven, insetBoxOn, isBoxed, joinBoxes, frameOut, itemPad, typeAir, LABEL_AIR, WORDS_EDGE, catchLine, barGeometry, mediaGeometry, labelGeometry, BOX_PAD_X, BOX_PAD_Y } from '../assets/js/plateparts.js';
+import { tileMiddle, tileTextAt, tileWidth, besideMiddle, catchHeld, commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName, valuesRows, countKeysOf, insetFrame, textFrame, pageMargin, PAGE_EDGES, kidEdges, cellCorners, boxCorners, cornersInside, roundPath, rimPath, paperPath, frameSides, insetContent, paperOf, paperUnder, contrastOf, blockPlotInner, plotEvenSize, plotIsEven, insetBoxOn, isBoxed, joinBoxes, frameOut, itemPad, typeAir, LABEL_AIR, WORDS_EDGE, catchLine, barGeometry, mediaGeometry, labelGeometry, BOX_PAD_X, BOX_PAD_Y } from '../assets/js/plateparts.js';
 
 let failed = 0;
 function check(b, what) {
@@ -176,6 +176,21 @@ console.log('\nThe middle of a details tile (01.01.2027)');
     // Two pixels to the millimetre: the margins' lines lie two pixels either side of the middle and used to take it in turns.
     const lines = [{ at: 0, rim: true }, { at: 4.2 }, { at: 6.4, near: 0, mid: true }, { at: 8.4 }];
     check([2.5, 4.2, 5, 6.4, 8.4, 12].every(v => catchLine(v, lines, 6, 3)?.mid) && catchLine(1, lines, 6, 3).rim, 'in a low tile the middle goes before the margins beside it, the edge stays');
+
+    // And the edges: five places within thirty pixels were four too many (01.01.2027: „Er flattert hin und her").
+    const low = [{ at: 0, rim: true }, { at: 6.3 }, { at: 12.5 }, { at: 18.9, rim: true }], high = [{ at: 0, rim: true }, { at: 6 }, { at: 90 }, { at: 96, rim: true }];
+    check(besideMiddle(low, 9.4, 20).length === 1 && besideMiddle(low, 9.4, 20)[0].mid, 'a low tile has its middle and nothing else');
+    check(besideMiddle(high, 48, 20).map(l => l.at).join() === '6,90,48', 'a high one its margins too, its edges never');
+    check(besideMiddle(low, 9.4, 20, false).map(l => l.at).join() === '6.3,12.5' && besideMiddle(high, 48, 20, false).length === 3, 'a list keeps its margins, and has the middle where there is room for it');
+    const place = besideMiddle(high, 48, 20);
+    let held = null;
+    const walk = [60, 53, 57, 59, 61, 57, 53].map(v => (held = catchHeld(held, v, place, 6, 3, 12))?.at ?? null);
+    check(walk.join() === ',48,48,48,,,48', `caught within 6, held up to 12, and caught again only within 6: ${walk.join()}`);
+    // A footer's line set flush with the label's margin: .4 mm inside the padding it kept falling in two.
+    const at = tileTextAt({ x: (200 - 2.6 - 60) / 200, y: .1 }, 200 * mm, H, mm);
+    check(tileWidth(at, 60 * mm) >= 60 * mm && tileWidth(at, 61 * mm) >= 61 * mm && tileWidth(at, 70 * mm) === at.width, 'words that reach the margin do not break, nor in the print that measures them wider; longer ones do as before');
+    const fresh = tileTextAt({ x: null, y: null }, 200 * mm, H, mm);
+    check(fresh.room === fresh.width, 'and nothing changes for words nobody moved');
 }
 
 console.log('\nThe frame inside its box (01.01.2027)');

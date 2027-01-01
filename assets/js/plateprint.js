@@ -67,7 +67,7 @@ import {
     notePtOf, PT_MM, LINE_ITEM, LINE_TILE, insetFrame, textFrame, frameSides, insetContent, insetBoxOn, isBoxed, joinBoxes, paperPath, rimPath, itemPad, PAGE_FONT,
     pageMargin, PAGE_EDGES, kidEdges, cellCorners, boxCorners, cornersInside, roundPath,
     loadForDone, developImage, lacksPatch, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, creditGeometry, pictureCredit, rowMediaLabel, rowLabel, drawMedia, detailsRows,
-    rowsFor, valuesRows, keyingRows, blockPlotInner, paperOf, paperUnder, plotGroundRect, plotGroundOpacity, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, tileMiddle, TYPE_FOOT, writeOnCanvas, rowWriting,
+    rowsFor, valuesRows, keyingRows, blockPlotInner, paperOf, paperUnder, plotGroundRect, plotGroundOpacity, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, tileWidth, tileMiddle, TYPE_FOOT, writeOnCanvas, rowWriting,
     DETAIL_ICONS, EDGE_MM, softRect, softOnCanvas, plotSoft, softStrength,
 } from './plateparts.js';
 import { icon } from './icons.js';
@@ -914,7 +914,8 @@ function detailsTile(g, d, values, box, mm) {
     const lh = px * LINE_TILE;
     const at = tileTextAt(d, box.w, box.h, mm);
     // A row's air (detailsRows, GAP_LINES) goes before the first of its wrapped lines.
-    const lines = detailsRows(d, values).flatMap(row => wrap(g, row, px, at.width)
+    const rows = detailsRows(d, values), width = tileWidth(at, Math.max(0, ...rows.map(row => rowWidth(g, row, px))));
+    const lines = rows.flatMap(row => wrap(g, row, px, width)
         .map((line, i) => (i === 0 && row.gap ? Object.assign(line, { gap: row.gap }) : line)));
     g.fillStyle = paper.ink;
     const first = d.mid ? tileMiddle(d, box.h, lines.reduce((s, row) => s + ((row.gap ?? 0) + 1) * lh, 0), mm) : at.top;
