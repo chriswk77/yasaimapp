@@ -178,7 +178,8 @@ help_list([
     t('**Die Linien** zwischen den Kacheln lassen sich verschieben.'),
     t('**Linien, runde Ecken und Schriftgröße** stellst du rechts unter „Allgemein“ ein. Das gilt für die ganze Tafel, und deine nächste neue Tafel beginnt genauso.'),
     t('**Den Ausschnitt eines Fotos ändern:** Doppelklick auf das Foto, dann mit dem Mausrad vergrößern und mit der Maus verschieben. Ein weiterer Doppelklick beendet es.'),
-    t('**Entfernen:** Zeige auf die Kachel und wähle „Inhalt entfernen“ oder „Kachel entfernen“. Die Fotos selbst bleiben am Fund.'),
+    t('**Ein Foto auswechseln:** Zeige auf die Kachel und wähle „Foto entfernen“. Was darauf lag, bleibt stehen. Ziehe dann ein anderes Foto in die Mitte, und es liegt wieder darunter.'),
+    t('**Entfernen:** Ist die Kachel leer, entfernt „Kachel entfernen“ sie ganz, mit allem, was noch darauf liegt. Die Fotos selbst bleiben am Fund.'),
 ]);
 help_p(t('Fundangaben und Messwerte bleiben aktuell: Korrigierst du den Namen am Fund oder misst weitere Sporen, ändert sich auch die Tafel. Sie **speichert von selbst**. Ein Rückgängig gibt es nicht.'));
 help_hint(t('Mit einer verbundenen Cloud liegt jede Seite auch als JPG im Ordner des Funds, mit „00 Tafel“ im Namen. Hakst du bei den Fundangaben „GPS“ an, steht die genaue Koordinate für alle sichtbar auf der Tafel.'));

@@ -1585,7 +1585,7 @@ export function mountPlates(host) {
     });
     document.getElementById('plate-page-remove').addEventListener('click', async () => {
         if (layout.pages.length < 2) return;
-        const used = cellsOf(layout.pages[pageAt].root).some(c => c.pic || c.info || c.items.length);
+        const used = cellsOf(layout.pages[pageAt].root).some(c => c.pic || c.info || c.block || c.items.length);
         if (used && !await confirm({
             title: t('Seite entfernen?'),
             text: t('Die Seite %d und was auf ihr steht, gehen von der Tafel. Die Fotos selbst bleiben.', pageAt + 1),
@@ -2574,8 +2574,11 @@ export function mountPlates(host) {
         } else if (cell.pic) {
             // Named, but the find holds it no more (or not for this viewer).
             clip.insertAdjacentHTML('beforeend', `<div class="plate-empty">${esc(t('Foto nicht verfügbar'))}</div>`);
-        } else if (cell.items.length > 0) {
-            // Words on paper — a cell of values or text is a page of its own.
+        } else if (cell.items.length > 0 && !(ctx.editable && cell.items.some(i => i.kind === 'inset'))) {
+            /* Words on paper — a cell of values or text is a page of its own.
+               An inset never begins on an empty cell (dropped there it fills
+               it), so under one the picture was taken away: the editor keeps
+               the place open, print and reader show paper. */
             el.classList.add('is-filled', 'is-paper');
         } else if (ctx.editable) {
             clip.insertAdjacentHTML('beforeend', `<div class="plate-empty">${esc(t('Foto hierher ziehen'))}</div>`);
@@ -3935,10 +3938,27 @@ export function mountPlates(host) {
            and dragged in again from the strip. The four arrows went to the
            cutout above, which is a moving too. The bin, because the cross
            read as „close this window" and the cell is not that. */
+        /* THE BIN TAKES WHAT FILLS THE CELL, NOT WHAT LIES ON IT (01.01.2027:
+           „nur das Bild, das Hintergrundbild quasi löschen sollte, nicht die
+           eingesetzten Rahmen mitlöschen"). Insets and texts are placed by
+           hand, and exchanging the picture beneath them meant placing every
+           one again. They stay on the empty cell, and the next picture goes
+           under them (the drop, below). Only the cell itself takes them along
+           — and since its bin stands where the picture's stood a click ago,
+           it asks where more than one thing would be lost. */
         const filled = cell.pic || cell.info || cell.block;
-        add('delete', filled ? t('Inhalt entfernen') : t('Kachel entfernen'), () => {
-            if (filled) Object.assign(cell, { pic: null, info: null, block: null, items: [], notes: [], measures: [], barOver: false, med: 'off', medFull: false, medLine: false, label: 'off', labelLine: false, labelShort: false, labelDoubt: false, labelMarks: [], credit: 'off', creditLine: false, ink: {}, soft: {}, z: 1, cx: .5, cy: .5 });
-            else removeCell(cell);
+        add('delete', cell.pic ? t('Foto entfernen') : filled ? t('Inhalt entfernen') : t('Kachel entfernen'), async () => {
+            if (filled) {
+                Object.assign(cell, { pic: null, info: null, block: null, notes: [], measures: [], barOver: false, med: 'off', medFull: false, medLine: false, label: 'off', labelLine: false, labelShort: false, labelDoubt: false, labelMarks: [], credit: 'off', creditLine: false, ink: {}, soft: {}, z: 1, cx: .5, cy: .5 });
+                if (framing === cell) framing = null;
+            } else {
+                if (cell.items.length > 1 && !await confirm({
+                    title: t('Kachel entfernen?'),
+                    text: t('Was auf der Kachel liegt, geht mit von der Tafel. Die Fotos selbst bleiben.'),
+                    button: t('Entfernen'), danger: true,
+                })) return;
+                removeCell(cell);
+            }
             selected = null;
             render();
         });
@@ -4058,7 +4078,7 @@ export function mountPlates(host) {
         const root = layout.pages[pageAt].root;
         const { parent, index } = parentOf(root, target);
         if (!parent) {
-            Object.assign(target, { pic: null, info: null, items: [] });
+            Object.assign(target, { pic: null, info: null, items: [], stacked: false });
             return;
         }
         const freed = parent.sizes[index];
@@ -4215,7 +4235,8 @@ export function mountPlates(host) {
             const made = freshFrom(data, cell);
             if (!made) return;
             const { fresh } = made;
-            if (side === 'center') Object.assign(cell, content(fresh));
+            // What lies on an emptied cell, or words on paper, stays: the new picture goes under it (toolsEl, the bin).
+            if (side === 'center') Object.assign(cell, content(fresh), cell.items.length > 0 ? { items: cell.items, stacked: cell.stacked } : {});
             else splitCell(cell, side === 'left' || side === 'right' ? 'row' : 'col', side === 'right' || side === 'bottom', fresh);
             selected = fresh.info || fresh.block ? { cell: side === 'center' ? cell : fresh, item: null } : null;
             render();

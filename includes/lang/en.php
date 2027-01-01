@@ -7858,8 +7858,14 @@ return [
         => 'Larger',
     'Inhalt entfernen'
         => 'Remove content',
+    'Foto entfernen'
+        => 'Remove photo',
     'Kachel entfernen'
         => 'Remove cell',
+    'Kachel entfernen?'
+        => 'Remove cell?',
+    'Was auf der Kachel liegt, geht mit von der Tafel. Die Fotos selbst bleiben.'
+        => 'What lies on the cell leaves the plate with it. The photos themselves stay.',
     'Kleiner'
         => 'Smaller',
     'Linien zwischen den Fotos'
