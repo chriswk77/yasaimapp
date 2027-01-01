@@ -41,6 +41,8 @@
 #   the same batch — sftp -b aborts on the first error, so the memo only
 #   ever advances when everything before it arrived. A broken run leaves
 #   the old memo, and the next run carries the gap along by itself.
+#   The application reads it too: app_stand() in includes/helpers.php shows
+#   commit and time as the last line of the administration (01.01.2027).
 #
 #   THE FULL RUN REMAINS as the fallback and the lever: it happens by
 #   itself when the memo is missing or names a commit that is no

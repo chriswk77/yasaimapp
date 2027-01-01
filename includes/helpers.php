@@ -57,6 +57,22 @@ function asset_url(string $path): string
 }
 
 /**
+ * WHICH VERSION RUNS HERE: ['sha' => '2d6916a', 'at' => timestamp], or null.
+ * There is no version number; every change is a commit, and the deployment
+ * leaves the last one it brought in .ht-deployed-sha (deploy.yml), written
+ * after everything else has arrived — its own time is when that was. Shown as
+ * the last line of the administration (01.01.2027), so that one sees whether a
+ * change is there yet and can name the version with a fault. Null where
+ * nothing was deployed this way, and the line is not there.
+ */
+function app_stand(): ?array
+{
+    $file = dirname(__DIR__) . '/.ht-deployed-sha';
+    $sha = is_file($file) ? trim((string) @file_get_contents($file)) : '';
+    return preg_match('/^[0-9a-f]{40}$/', $sha) === 1 ? ['sha' => substr($sha, 0, 7), 'at' => (int) filemtime($file)] : null;
+}
+
+/**
  * The import map that hands every module in assets/js/ its version tag.
  *
  * A tag on a <script> reaches only that one file: the modules it imports

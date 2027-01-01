@@ -4216,6 +4216,8 @@ return [
         => 'Steel Blue',
     'Stamm'
         => 'Phylum',
+    'Stand: %s Uhr, %s'
+        => 'Version: %s, %s',
     'Stand beim Anbieter: %s'
         => 'Provider\'s version: %s',
     'Stand dieser Anlage, über alle Konten.'

@@ -924,6 +924,9 @@ successful run, advanced only as the final command of a successful batch,
 so an aborted run heals itself on the next one. The full `git ls-files`
 upload remains as automatic fallback (missing or foreign memo) and as the
 manual `full_run` trigger.
+THERE IS NO VERSION NUMBER: the commit in the memo file is the version, and
+the administration's last line shows it with its time („Stand: 01.01.2027,
+21:49 Uhr, 2d6916a", `app_stand()` in helpers.php).
 Before pushing, it pays to check whether a second session is working on the
 same files right now — then stage individually instead of `git add -A`.
 The deployment never deletes: a file renamed or removed in the repository

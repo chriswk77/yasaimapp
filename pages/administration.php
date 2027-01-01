@@ -742,6 +742,12 @@ page_header(t('Verwaltung'), [
 </section>
 <?php endif; ?>
 
+<?php /* Under every tab, as the page's last line: which version one is looking
+         at, to be read out when something is wrong (helpers.php, app_stand). */
+if (($stand = app_stand()) !== null): ?>
+<p class="hint-text small provider-currency"><?= h(t('Stand: %s Uhr, %s', date('d.m.Y, H:i', $stand['at']), $stand['sha'])) ?></p>
+<?php endif; ?>
+
 <?php /* The icon stock comes from page_footer() since clearable.js — printed
      here a second time it would duplicate #icon-stock. */ ?>
 
