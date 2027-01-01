@@ -300,6 +300,10 @@ function plate_details(mixed $d, bool $placed): array
         // A tile's words: where they were moved to, or null — at the tile's padding.
         $out['x'] = is_numeric($d['x'] ?? null) ? plate_number($d['x'], 0, 1, 0) : null;
         $out['y'] = is_numeric($d['y'] ?? null) ? plate_number($d['y'], 0, 1, 0) : null;
+        // In the middle of the tile, whatever its height (plateparts.js, tileMiddle). Absent on a plate of before — then absent it stays, and its page is not drawn anew.
+        if (is_bool($d['mid'] ?? null)) {
+            $out['mid'] = $d['mid'];
+        }
     }
     return $out + plate_shade($d);
 }

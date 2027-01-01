@@ -105,6 +105,9 @@ check($root['kids'][1]['pic'] === null && $root['kids'][1]['info']['fields'] ===
 check($root['kids'][1]['info']['x'] === null && plate_details(['x' => 2, 'y' => .25], false)['x'] === 1.0
       && plate_details(['x' => 2, 'y' => .25], false)['y'] === .25,
     'a tile\'s words stand at its padding until moved, then where they were put, inside the cell');
+check(!array_key_exists('mid', $root['kids'][1]['info']) && plate_details(['mid' => true], false)['mid'] === true
+      && plate_details(['mid' => false], false)['mid'] === false && !array_key_exists('mid', plate_details(['mid' => true, 'x' => 0], true)),
+    'the middle of its tile is kept as a yes or no; a plate of before says nothing of it and stays word for word what it was');
 check($root['kids'][2]['pic'] === 'cloud:2' && $root['kids'][2]['info'] === null, 'a picture and a details tile exclude each other: the picture wins');
 
 $blocks = plate_clean(['pages' => [['root' => ['t' => 'split', 'dir' => 'col', 'kids' => [

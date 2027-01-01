@@ -277,6 +277,8 @@ export function itemPad(item, mm, frame) {
    them (plates.js, seenIn) — by their box, a values text „flush" with a
    photo's edge stood .8 mm below it. */
 export const typeAir = (line) => ({ t: (line - 1.117) / 2 + .189, b: (line - 1.117) / 2 + .212 });
+/** How far under its line's middle the foot of the type stands, in ems — of any line height, and as the page sets it. */
+export const TYPE_FOOT = (.905 - .212) / 2;
 /** The air of the bar's, the medium's and the label's letters (plates.css: line-height 1.1). */
 export const LABEL_AIR = typeAir(1.1);
 /** Where the letters of such words stand, in mm from the cell's top and bottom:
@@ -954,6 +956,22 @@ export function tileTextAt(info, W, H, mm) {
     const left = info.x == null ? pad : info.x * W;
     const top = info.y == null ? pad : info.y * H;
     return { left, top, width: Math.max(10 * mm, W - left - pad) };
+}
+/**
+ * The top of a tile's words `high` in its MIDDLE (01.01.2027: a footer of one
+ * line, pulled to its smallest — „habe ich oft etwas Probleme, den Text dort
+ * mittig zu platzieren"). By what one sees of them: as much paper over the
+ * capitals as under the feet. The padding the words start at left them a
+ * millimetre too low in there.
+ *
+ * KEPT AS A YES (`mid`) and not as a place, so the line stays in the middle
+ * when the tile grows. ABSENT ON A PLATE OF BEFORE, and absent changes
+ * nothing: such a page looks as it did and is not drawn anew („will nicht
+ * alle Tafeln neu rendern").
+ */
+export function tileMiddle(info, H, high, mm) {
+    const air = typeAir(LINE_TILE);
+    return Math.max(0, (H - high + (air.b - air.t) * info.pt * PT_MM * mm) / 2);
 }
 
 /** The same rows as HTML, for the screen. */

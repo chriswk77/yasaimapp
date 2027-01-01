@@ -8182,6 +8182,10 @@ return [
         => 'fine',
     'in einer Zeile'
         => 'in one line',
+    'Mittig in der Höhe'
+        => 'Centered in height',
+    'Der Text steht genau in der Mitte zwischen dem oberen und dem unteren Rand der Kachel.'
+        => 'The text stands exactly halfway between the upper and the lower edge of the tile.',
     'keiner'
         => 'none',
     'weiß bis schwarz'

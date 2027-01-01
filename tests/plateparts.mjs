@@ -17,7 +17,7 @@
 globalThis.document ??= { createElement: () => ({ getContext: () => ({ font: '', measureText: (s) => ({ width: 50 * String(s).length }) }) }) };
 
 import { CYSTID_SHOWS } from '../assets/js/measurestats.js';
-import { commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName, valuesRows, countKeysOf, insetFrame, textFrame, pageMargin, PAGE_EDGES, kidEdges, cellCorners, boxCorners, cornersInside, roundPath, rimPath, paperPath, frameSides, insetContent, paperOf, paperUnder, contrastOf, blockPlotInner, plotEvenSize, plotIsEven, insetBoxOn, isBoxed, joinBoxes, frameOut, itemPad, typeAir, LABEL_AIR, WORDS_EDGE, catchLine, barGeometry, mediaGeometry, labelGeometry, BOX_PAD_X, BOX_PAD_Y } from '../assets/js/plateparts.js';
+import { tileMiddle, commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName, valuesRows, countKeysOf, insetFrame, textFrame, pageMargin, PAGE_EDGES, kidEdges, cellCorners, boxCorners, cornersInside, roundPath, rimPath, paperPath, frameSides, insetContent, paperOf, paperUnder, contrastOf, blockPlotInner, plotEvenSize, plotIsEven, insetBoxOn, isBoxed, joinBoxes, frameOut, itemPad, typeAir, LABEL_AIR, WORDS_EDGE, catchLine, barGeometry, mediaGeometry, labelGeometry, BOX_PAD_X, BOX_PAD_Y } from '../assets/js/plateparts.js';
 
 let failed = 0;
 function check(b, what) {
@@ -166,6 +166,17 @@ reads(hebRows(['range:parts', 'mean:L', 'A/B', 'B/M']), ['L 40 – 60 µm', 'N =
 reads(hebRows([], heb, ['mean']), [...AVERAGES, `~ ${RATIOS}`], 'a line of every text unticked takes all of its own along');
 reads(hebRows(['range:parts'], heb.slice(0, 1)), ['L 40 µm', 'A 6 · M 4 · B 9 µm', '~ A/M ≈ 1,5 · A/B ≈ 0,67 · B/M ≈ 2,25'], 'a single cystidium: its values, without the sign of an average');
 check(hebRows([...CYSTID_SHOWS.range, ...CYSTID_SHOWS.mean], heb, ['range', 'mean']).length === 0, 'nothing ticked, nothing said');
+
+console.log('\nThe middle of a details tile (01.01.2027)');
+{
+    const mm = 10, H = 8.89 * mm, info = { pt: 11 }, em = 11 * .3528 * mm, line = 1.3 * em, air = typeAir(1.3);
+    const top = tileMiddle(info, H, line, mm), over = top + air.t * em, under = H - top - line + air.b * em;
+    check(Math.abs(over - under) < .01 && Math.abs(over - 3.05 * mm) < .1, `as much paper over the capitals as under the feet: ${(over / mm).toFixed(2)} and ${(under / mm).toFixed(2)} mm`);
+    check(tileMiddle(info, 3 * mm, line, mm) === 0, 'words higher than their tile begin at its top');
+    // Two pixels to the millimetre: the margins' lines lie two pixels either side of the middle and used to take it in turns.
+    const lines = [{ at: 0, rim: true }, { at: 4.2 }, { at: 6.4, near: 0, mid: true }, { at: 8.4 }];
+    check([2.5, 4.2, 5, 6.4, 8.4, 12].every(v => catchLine(v, lines, 6, 3)?.mid) && catchLine(1, lines, 6, 3).rim, 'in a low tile the middle goes before the margins beside it, the edge stays');
+}
 
 console.log('\nThe frame inside its box (01.01.2027)');
 const MM = 10, fine = { gutter: .6, gutterColor: '#000000' }, same = (a, b) => Math.abs(a - b) < 1e-9;

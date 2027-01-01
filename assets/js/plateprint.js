@@ -67,7 +67,7 @@ import {
     notePtOf, PT_MM, LINE_ITEM, LINE_TILE, insetFrame, textFrame, frameSides, insetContent, insetBoxOn, isBoxed, joinBoxes, paperPath, rimPath, itemPad, PAGE_FONT,
     pageMargin, PAGE_EDGES, kidEdges, cellCorners, boxCorners, cornersInside, roundPath,
     loadForDone, developImage, lacksPatch, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, creditGeometry, pictureCredit, rowMediaLabel, rowLabel, drawMedia, detailsRows,
-    rowsFor, valuesRows, keyingRows, blockPlotInner, paperOf, paperUnder, plotGroundRect, plotGroundOpacity, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, writeOnCanvas, rowWriting,
+    rowsFor, valuesRows, keyingRows, blockPlotInner, paperOf, paperUnder, plotGroundRect, plotGroundOpacity, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, tileMiddle, TYPE_FOOT, writeOnCanvas, rowWriting,
     DETAIL_ICONS, EDGE_MM, softRect, softOnCanvas, plotSoft, softStrength,
 } from './plateparts.js';
 import { icon } from './icons.js';
@@ -777,7 +777,8 @@ function rowWidth(g, row, px) {
     return w;
 }
 
-function drawRow(g, row, x, yMiddle, px) {
+/** `foot`: how far below yMiddle the words are set — 0 with the canvas' own middle, TYPE_FOOT where they stand on their foot (detailsTile). */
+function drawRow(g, row, x, yMiddle, px, foot = 0) {
     let at = x;
     for (const run of row) {
         if (run.swatch) {
@@ -801,7 +802,7 @@ function drawRow(g, row, x, yMiddle, px) {
             continue;
         }
         g.font = fontOf(run, px);
-        g.fillText(run.s, at, yMiddle);
+        g.fillText(run.s, at, yMiddle + foot);
         at += g.measureText(run.s).width;
     }
 }
@@ -915,12 +916,21 @@ function detailsTile(g, d, values, box, mm) {
     const lines = detailsRows(d, values).flatMap(row => wrap(g, row, px, at.width)
         .map((line, i) => (i === 0 && row.gap ? Object.assign(line, { gap: row.gap }) : line)));
     g.fillStyle = paper.ink;
+    /* WORDS IN THE MIDDLE ARE SET ON THEIR FOOT (01.01.2027): the canvas'
+       „middle" is each browser's own idea of it — in Chrome it puts 11 pt a
+       quarter of a millimetre higher than the page shows them, and in a
+       footer of 9 mm that is no middle any more. */
+    const first = d.mid ? tileMiddle(d, box.h, lines.reduce((s, row) => s + ((row.gap ?? 0) + 1) * lh, 0), mm) : at.top;
+    const foot = d.mid ? TYPE_FOOT * px : 0;
+    g.save();
+    if (d.mid) g.textBaseline = 'alphabetic';
     let top = 0;
     for (const row of lines) {
         top += (row.gap ?? 0) * lh;
-        drawRow(g, row, box.x + at.left, box.y + at.top + top + lh / 2, px);
+        drawRow(g, row, box.x + at.left, box.y + first + top + lh / 2, px, foot);
         top += lh;
     }
+    g.restore();
 }
 
 /** A row of runs broken into lines no wider than `width`, at the spaces. */

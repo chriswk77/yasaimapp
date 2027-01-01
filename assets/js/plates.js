@@ -48,7 +48,7 @@ import {
     detailLabels, DETAIL_GAP, notePtOf, PT_MM, LINE_ITEM, LINE_TILE, insetFrame, textFrame, frameSides, insetContent, insetBoxOn, isBoxed, joinBoxes, paperPath, rimPath, pageEdgeOf, itemPad,
     pageMargin, PAGE_EDGES, kidEdges, cellCorners, boxCorners, cornersInside, roundPath, typeAir, LABEL_AIR, TILE_PAD, clamp, esc,
     load, loadAnew, loadFor, picView, pictureOf, measureBack, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, creditOf, creditGeometry, pictureCredit, rowCredit, pictureMarks, rowMediaLabel, rowLabelSubs, rowLabel, rowWord, drawMedia, detailsHtml,
-    ROW_AIR_MIN_CROP, labelShortens, seriesHeld, partsOf, cropsOf, countsOf, countKeysOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, cystidShown, keyingRows, blockPlotInner, plotEvenSize, plotIsEven, paperOf, paperUnder, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, ROW_PAD_THIN, EDGE_MM, WORDS_EDGE, catchLine,
+    ROW_AIR_MIN_CROP, labelShortens, seriesHeld, partsOf, cropsOf, countsOf, countKeysOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, cystidShown, keyingRows, blockPlotInner, plotEvenSize, plotIsEven, paperOf, paperUnder, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, tileMiddle, ROW_PAD_THIN, EDGE_MM, WORDS_EDGE, catchLine,
     inkFor, softRect, softWanted, softStrength, writeOnCanvas, rowWriting, SOFT_FEATHER, SOFT_FEATHER_Y, SOFT_BLUR,
 } from './plateparts.js';
 import { valueLines, CROP_LAYER, cropBlock, cystidStacked, CYSTID_SHOWS } from './measurestats.js';
@@ -2926,6 +2926,8 @@ export function mountPlates(host) {
                 fontSize: cell.info.pt * PT_MM * ctx.mm + 'px', lineHeight: LINE_TILE,
                 left: at.left + 'px', top: at.top + 'px', width: at.width + 'px',
             });
+            // Only now are the words as high as they will be: they wrap at that width.
+            if (cell.info.mid) words.style.top = tileMiddle(cell.info, H, sizeOf(words).h, ctx.mm) + 'px';
         }
 
         // THE BAR — plateparts.js measures it, the printed page draws the same.
@@ -3471,14 +3473,14 @@ export function mountPlates(host) {
             node.setPointerCapture(e.pointerId);
             const box = node.closest('.plate-cell');
             const W = box.clientWidth, H = box.clientHeight;
-            // A tile's words that never moved stand at its padding — start from there.
-            if (pos.x == null || pos.y == null) {
-                const at = tileTextAt(pos, W, H, ctxNow().mm);
-                pos.x = at.left / W;
-                pos.y = at.top / H;
-            }
-            const sx = e.clientX, sy = e.clientY, x0 = pos.x, y0 = pos.y;
-            const snap = snapMove(node, box, W, H);
+            /* A tile's words start from where they stand — at its padding or in
+               its middle, where nobody moved them yet. WRITTEN DOWN ONLY ONCE
+               THEY MOVE: a mere click on them used to fix the place, and a
+               page that looks the same counted as changed. */
+            const tile = item === null, stood = pos.mid;
+            const sx = e.clientX, sy = e.clientY;
+            const x0 = tile ? parseFloat(node.style.left) / W : pos.x, y0 = tile ? parseFloat(node.style.top) / H : pos.y;
+            const snap = snapMove(node, box, W, H, tile ? pos : null);
             let moved = false;
             const move = (ev) => {
                 moved = true;
@@ -3490,11 +3492,13 @@ export function mountPlates(host) {
                 const most = farthest(pos, node, W, H);
                 pos.x = clamp(at.x / W, 0, most.x);
                 pos.y = clamp(at.y / H, 0, most.y);
+                if (tile) pos.mid = at.mid;
                 layoutCell(box, ctxNow());
             };
             const up = () => {
                 node.removeEventListener('pointermove', move);
                 node.removeEventListener('pointerup', up);
+                if (moved && tile && pos.mid !== stood) panelFill();   // its tick
                 if (moved) saveSync(); else select(cell, item);
             };
             node.addEventListener('pointermove', move);
@@ -3608,18 +3612,31 @@ export function mountPlates(host) {
      * beyond, whatever the zoom. The pointer is followed from where the
      * press began, so pulling on past the margin reaches the edge itself
      * and the corner — the clamp still holds it there.
-     * Returns (x, y) → {x, y}, the node's top left in the cell's pixels.
+     * Returns (x, y) → {x, y, mid}, the node's top left in the cell's pixels.
+     *
+     * A TILE'S OWN WORDS (`tile`, its details) HAVE A MIDDLE, AND IT GOES
+     * BEFORE THE MARGINS (01.01.2027: „dass die Schrift einmal oben, einmal
+     * unten einrastet, weil dort die Abstände sehr eng beieinander liegen").
+     * In a footer at its smallest the upper margin's line and the lower one's
+     * lie a millimetre either side of it: the words hopped between the two
+     * and never stood in between. As the nearest neighbour (`near`) it takes
+     * the place of whatever lies that close; zoomed in, or in a higher tile,
+     * the margins catch again.
      */
-    function snapMove(node, box, W, H) {
-        const others = othersIn(node, box), seen = seenIn(node.item, ctxNow().mm);
+    function snapMove(node, box, W, H, tile = null) {
+        const others = othersIn(node, box), mm = ctxNow().mm, air = typeAir(LINE_TILE);
+        const seen = tile ? { t: air.t * tile.pt * PT_MM * mm, b: air.b * tile.pt * PT_MM * mm } : seenIn(node.item, mm);
         const less = (lines, d) => lines.map(l => ({ ...l, at: l.at - d }));
         return (x, y) => {
             // Asked each time: a keying way's width follows its place (layoutCell).
             const { w, h: whole } = sizeOf(node), h = whole - seen.t - seen.b, top = y + seen.t;
             const on = snapLines({ l: x, t: top, r: x + w, b: top + h }, others, W, H, node.item);
+            if (tile) on.t.push({ at: (H - h) / 2, near: 0, mid: true });
+            const caught = catchLine(top, [...on.t, ...less(on.b, h)], SNAP_PX, TWIN_PX);
             return {
                 x: snapTo(x, [...on.l, ...less(on.r, w)]),
-                y: snapTo(top, [...on.t, ...less(on.b, h)]) - seen.t,
+                y: (caught?.at ?? top) - seen.t,
+                mid: caught?.mid === true,
             };
         };
     }
@@ -4313,7 +4330,12 @@ export function mountPlates(host) {
     /** The cell a drop makes — a picture, a block, the details or a values
      *  text on paper. Null for what is no drop. */
     function freshFrom(data) {
-        if (data === 'info') return { fresh: cellNew(null, { info: presetCopy('info') }) };
+        if (data === 'info') {
+            // One line stands in the middle of its tile from the start (tileMiddle), a list at the top.
+            const info = presetCopy('info');
+            if (info.flow === 'one') info.mid = true;
+            return { fresh: cellNew(null, { info }) };
+        }
         if (data.startsWith('values:') || data.startsWith('keying:')) {
             const item = Object.assign(presetCopy(data), { x: .05, y: .05 });
             return { fresh: cellNew(null, { items: [item] }) };
@@ -5331,6 +5353,21 @@ export function mountPlates(host) {
         };
 
         if (kind === 'info') {
+            /* FIRST (01.01.2027: „die Anordnung sollte ganz oben stehen als
+               erstes") — one line or a list decides what the field is, and
+               under fifteen ticks one had to scroll for it. */
+            selBox.append(choiceLine(t('Anordnung'),
+                [['lines', t('untereinander')], ['one', t('in einer Zeile')]], d.flow, v => {
+                    d.flow = v;
+                    // A tile whose words nobody has placed yet starts as a fresh one of that kind would (freshFrom).
+                    if (!item && !draft && d.y == null) d.mid = v === 'one';
+                }));
+            // Of a tile alone: words on a picture stand where they were put, and a pulled box has its nine places (itemPlaceControl).
+            if (!item && !draft) {
+                const mid = switchQuestion(t('Mittig in der Höhe'), d.mid === true, on => { d.mid = on; });
+                mid.title = t('Der Text steht genau in der Mitte zwischen dem oberen und dem unteren Rand der Kachel.');
+                selBox.append(mid);
+            }
             detailTicks(d);
             /* THREE ANSWERS since 09.11.2026 („eine dritte Option
                … Symbole"): the word, the sign (plateparts.js, DETAIL_ICONS),
@@ -5340,8 +5377,6 @@ export function mountPlates(host) {
                 [['1', t('Bezeichnung')], ['icons', t('Symbol')], ['0', t('nichts')]],
                 d.labels === 'icons' ? 'icons' : d.labels ? '1' : '0',
                 v => { d.labels = v === 'icons' ? 'icons' : v === '1'; }));
-            selBox.append(choiceLine(t('Anordnung'),
-                [['lines', t('untereinander')], ['one', t('in einer Zeile')]], d.flow, v => { d.flow = v; }));
         }
         /* A KEYING WAY: what of it, and under which name (plateparts.js,
            keyingRows). Written and confirmed in Bestimmung; here only shown. */
