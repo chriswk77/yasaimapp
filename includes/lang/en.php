@@ -10955,8 +10955,8 @@ return [
         => 'Publish the plate',
     'Nicht veröffentlicht'
         => 'Not published',
-    'Wartet auf Einverständnis'
-        => 'Waiting for consent',
+    'Angehakt, aber noch nicht zu sehen'
+        => 'Ticked, but not to be seen yet',
     'Auf %s zeigen?'
         => 'Show on %s?',
     'der öffentlichen Seite'

@@ -6949,7 +6949,7 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
 .finds-fund-actions :is(#d-center, #d-delete) { color: var(--text-quiet); }
 /* THE FIND ON THE PUBLIC SITE (pages/finds.php, findpublish.js): the
    button says the state, its globe in the meaning colour — green where the
-   find is out, orange where it waits for somebody's consent, quiet where
+   find is out, orange where something keeps it off, quiet where
    it is not published. The menu hangs under it like the plate window's
    Export menu, wide enough for a name and the addition. */
 .finds-publish { position: relative; display: flex; }
@@ -6978,7 +6978,22 @@ body:has(#finds-fund:not([hidden])) .header-bar { display: none; }
 .finds-publish-state { margin: 0; font-size: .85rem; color: var(--text-quiet); }
 .finds-publish-state:empty { display: none; }
 /* Inside a find book's block it is an answer like the others — indented with them. */
-.field.question > .finds-publish-state { margin-left: 1.6rem; }
+.field.question > .finds-publish-state { margin: .2rem 0 .3rem 1.6rem; }
+/* What keeps the plate off, in the colour of the globe above (findpublish.js). */
+.finds-publish-state.is-blocked {
+    display: flex;
+    gap: .5rem;
+    align-items: flex-start;
+    padding: .5rem .65rem;
+    border: 1px solid var(--warn);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--warn) 10%, transparent);
+    /* Orange, a quarter of the way to the text: pure --warn reached 3.5 to 1
+       on its own tint in the light themes, too pale for a sentence. */
+    color: color-mix(in srgb, var(--warn) 74%, var(--text));
+    font-weight: 600;
+}
+.finds-publish-state.is-blocked .icon { flex: none; margin-top: .15em; color: var(--warn); }
 #finds-publish-books > .field + .field { margin-top: .9rem; }
 @media (hover: hover) {
     .finds-fund-actions #d-center:hover { background: var(--show); color: #fff; box-shadow: none; }
@@ -8035,7 +8050,11 @@ button.finds-face-row-text { cursor: pointer; }
        three buttons the name was cut to „B…" and the facts stood a word
        per line in the sliver left. */
     .finds-fund-bar > .finds-fund-heading { order: 5; flex-basis: 100%; }
-    .finds-fund-bar > .finds-fund-actions { margin-left: auto; }
+    .finds-fund-bar > .finds-fund-actions { margin-left: auto; position: relative; }
+    /* THE GLOBE'S MENU HANGS FROM THE WHOLE ROW HERE (01.01.2027, looked at in
+       a phone's width): the globe stands in the middle of it, and a menu
+       ending at the globe's right edge had its first half off the screen. */
+    .finds-publish { position: static; }
     .finds-fund-body { flex-direction: column; }
     .finds-tabs { flex-wrap: wrap; }
     /* SEVEN TABS IN TWO ROWS, NOT FOUR (27.11.2026, with „Fundpunkt" and

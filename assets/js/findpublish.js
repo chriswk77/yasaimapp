@@ -17,7 +17,8 @@
    a CC licence cannot be taken back, everybody fetches the open copy.
 
    The globe's colour sums it up: green where some book shows the plate,
-   orange where one is ticked but waits for a consent. Every change goes to
+   orange where one is ticked but cannot be seen yet, for whatever reason;
+   the reason stands in an orange box right under the tick. Every change goes to
    the server at once (plates.php) and is answered with a toast; the server
    refuses a release while a photographer is unconfirmed, and the menu goes
    back to what is true. A find book takes it up on its next round. */
@@ -26,6 +27,7 @@ import { request } from './api.js';
 import { toast } from './toast.js';
 import { t } from './i18n.js';
 import { personName } from './names.js';
+import { icon } from './icons.js';
 
 const box = document.getElementById('finds-publish');
 const toggle = document.getElementById('finds-publish-toggle');
@@ -88,7 +90,7 @@ export async function publishFind(id) {
     box.hidden = false;
 }
 
-/** The sum over all books: null (nowhere), 'waiting' (ticked, a consent missing) or 'shown'. */
+/** The sum over all books: null (nowhere), 'waiting' (ticked, but something keeps it off) or 'shown'. */
 function summary() {
     if (kept && state.books.some(b => b.shown && !b.refusal)) return 'shown';
     return state.books.some(b => b.published) ? 'waiting' : null;
@@ -96,7 +98,7 @@ function summary() {
 
 function draw() {
     const sum = summary();
-    const word = sum === 'shown' ? t('Veröffentlicht') : sum === 'waiting' ? t('Wartet auf Einverständnis') : t('Nicht veröffentlicht');
+    const word = sum === 'shown' ? t('Veröffentlicht') : sum === 'waiting' ? t('Angehakt, aber noch nicht zu sehen') : t('Nicht veröffentlicht');
     // No word on the button — the globe's colour says it, the tooltip in words.
     toggle.classList.toggle('is-published', sum === 'shown');
     toggle.classList.toggle('is-waiting', sum === 'waiting');
@@ -135,7 +137,14 @@ function drawBook(b) {
     const licence = document.createElement('p');
     licence.className = 'hint-text small';
     licence.textContent = t('Lizenz %s: %s', b.licence.name, licenceWords(b.licence.code));
-    set.append(legend, row, licence);
+    /* WHAT KEEPS IT OFF STANDS IN A BOX OF ITS OWN, DIRECTLY UNDER THE TICK
+       (01.01.2027: „das, was quasi der Fehler ist, sollte dann auch in
+       orange dastehen. In einem eigenen Kästchen"). It was the last line of
+       the block, as small and grey as the licence above it. */
+    const line = document.createElement('p');
+    line.className = 'finds-publish-state';
+    line.setAttribute('aria-live', 'polite');
+    set.append(legend, row, line, licence);
 
     // Every other photographer, his consent for THIS book.
     const consent = [];
@@ -168,16 +177,19 @@ function drawBook(b) {
     }
 
     const waiting = state.others.filter(o => !b.cleared.includes(o.id)).map(o => personName(o.name));
-    const line = document.createElement('p');
-    line.className = 'finds-publish-state';
-    line.setAttribute('aria-live', 'polite');
-    line.textContent = !b.published ? ''
+    const reason = !b.published ? ''
         : waiting.length ? t('Noch nicht zu sehen: %s muss erst einverstanden sein.', waiting.join(', '))
         : !cloud ? t('Noch nicht zu sehen: Die Homepage holt die Tafel als Bild aus deiner Cloud. Dafür brauchst du eine verbundene Cloud.')
         : !kept ? t('Noch nicht zu sehen: Die Tafel liegt noch nicht als Bild in deiner Cloud. Öffne sie einmal unter „Tafeln“, dann wird sie dort abgelegt.')
-        : b.refusal ? b.refusal
-        : t('Veröffentlicht. Die Homepage zeigt es nach ihrem nächsten Abholen.');
-    set.append(line);
+        : b.refusal ?? '';
+    if (reason) {
+        line.classList.add('is-blocked');
+        const words = document.createElement('span');
+        words.textContent = reason;
+        line.append(icon('warning'), words);
+    } else if (b.published) {
+        line.textContent = t('Veröffentlicht. Die Homepage zeigt es nach ihrem nächsten Abholen.');
+    }
     return set;
 }
 

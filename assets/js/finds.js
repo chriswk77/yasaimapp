@@ -1339,7 +1339,7 @@ const quiet = (text) => '<span class="finds-quiet">' + esc(text) + '</span>';
 
    The server sends `publish` only to an account that has a find book
    (finds.php), so nobody else sees a mark that would mean nothing. */
-const PUBLISH_WORDS = { shown: () => t('Veröffentlicht'), waiting: () => t('Wartet auf Einverständnis') };
+const PUBLISH_WORDS = { shown: () => t('Veröffentlicht'), waiting: () => t('Angehakt, aber noch nicht zu sehen') };
 function publishMark(f) {
     const words = PUBLISH_WORDS[f.publish];
     if (!words) return '';
