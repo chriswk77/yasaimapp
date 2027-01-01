@@ -295,6 +295,11 @@ function publication_plan(PDO $pdo, array $book): array
             continue;
         }
         $point = $points[(int) $plate['point_id']];
+        if ($state['gone']) {
+            $notes[] = sprintf('%s „%s": Auf der Tafel ist ein Foto, das nicht mehr bei diesem Fund liegt. Nimm es in der Tafel heraus.',
+                publication_find_label($point), trim((string) $point['title']));
+            continue;
+        }
         if (!$here['shown']) {
             $waiting = array_map(static fn(array $o): string => $o['name'],
                 array_filter($state['others'], static fn(array $o): bool => !in_array($o['id'], $here['cleared'], true)));
@@ -667,6 +672,9 @@ function publication_find_verdict(PDO $pdo, array $book, array $plate): ?string
     // The plan reads the book owner's own finds only — a plate on a find somebody else holds stays out.
     if ((int) $p['user_id'] !== (int) $plate['user_id']) {
         return t('Noch nicht zu sehen: Deine Homepage zeigt nur Funde, die in deiner eigenen Liste liegen. Dieser Fund gehört jemand anderem.');
+    }
+    if (plate_picture_gone($pdo, $plate)) {
+        return t('Noch nicht zu sehen: Auf der Tafel ist ein Foto, das nicht mehr bei diesem Fund liegt. Öffne die Tafel und nimm das Foto heraus, oder setze ein anderes ein.');
     }
     $basis = publication_find_basis($p);
     return match (publication_find_refusal($basis, $book['settings'])) {

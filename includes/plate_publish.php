@@ -33,6 +33,15 @@
  * layer (plateparts.js rowsFor) — so those count too. A plot or a values
  * text shows numbers, not pictures, and counts for nobody.
  *
+ * A PICTURE GONE FROM THE FIND HOLDS THE PLATE BACK (01.01.2027,
+ * plate_picture_gone). Until then a friend's picture whose row was deleted
+ * counted for nobody: the plate asked for no consent any more and lost his
+ * name, while its finished page in the cloud still showed the photo. What
+ * cannot be told from here is whose picture it was, so the rule holds for
+ * every one — as the editor already refuses to keep a page with a picture
+ * missing. Not seen are the cutouts of a deleted picture in a ROW: a row
+ * names its layer, not its pictures.
+ *
  * ONLY WHO HAS A FIND BOOK SEES ANY OF THIS (publication_site_label): to
  * an account without one the columns mean nothing.
  */
@@ -138,9 +147,24 @@ function plate_photographers(PDO $pdo, array $plate): array
 }
 
 /**
+ * Whether a plate names a picture its find no longer holds — deleted, moved
+ * to another find, or gone with a friend when the friendship ended. Saving
+ * the plate drops such a picture from its layout (plates.php, plate_clean)
+ * and draws the page anew; that is the way back.
+ */
+function plate_picture_gone(PDO $pdo, array $plate): bool
+{
+    require_once __DIR__ . '/plates.php';
+    $layout = json_decode((string) $plate['layout'], true);
+    $named = is_array($layout) ? plate_layout_sources($layout)['keys'] : [];
+    return $named !== [] && array_diff_key($named, plate_pictures($pdo, (int) $plate['point_id'])) !== [];
+}
+
+/**
  * Where a plate stands: released or not, its licence and addition, and
  * every other photographer with whether he is cleared. `shown` says
- * whether the site may show it now — released AND everybody cleared.
+ * whether the site may show it now — released, everybody cleared, and no
+ * picture gone from the find (plate_picture_gone).
  * Before migration 0201 every plate counts as released, so only the
  * pictures of others can keep one off.
  *
@@ -171,7 +195,7 @@ function plate_publish_state(PDO $pdo, array $plate): array
         'note'        => (string) ($ready ? ($plate['licence_note'] ?? '') : ''),
         'others'      => $others,
         'credit'      => $credit,
-        'shown'       => $published && $allCleared,
+        'shown'       => $published && $allCleared && !plate_picture_gone($pdo, $plate),
     ];
 }
 

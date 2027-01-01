@@ -612,7 +612,8 @@ function find_book_licence_tighter(string $from, string $to): bool
  * which other photographers agreed to THIS book, whether it shows there,
  * and the licence it carries there. The addition (`note`) is the plate's.
  *
- * @return array{note: string, others: list<array{id: int, name: string, full: string}>, credit: list<string>, books: list<array{id: int, site: string, published: bool, cleared: list<int>, shown: bool, licence: array}>}
+ * @return array{note: string, others: list<array{id: int, name: string, full: string}>, credit: list<string>, gone: bool, books: list<array{id: int, site: string, published: bool, cleared: list<int>, shown: bool, licence: array}>}
+ *         gone: a picture on it is no longer at the find, so no book shows it (plate_picture_gone)
  */
 function find_book_plate_state(PDO $pdo, array $plate): array
 {
@@ -638,6 +639,7 @@ function find_book_plate_state(PDO $pdo, array $plate): array
     } elseif (($plate['published_at'] ?? null) !== null) {
         $rows[0] = array_map('intval', json_decode((string) ($plate['cleared_users'] ?? ''), true) ?: []);
     }
+    $gone = plate_picture_gone($pdo, $plate);
     $books = [];
     foreach (find_books_of($pdo, $maker) as $book) {
         $published = array_key_exists($book['id'], $rows);
@@ -647,7 +649,7 @@ function find_book_plate_state(PDO $pdo, array $plate): array
             'site'      => publication_host($book['site_url']),
             'published' => $published,
             'cleared'   => $cleared,
-            'shown'     => $published && count($cleared) === count($others),
+            'shown'     => $published && !$gone && count($cleared) === count($others),
             'licence'   => find_book_licence($pdo, $book),
         ];
     }
@@ -655,6 +657,7 @@ function find_book_plate_state(PDO $pdo, array $plate): array
         'note'   => (string) ($plate['licence_note'] ?? ''),
         'others' => array_values($others),
         'credit' => $credit,
+        'gone'   => $gone,
         'books'  => $books,
     ];
 }
