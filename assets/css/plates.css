@@ -965,10 +965,14 @@
     font-weight: 700;
     white-space: nowrap;
 }
-/* The line a tile's words hold on to while they are moved (plates.js, snapTile): under them, in the same green. */
+/* The lines something stands on while it is moved or sized (plates.js, guidesAt), in the same green: under a
+   tile's own words, over all that lies on a picture — and there wider and with a light hair beside them, or green on moss is lost. */
 .plate-guide { position: absolute; background: var(--ok); pointer-events: none; }
-.plate-guide.is-across { left: 0; right: 0; height: 1px; margin-top: -.5px; }
-.plate-guide.is-upright { top: 0; bottom: 0; width: 1px; margin-left: -.5px; }
+.plate-guide.is-across { left: 0; right: 0; height: 1px; }
+.plate-guide.is-upright { top: 0; bottom: 0; width: 1px; }
+.plate-clip > .plate-guide { z-index: 4; box-shadow: 0 0 0 1px rgba(255, 255, 255, .6); }
+.plate-clip > .plate-guide.is-across { height: 2px; }
+.plate-clip > .plate-guide.is-upright { width: 2px; }
 .plate-details-tile:has(> .plate-guide) > .plate-details-text { z-index: 1; }
 /* An inset wears its frame around itself already. */
 .plate-inset > .plate-even-mark { outline: none; }

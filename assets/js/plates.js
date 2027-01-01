@@ -3248,12 +3248,14 @@ export function mountPlates(host) {
             item.x = clamp(place(sx, start.bx, start.w, w), 0, 1 - w);
             item.y = clamp(place(sy, start.by, start.h, h), 0, 1 - h);
             layoutCell(host, ctxNow());
+            guidesDraw(wrap, at.guides(item));
             if (even) evenMark(wrap, !!wrap.querySelector(':scope > .plate-cell.is-even'));
         };
         const up = () => {
             grip.removeEventListener('pointermove', move);
             grip.removeEventListener('pointerup', up);
             if (even) evenMark(wrap, false);
+            guidesDraw(wrap, []);
             saveSync();
         };
         grip.addEventListener('pointermove', move);
@@ -3436,10 +3438,12 @@ export function mountPlates(host) {
                 item.h = (y0 + h0 - top) / H;
             }
             layoutCell(host, ctxNow());
+            guidesDraw(node, now.guides(item));
         };
         const up = () => {
             grip.removeEventListener('pointermove', move);
             grip.removeEventListener('pointerup', up);
+            guidesDraw(node, []);
             saveSync();
             panelSync();
         };
@@ -3496,12 +3500,12 @@ export function mountPlates(host) {
                 pos.y = clamp(at.y / H, 0, most.y);
                 if (tile) pos.mid = at.mid;
                 layoutCell(box, ctxNow());
-                if (tile) guidesDraw(node.parentElement, at.guides);
+                guidesDraw(node, at.guides(pos.x * W, pos.y * H));
             };
             const up = () => {
                 node.removeEventListener('pointermove', move);
                 node.removeEventListener('pointerup', up);
-                if (tile) guidesDraw(node.parentElement, []);
+                guidesDraw(node, []);
                 if (moved && tile && pos.mid !== stood) panelFill();   // its tick
                 if (moved) saveSync(); else select(cell, item);
             };
@@ -3625,7 +3629,8 @@ export function mountPlates(host) {
      * beyond, whatever the zoom. The pointer is followed from where the
      * press began, so pulling on past the margin reaches the edge itself
      * and the corner — the clamp still holds it there.
-     * Returns (x, y) → {x, y}, the node's top left in the cell's pixels.
+     * Returns (x, y) → {x, y, guides}, the node's top left in the cell's
+     * pixels; guides(x, y): the lines it stands on there (guidesDraw).
      *
      * A KEYING WAY'S WIDTH FOLLOWS ITS PLACE (layoutCell): it takes what is
      * left up to the margin. Its right side then IS the margin wherever it
@@ -3645,6 +3650,7 @@ export function mountPlates(host) {
             return {
                 x: snapTo(x, [...on.l, ...less(right, w)]),
                 y: snapTo(top, [...on.t, ...less(on.b, h)]) - seen.t,
+                guides: (px, py) => guidesAt({ ...on, r: right }, { l: px, t: py + seen.t, r: px + w, b: py + seen.t + h }),
             };
         };
     }
@@ -3670,10 +3676,9 @@ export function mountPlates(host) {
      *   BETWEEN THE MARGINS: a line that fits stops there instead of
      *   breaking in two on the right, and below when its feet meet the
      *   edge. Words that stood beyond before they were taken may stay so far.
-     *   AND SEEN: `guides` are the lines they stand on, drawn green under
-     *   them while the hand is down (guidesDraw).
+     *   AND SEEN: a green line says where they stand (guidesDraw).
      *
-     * Returns (x, y) → {x, y, mid, guides}, in the cell's pixels.
+     * Returns (x, y) → {x, y, mid, guides}, as snapMove does.
      */
     function snapTile(node, box, W, H, info) {
         const others = othersIn(node, box), mm = ctxNow().mm, rim = W - EDGE_MM * mm, em = info.pt * PT_MM * mm;
@@ -3695,21 +3700,45 @@ export function mountPlates(host) {
                 x: left,
                 y: clamp((heldY?.at ?? top) - seen.t, 0, Math.max(0, y0, H - size.h + seen.b)),
                 mid: heldY?.mid === true,
-                guides: [
+                guides: () => [
                     ...(side ? [{ left: side.at + (side.far ?? 0) }] : []),
                     ...(heldY ? [{ top: heldY.mid ? H / 2 : heldY.at + (heldY.far ?? 0) }] : []),
                 ],
             };
         };
     }
-    /** The lines a tile's words hold on to, drawn in it under them; none, and they go. Chrome, never part of the page. */
-    function guidesDraw(tile, guides) {
-        tile.querySelectorAll(':scope > .plate-guide').forEach(n => n.remove());
+    /**
+     * A GREEN LINE SAYS WHERE SOMETHING CAUGHT (01.01.2027: „Der Text rastet
+     * ständig irgendwo ein. Ich habe keine Ahnung, wo", first for a footer's
+     * words, then „bau die grüne Linie auch dort ein" for texts, values and
+     * insets). While the hand is down, every line the moved thing stands on
+     * runs across its cell: ALL of them and not only the one that caught —
+     * a photo pulled to another's place and size shows both sides in line.
+     * Read off the place it came to, after every bound, so the line never
+     * says more than what one sees. IT RUNS OUTSIDE THE THING, along its
+     * edge (`before`: on its near side), and of two that close in a small
+     * text only its foot's is drawn — or they cover the very words one is
+     * putting into line. Chrome, never part of the page.
+     */
+    function guidesAt(on, at, sides = ['l', 'r', 't', 'b']) {
+        const caught = Object.fromEntries(sides.map(side => [side, on[side].find(l => Math.abs(l.at - at[side]) < .5)?.at]));
+        if (caught.b - caught.t < CLEAR_PX) delete caught.t;
+        if (caught.r - caught.l < CLEAR_PX) delete caught.r;
+        return Object.entries(caught).filter(([, v]) => v !== undefined)
+            .map(([side, v]) => ({ [side === 'l' || side === 'r' ? 'left' : 'top']: v, before: side === 'l' || side === 't' }));
+    }
+    /** Draw them in whatever holds `node`: over all that lies on a picture, under a tile's own words. None, and they go. */
+    function guidesDraw(node, guides) {
+        const into = node.parentElement;
+        into.querySelectorAll(':scope > .plate-guide').forEach(n => n.remove());
         for (const at of guides) {
             const line = document.createElement('div');
-            line.className = 'plate-guide ' + (at.left != null ? 'is-upright' : 'is-across');
-            line.style[at.left != null ? 'left' : 'top'] = (at.left ?? at.top) + 'px';
-            tile.append(line);
+            const upright = at.left != null, v = at.left ?? at.top;
+            line.className = 'plate-guide ' + (upright ? 'is-upright' : 'is-across');
+            // A tile's own lines are a pixel on the place itself; beside a thing two, and at the cell's edge inside it.
+            line.style[upright ? 'left' : 'top'] = (at.before === undefined ? v - .5
+                : clamp(v - (at.before ? 2 : 0), 0, (upright ? into.clientWidth : into.clientHeight) - 2)) + 'px';
+            into.append(line);
         }
     }
     /**
@@ -3727,14 +3756,16 @@ export function mountPlates(host) {
      *
      * Weak as the moving: within SNAP_PX, and it lets go beyond.
      * Returns ({l, t, r, b}, sx, sy) → the box with its pulled sides caught,
-     * in the cell's pixels.
+     * in the cell's pixels, and guides(item): the lines those sides stand on
+     * once the item has its size (guidesDraw).
      */
     function snapResize(node, box, W, H) {
         const others = othersIn(node, box);
         return (at, sx, sy) => {
             const out = { ...at }, on = snapLines(at, others, W, H, node.item);
             // [the pulled side, the one that stays]
-            for (const [side, held] of [sx > 0 ? ['r', 'l'] : sx < 0 ? ['l', 'r'] : null, sy > 0 ? ['b', 't'] : sy < 0 ? ['t', 'b'] : null].filter(Boolean)) {
+            const pulled = [sx > 0 ? ['r', 'l'] : sx < 0 ? ['l', 'r'] : null, sy > 0 ? ['b', 't'] : sy < 0 ? ['t', 'b'] : null].filter(Boolean);
+            for (const [side, held] of pulled) {
                 const places = on[side];
                 for (const o of others) {
                     const near = awayFrom(at, o, side === 'l' || side === 'r' ? 'y' : 'x');
@@ -3742,6 +3773,7 @@ export function mountPlates(host) {
                 }
                 out[side] = snapTo(at[side], places);
             }
+            out.guides = (item) => guidesAt(on, { l: item.x * W, t: item.y * H, r: (item.x + item.w) * W, b: (item.y + item.h) * H }, pulled.map(([side]) => side));
             return out;
         };
     }
