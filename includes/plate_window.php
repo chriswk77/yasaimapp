@@ -190,8 +190,9 @@ function plate_window_render(): void
                     <fieldset class="field question plate-swatch-group plate-radio-line" id="plate-corner-edge" hidden>
                         <legend class="plate-question"><?= h(t('Am Blattrand')) ?></legend>
                         <span class="plate-choices">
+                            <label class="plate-ink plate-word" data-tip="<?= h(t('Nur die vier Ecken des Blatts bleiben eckig. Alle anderen sind rund.')) ?>"><input type="radio" name="plate-corner-edge" value="open"><?= h(t('ohne Rand')) ?></label>
                             <label class="plate-ink plate-word" data-tip="<?= h(t('Um die ganze Tafel läuft dann eine Linie, so breit und in der Farbe wie die Linien zwischen den Fotos.')) ?>"><input type="radio" name="plate-corner-edge" value="margin"><?= h(t('mit Rand')) ?></label>
-                            <label class="plate-ink plate-word"><input type="radio" name="plate-corner-edge" value="square"><?= h(t('eckig')) ?></label>
+                            <label class="plate-ink plate-word" data-tip="<?= h(t('Jede Ecke, die den Blattrand berührt, bleibt eckig.')) ?>"><input type="radio" name="plate-corner-edge" value="square"><?= h(t('eckig')) ?></label>
                         </span>
                     </fieldset>
                 </div>

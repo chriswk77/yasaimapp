@@ -8190,6 +8190,12 @@ return [
         => 'square',
     'mit Rand'
         => 'with a margin',
+    'ohne Rand'
+        => 'without a margin',
+    'Nur die vier Ecken des Blatts bleiben eckig. Alle anderen sind rund.'
+        => 'Only the four corners of the sheet stay square. All others are round.',
+    'Jede Ecke, die den Blattrand berührt, bleibt eckig.'
+        => 'Every corner that touches the edge of the sheet stays square.',
     'Um die ganze Tafel läuft dann eine Linie, so breit und in der Farbe wie die Linien zwischen den Fotos.'
         => 'A line then runs around the whole plate, as wide as the lines between the photos and in their colour.',
     'Hintergrund, von weiß bis schwarz'

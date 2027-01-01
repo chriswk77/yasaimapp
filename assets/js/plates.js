@@ -227,7 +227,7 @@ export function mountPlates(host) {
        text, details field or values text with its size — and whatever the
        editor sets there becomes the hand for the next. Sent a moment after
        the last change, a run of A+ clicks being one wish. */
-    const STYLE_DEFAULTS = { gutter: .6, gutter_color: '#ffffff', corner: 0, corner_edge: 'margin', text_pt: 10, details_pt: 9, values_pt: 9 };
+    const STYLE_DEFAULTS = { gutter: .6, gutter_color: '#ffffff', corner: 0, corner_edge: 'open', text_pt: 10, details_pt: 9, values_pt: 9 };
     const plateStyle = () => ({ ...STYLE_DEFAULTS, ...(host.style()?.plate ?? {}) });
     let styleWish = {};
     let styleTimer = null;

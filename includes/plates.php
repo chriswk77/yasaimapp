@@ -19,7 +19,7 @@
  * hand, and the fine lines would never line up.
  *
  *   {v: 1, gutter: mm, gutterColor: '#ffffff'|'#000000',
- *    corner: mm, cornerEdge: 'margin'|'square' — the plate's round corners and what
+ *    corner: mm, cornerEdge: 'open'|'margin'|'square' — the plate's round corners and what
  *            they do at the paper's edge (plateparts.js, cellCorners); BOTH ABSENT where it is square,
  *    pages: [{root: node}]}
  *   node  split {t: 'split', dir: 'row'|'col', kids: [node…], sizes: [share…]}
@@ -658,7 +658,7 @@ function plate_clean(mixed $layout, array $pictures): array
         'notePt'      => is_numeric($layout['notePt'] ?? null) ? (int) plate_number($layout['notePt'], 4, 72, 10, 0) : null,
     ] + ($corner > 0 ? [
         'corner'      => $corner,
-        'cornerEdge'  => in_array($layout['cornerEdge'] ?? null, PLATE_CORNER_EDGES, true) ? $layout['cornerEdge'] : 'margin',
+        'cornerEdge'  => in_array($layout['cornerEdge'] ?? null, PLATE_CORNER_EDGES, true) ? $layout['cornerEdge'] : 'open',
     ] : []) + [
         'pages'       => $pages,
     ];

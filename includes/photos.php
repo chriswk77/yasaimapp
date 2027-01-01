@@ -2037,7 +2037,7 @@ function photo_titles_unmet(array $list, array $known, array $stock): array
 
 /** A plate's round corners (plateparts.js, cellCorners): the largest radius in mm, and what they do at the paper's edge. */
 const PLATE_CORNER_MAX = 5;
-const PLATE_CORNER_EDGES = ['margin', 'square'];
+const PLATE_CORNER_EDGES = ['open', 'margin', 'square'];
 
 /** A plate's style when the account never set one. */
 /* NOT IN IT what is kept only where somebody set it: `hand` and the round
@@ -2208,8 +2208,8 @@ function plate_style_clean(mixed $p): array
     if (is_numeric($p['corner'] ?? null) && (float) $p['corner'] > 0) {
         $out['corner'] = round(min(PLATE_CORNER_MAX, (float) $p['corner']), 1);
     }
-    if (($p['corner_edge'] ?? null) === 'square') {
-        $out['corner_edge'] = 'square';
+    if (in_array($p['corner_edge'] ?? null, PLATE_CORNER_EDGES, true) && $p['corner_edge'] !== 'open') {
+        $out['corner_edge'] = $p['corner_edge'];
     }
     // Only where something was set — an empty hand is the default and is not stored.
     $hand = plate_hand_clean($p['hand'] ?? null);

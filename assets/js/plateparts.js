@@ -204,12 +204,14 @@ export function joinBoxes(boxes, mm) {
    as one block, and rounding each of them would tear four holes into it. The
    spores' cut-outs in a row stay square too: eight little round windows
    were restless in the draft.
-   `cornerEdge` says what happens at the paper's edge: 'margin' — the cells
-   stand off the edge by a line's width, so the line runs around the page too
-   — or 'square'. ROUND WITHOUT THE LINE WENT THE SAME DAY: „Das hat außenrum
-   ja keinen Rahmen, bekommt aber jetzt runde schwarze Ecken" — four corners
-   of a frame that is not there. A plate stored with it takes the margin. */
-export const pageEdgeOf = (layout) => (layout?.cornerEdge === 'square' ? 'square' : 'margin');
+   `cornerEdge` says what happens at the paper's edge. 'open', the default:
+   round there too, but for the paper's own four corners — rounded they wore
+   „runde schwarze Ecken" of a frame that is not there. 'margin': the cells
+   stand off the edge by a line's width, so the line runs around the page,
+   round all about. 'square': whatever touches the edge is square. All three
+   stay to be switched („falls es mir dann doch nicht gefällt, kann ich hier
+   umschalten"); a plate stored with the first day's 'round' is 'open'. */
+export const pageEdgeOf = (layout) => (['margin', 'square'].includes(layout?.cornerEdge) ? layout.cornerEdge : 'open');
 /** How far the page's cells stand off the paper's edge, in mm. A page without lines takes the fine one. */
 export const pageMargin = (layout) => (layout?.corner > 0 && pageEdgeOf(layout) === 'margin' ? Math.max(layout.gutter ?? 0, FRAME_FINE) : 0);
 /** The radius in a box w × h: no more than a third of its short side, or a flat footer would end in a half circle. */
@@ -220,8 +222,9 @@ export const kidEdges = (edges, dir, i, n) => (dir === 'row' ? { ...edges, l: ed
     : { ...edges, t: edges.t && i === 0, b: edges.b && i === n - 1 });
 /** A page's cell: its four radii, from the top left clockwise. */
 export function cellCorners(layout, edges, w, h, mm) {
-    const r = cornerIn(layout, w, h, mm), flat = pageEdgeOf(layout) === 'square';
-    const at = (a, b) => (flat && (edges[a] || edges[b]) ? 0 : r);
+    const r = cornerIn(layout, w, h, mm), edge = pageEdgeOf(layout);
+    const flat = { open: (a, b) => a && b, margin: () => false, square: (a, b) => a || b }[edge];
+    const at = (a, b) => (flat(edges[a], edges[b]) ? 0 : r);
     return [at('l', 't'), at('r', 't'), at('r', 'b'), at('l', 'b')];
 }
 /** A thing lying on a cell W × H, `j` as joinBoxes gives it: square where a
