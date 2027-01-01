@@ -11,7 +11,10 @@
    normale Markierfarbe und eine Bearbeitenfarbe für, ich bin gerade in dem
    Bildausschnitt drin zum Zoomen und zum Positionieren"). MARKED — chosen,
    its settings at the side, to be moved where it moves — is one state for
-   every thing on the page, and its frame is quiet: a grey halfway between
+   every thing on the page, and its frame is quiet and lies RIGHT AT ITS EDGE
+   (01.01.2027: „überall gleich machen, auch wenn da Teile vom Bild verdeckt
+   werden oder von der Schrift … Genau am Rand der Kachel") — just outside
+   what lies on a cell, just inside a cell, whose neighbour begins there: a grey halfway between
    text and ground, which stands on the white paper and on a bright
    micrograph alike. EDITING — the cutout opened by a double click, the
    wheel and the drag on the picture — wears the accent, the one loud
@@ -753,22 +756,22 @@
    and everything else an inset holds covers its box anyway. */
 .plate-inset > .plate-cell.is-filled { background: transparent; }
 .plate-window:not(.is-reading) .plate-inset { cursor: move; }
-.plate-window .plate-inset.is-selected { outline: 2px solid var(--plate-mark); outline-offset: 3px; }
+.plate-window .plate-inset.is-selected { outline: 2px solid var(--plate-mark); }
 /* The grips that size it — four corners and the middles of the four
    sides (plates.js, insetResize); chrome, never printed; there while it
-   is under the pointer or chosen. EACH SITS OUTSIDE THE BOX
-   (20.11.2026: „die Anfasser … außerhalb machen"), on the selection's
-   outline and clear of the picture: centred on its edge point, they
-   covered the very detail a free frame is pulled around. --grip-out is
-   how far a grip's centre lies off the edge; its inner side then stays
-   a pixel off the picture. */
+   is under the pointer or chosen. EACH SITS ON THE EDGE, centred on the
+   selection's outline. From 20.11.2026 they stood outside it, clear of
+   the picture, and the frame with them; beside the frame of a text that
+   looked as if it belonged to something larger, and what they cover was
+   worth less (.plate-window, above). --grip-out is how far a grip's centre
+   lies off the edge: the middle of the line. */
 .plate-inset-grip {
-    --grip-out: 7px;
+    --grip-out: 1px;
     position: absolute;
     z-index: 3;
     display: none;
-    width: 11px;
-    height: 11px;
+    width: 12px;
+    height: 12px;
     margin: -6px 0 0 -6px;
     border: 1px solid #000;
     border-radius: 2px;
@@ -889,7 +892,7 @@
 .plate-keying.is-empty { color: #6f7674 !important; font-style: italic; }
 .plate-block { position: absolute; inset: 0; display: block; }
 .plate-window:not(.is-reading) .plate-block { cursor: pointer; }
-.plate-window .plate-block.is-selected { outline: 2px solid var(--plate-mark); outline-offset: -3px; }
+.plate-window .plate-block.is-selected { outline: 2px solid var(--plate-mark); outline-offset: -2px; }
 .plate-details.plate-item { white-space: nowrap; }
 .plate-details b { font-weight: 700; }
 /* A detail's sign in front of it (plateparts.js, DETAIL_ICONS): the words'
@@ -938,24 +941,36 @@
 .plate-window .plate-inset.is-selected:has(.plate-cell.is-framing) { outline-color: var(--plate-edit); }
 .plate-window .plate-inset.is-selected .plate-cell.is-framing::after { display: none; }
 .plate-window .plate-cell:has(> .plate-clip > .plate-inset.is-selected .plate-cell.is-framing) > .plate-controls { outline-color: var(--plate-edit); }
-/* „Gleicher Maßstab für Länge und Breite" while a pull holds a
-   distribution at its even size (plates.js, evenMark): chrome over the
-   cell, in the editing colour, never printed. */
+/* A DISTRIBUTION WITH BOTH AXES IN ONE SCALE (plates.js, evenMark): green,
+   the colour that says „stimmt" in every theme. While a pull holds it there,
+   „1 : 1" lies over it in a green frame; chosen, its own frame and grips stay
+   green. Chrome, never printed. */
 .plate-even-mark {
     position: absolute;
-    top: 50%;
-    left: 50%;
+    inset: 0;
     z-index: 5;
-    transform: translate(-50%, -50%);
-    padding: .3rem .7rem;
-    border-radius: var(--radius);
-    background: var(--plate-edit);
-    color: var(--accent-text);
-    font-size: .85rem;
-    font-weight: 600;
-    white-space: nowrap;
+    display: grid;
+    place-items: center;
+    outline: 2px solid var(--ok);
+    outline-offset: -2px;
+    border-radius: inherit;
     pointer-events: none;
 }
+.plate-even-mark > span {
+    padding: .2rem .6rem;
+    border-radius: var(--radius);
+    background: var(--ok);
+    color: var(--ground);
+    font-size: .95rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+/* An inset wears its frame around itself already. */
+.plate-inset > .plate-even-mark { outline: none; }
+.plate-window .plate-inset.is-selected:has(> .plate-cell.is-even),
+.plate-window .plate-cell.is-even > .plate-clip > .plate-block.is-selected,
+.plate-controls.is-even { outline-color: var(--ok); }
+.plate-controls.is-even > .plate-inset-grip { background: var(--ok); }
 .plate-cell.is-framing .plate-picture { cursor: grab; }
 .plate-cell.is-panning .plate-picture { cursor: grabbing; }
 .plate-window:not(.is-reading) .plate-item { cursor: move; }
@@ -975,9 +990,8 @@
 .plate-window .plate-item.is-selected,
 .plate-window .plate-details-tile.is-selected {
     outline: 2px solid var(--plate-mark);
-    outline-offset: 1px;
 }
-.plate-window .plate-details-tile.is-selected { outline-offset: -3px; }
+.plate-window .plate-details-tile.is-selected { outline-offset: -2px; }
 .plate-text[contenteditable="plaintext-only"],
 .plate-text[contenteditable="true"] {
     cursor: text;
@@ -1459,9 +1473,7 @@
     z-index: 20;
     pointer-events: none;
     outline: 2px solid var(--plate-mark);
-    outline-offset: 1px;
 }
-.plate-controls.is-inset { outline-offset: 3px; }
 .plate-controls > * { pointer-events: auto; }
 .plate-controls > .plate-inset-grip { display: block; }
 .plate-window.is-reading .plate-controls { display: none; }

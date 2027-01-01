@@ -48,7 +48,7 @@ import {
     detailLabels, DETAIL_GAP, notePtOf, PT_MM, LINE_ITEM, LINE_TILE, insetFrame, textFrame, frameSides, insetContent, insetBoxOn, isBoxed, joinBoxes, paperPath, rimPath, pageEdgeOf, itemPad,
     pageMargin, PAGE_EDGES, kidEdges, cellCorners, boxCorners, cornersInside, roundPath, typeAir, LABEL_AIR, TILE_PAD, clamp, esc,
     load, loadAnew, loadFor, picView, pictureOf, measureBack, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, creditOf, creditGeometry, pictureCredit, rowCredit, pictureMarks, rowMediaLabel, rowLabelSubs, rowLabel, rowWord, drawMedia, detailsHtml,
-    ROW_AIR_MIN_CROP, labelShortens, seriesHeld, partsOf, cropsOf, countsOf, countKeysOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, keyingRows, blockPlotInner, plotEvenSize, paperOf, paperUnder, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, ROW_PAD_THIN, EDGE_MM, WORDS_EDGE, catchLine,
+    ROW_AIR_MIN_CROP, labelShortens, seriesHeld, partsOf, cropsOf, countsOf, countKeysOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, keyingRows, blockPlotInner, plotEvenSize, plotIsEven, paperOf, paperUnder, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, ROW_PAD_THIN, EDGE_MM, WORDS_EDGE, catchLine,
     inkFor, softRect, softWanted, softStrength, writeOnCanvas, rowWriting, SOFT_FEATHER, SOFT_FEATHER_Y, SOFT_BLUR,
 } from './plateparts.js';
 import { valueLines, CROP_LAYER, cropBlock } from './measurestats.js';
@@ -2451,34 +2451,52 @@ export function mountPlates(host) {
             const a0 = node.sizes[i - 1], sum = a0 + node.sizes[i];
             /* A DISTRIBUTION ON EITHER SIDE CATCHES where its two axes share
                one scale (plotEvenSnap) — the size its slot then has, as a
-               share. Only a cell standing right at the line: deeper in, the
-               line moves a whole group of cells. */
+               share. WHEREVER IT STANDS IN THERE: until 01.01.2027 only a
+               cell right at the line did, and one with a neighbour beside it
+               never caught on the level line over its row („funktioniert
+               irgendwie noch nicht so gut oder gar nicht"). slotSize
+               reckons from the cell outwards. */
             const unit = total / node.sizes.reduce((s, v) => s + v, 0);
-            const evenAt = [i - 1, i].map((j) => {
-                const el = slots[j].firstElementChild;
-                const even = el?.classList.contains('plate-cell') ? plotEvenSnap(el.cell) : null;
-                const size = even?.(across ? { height: el.clientHeight } : { width: el.clientWidth });
-                if (size == null) return null;
-                const slotPx = (across ? slots[j].offsetWidth : slots[j].offsetHeight) + size - (across ? el.clientWidth : el.clientHeight);
-                return { a: j === i - 1 ? slotPx / unit : sum - slotPx / unit, el };
-            }).filter((e) => e != null && e.a > .03 && e.a < sum - .03);
+            const long = (n) => (across ? n.offsetWidth : n.offsetHeight);
+            const slotSize = (el, size, slot) => {
+                let at = el.parentElement, px = long(at) + size - (across ? el.clientWidth : el.clientHeight);
+                while (at !== slot) {
+                    const split = at.parentElement;
+                    if (split.classList.contains('is-row') === across) {
+                        const kids = [...split.children].filter(c => c.classList.contains('plate-slot'));
+                        const held = kids.reduce((s, k) => s + long(k), 0), grow = (k) => Number(k.style.flexGrow);
+                        px = long(split) - held + px * kids.reduce((s, k) => s + grow(k), 0) / grow(at);
+                    }
+                    at = split.parentElement;
+                }
+                return px;
+            };
+            const plots = [i - 1, i].flatMap(j => [...slots[j].querySelectorAll('.plate-slot > .plate-cell')].flatMap((el) => {
+                const even = plotEvenSnap(el.cell);
+                if (!even) return [];
+                const size = even(across ? { height: el.clientHeight } : { width: el.clientWidth });
+                const share = size == null ? null : slotSize(el, size, slots[j]) / unit;
+                return [{ el, a: share == null ? NaN : j === i - 1 ? share : sum - share }];
+            }));
+            const evenAt = plots.map(p => p.a).filter(a => a > .03 && a < sum - .03);
             const move = (ev) => {
-                let a = clamp(a0 + ((across ? ev.clientX : ev.clientY) - start) / total, .03, sum - .03);
+                const hand = clamp(a0 + ((across ? ev.clientX : ev.clientY) - start) / total, .03, sum - .03);
                 // Two neighbours alike is what one usually wants — it snaps.
-                if (Math.abs(a - sum / 2) < .012) a = sum / 2;
-                let caught = null;
-                for (const even of evenAt) if (Math.abs(a - even.a) * unit < SNAP_PX) { a = even.a; caught = even.el; }
-                for (const even of evenAt) evenMark(even.el, even.el === caught);
+                let a = Math.abs(hand - sum / 2) < .012 ? sum / 2 : hand;
+                // Asked of the hand, not of what has caught already: a middle close by took the even size away.
+                const near = evenAt.filter(v => Math.abs(hand - v) * unit < SNAP_PX).sort((u, v) => Math.abs(hand - u) - Math.abs(hand - v));
+                if (near.length) a = near[0];
                 node.sizes[i - 1] = a;
                 node.sizes[i] = sum - a;
                 slots[i - 1].style.flexGrow = a;
                 slots[i].style.flexGrow = sum - a;
                 layoutAll(pageEl, ctx);
+                for (const { el } of plots) evenMark(el, el.classList.contains('is-even'));
             };
             const up = () => {
                 d.removeEventListener('pointermove', move);
                 d.removeEventListener('pointerup', up);
-                for (const even of evenAt) evenMark(even.el, false);
+                for (const { el } of plots) evenMark(el, false);
                 saveSync();
             };
             d.addEventListener('pointermove', move);
@@ -2993,6 +3011,8 @@ export function mountPlates(host) {
             node.setAttribute('viewBox', `0 0 ${W} ${H}`);
             node.setAttribute('width', String(W));
             node.setAttribute('height', String(H));
+            // Both axes in one scale: its frame is green while it is chosen (plates.css, evenMark).
+            el.classList.toggle('is-even', !!ctx.editable && plotIsEven(cell.block, rows, W, H, ctx.mm));
             node.innerHTML = plotGroundRect(cell.block, W, H, beneath) + (drawn !== ''
                 ? drawn
                 : `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="${3 * ctx.mm}" fill="#6f7674"
@@ -3161,7 +3181,8 @@ export function mountPlates(host) {
         const even = plotEvenSnap(item.cell);
         const move = (ev) => {
             const keep = ev.shiftKey;
-            let [w, h] = fit(start.w + sx * (ev.clientX - start.x) / W, start.h + sy * (ev.clientY - start.y) / H, keep);
+            const hand = fit(start.w + sx * (ev.clientX - start.x) / W, start.h + sy * (ev.clientY - start.y) / H, keep);
+            let [w, h] = hand;
             /* THE PULLED SIDES CATCH (snapResize): the size follows the
                side that caught; with Shift the other axis follows the
                proportions again. */
@@ -3173,26 +3194,28 @@ export function mountPlates(host) {
                 : fit(w2, h2, false);
             /* A distribution catches where its axes share one scale
                (plotEvenSnap): a side pulled sideways on its width, one
-               pulled up or down — or a corner — on its height. */
-            let caught = false;
+               pulled up or down — or a corner — on its height. MEASURED
+               FROM THE HAND, and it goes before the lines: asked of the
+               size a line had caught, a line beside the even size took it
+               away altogether (01.01.2027). */
             if (even && !keep) {
                 // The distribution's own size is the box less its frame.
                 const c = insetContent({ ...item, x: place(sx, start.bx, start.w, w), y: place(sy, start.by, start.h, h), w, h }, W, H, insetFrame(layout, pageMm), pageMm, { share: wrap.share });
                 const rimW = w * W - c.w, rimH = h * H - c.h;
                 if (sy === 0) {
                     const want = even({ height: c.h });
-                    if (want != null && Math.abs(want - c.w) < SNAP_PX) { [w, h] = fit((want + rimW) / W, h, false); caught = true; }
+                    if (want != null && Math.abs(want + rimW - hand[0] * W) < SNAP_PX) [w, h] = fit((want + rimW) / W, h, false);
                 } else {
                     const want = even({ width: c.w });
-                    if (want != null && Math.abs(want - c.h) < SNAP_PX) { [w, h] = fit(w, (want + rimH) / H, false); caught = true; }
+                    if (want != null && Math.abs(want + rimH - hand[1] * H) < SNAP_PX) [w, h] = fit(w, (want + rimH) / H, false);
                 }
             }
-            if (even) evenMark(wrap, caught);
             item.w = w;
             item.h = h;
             item.x = clamp(place(sx, start.bx, start.w, w), 0, 1 - w);
             item.y = clamp(place(sy, start.by, start.h, h), 0, 1 - h);
             layoutCell(host, ctxNow());
+            if (even) evenMark(wrap, !!wrap.querySelector(':scope > .plate-cell.is-even'));
         };
         const up = () => {
             grip.removeEventListener('pointermove', move);
@@ -3651,10 +3674,15 @@ export function mountPlates(host) {
     /* THE CATCH SAYS SO (28.11.2026: „Was ich in der Tafel noch nicht
        finden konnte, war das Einrasten" — measured that day, it worked: the
        line stood still for some 12 px at the even size, and nothing told
-       anyone why). While a pull holds a distribution at its even size, a
-       label lies over it; it goes when the pull lets go of that size or
-       ends. Chrome on the element, never part of the page: the print
-       draws from the layout, not from these nodes. A switch that widened
+       anyone why). While a pull holds a distribution at its even size, „1 : 1"
+       lies over it in a green frame; it goes when the pull lets go of that
+       size or ends. THE CHOSEN ONE KEEPS THE GREEN (01.01.2027: „ein
+       Overlay …, wenn es 1:1 ist, oder einen grünen Anfassrahmen"): its
+       frame and grips say so at rest too, read off the size it has
+       (layoutBlock, is-even), so it also goes when a neighbour's pull
+       changes that. Until then a whole sentence stood here, and a small
+       distribution cut it off. Chrome on the element, never part of the
+       page: the print draws from the layout. A switch that widened
        the narrower axis at any size was offered and declined („auf jeden
        Fall zu Weg A … statt eines einfachen Schalters"). */
     function evenMark(el, on) {
@@ -3663,7 +3691,7 @@ export function mountPlates(host) {
         if (mark) return;
         mark = document.createElement('div');
         mark.className = 'plate-even-mark';
-        mark.textContent = t('Gleicher Maßstab für Länge und Breite');
+        mark.innerHTML = '<span>1 : 1</span>';
         el.append(mark);
     }
     function plotEvenSnap(cell) {
@@ -3807,6 +3835,7 @@ export function mountPlates(host) {
             left: node.offsetLeft + 'px', top: node.offsetTop + 'px',
             width: node.offsetWidth + 'px', height: node.offsetHeight + 'px',
         });
+        layer.classList.toggle('is-even', !!node.querySelector(':scope > .plate-cell.is-even'));
         const b = layer.querySelector(':scope > .plate-remove');
         b.classList.remove('is-inside');
         b.style.top = b.style.right = '';

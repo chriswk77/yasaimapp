@@ -16,7 +16,7 @@
 // What the geometry measures its words with — half the size per letter, as good as any here.
 globalThis.document ??= { createElement: () => ({ getContext: () => ({ font: '', measureText: (s) => ({ width: 50 * String(s).length }) }) }) };
 
-import { commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName, valuesRows, countKeysOf, insetFrame, textFrame, pageMargin, PAGE_EDGES, kidEdges, cellCorners, boxCorners, cornersInside, roundPath, rimPath, paperPath, frameSides, insetContent, paperOf, paperUnder, contrastOf, blockPlotInner, insetBoxOn, isBoxed, joinBoxes, frameOut, itemPad, typeAir, LABEL_AIR, WORDS_EDGE, catchLine, barGeometry, mediaGeometry, labelGeometry, BOX_PAD_X, BOX_PAD_Y } from '../assets/js/plateparts.js';
+import { commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName, valuesRows, countKeysOf, insetFrame, textFrame, pageMargin, PAGE_EDGES, kidEdges, cellCorners, boxCorners, cornersInside, roundPath, rimPath, paperPath, frameSides, insetContent, paperOf, paperUnder, contrastOf, blockPlotInner, plotEvenSize, plotIsEven, insetBoxOn, isBoxed, joinBoxes, frameOut, itemPad, typeAir, LABEL_AIR, WORDS_EDGE, catchLine, barGeometry, mediaGeometry, labelGeometry, BOX_PAD_X, BOX_PAD_Y } from '../assets/js/plateparts.js';
 
 let failed = 0;
 function check(b, what) {
@@ -223,6 +223,18 @@ check([...Array(19)].every((_, i) => inksOn('grey', 5 + 5 * i).every(c => agains
 const veil = (ground, groundOpacity, shadeInk, shade) => [...new Set(blockPlotInner({ kind: 'plot', spread: false, ground, groundOpacity, shadeInk, shade }, cloud, 400, 300, 5).match(/#[0-9a-f]{3,6}\b/g))].sort().join();
 check(veil('white', 10, 'white') === '#8cc8ff,#a8a8a8,#b8b8b8' && veil('black', 10, 'black') === '#2a7a4b,#555,#666', 'an ink chosen for the picture under a thin veil keeps its colours');
 check(veil('grey', 100, 'white', 40).split(',').every(c => contrastOf(c, '#999999') >= 2.2 && c > '#a'), 'on a grey that covers, the chosen white ones go as far as they must');
+
+console.log('\nA distribution with both axes in one scale (plotEvenSize, plotIsEven)');
+const many = Array.from({ length: 80 }, (_, i) => ({ L: 9 + 1.6 * Math.sin(i * 7.3) * Math.cos(i), B: 5 + .8 * Math.sin(i * 3.1) * Math.cos(i * 1.7) }));
+const evenH = plotEvenSize({ kind: 'plot' }, many, 2, { width: 300 }), evenW = plotEvenSize({ kind: 'plot' }, many, 2, { height: evenH });
+check(evenH > 60 && Math.abs(evenW - 300) < .01, 'the height for a width and the width for that height are one size');
+check(plotIsEven({ kind: 'plot' }, many, 300, evenH, 2) && !plotIsEven({ kind: 'plot' }, many, 300, evenH + 8, 2) && !plotIsEven({ kind: 'plot' }, many, 300, evenH - 8, 2), 'there it is even, eight pixels off it is not');
+check(!plotIsEven({ kind: 'plot', spread: false }, many, 300, evenH, 2), 'without the line under the cloud another size is the even one');
+check(!plotIsEven({ kind: 'plot', part: 'x' }, many, 300, evenH, 2) && !plotIsEven({ kind: 'plot' }, many.slice(0, 1), 300, evenH, 2), 'a curve and a single dot have none');
+// The core is looked for once, not at every step of the pull (measurestats.js, cloudCore): without that, 200 ms each.
+const began = performance.now();
+for (let w = 250; w < 300; w++) plotEvenSize({ kind: 'plot' }, many, 2, { width: w });
+check(performance.now() - began < 1000, 'fifty steps of a pull with eighty spores take no second');
 
 console.log(failed === 0 ? '\nAll good.' : `\n${failed} check(s) failed.`);
 process.exit(failed === 0 ? 0 : 1);

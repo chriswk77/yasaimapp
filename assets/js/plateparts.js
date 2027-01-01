@@ -1339,7 +1339,7 @@ export function plotEvenSize(block, rows, mm, { width = null, height = null } = 
     if (dots.length < 2 || (width == null) === (height == null)) return null;
     const font = 2.6 * mm;
     const k = font / 9;
-    const lineH = block?.spread !== false && spreadText(dots, true, plateT) ? 2.6 * mm * 1.7 : 0;
+    const lineH = spreadLineH(block, dots, mm);
     // Positive while the length's axis is the finer one; it falls as the box grows taller, rises as it grows wider.
     const gap = (W, H) => {
         const s = plotPxPerUm(dots, W, H - lineH, font);
@@ -1357,6 +1357,17 @@ export function plotEvenSize(block, rows, mm, { width = null, height = null } = 
         if (Math.sign(at(mid)) === Math.sign(a)) lo = mid; else hi = mid;
     }
     return (lo + hi) / 2;
+}
+
+/** The height the line under the cloud takes off the plot, as in blockPlotInner. */
+const spreadLineH = (block, dots, mm) => (block?.spread !== false && spreadText(dots, true, plateT) ? 2.6 * mm * 1.7 : 0);
+/** Whether a distribution drawn W × H shows both axes in one scale: to a
+ *  hundredth, or to the one pixel a browser rounds a small box by. */
+export function plotIsEven(block, rows, W, H, mm) {
+    const dots = block?.part ? [] : rows.filter(r => r.B != null);
+    if (dots.length < 2) return false;
+    const s = plotPxPerUm(dots, W, H - spreadLineH(block, dots, mm), 2.6 * mm);
+    return s.h > 0 && Math.abs(s.x / s.y - 1) <= Math.max(.01, 1 / s.h);
 }
 
 /** The plot's inner SVG for a cell W × H pixels, its type in millimetres. */

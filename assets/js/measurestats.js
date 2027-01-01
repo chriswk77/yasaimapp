@@ -650,8 +650,24 @@ const medianOf = (a) => {
  * The cloud's core: centre {mx, my} and covariance {sxx, syy, sxy} —
  * robust from RANGE_DECILES_FROM measures on, plain below (see above).
  * @param {number[][]} pts  [x, y] each
+ *
+ * KEPT FOR THE SAME POINTS (01.01.2027). The search is the dear part of a
+ * distribution — some milliseconds for eighty spores —, and the core does
+ * not depend on the size it is drawn in. Pulling one on a plate asked for
+ * it some fifty times per movement of the pointer (plateparts.js,
+ * plotEvenSize): 70 ms with forty spores, 200 with eighty, and the hand
+ * jumped over the very place where it should catch.
  */
+const cores = new Map(), CORES_KEPT = 40;
 export function cloudCore(pts) {
+    const key = pts.join(';');
+    let core = cores.get(key);
+    if (core) cores.delete(key); else core = Object.freeze(coreSearch(pts));
+    cores.set(key, core);   // the last asked stands last, the first goes
+    if (cores.size > CORES_KEPT) cores.delete(cores.keys().next().value);
+    return core;
+}
+function coreSearch(pts) {
     const n = pts.length;
     const plain = scatterOf(pts);
     const tiny = 1e-12 * ((plain.sxx + plain.syy) ** 2 || 1);
@@ -892,11 +908,12 @@ function plotFrame(rows, W, H, font) {
  * Pixels per µm along the length (x) and the breadth (y) of a distribution
  * drawn W × H — equal where one µm is as long on both axes (22.11.2026:
  * „einen kurzen Einrastpunkt an der Stelle, an der … die Länge und Breite
- * im gleichen Maßstab sind"; plateparts.js, plotEvenSize, asks it).
+ * im gleichen Maßstab sind"; plateparts.js, plotEvenSize, asks it). `h`:
+ * how high the field of the dots is then, in pixels.
  */
 export function plotPxPerUm(rows, W, H, font = 9) {
     const f = plotFrame(rows, W, H, font);
-    return { x: (W - f.left - f.right) / (f.x1 - f.x0), y: (H - f.top - f.bottom) / (f.y1 - f.y0) };
+    return { x: (W - f.left - f.right) / (f.x1 - f.x0), y: (H - f.top - f.bottom) / (f.y1 - f.y0), h: H - f.top - f.bottom };
 }
 
 /**
