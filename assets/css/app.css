@@ -7581,6 +7581,31 @@ body.page-content:has(.finds-fund:not([hidden])) > main.content { padding-top: 0
 .finds-belege .cloud-file { aspect-ratio: 4 / 3; background: #000; }
 .finds-belege .cloud-file:has(img) { aspect-ratio: auto; }
 .finds-belege .cloud-file img { height: auto; aspect-ratio: auto 4 / 3; object-fit: contain; }
+/* A CUT-OUT MUCH TALLER THAN WIDE IS NO TALLER THAN THE RAIL IS WIDE
+   (01.01.2027: „ein Bild in der Sidebar, das quasi fast die komplette
+   Sidebar-Höhe einnimmt. Können wir das ein bisschen begrenzen, wenn die
+   Ausschnitte zu extrem werden … dass wir mehr Bilder in die Sidebar
+   bekommen"): an ascus of 1 : 5 was 1000 px tall beside photos of 150. The
+   whole of it, smaller, in a square — a cut would show a piece of an
+   ascus. The sides are the menu's quiet ground and not black, so they do
+   not read as part of the picture; a tile as narrow as the cut-out was
+   tried and dropped: its tick box covered it and there was little left to
+   click. photogallery.js says which tiles are tall. */
+.finds-belege .is-tall :is(.photo-thumbnail, .cloud-file img) { aspect-ratio: var(--tall-box, 1); background: color-mix(in srgb, var(--text) 5%, transparent); }
+.finds-belege .is-tall .cloud-file { background: none; }
+/* NOTHING BUT SUCH CUT-OUTS, AND THEY STAND TWO AND TWO (the same day: „Man
+   könnte die Sidebar ja auch zweispaltig machen, wenn nur solche Fotos
+   vorkommen … bei dem Motivnamen ASCII oder Paraphyse"): each keeps its
+   height and gives up the empty half beside it. The one exception to „ONE
+   PICTURE A ROW" above — a single cut-out stays alone in its row, and one
+   ordinary photo in the group keeps all of them there. Not in a rail so
+   narrow that half of it is a stamp. */
+@container finds-rail (min-width: 13rem) {
+    .finds-belege .photo-gallery:has(> .is-tall:not(.is-off) ~ .is-tall:not(.is-off)):not(:has(> :not(.is-tall, .is-off, .photo-group-title))) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        --tall-box: 1 / 2;
+    }
+}
 @container finds-rail (min-width: 22rem) {
     .finds-belege:has(> .finds-rail-menu:not([hidden])) { grid-template-columns: 10rem minmax(0, 1fr); }
     .finds-rail-menu .plate-strip-menu-item { width: 100%; height: auto; padding: .4rem .55rem; justify-content: flex-start; }

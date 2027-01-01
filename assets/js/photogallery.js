@@ -33,7 +33,7 @@ import { icon } from './icons.js';
 import { sortableGallery, subjectGroups } from './gallerysort.js';
 import { readableDate } from './dates.js';
 import { mountMicroscope } from './microscope.js';
-import { developThumb } from './develop.js';
+import { developThumb, geoView } from './develop.js';
 import { settings } from './settings.js';
 import * as imageZoom from './imagezoom.js';
 import { cropFrame } from './cropframe.js';
@@ -337,8 +337,33 @@ export function mountPhotoGallery(host) {
             tile.append(node);
         }
         tile.dataset.picture = key;
+        tile.classList.toggle('is-tall', tallFromRecord(f));
         return tile;
     }
+
+    /* MUCH TALLER THAN WIDE (01.01.2027): the cut-out of an ascus or a
+       paraphysis. Where the tiles take their pictures' proportions (app.css,
+       .finds-belege), one of 1 : 5 filled the rail by itself. The bound lies
+       below 2 : 3, so a photo taken upright is none.
+       SAID FROM THE RECORD, with the edit's crop, before the picture is
+       there: a group of nothing but such cut-outs stands in two columns, and
+       pictures load only as they come into sight — asked of them alone, the
+       rail would change its shape while one scrolls. The picture itself has
+       the last word, for a record without a size and after a new crop; not
+       the unedited one that stands in while the edited is made (developThumb). */
+    const tall = (w, h) => w > 0 && h > 0 && w / h < .65;
+    function tallFromRecord(f) {
+        const W = Number(f.width) || 0, H = Number(f.height) || 0;
+        if (!W || !H) return false;
+        const v = geoView(f.develop, W, H);
+        return tall(v.cw, v.ch);
+    }
+    photoFields.gallery?.addEventListener('load', (e) => {
+        const img = e.target;
+        if (!(img instanceof HTMLImageElement) || !img.naturalHeight) return;
+        if (img.dataset.developed && img.getAttribute('src') === img.dataset.plain) return;
+        img.closest('[data-picture]')?.classList.toggle('is-tall', tall(img.naturalWidth, img.naturalHeight));
+    }, true);
 
     /**
      * Draw a point's gallery.
