@@ -47,9 +47,10 @@ try { kept = sessionStorage.getItem('chat.floating'); } catch { /* private windo
 if (chatWindow && desk.matches && kept) import('./chat.js');
 
 if (chatWindow && bubble && list) {
-    list.addEventListener('click', async (e) => {
-        const row = e.target.closest('a[data-friend], a[data-book]');
-        if (!row || !desk.matches) return;          // the phone follows the link
+    // The whole page, not the list alone: the commented finds under Einstellungen → Fundbuch are such rows too.
+    document.addEventListener('click', async (e) => {
+        const row = e.target.closest?.('a[data-friend], a[data-book]');
+        if (!row || !desk.matches || e.metaKey || e.ctrlKey) return;          // the phone follows the link
         e.preventDefault();
         list.hidden = true;
         bubble.setAttribute('aria-expanded', 'false');
@@ -58,6 +59,7 @@ if (chatWindow && bubble && list) {
         else chat.openFriendChat({ id: Number(row.dataset.friend), name: row.dataset.name }, Number(bubble.dataset.me));
         // Read now — the dots of this page's loading go with it.
         row.classList.remove('has-unread');
+        row.querySelector('.find-book-room-new')?.remove();
         if (!list.querySelector('.has-unread')) bubble.classList.remove('has-unread');
     });
 }

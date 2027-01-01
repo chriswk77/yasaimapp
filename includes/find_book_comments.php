@@ -9,7 +9,7 @@
  * PUBLIC AT ONCE, AND THE OWNER HAS THE LAST WORD („Ja, öffentlich, aber
  * für mich natürlich editierbar, löschbar"). No queue to approve: a
  * comment that passes the checks below stands on the page right away; the
- * owner corrects or deletes it in Einstellungen → Fundbuch.
+ * owner deletes it in the chat.
  *
  * THE CHECKS, in two weights:
  * - REFUSED, with a sentence the visitor reads: a link or a mail address
@@ -204,63 +204,7 @@ function find_book_comments_for(PDO $pdo, array $book, array $pointIds): array
     return $out;
 }
 
-/**
- * The comments of one of the account's find books for the settings, newest
- * first, with the find's title — shown or caught.
- *
- * @return list<array{id: int, point_id: int, title: string, name: string, text: string, created_at: string, edited_at: ?string, caught_reason: ?string, answer: bool}>
- */
-function find_book_comments_of(PDO $pdo, int $userId, int $bookId, bool $caught, int $limit = 100): array
-{
-    if (!find_book_comments_ready($pdo)) {
-        return [];
-    }
-    $q = $pdo->prepare('SELECT c.id, c.point_id, p.title, c.name, c.text, c.created_at, c.edited_at, c.caught_reason, ' . (find_book_chat_ready($pdo) ? 'c.answer' : '0') . ' AS answer
-                          FROM map_find_book_comments c
-                          JOIN map_find_books b ON b.id = c.book_id
-                          JOIN map_points p ON p.id = c.point_id
-                         WHERE b.user_id = ? AND c.book_id = ? AND c.caught_at IS ' . ($caught ? 'NOT NULL' : 'NULL') . '
-                         ORDER BY c.created_at DESC, c.id DESC
-                         LIMIT ' . max(1, $limit));
-    $q->execute([$userId, $bookId]);
-    return array_map(static fn(array $r): array => [
-        'id' => (int) $r['id'], 'point_id' => (int) $r['point_id'], 'title' => trim((string) $r['title']),
-        'name' => (string) $r['name'], 'text' => (string) $r['text'], 'created_at' => (string) $r['created_at'],
-        'edited_at' => $r['edited_at'] !== null ? (string) $r['edited_at'] : null,
-        'caught_reason' => $r['caught_reason'] !== null ? (string) $r['caught_reason'] : null,
-        'answer' => (int) $r['answer'] === 1,
-    ], $q->fetchAll());
-}
-
-/** How many comments a find book holds, shown and caught. @return array{shown: int, caught: int} */
-function find_book_comments_count(PDO $pdo, int $bookId): array
-{
-    if (!find_book_comments_ready($pdo)) {
-        return ['shown' => 0, 'caught' => 0];
-    }
-    $q = $pdo->prepare('SELECT SUM(caught_at IS NULL), SUM(caught_at IS NOT NULL) FROM map_find_book_comments WHERE book_id = ?');
-    $q->execute([$bookId]);
-    $r = $q->fetch(PDO::FETCH_NUM);
-    return ['shown' => (int) ($r[0] ?? 0), 'caught' => (int) ($r[1] ?? 0)];
-}
-
-/**
- * The owner's hand: correct, release, delete. Only on a comment of one of
- * his own find books — the join says whose.
- */
-function find_book_comment_edit(PDO $pdo, int $userId, int $commentId, string $name, string $text): void
-{
-    $name = trim(preg_replace('/\s+/u', ' ', $name) ?? '');
-    $text = trim(str_replace("\r", '', $text));
-    if ($name === '' || $text === '') {
-        throw new InvalidArgumentException(t('Name und Text dürfen nicht leer sein. Zum Entfernen gibt es den Papierkorb.'));
-    }
-    $pdo->prepare('UPDATE map_find_book_comments c JOIN map_find_books b ON b.id = c.book_id
-                      SET c.name = ?, c.text = ?, c.edited_at = NOW()
-                    WHERE c.id = ? AND b.user_id = ?')
-        ->execute([mb_substr($name, 0, 80), $text, $commentId, $userId]);
-}
-
+/** The owner's hand: release, delete. Only on a comment of one of his own find books — the join says whose. */
 function find_book_comment_release(PDO $pdo, int $userId, int $commentId): void
 {
     $pdo->prepare('UPDATE map_find_book_comments c JOIN map_find_books b ON b.id = c.book_id
@@ -309,7 +253,7 @@ function find_book_chat_ready(PDO $pdo): bool
  *
  * Runs with the map's every load and with the poll, so one query for all.
  *
- * @return list<array{key: string, name: string, unread: int, personal: int, latest: int}>
+ * @return list<array{key: string, name: string, unread: int, personal: int, latest: int, book: int, find: string, comments: int, held: int, last: string}>
  */
 function find_book_rooms(PDO $pdo, int $userId): array
 {
@@ -318,7 +262,8 @@ function find_book_rooms(PDO $pdo, int $userId): array
     }
     $q = $pdo->prepare('SELECT c.book_id, c.point_id, b.site_url, p.title, p.find_number, MAX(c.id) AS latest,
                                SUM(c.answer = 0 AND c.seen_at IS NULL) AS unread,
-                               SUM(c.answer = 0 AND c.seen_at IS NULL AND c.caught_at IS NULL) AS personal
+                               SUM(c.answer = 0 AND c.seen_at IS NULL AND c.caught_at IS NULL) AS personal,
+                               COUNT(*) AS comments, SUM(c.caught_at IS NOT NULL) AS held, MAX(c.created_at) AS last
                           FROM map_find_books b
                           JOIN map_find_book_comments c ON c.book_id = b.id
                           JOIN map_points p ON p.id = c.point_id AND p.deleted_at IS NULL
@@ -343,6 +288,12 @@ function find_book_rooms(PDO $pdo, int $userId): array
             'unread'   => (int) $r['unread'],
             'personal' => (int) $r['personal'],
             'latest'   => (int) $r['latest'],
+            // For the list under the find book's settings (publication_content.php).
+            'book'     => (int) $r['book_id'],
+            'find'     => $find,
+            'comments' => (int) $r['comments'],
+            'held'     => (int) $r['held'],
+            'last'     => (string) $r['last'],
         ];
     }, $rows);
 }

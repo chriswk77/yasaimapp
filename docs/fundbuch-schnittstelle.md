@@ -407,9 +407,9 @@ etwas fehlt (dann wird wieder gefragt), `{"idle": true}`, wenn die letzte
 Runde zu kurz her ist (dann einmal nach gut einer Minute). Weil jeder sie
 aufrufen kann, braucht sie selbst eine Bremse.
 
-**Der Besitzer** sieht alle Kommentare eines Fundbuchs in Einstellungen →
-Fundbuch unter dessen Einstellungen, die neuesten zuerst, und ändert oder
-löscht sie dort.
+**Der Besitzer** liest, beantwortet, löscht und gibt Kommentare im Chat
+frei. Einstellungen → Fundbuch nennt unter den Einstellungen nur die
+kommentierten Funde, jeder mit dem Weg in seinen Chat.
 
 
 ## 10. Was sich für das bestehende Paket ändert

@@ -11197,34 +11197,16 @@ return [
     'Telefon'
         => 'Phone',
     // Comments on a find book (02.12.2026)
-    '%1$s zu %2$s'
-        => '%1$s on %2$s',
     'Abgefangen'
         => 'Caught',
     'Den Kommentar von %s löschen? Er lässt sich nicht zurückholen.'
         => 'Delete the comment by %s? It cannot be brought back.',
-    'Der Kommentar ist freigegeben. Auf der Homepage steht er nach dem nächsten Abholen.'
-        => 'The comment is released. It appears on the homepage after the next fetch.',
-    'Der Kommentar ist gelöscht. Von der Homepage verschwindet er beim nächsten Abholen.'
-        => 'The comment is deleted. It disappears from the homepage with the next fetch.',
-    'Der Kommentar ist geändert. Auf der Homepage steht er so nach dem nächsten Abholen.'
-        => 'The comment is changed. The homepage shows it like this after the next fetch.',
-    'Diese Kommentare enthalten ein Wort aus einer Sperrliste. Sie stehen nicht auf der Homepage. Nach %d Tagen verschwinden sie von selbst.'
-        => 'These comments contain a word from a block list. They are not on the homepage. After %d days they disappear by themselves.',
-    'Ein Kommentar erscheint sofort auf deiner Homepage. Hier kannst du ihn ändern oder löschen; auf der Homepage siehst du das nach dem nächsten Abholen.'
-        => 'A comment appears on your homepage at once. Here you can change or delete it; the homepage shows that after the next fetch.',
-    'Ein Kommentar steht sofort auf der Homepage, mit dem Namen, den der Besucher eingibt. Links und E-Mail-Adressen werden abgelehnt. Kommentare mit Schimpfwörtern oder Werbung landen unten bei „Abgefangen".'
-        => 'A comment appears on the homepage at once, with the name the visitor types. Links and mail addresses are refused. Comments with swear words or advertising end up below under “Caught”.',
     'Kommentar'
         => 'Comment',
     'Kommentare sind ausgeschaltet. Du schaltest sie oben bei diesem Fundbuch ein.'
         => 'Comments are switched off. You switch them on above, at this find book.',
-    'Name und Text dürfen nicht leer sein. Zum Entfernen gibt es den Papierkorb.'
-        => 'Name and text must not be empty. To remove a comment, use the bin.',
     'Noch keine Kommentare.'
         => 'No comments yet.',
-    'von dir geändert'
-        => 'changed by you',
     // Find book tabs, shared legal notice, licence words (02.12.2026)
     'Fundbücher'
         => 'Find books',
@@ -11234,6 +11216,21 @@ return [
         => 'These details hold for all your find books. Every visitor can read them there in the legal notice and the privacy statement.',
     'Nicht gespeichert: Name und Anschrift müssen im Impressum stehen.'
         => 'Not saved: the legal notice needs a name and an address.',
+    // The commented finds, each a way into its chat (01.01.2027)
+    'Ein Kommentar steht sofort auf der Homepage, mit dem Namen, den der Besucher eingibt. Links und E-Mail-Adressen werden abgelehnt. Kommentare mit Schimpfwörtern oder Werbung werden zurückgehalten, bis du sie im Chat freigibst. Nach %d Tagen verschwinden sie von selbst.'
+        => 'A comment appears on the homepage at once, with the name the visitor enters. Links and mail addresses are refused. Comments with swear words or advertising are held back until you release them in the chat. After %d days they vanish by themselves.',
+    'Die Kommentare stehen im Chat, sobald die Migration 0219 eingespielt ist.'
+        => 'The comments are in the chat as soon as migration 0219 is applied.',
+    'Diese Funde haben Kommentare. Klicke auf einen Fund, dann öffnet sich sein Chat. Dort antwortest du, und dort löschst du Kommentare.'
+        => 'These finds have comments. Click a find and its chat opens. There you answer, and there you delete comments.',
+    '1 Kommentar'
+        => '1 comment',
+    '%d Kommentare'
+        => '%d comments',
+    '%d zurückgehalten'
+        => '%d held back',
+    'zuletzt am %s'
+        => 'last on %s',
     'Jede Änderung wird sofort gespeichert.'
         => 'Every change is saved at once.',
     'Jeder darf die Tafel nutzen und verändern, auch für Geld – wenn er dich als Urheber nennt.'
@@ -11647,8 +11644,6 @@ return [
     '**Der Kernbereich** ist ein Kreis. Bei manchen Objektiven bekommt alles am Bildrand farbige Säume. Leg den Kreis um den sauberen Teil, dann siehst du, wo du gut messen und fotografieren kannst. Er ist nur eine Sichthilfe, das Foto bleibt ganz.'
         => '**The core area** is a circle. With some objectives everything at the edge of the picture gets colour fringes. Put the circle round the clean part, and you see where you can measure and photograph well. It is only a visual aid, the photo stays whole.',
     // The find book's comments in the chat (01.01.2027)
-    'Antworten schreibst du im Chat: Jeder kommentierte Fund steht dort als eigene Unterhaltung, zum Beispiel „Fundbuch · Fliegenpilz“.'
-        => 'You answer in the chat: every find with a comment stands there as a conversation of its own, for example “Find book · Fly agaric”.',
     'Deine Antwort steht öffentlich im Fundbuch, mit deinem Namen.'
         => 'Your answer stands in the find book for everybody to read, with your name.',
     'Deine Antwort verschwindet auch aus dem Fundbuch. Sie lässt sich nicht zurückholen.'

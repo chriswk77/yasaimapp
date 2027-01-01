@@ -8551,18 +8551,21 @@ kbd {
 .find-book-colours { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; margin-top: .4rem; }
 .find-book-colours label { display: inline-flex; align-items: center; gap: .5rem; }
 .find-book-colours input[type="color"] { width: 2.4rem; height: var(--field-height-small); padding: 2px; }
-.find-book-rare { margin-top: 1.2rem; }
+.find-book-rare { margin-top: 2.5rem; }
 /* The find's head: the line that says a stricter licence protects nothing (findpublish.js). */
 .finds-publish-warning { color: var(--warn); }
 
-/* THE COMMENTS OF A FIND BOOK (publication_content.php): each one a striped
-   row with its own form, the line saying when and on which find as meta
-   above it — smaller and fainter than what the visitor wrote. */
-.find-book-comment .field { margin: .4rem 0 0; }
-.find-book-comment-when { margin: 0; font-size: .85rem; color: var(--text-quiet); }
-.find-book-comment-text { margin: .2rem 0 0; white-space: normal; }
-.find-book-comment .item-name { margin: .3rem 0 0; }
-.find-book-comments-caught { margin: 1.4rem 0 .3rem; }
+/* THE COMMENTED FINDS OF A FIND BOOK (publication_content.php): striped rows
+   that are links as a whole, each into its conversation. */
+.find-book-room { color: inherit; text-decoration: none; }
+.find-book-room > .icon { color: var(--text-quiet); }
+.find-book-room > .item-data { margin-left: auto; }
+/* On the phone the facts always take the second line, under the name — else a short one went right and a long one left. */
+@media (max-width: 860px) { .find-book-room > .item-data { flex-basis: 100%; margin-left: 1.7rem; } }
+.find-book-room-new { font-size: .8rem; font-weight: 600; color: var(--accent); }
+@media (hover: hover) {
+    .find-book-room:hover { background-image: linear-gradient(color-mix(in srgb, var(--text) 5%, transparent) 0 100%); }
+}
 
 /* ONE FIND BOOK'S SETTINGS AS TILES (publication_content.php, 02.12.2026:
    „Nebeneinander in einzelnen Kacheln, eben schön und nicht
