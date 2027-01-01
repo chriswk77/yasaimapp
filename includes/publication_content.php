@@ -319,23 +319,22 @@ function publication_render_operator(PDO $pdo, int $userId, string $target): voi
             <?= csrf_field() ?>
             <input type="hidden" name="section" value="settings">
             <input type="hidden" name="action" value="fundbuch_operator">
-            <div class="find-book-operator-fields">
-                <div class="field">
-                    <label for="fundbuch-op-name"><?= h(t('Name')) ?></label>
-                    <input type="text" id="fundbuch-op-name" name="operator_name" maxlength="120" value="<?= h((string) ($op['name'] ?? '')) ?>">
-                </div>
-                <div class="field">
-                    <label for="fundbuch-op-address"><?= h(t('Anschrift')) ?></label>
-                    <textarea id="fundbuch-op-address" name="operator_address" maxlength="400"><?= h((string) ($op['address'] ?? '')) ?></textarea>
-                </div>
-                <div class="field">
-                    <label for="fundbuch-op-phone"><?= h(t('Telefon')) ?></label>
-                    <input type="tel" id="fundbuch-op-phone" name="operator_phone" maxlength="60" value="<?= h((string) ($op['phone'] ?? '')) ?>">
-                </div>
-                <div class="field">
-                    <label for="fundbuch-op-mail"><?= h(t('E-Mail')) ?></label>
-                    <input type="email" id="fundbuch-op-mail" name="operator_mail" maxlength="160" value="<?= h((string) ($op['mail'] ?? '')) ?>">
-                </div>
+            <?php /* One under the other, like Konto (01.01.2027: „Name, Telefon, E-Mail, Anschrift. Untereinander"). */ ?>
+            <div class="field">
+                <label for="fundbuch-op-name"><?= h(t('Name')) ?></label>
+                <input type="text" id="fundbuch-op-name" name="operator_name" maxlength="120" value="<?= h((string) ($op['name'] ?? '')) ?>">
+            </div>
+            <div class="field">
+                <label for="fundbuch-op-phone"><?= h(t('Telefon')) ?></label>
+                <input type="tel" id="fundbuch-op-phone" name="operator_phone" maxlength="60" value="<?= h((string) ($op['phone'] ?? '')) ?>">
+            </div>
+            <div class="field">
+                <label for="fundbuch-op-mail"><?= h(t('E-Mail')) ?></label>
+                <input type="email" id="fundbuch-op-mail" name="operator_mail" maxlength="160" value="<?= h((string) ($op['mail'] ?? '')) ?>">
+            </div>
+            <div class="field">
+                <label for="fundbuch-op-address"><?= h(t('Anschrift')) ?></label>
+                <textarea id="fundbuch-op-address" name="operator_address" maxlength="400"><?= h((string) ($op['address'] ?? '')) ?></textarea>
             </div>
         </form>
     </div>
