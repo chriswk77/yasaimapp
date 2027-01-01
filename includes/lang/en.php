@@ -11006,12 +11006,12 @@ return [
         => 'The server is not answering right now. Try again in a moment.',
     'Noch nicht zu sehen: Der Fund liegt im Papierkorb.'
         => 'Not visible yet: the find is in the trash.',
-    'Noch nicht zu sehen: Ein Fundbuch zeigt nur Funde, die in deiner eigenen Liste liegen. Dieser Fund gehört jemand anderem.'
-        => 'Not visible yet: a find book shows only finds in your own list. This find belongs to somebody else.',
-    'Noch nicht zu sehen: Der Name geht nicht bis zur Art. Dieses Fundbuch zeigt nur Arten. Das kannst du in den Einstellungen des Fundbuchs unter „Welche Funde werden gezeigt?“ ändern.'
-        => 'Not visible yet: the name does not go down to the species. This find book shows species only. You can change that in the find book\'s settings under “Which finds are shown?”.',
-    'Noch nicht zu sehen: Die Bestimmungssicherheit ist „%s“. Dieses Fundbuch zeigt nur: %s. Das kannst du in den Einstellungen des Fundbuchs unter „Welche Funde werden gezeigt?“ ändern.'
-        => 'Not visible yet: the certainty is “%s”. This find book shows only: %s. You can change that in the find book\'s settings under “Which finds are shown?”.',
+    'Noch nicht zu sehen: Deine Homepage zeigt nur Funde, die in deiner eigenen Liste liegen. Dieser Fund gehört jemand anderem.'
+        => 'Not visible yet: your homepage shows only finds in your own list. This find belongs to somebody else.',
+    'Noch nicht zu sehen: Der Name geht nicht bis zur Art. Diese Homepage zeigt nur Arten. Das kannst du in den Einstellungen unter „Homepage“ ändern, bei „Welche Funde werden gezeigt?“.'
+        => 'Not visible yet: the name does not go down to the species. This homepage shows species only. You can change that in the settings under “Homepage”, at “Which finds are shown?”.',
+    'Noch nicht zu sehen: Die Bestimmungssicherheit ist „%s“. Diese Homepage zeigt nur: %s. Das kannst du in den Einstellungen unter „Homepage“ ändern, bei „Welche Funde werden gezeigt?“.'
+        => 'Not visible yet: the certainty is “%s”. This homepage shows only: %s. You can change that in the settings under “Homepage”, at “Which finds are shown?”.',
     'Veröffentlicht. Änderungen erscheinen innerhalb einer Stunde.'
         => 'Published. Changes appear within an hour.',
     'Die Tafel wird veröffentlicht. Sie erscheint innerhalb einer Stunde.'
@@ -11027,51 +11027,35 @@ return [
     'Veröffentlichen gibt es hier nicht.'
         => 'Publishing is not available here.',
 
-    // THE FUNDBUCH (publication_content.php, publication.php, 25.11.2026)
-    'Dein Fundbuch ist eingerichtet.'
-        => 'Your find book is set up.',
+    // THE HOMEPAGE TAB (publication_content.php, publication.php, 25.11.2026; renamed 01.01.2027)
+    'Deine Homepage ist verbunden.'
+        => 'Your homepage is connected.',
     'Der neue Schlüssel ist da. Der alte gilt nicht mehr.'
         => 'The new key is here. The old one no longer works.',
-    'Das Fundbuch ist entfernt. Deine Homepage bekommt keine neuen Funde mehr.'
-        => 'The find book is removed. Your homepage gets no new finds any more.',
-    'Fundbuch'
-        => 'Find book',
-    'Mit dem Fundbuch zeigst du Funde auf deiner eigenen Homepage.'
-        => 'With the find book you show finds on your own homepage.',
-    'Dort erscheint nur, was du freigibst: Öffne einen Fund im Fundbrowser und klicke oben auf den Knopf mit der Weltkugel.'
-        => 'Only what you release appears there: open a find in the find browser and click the button with the globe at the top.',
-    'Deine Homepage holt sich jede Tafel einmal ab und zeigt sie dann selbst. Der genaue Fundort bleibt hier: Hinaus gehen nur die Gemeinde und das Viertel des Messtischblatts.'
-        => 'Your homepage fetches each plate once and then shows it itself. The exact spot stays here: only the municipality and the quarter of the map sheet go out.',
-    'Eingerichtet für %s am %s.'
-        => 'Set up for %s on %s.',
-    'Deine Homepage hat zuletzt am %s nachgefragt.'
-        => 'Your homepage last asked on %s.',
-    'Deine Homepage hat noch nie nachgefragt.'
-        => 'Your homepage has never asked yet.',
-    'Adresse deiner Homepage'
-        => 'Address of your homepage',
-    'Die Adresse, unter der dein Fundbuch zu sehen ist. Sie steht auch in jeder Tafel, als Stelle für Nachfragen zur Lizenz.'
-        => 'The address where your find book can be seen. It also stands in every plate, as the place to ask about the licence.',
-    'Fundbuch einrichten'
-        => 'Set up find book',
-    'Mit dem Schlüssel weist sich deine Homepage hier aus. Er steht dort in einer Datei. Wir kennen ihn nicht mehr: Er wurde dir nur einmal gezeigt.'
-        => 'With the key your homepage identifies itself here. It is kept there in a file. We no longer know it: it was shown to you only once.',
+    'Die Homepage ist getrennt. Sie bekommt keine neuen Funde mehr.'
+        => 'The homepage is disconnected. It gets no new finds any more.',
+    'Homepage'
+        => 'Homepage',
+    'Auf der Homepage erscheint nur, was du freigibst: Öffne einen Fund, zu dem es eine Tafel gibt, im Fundbrowser und klicke oben auf den Knopf mit der Weltkugel.'
+        => 'Only what you release appears on the homepage: open a find that has a plate in the find browser and click the button with the globe at the top.',
+    'Homepage verbinden'
+        => 'Connect homepage',
     'Einen neuen Schlüssel erzeugen? Der alte gilt dann sofort nicht mehr. Deine Homepage bekommt erst wieder neue Funde, wenn du dort den neuen Schlüssel einträgst.'
         => 'Create a new key? The old one stops working at once. Your homepage gets new finds again only when you enter the new key there.',
     'Neuen Schlüssel erzeugen'
         => 'Create new key',
-    'Das Fundbuch entfernen? Der Schlüssel gilt dann nicht mehr, und deine Homepage bekommt keine neuen Funde. Was schon auf deiner Homepage liegt, bleibt dort, bis du es dort löschst.'
-        => 'Remove the find book? The key then stops working, and your homepage gets no new finds. What already lies on your homepage stays there until you delete it there.',
-    'Fundbuch entfernen'
-        => 'Remove find book',
-    'Der Schlüssel für dein Fundbuch'
-        => 'The key for your find book',
+    'Die Homepage trennen? Der Schlüssel gilt dann nicht mehr, und die Homepage bekommt keine neuen Funde. Was schon dort liegt, bleibt dort, bis du es dort löschst. In YASAIMAPP werden die Einstellungen, deine Freigaben und die Kommentare für diese Homepage gelöscht.'
+        => 'Disconnect the homepage? The key then stops working, and the homepage gets no new finds. What already lies there stays until you delete it there. In YASAIMAPP the settings, your releases and the comments for this homepage are deleted.',
+    'Homepage trennen'
+        => 'Disconnect homepage',
+    'Der Schlüssel für deine Homepage'
+        => 'The key for your homepage',
     'Kopiere den Schlüssel jetzt.'
         => 'Copy the key now.',
     'Er erscheint nur dieses eine Mal. Geht er verloren, erzeugst du hier einen neuen.'
         => 'It appears only this once. If it gets lost, you create a new one here.',
-    'Er gehört auf deine Homepage, in die Datei „fundbuch-key.php" im Ordner „inc".'
-        => 'It belongs on your homepage, in the file “fundbuch-key.php” in the folder “inc”.',
+    'Mit diesem Schlüssel fragt deine Seite nach deinen Funden. Wie das geht, steht in der Anleitung. Programmiere selbst danach, oder gib sie einer KI.'
+        => 'With this key your site asks for your finds. The guide says how. Program it yourself, or give the guide to an AI.',
     'Das ist keine Adresse einer Homepage. Ein Beispiel: https://beispiel.de/'
         => 'That is not the address of a homepage. An example: https://example.org/',
     // The Ortslage at every find (migration 0206) — shown nowhere since 02.12.2026, only filled.
@@ -11082,16 +11066,16 @@ return [
     // SEVERAL FIND BOOKS (find_books.php, publication_content.php, findpublish.js, 02.12.2026)
     'Die neue Lizenz gilt nur für neue Kopien. Was schon heruntergeladen wurde, bleibt unter der alten Lizenz nutzbar.'
         => 'The new licence holds only for new copies. Whatever was downloaded already stays usable under the old licence.',
-    'Mit einem Fundbuch zeigst du Funde auf deiner eigenen Homepage.'
-        => 'With a find book you show finds on your own homepage.',
-    'Deine Homepage holt sich jede Tafel einmal ab und zeigt sie dann selbst. Was sie außer der Tafel bekommt, stellst du hier für jedes Fundbuch ein. Was du ausschaltest, verlässt YASAIMAPP nicht.'
-        => 'Your homepage fetches each plate once and then shows it itself. What it gets besides the plate you set here for each find book. Whatever you switch off never leaves YASAIMAPP.',
-    'Mehrere Fundbücher und ihre Einstellungen gibt es, sobald die Migration 0210 eingespielt ist.'
-        => 'Several find books and their settings become available once migration 0210 is applied.',
-    'Weiteres Fundbuch'
-        => 'Another find book',
-    'Für eine zweite Homepage, zum Beispiel mit einem anderen Fundbuch oder unter einer anderen Lizenz.'
-        => 'For a second homepage, for example with another find book or under another licence.',
+    'Hier zeigst du deine Funde auf deiner eigenen Homepage. Du nimmst dafür das fertige Fundbuch, oder du schließt eine eigene Seite an.'
+        => 'Here you show your finds on your own homepage. You take the ready-made Fundbuch for it, or you connect a site of your own.',
+    'Deine Homepage holt sich jede Tafel einmal ab und zeigt sie dann selbst. Was sie außer der Tafel bekommt, stellst du hier für jede Homepage ein. Was du ausschaltest, verlässt YASAIMAPP nicht.'
+        => 'Your homepage fetches each plate once and then shows it itself. What it gets besides the plate you set here for each homepage. Whatever you switch off never leaves YASAIMAPP.',
+    'Mehrere Homepages und ihre Einstellungen gibt es, sobald die Migration 0210 eingespielt ist.'
+        => 'Several homepages and their settings become available once migration 0210 is applied.',
+    'Weitere Homepage'
+        => 'Another homepage',
+    'Weitere Homepage verbinden'
+        => 'Connect another homepage',
     'Adresse der Homepage'
         => 'Address of the homepage',
     'Eingerichtet am %s.'
@@ -11100,10 +11084,10 @@ return [
         => 'The homepage last asked on %s.',
     'Die Homepage hat noch nie nachgefragt.'
         => 'The homepage has never asked yet.',
-    'Fundbuch: %s'
-        => 'Find book: %s',
-    'Das Fundbuch hat sich noch nicht vorgestellt; darum stehen hier alle Einstellungen.'
-        => 'The find book has not introduced itself yet, so every setting is shown here.',
+    'Dort läuft: %s'
+        => 'Running there: %s',
+    'Sie hat noch nicht gesagt, was sie kann. Darum stehen hier alle Einstellungen.'
+        => 'It has not said yet what it can do, so every setting is shown here.',
     'Sie steht auch in jeder Tafel, als Stelle für Nachfragen zur Lizenz.'
         => 'It is also written into every plate, as the place to ask about the licence.',
     'Unter welcher Lizenz stehen die Tafeln?'
@@ -11130,8 +11114,8 @@ return [
         => 'How exactly is the find spot shown?',
     'Mit der genauen Koordinate findet jeder die Stelle wieder — auch die von seltenen und geschützten Arten.'
         => 'With the exact coordinate anybody can find the spot again — also that of rare and protected species.',
-    'eigene Farben statt der des Fundbuchs'
-        => 'own colours instead of the find book\'s',
+    'eigene Farben statt der vorgegebenen'
+        => 'own colours instead of the given ones',
     'Grund'
         => 'Background',
     'Akzent'
@@ -11142,8 +11126,8 @@ return [
         => 'Comments',
     'Besucher dürfen Kommentare schreiben'
         => 'Visitors may write comments',
-    'Dieses Fundbuch gibt es nicht mehr.'
-        => 'This find book no longer exists.',
+    'Diese Homepage ist nicht mehr verbunden.'
+        => 'This homepage is no longer connected.',
     'Eine Angabe für das Impressum ist zu lang.'
         => 'An entry for the legal notice is too long.',
     'Die E-Mail-Adresse für das Impressum stimmt so nicht.'
@@ -11203,17 +11187,17 @@ return [
         => 'Delete the comment by %s? It cannot be brought back.',
     'Kommentar'
         => 'Comment',
-    'Kommentare sind ausgeschaltet. Du schaltest sie oben bei diesem Fundbuch ein.'
-        => 'Comments are switched off. You switch them on above, at this find book.',
+    'Kommentare sind ausgeschaltet. Du schaltest sie oben bei dieser Homepage ein.'
+        => 'Comments are switched off. You switch them on above, at this homepage.',
     'Noch keine Kommentare.'
         => 'No comments yet.',
     // Find book tabs, shared legal notice, licence words (02.12.2026)
-    'Fundbücher'
-        => 'Find books',
+    'Homepages'
+        => 'Homepages',
     'Impressum und Datenschutz'
         => 'Legal notice and privacy',
-    'Diese Angaben gelten für alle deine Fundbücher. Jeder Besucher kann sie dort im Impressum und in der Datenschutzerklärung lesen.'
-        => 'These details hold for all your find books. Every visitor can read them there in the legal notice and the privacy statement.',
+    'Diese Angaben gelten für alle deine Homepages. Jeder Besucher kann sie dort im Impressum und in der Datenschutzerklärung lesen.'
+        => 'These details hold for all your homepages. Every visitor can read them there in the legal notice and the privacy statement.',
     'Nicht gespeichert: Name und Anschrift müssen im Impressum stehen.'
         => 'Not saved: the legal notice needs a name and an address.',
     // The commented finds, each a way into its chat (01.01.2027)
@@ -11644,10 +11628,10 @@ return [
     '**Der Kernbereich** ist ein Kreis. Bei manchen Objektiven bekommt alles am Bildrand farbige Säume. Leg den Kreis um den sauberen Teil, dann siehst du, wo du gut messen und fotografieren kannst. Er ist nur eine Sichthilfe, das Foto bleibt ganz.'
         => '**The core area** is a circle. With some objectives everything at the edge of the picture gets colour fringes. Put the circle round the clean part, and you see where you can measure and photograph well. It is only a visual aid, the photo stays whole.',
     // The find book's comments in the chat (01.01.2027)
-    'Deine Antwort steht öffentlich im Fundbuch, mit deinem Namen.'
-        => 'Your answer stands in the find book for everybody to read, with your name.',
-    'Deine Antwort verschwindet auch aus dem Fundbuch. Sie lässt sich nicht zurückholen.'
-        => 'Your answer disappears from the find book too. It cannot be brought back.',
+    'Deine Antwort steht öffentlich auf der Homepage, mit deinem Namen.'
+        => 'Your answer stands on the homepage for everybody to read, with your name.',
+    'Deine Antwort verschwindet auch von der Homepage. Sie lässt sich nicht zurückholen.'
+        => 'Your answer disappears from the homepage too. It cannot be brought back.',
     'deine Antwort'
         => 'your answer',
     'Der Kommentar ist freigegeben.'
@@ -11660,14 +11644,51 @@ return [
         => 'This conversation no longer exists.',
     'Diesen Kommentar gibt es nicht mehr.'
         => 'This comment no longer exists.',
-    'Dieser Fund steht gerade nicht im Fundbuch. Deine Antwort wäre dort nicht zu sehen.'
-        => 'This find is not in the find book at the moment. Your answer would not be seen there.',
+    'Dieser Fund steht gerade nicht auf der Homepage. Deine Antwort wäre dort nicht zu sehen.'
+        => 'This find is not on the homepage at the moment. Your answer would not be seen there.',
     'Kommentar löschen?'
         => 'Delete the comment?',
-    'Kommentare sind in diesem Fundbuch ausgeschaltet. Deine Antwort wäre dort nicht zu sehen.'
-        => 'Comments are switched off in this find book. Your answer would not be seen there.',
+    'Kommentare sind auf dieser Homepage ausgeschaltet. Deine Antwort wäre dort nicht zu sehen.'
+        => 'Comments are switched off on this homepage. Your answer would not be seen there.',
     'Öffentlich antworten …'
         => 'Answer publicly …',
-    'Zurückgehalten, steht nicht im Fundbuch. Grund: %s'
-        => 'Held back, not in the find book. Reason: %s',
+    'Zurückgehalten, steht nicht auf der Homepage. Grund: %s'
+        => 'Held back, not on the homepage. Reason: %s',
+    // Connecting a homepage: the Fundbuch as a download, the guide (homepage_package.php, 01.01.2027)
+    'Dein Fundbuch ist bereit'
+        => 'Your Fundbuch is ready',
+    'Lade das Fundbuch jetzt herunter. Der Schlüssel für deine Homepage steckt schon darin.'
+        => 'Download the Fundbuch now. The key for your homepage is already inside.',
+    'Fundbuch herunterladen'
+        => 'Download Fundbuch',
+    'Entpacke die Datei. Lade alles, was in dem Ordner „fundbuch“ liegt, auf deinen Webspace, und zwar dorthin, wo diese Adresse liegt: %s'
+        => 'Unpack the file. Upload everything inside the folder “fundbuch” to your web space, to the place of this address: %s',
+    'Öffne deine Homepage im Browser. Das Fundbuch holt sich deine Funde dann selbst.'
+        => 'Open your homepage in the browser. The Fundbuch then fetches your finds by itself.',
+    'Gib die heruntergeladene Datei nicht weiter, denn darin steht dein Schlüssel. Brauchst du sie später noch einmal, erzeugst du hier einen neuen Schlüssel.'
+        => 'Do not pass the downloaded file on, for your key is in it. If you need it again later, create a new key here.',
+    'Nur den Schlüssel zeigen'
+        => 'Show the key alone',
+    'Womit möchtest du deine Funde zeigen?'
+        => 'How would you like to show your finds?',
+    'Mit dem fertigen Fundbuch'
+        => 'With the ready-made Fundbuch',
+    'Eine fertige Seite mit Suche, Karte und deinen Tafeln. Du lädst sie gleich herunter und legst sie auf deinen Webspace. Nötig ist dort PHP 8.1 oder neuer, aber keine Datenbank.'
+        => 'A finished site with search, map and your plates. You download it in a moment and put it on your web space. It needs PHP 8.1 or newer there, but no database.',
+    'Mit meiner eigenen Seite'
+        => 'With my own site',
+    'Für eine Homepage, die es schon gibt oder die du selbst baust. Du bekommst einen Schlüssel und eine Anleitung zum Programmieren. Die Anleitung kannst du auch einer KI geben, zum Beispiel Claude oder ChatGPT.'
+        => 'For a homepage that exists already or that you build yourself. You get a key and a guide for programming it. You can also give the guide to an AI, for example Claude or ChatGPT.',
+    'Du bekommst einen Schlüssel und eine Anleitung zum Programmieren. Die Anleitung kannst du auch einer KI geben, zum Beispiel Claude oder ChatGPT.'
+        => 'You get a key and a guide for programming it. You can also give the guide to an AI, for example Claude or ChatGPT.',
+    'Unter dieser Adresse sind deine Funde später zu sehen. Ein Unterordner geht auch, zum Beispiel https://beispiel.de/funde/.'
+        => 'Your finds will be seen at this address. A subfolder works too, for example https://example.org/finds/.',
+    'Fundbuch %s herunterladen'
+        => 'Download Fundbuch %s',
+    'Es gibt eine neue Version. Entpacke sie und lade sie über die alte. Dein Schlüssel und deine Funde bleiben.'
+        => 'There is a new version. Unpack it and upload it over the old one. Your key and your finds stay.',
+    'Dieser Schlüssel gilt nicht mehr. Erzeuge in den Einstellungen unter „Homepage“ einen neuen.'
+        => 'This key no longer works. Create a new one in the settings under “Homepage”.',
+    'Das fertige Fundbuch gibt es auf diesem Server nicht.'
+        => 'The ready-made Fundbuch is not available on this server.',
 ];

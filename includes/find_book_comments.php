@@ -284,7 +284,7 @@ function find_book_rooms(PDO $pdo, int $userId): array
         }
         return [
             'key'      => $r['book_id'] . '-' . $r['point_id'],
-            'name'     => ($several ? (string) parse_url((string) $r['site_url'], PHP_URL_HOST) : t('Fundbuch')) . ' · ' . $find,
+            'name'     => ($several ? (string) parse_url((string) $r['site_url'], PHP_URL_HOST) : t('Homepage')) . ' · ' . $find,
             'unread'   => (int) $r['unread'],
             'personal' => (int) $r['personal'],
             'latest'   => (int) $r['latest'],
@@ -363,7 +363,7 @@ function find_book_room_seen(PDO $pdo, array $room, int $upTo): void
  */
 function find_book_answer_name(array $user, array $book): string
 {
-    $name = user_full_name($user) ?: trim((string) ($book['operator']['name'] ?? '')) ?: 'Fundbuch';
+    $name = user_full_name($user) ?: trim((string) ($book['operator']['name'] ?? '')) ?: 'Betreiber';
     return mb_substr($name, 0, 80);
 }
 
@@ -384,11 +384,11 @@ function find_book_answer(PDO $pdo, array $user, array $room, string $text): arr
         throw new InvalidArgumentException(t('Die Antwort darf höchstens %d Zeichen lang sein.', FIND_BOOK_COMMENT_TEXT_MAX));
     }
     if (!find_book_comments_open($pdo, $room['book'])) {
-        throw new InvalidArgumentException(t('Kommentare sind in diesem Fundbuch ausgeschaltet. Deine Antwort wäre dort nicht zu sehen.'));
+        throw new InvalidArgumentException(t('Kommentare sind auf dieser Homepage ausgeschaltet. Deine Antwort wäre dort nicht zu sehen.'));
     }
     require_once __DIR__ . '/publication.php';
     if (!in_array($room['point'], publication_plan($pdo, $room['book'])['points'] ?? [], true)) {
-        throw new InvalidArgumentException(t('Dieser Fund steht gerade nicht im Fundbuch. Deine Antwort wäre dort nicht zu sehen.'));
+        throw new InvalidArgumentException(t('Dieser Fund steht gerade nicht auf der Homepage. Deine Antwort wäre dort nicht zu sehen.'));
     }
     $pdo->prepare('INSERT INTO map_find_book_comments (book_id, point_id, name, text, answer, created_at, seen_at)
                    VALUES (?, ?, ?, ?, 1, NOW(), NOW())')

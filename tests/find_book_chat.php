@@ -103,7 +103,7 @@ try {
     $first = find_book_comment_add($pdo, $book, $find, 'Anna', 'Schöner Fund!')['comment']['id'];
     $rooms = find_book_rooms($pdo, $users['a']);
     $key = "$bookId-$find";
-    check(count($rooms) === 1 && $rooms[0]['key'] === $key && $rooms[0]['name'] === 'Fundbuch · Amanita muscaria' && $rooms[0]['personal'] === 1, 'a first comment opens one, named after the species, and lights the bubble');
+    check(count($rooms) === 1 && $rooms[0]['key'] === $key && $rooms[0]['name'] === 'Homepage · Amanita muscaria' && $rooms[0]['personal'] === 1, 'a first comment opens one, named after the species, and lights the bubble');
     check(find_book_rooms($pdo, $users['b']) === [] && find_book_room($pdo, $users['b'], $key) === null, 'nobody else sees it or gets in');
     check(find_book_room($pdo, $users['a'], "$bookId-999999999") === null && find_book_room($pdo, $users['a'], "$key OR 1") === null, 'a made-up key opens nothing');
 
@@ -121,13 +121,13 @@ try {
 
     $second = $point('T 2');
     find_book_comment_add($pdo, $book, $second, 'Ben', 'Auch schön');
-    check(array_column(find_book_rooms($pdo, $users['a']), 'name') === ['Fundbuch · Amanita muscaria (T 2)', 'Fundbuch · Amanita muscaria (T 1)'], 'two finds of one species carry their numbers');
+    check(array_column(find_book_rooms($pdo, $users['a']), 'name') === ['Homepage · Amanita muscaria (T 2)', 'Homepage · Amanita muscaria (T 1)'], 'two finds of one species carry their numbers');
 
     echo "The answer:\n";
     $refused = static function (array $room, string $text) use ($pdo, $owner): ?string {
         try { find_book_answer($pdo, $owner, $room, $text); return null; } catch (InvalidArgumentException $e) { return $e->getMessage(); }
     };
-    check(str_contains((string) $refused($room, 'Danke!'), 'nicht im Fundbuch'), 'refused while the find is not in the book');
+    check(str_contains((string) $refused($room, 'Danke!'), 'nicht auf der Homepage'), 'refused while the find is not in the book');
     $now = date('Y-m-d H:i:s');
     $plateId = $copy('map_plates', ['user_id' => $users['a'], 'point_id' => $find, 'layout' => '{}']);
     $copy('map_plate_images', ['plate_id' => $plateId, 'page' => 1]);
@@ -136,7 +136,7 @@ try {
     $all = find_book_room_messages($pdo, $users['a'], $room)['messages'];
     $answer = end($all);
     check($why === null && $answer['user_id'] === $users['a'], 'taken once the find is shown — a link included' . ($why !== null ? ": $why" : ''));
-    check($answer['display_name'] === 'Fundbuch', 'an account without a name does not print its mail address');
+    check($answer['display_name'] === 'Betreiber', 'an account without a name does not print its mail address');
     $out = find_book_comments_for($pdo, $book, [$find])[$find];
     check(array_column($out, 'answer', 'id') === [$answer['id'] => true] && count($out) === 3, 'the list marks the answer and nothing else');
     check(find_book_rooms($pdo, $users['a'])[1]['unread'] + find_book_rooms($pdo, $users['a'])[0]['personal'] === 1, 'one\'s own answer lights no dot');

@@ -492,7 +492,7 @@ function find_book_settings_save(PDO $pdo, int $userId, int $bookId, array $in):
 {
     $book = find_book_get($pdo, $userId, $bookId);
     if ($book === null || $book['legacy']) {
-        throw new InvalidArgumentException(t('Dieses Fundbuch gibt es nicht mehr.'));
+        throw new InvalidArgumentException(t('Diese Homepage ist nicht mehr verbunden.'));
     }
     // First of all: an address that is none refuses the whole save, or „nicht gespeichert" would be half true.
     $url = publication_url((string) ($in['site_url'] ?? $book['site_url']));
@@ -669,7 +669,7 @@ function find_book_plate_set(PDO $pdo, int $userId, int $bookId, int $plateId, b
 {
     $plate = find_book_own_plate($pdo, $userId, $plateId);
     if (find_book_get($pdo, $userId, $bookId) === null) {
-        throw new InvalidArgumentException(t('Dieses Fundbuch gibt es nicht mehr.'));
+        throw new InvalidArgumentException(t('Diese Homepage ist nicht mehr verbunden.'));
     }
     $others = array_keys(array_diff_key(plate_photographers($pdo, $plate), [$userId => true]));
     $cleared = array_values(array_intersect($others, array_map('intval', $cleared)));

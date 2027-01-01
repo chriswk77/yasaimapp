@@ -61,6 +61,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/plate_publish.php';
 require_once __DIR__ . '/find_book_comments.php';
+require_once __DIR__ . '/homepage_package.php';
 
 /**
  * The newest version this server answers in (docs/fundbuch-schnittstelle.md).
@@ -353,11 +354,11 @@ function publication_plan(PDO $pdo, array $book): array
            „s. l."); those need „auch offene Namen". */
         $refusal = publication_find_refusal($p, $settings);
         if ($refusal === 'open') {
-            $notes[] = sprintf('%s „%s": kein Name bis zur Art — in diesem Fundbuch nicht gezeigt.', publication_find_label($p), $title);
+            $notes[] = sprintf('%s „%s": kein Name bis zur Art — auf dieser Homepage nicht gezeigt.', publication_find_label($p), $title);
             continue;
         }
         if ($refusal === 'certainty') {
-            $notes[] = sprintf('%s „%s": Bestimmungssicherheit „%s" — in diesem Fundbuch nicht gezeigt.',
+            $notes[] = sprintf('%s „%s": Bestimmungssicherheit „%s" — auf dieser Homepage nicht gezeigt.',
                 publication_find_label($p), $title, $p['certainty'] === '' ? 'leer' : $p['certainty']);
             continue;
         }
@@ -665,12 +666,12 @@ function publication_find_verdict(PDO $pdo, array $book, array $plate): ?string
     }
     // The plan reads the book owner's own finds only — a plate on a find somebody else holds stays out.
     if ((int) $p['user_id'] !== (int) $plate['user_id']) {
-        return t('Noch nicht zu sehen: Ein Fundbuch zeigt nur Funde, die in deiner eigenen Liste liegen. Dieser Fund gehört jemand anderem.');
+        return t('Noch nicht zu sehen: Deine Homepage zeigt nur Funde, die in deiner eigenen Liste liegen. Dieser Fund gehört jemand anderem.');
     }
     $basis = publication_find_basis($p);
     return match (publication_find_refusal($basis, $book['settings'])) {
-        'open' => t('Noch nicht zu sehen: Der Name geht nicht bis zur Art. Dieses Fundbuch zeigt nur Arten. Das kannst du in den Einstellungen des Fundbuchs unter „Welche Funde werden gezeigt?“ ändern.'),
-        'certainty' => t('Noch nicht zu sehen: Die Bestimmungssicherheit ist „%s“. Dieses Fundbuch zeigt nur: %s. Das kannst du in den Einstellungen des Fundbuchs unter „Welche Funde werden gezeigt?“ ändern.',
+        'open' => t('Noch nicht zu sehen: Der Name geht nicht bis zur Art. Diese Homepage zeigt nur Arten. Das kannst du in den Einstellungen unter „Homepage“ ändern, bei „Welche Funde werden gezeigt?“.'),
+        'certainty' => t('Noch nicht zu sehen: Die Bestimmungssicherheit ist „%s“. Diese Homepage zeigt nur: %s. Das kannst du in den Einstellungen unter „Homepage“ ändern, bei „Welche Funde werden gezeigt?“.',
             $basis['certainty'] === '' ? t('leer') : $basis['certainty'], implode(', ', $book['settings']['certainty'])),
         default => null,
     };
@@ -747,7 +748,12 @@ function publication_picture(PDO $pdo, array $book, string $id): ?array
     $licence = find_book_licence($pdo, $book, 'plates');
     $rights = ['by' => $state['credit'], 'licence' => $licence['name'], 'code' => $licence['code'],
                'url' => $licence['url'], 'note' => $state['note']];
-    $xmp = publication_xmp($rights, trim((string) $point['title']), substr((string) $point['found_at'], 0, 4), $siteUrl);
+    /* WHERE TO ASK FOR MORE: our own Fundbuch has the terms on its Impressum;
+       a homepage somebody built himself (includes/homepage_guide.txt) need
+       not have such a file, so there it is the homepage itself. */
+    $ours = ($book['package']['package'] ?? HOMEPAGE_PACKAGE) === HOMEPAGE_PACKAGE;
+    $xmp = publication_xmp($rights, trim((string) $point['title']), substr((string) $point['found_at'], 0, 4),
+        $siteUrl . ($ours ? 'impressum.php#lizenz' : ''));
     ['large' => $large, 'small' => $small] = publication_picture_make($bytes, $xmp);
     return ['k' => publication_picture_key($page, $rights, $siteUrl), 'large' => $large, 'small' => $small];
 }
@@ -813,16 +819,15 @@ function publication_picture_make(string $bytes, string $xmp): array
  * the licence asks of everybody who passes it on. XMP, the block every
  * picture program reads: the photographers as creators, a rights line, the
  * licence's address, and — as Creative Commons provides for it — where to
- * ask for more: the find book's Impressum („dass kommerzielle Nutzung
+ * ask for more ($more): the find book's Impressum („dass kommerzielle Nutzung
  * nicht von vornherein ausgeschlossen ist, sondern ich darüber halt
  * Bescheid wissen will und das dann von Fall zu Fall selbst freigeben
  * will"). No place, no coordinate.
  */
-function publication_xmp(array $rights, string $title, string $year, string $siteUrl): string
+function publication_xmp(array $rights, string $title, string $year, string $more): string
 {
     $x = static fn(string $s): string => htmlspecialchars($s, ENT_XML1 | ENT_QUOTES, 'UTF-8');
     $names = implode(', ', $rights['by']);
-    $more = $siteUrl . 'impressum.php#lizenz';
     /* THE TERMS FOLLOW THE BOOK'S LICENCE (find_books.php, 02.12.2026).
        A licence that keeps money out says where to ask for it — the
        maintainer's own wish for his CC BY-NC; „Alle Rechte vorbehalten"

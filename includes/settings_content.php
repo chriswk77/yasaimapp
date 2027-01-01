@@ -734,7 +734,7 @@ function settings_render(PDO $pdo, int $userId, array $state): void
     $fundbuch = publication_offered($pdo, user_current());
     if ($fundbuch): ?>
     <button type="button" role="tab" id="tab-fundbuch" aria-controls="section-fundbuch"
-            data-anchor="fundbuch"><?= icon('globe') ?><?= h(t('Fundbuch')) ?></button>
+            data-anchor="fundbuch"><?= icon('globe') ?><?= h(t('Homepage')) ?></button>
     <?php endif; ?>
 </div>
 

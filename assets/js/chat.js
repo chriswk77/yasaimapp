@@ -373,7 +373,7 @@ function row(message, me, company, w) {
         const held = document.createElement('div');
         held.className = 'chat-held';
         const why = document.createElement('span');
-        why.textContent = t('Zurückgehalten, steht nicht im Fundbuch. Grund: %s', message.reason ?? '');
+        why.textContent = t('Zurückgehalten, steht nicht auf der Homepage. Grund: %s', message.reason ?? '');
         const release = document.createElement('button');
         release.type = 'button';
         release.className = 'button small subtle';
@@ -420,7 +420,7 @@ function row(message, me, company, w) {
             const yes = await confirm({
                 title: t('Kommentar löschen?'),
                 text: message.user_id === me
-                    ? t('Deine Antwort verschwindet auch aus dem Fundbuch. Sie lässt sich nicht zurückholen.')
+                    ? t('Deine Antwort verschwindet auch von der Homepage. Sie lässt sich nicht zurückholen.')
                     : t('Den Kommentar von %s löschen? Er lässt sich nicht zurückholen.', message.display_name),
                 button: t('Löschen'),
                 danger: true,
@@ -1013,7 +1013,7 @@ function setPublic(w, on) {
     if (!on) return;
     w.note = document.createElement('p');
     w.note.className = 'chat-public';
-    w.note.textContent = t('Deine Antwort steht öffentlich im Fundbuch, mit deinem Namen.');
+    w.note.textContent = t('Deine Antwort steht öffentlich auf der Homepage, mit deinem Namen.');
     w.form.before(w.note);
 }
 

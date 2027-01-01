@@ -30,7 +30,9 @@
  *                                          file. The header X-Fundbuch-File
  *                                          repeats the page's `k`.
  *
- * The whole contract, for whoever builds a package: docs/fundbuch-schnittstelle.md.
+ * The whole contract: docs/fundbuch-schnittstelle.md — and, for whoever connects a
+ * site of his own, includes/homepage_guide.txt. It is a promise to strangers since
+ * 01.01.2027: a change here goes into the guide in the same step.
  *
  * THE KEY COMES IN A HEADER — „X-Fundbuch-Key: …" — or as „Authorization:
  * Bearer …"; ?key= stays for a host whose PHP can send neither. A header
@@ -75,7 +77,7 @@ if ($method !== 'GET' && $method !== 'POST') {
     json_error('Methode nicht unterstützt.', 405);
 }
 if (!publication_ready($pdo)) {
-    json_error('Das Fundbuch ist auf diesem Server noch nicht eingerichtet.', 503);
+    json_error('Homepages lassen sich auf diesem Server noch nicht verbinden.', 503);
 }
 
 $key = (string) ($_SERVER['HTTP_X_FUNDBUCH_KEY'] ?? token_from_request() ?? $_GET['key'] ?? '');
@@ -112,7 +114,7 @@ if (isset($_GET['comment'])) {
         json_error('Methode nicht unterstützt.', 405);
     }
     if (!find_book_comments_open($pdo, $book)) {
-        json_error('Kommentare sind in diesem Fundbuch ausgeschaltet.', 403);
+        json_error('Kommentare sind für diese Homepage ausgeschaltet.', 403);
     }
     $in = json_decode((string) file_get_contents('php://input', false, null, 0, 20_000), true);
     $plan = publication_plan($pdo, $book);

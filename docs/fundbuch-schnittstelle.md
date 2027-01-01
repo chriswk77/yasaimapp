@@ -6,9 +6,15 @@ Stand: 01.01.2027. Gebaut sind Stufe 1 (mehrere Fundbücher, Version 2, Migratio
 YASAIMAPP, die Inhalte daraus zeigt** — nicht nur für das erste Fundbuch.
 Was eine weitere Seite davon fertig vorfindet, steht in Abschnitt 12.
 
-Diese Beschreibung ist zugleich das, was jemand braucht, der ein eigenes
-Fundbuch bauen will. Wo „heute" steht, ist Version 1 gemeint, wie sie live
-läuft (`api/v1/publication.php`, `includes/publication.php`).
+**Wer eine eigene Seite anschließen will, liest nicht dieses Dokument,
+sondern die Anleitung** (01.01.2027): `includes/homepage_guide.txt`, in
+YASAIMAPP herunterzuladen unter Einstellungen → Homepage. Sie ist für
+Menschen und für KIs geschrieben, trägt die Adresse des eigenen YASAIMAPP
+und ein lauffähiges Beispiel. Dieses Dokument hält fest, was entschieden
+wurde und warum. Ändert sich der Vertrag, ändern sich beide;
+`tests/homepage_guide.php` hält die Anleitung am Code fest.
+
+Wo „heute" steht, ist Version 1 gemeint, wie sie am 02.12.2026 lief.
 
 
 ## 1. Worum es geht
@@ -18,7 +24,8 @@ Ein **Fundbuch** zeigt Funde aus YASAIMAPP auf einer eigenen Homepage.
 | Begriff | Bedeutung |
 |---|---|
 | **Paket** | Ein fertiges Fundbuch-Design: ein kleiner Ordner PHP ohne Datenbank, mit eigenem Repository. Es hat eine Ausrichtung — eher Tafeln, eher viele Bilder, oder beides — und muss nicht alles können. |
-| **Fundbuch** | Ein installiertes Paket auf einer Homepage: Paket + Adresse + eigener Schlüssel + Einstellungen. Ein Konto hat meist eines, selten zwei. |
+| **Homepage** | So heißt die Verbindung für den Nutzer seit dem 01.01.2027, im Tab und in allen Texten: Er zeigt Funde auf seiner Homepage, ob mit dem fertigen Fundbuch oder mit einer eigenen Seite. In Code und Datenbank bleibt es `find_book`. |
+| **Fundbuch** | Für den Nutzer das fertige Paket zum Herunterladen. In diesem Dokument auch die Verbindung selbst: Ein installiertes Paket auf einer Homepage: Paket + Adresse + eigener Schlüssel + Einstellungen. Ein Konto hat meist eines, selten zwei. |
 | **Freigabe** | Der Haken an einem Fund, dass seine Tafel (später: welche Bilder) in genau diesem Fundbuch erscheint. |
 
 Was bleibt wie heute:
@@ -87,7 +94,7 @@ einfach und für jedes Paket gleich gebaut.
 
 ## 4. Die Einstellungen eines Fundbuchs (in YASAIMAPP)
 
-Einstellungen → Fundbuch, ein Tab pro Fundbuch, die Einstellungen darin als Kacheln. Es erscheint nur,
+Einstellungen → Homepage, ein Tab pro Homepage, die Einstellungen darin als Kacheln. Es erscheint nur,
 was das Paket unter `supports` nennt.
 
 | Einstellung | `supports` | Werte | Vorgabe |
@@ -297,20 +304,31 @@ weg, deren `k` in keiner Liste mehr vorkommt.
 Später, mit `pictures`: `?file=p<id>` für ein Bild, gleiche Form.
 
 
-## 7. Der Katalog
+## 7. Das Fundbuch zum Herunterladen
 
-Eine Liste in YASAIMAPP (`includes/find_book_packages.php`): Kennung,
-Name, ein Satz, was das Paket zeigt, und das Repository zum Herunterladen.
-Beim Einrichten eines Fundbuchs steht sie da als „Diese Fundbücher gibt
-es".
+Gebaut am 01.01.2027 anstelle eines Katalogs: Es gibt ein fertiges Paket,
+und YASAIMAPP reicht es selbst aus. **Das Repository des Pakets bleibt
+privat** („dass ich das erstmal privat pflege und es hier nur als Download
+angeboten wird").
 
-Ein Paket, das nicht im Katalog steht, funktioniert trotzdem: Man richtet
-das Fundbuch mit seiner Adresse ein, das Paket stellt sich beim ersten
-Abholen selbst vor, und die passenden Einstellungen erscheinen.
+- **Wie es auf den Server kommt:** Das Paket legt sich bei jedem eigenen
+  Hochladen als `fundbuch.zip` und `fundbuch.json` nach `data/packages/`.
+  Der Ordner wird nicht ausgeliefert; nur `pages/homepage_package.php`
+  reicht die Datei weiter, an angemeldete Nutzer.
+- **Wie der Nutzer es bekommt:** Hinter dem Plus wählt er „Mit dem fertigen
+  Fundbuch" oder „Mit meiner eigenen Seite". Beim Fundbuch steckt der
+  Schlüssel schon im Download (`inc/fundbuch-key.php` mit Adresse und
+  Schlüssel). Das geht nur in dem Augenblick, in dem der Schlüssel
+  entsteht: Danach kennt YASAIMAPP nur noch seinen Hash.
+- **Neue Versionen:** Meldet ein Fundbuch eine ältere Version als die auf
+  dem Server, steht über seinen Einstellungen der Knopf zum Herunterladen.
+  Dieser Download enthält keinen Schlüssel; der alte bleibt liegen.
+- **Andere Installationen von YASAIMAPP** haben kein Paket in
+  `data/packages/`. Dort fehlt die Auswahl, und es bleibt die Anleitung.
 
-**Ein Paket installieren** heißt dann nur noch: den Ordner auf den
-Webspace laden und den Schlüssel in `inc/fundbuch-key.php` schreiben.
-Impressum, Datenschutz und Farben kommen aus YASAIMAPP.
+Ein fremdes Paket braucht keinen Eintrag: Man verbindet die Homepage mit
+ihrer Adresse, das Paket stellt sich beim ersten Abholen selbst vor, und
+die passenden Einstellungen erscheinen.
 
 
 ## 8. In der Datenbank
@@ -380,8 +398,8 @@ ihn selbst bereit, bis die nächste Liste ihn bringt (das Tafelbuch:
   reinen Wörtern; die Bruchstücke von Web-Adressen fingen „Fund" und
   „Foto"), `LDNOOBW` deutsch und englisch (CC BY 4.0) und eine eigene.
   `allow.txt` nimmt Wörter des Fachs aus („Stiel nackt", „in Rosetten").
-  Abgefangenes steht in Einstellungen → Fundbuch unter „Abgefangen", der
-  Besitzer gibt es frei oder löscht es; nach 30 Tagen verschwindet es.
+  Abgefangenes steht in der Unterhaltung des Fundes, der Besitzer gibt es
+  dort frei oder löscht es; nach 30 Tagen verschwindet es.
   Gemessen am 02.12.2026: an 7.195 Fundtexten fing die Liste nichts.
 
 **Was das Paket selbst tun sollte**, weil nur es den Besucher sieht: ein
@@ -408,7 +426,7 @@ Runde zu kurz her ist (dann einmal nach gut einer Minute). Weil jeder sie
 aufrufen kann, braucht sie selbst eine Bremse.
 
 **Der Besitzer** liest, beantwortet, löscht und gibt Kommentare im Chat
-frei. Einstellungen → Fundbuch nennt unter den Einstellungen nur die
+frei. Einstellungen → Homepage nennt unter den Einstellungen nur die
 kommentierten Funde, jeder mit dem Weg in seinen Chat.
 
 
@@ -417,8 +435,8 @@ kommentierten Funde, jeder mit dem Weg in seinen Chat.
 - Es schickt seine Selbstbeschreibung und liest Version 2.
 - Farben, Betreiber und Lizenz kommen aus der Antwort; die festen Angaben
   in `inc/config.php` entfallen. Damit enthält das Repository keine
-  persönlichen Daten mehr und kann als öffentliches Paket „Tafelbuch"
-  für alle dienen; die eigene Homepage ist nur noch eine Installation
+  persönlichen Daten mehr und kann als Paket für alle dienen
+  (Abschnitt 7); die eigene Homepage ist nur noch eine Installation
   davon (Paket + Schlüssel).
 - Es zeigt, was in der Antwort steht, und lässt weg, was fehlt.
 
@@ -431,7 +449,8 @@ kommentierten Funde, jeder mit dem Weg in seinen Chat.
    01.01.2027 durch drei Bereiche mit eigener Genauigkeit (Abschnitt 4).
 3. **Bestimmungssicherheit:** eine Einstellung pro Fundbuch.
 4. **Lizenzen:** die sechs reichen vorerst.
-5. **Name des ersten Pakets:** „Tafelbuch".
+5. **Name des ersten Pakets:** „Tafelbuch". Seit dem 01.01.2027 heißt es
+   für den Nutzer „Fundbuch"; die Kennung bleibt `tafelbuch`.
 6. **Reihenfolge:** erst Umbau und Version 2 mit dem bestehenden Paket als
    Beweis (sichtbar ändert sich nichts), dann Kommentare, dann Bilder.
 
@@ -449,10 +468,10 @@ bestimmte Homepage oder ein bestimmtes Paket:
 
 | Was | Woher es kommt |
 |---|---|
-| eigener Schlüssel, eigene Einstellungen, Farben, Betreiber, Lizenz | Einstellungen → Fundbuch, sobald die Seite eingerichtet ist |
+| eigener Schlüssel, eigene Einstellungen, Farben, Betreiber, Lizenz | Einstellungen → Homepage, sobald die Seite verbunden ist |
 | Haken am Fund, Einverständnis der Fotografen | Weltkugel-Menü, ein Haken pro Seite |
 | Kommentare samt Wortlisten, „Abgefangen" und Löschen | `"comments"` unter `supports` |
-| Meldung neuer Kommentare, Antworten, Freigeben im Chat | kommt mit den Kommentaren, ohne weitere Angabe; bei mehreren Seiten steht die Adresse statt „Fundbuch" im Namen der Unterhaltung |
+| Meldung neuer Kommentare, Antworten, Freigeben im Chat | kommt mit den Kommentaren, ohne weitere Angabe; bei mehreren Seiten steht die Adresse statt „Homepage" im Namen der Unterhaltung |
 | Antwort sofort auf der Seite | ein Pfad unter `refresh` |
 
 **Was die neue Seite selbst mitbringen muss:**

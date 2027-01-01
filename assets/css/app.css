@@ -8544,8 +8544,9 @@ kbd {
 .legal-text li > ul { margin: .35rem 0 .2rem; }
 
 /* Einstellungen → Fundbuch (publication_content.php): where the find book stands, with the green tick of a thing in order. */
-.publication-state { display: flex; flex-wrap: wrap; gap: .25rem .5rem; align-items: baseline; color: var(--text-quiet); }
-.publication-state .icon { color: var(--ok); align-self: center; }
+/* The sentence wraps beside its sign, never under it. */
+.publication-state { display: flex; gap: .5rem; align-items: baseline; color: var(--text-quiet); }
+.publication-state .icon { flex: none; color: var(--ok); position: relative; top: .15em; }
 
 /* Einstellungen → Fundbuch, one block per find book (publication_content.php). */
 .find-book-colours { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; margin-top: .4rem; }
@@ -8566,6 +8567,14 @@ kbd {
 @media (hover: hover) {
     .find-book-room:hover { background-image: linear-gradient(color-mix(in srgb, var(--text) 5%, transparent) 0 100%); }
 }
+
+/* Installing the Fundbuch, step by step (publication_content.php, publication_render_key). */
+.homepage-steps { margin: 0; padding-left: 1.4rem; }
+.homepage-steps > li:not(:last-child) { margin-bottom: .9rem; }
+.homepage-steps p { margin: 0 0 .5rem; }
+.homepage-steps > li > p:last-child { margin: 0; }
+/* The guide's button belongs to „Mit meiner eigenen Seite" and stands at its sentence. */
+.field.question > .homepage-guide { margin: .5rem 0 0 3.65rem; }
 
 /* ONE FIND BOOK'S SETTINGS AS TILES (publication_content.php, 02.12.2026:
    „Nebeneinander in einzelnen Kacheln, eben schön und nicht
