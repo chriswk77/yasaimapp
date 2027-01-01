@@ -4942,10 +4942,14 @@ return [
         => 'All %s %d',
     'Verschoben. Die Messung gehört jetzt zu „%s".'
         => 'Moved. The measurement now belongs to “%s”.',
+    'Verschoben. Die Messung gehört jetzt zu „%s", aber die Tafeln ließen sich nicht anpassen. Wähle die Messreihe dort neu aus.'
+        => 'Moved. The measurement now belongs to “%s”, but the plates could not be adjusted. Choose the series there again.',
+    'Das Verschieben ließ sich nicht speichern. Versuche es bitte noch einmal.'
+        => 'The move could not be saved. Please try again.',
     'Umbenannt. Die Messreihe heißt jetzt „%s".'
         => 'Renamed. The series is now called “%s”.',
-    'Die Messreihe heißt jetzt „%s", aber die Tafeln ließen sich nicht anpassen. Lege die Reihe dort neu an.'
-        => 'The series is now called “%s”, but the plates could not be adjusted. Set up the row there again.',
+    'Die Messreihe heißt jetzt „%s", aber die Tafeln ließen sich nicht anpassen. Wähle sie dort neu aus.'
+        => 'The series is now called “%s”, but the plates could not be adjusted. Choose it there again.',
     'Einige dieser Messungen liegen auf Fotos, die du nicht ändern darfst. Deshalb wurde nichts umbenannt.'
         => 'Some of these measurements are on photos you may not change. So nothing was renamed.',
     '+ eigenes'

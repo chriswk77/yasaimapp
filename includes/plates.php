@@ -912,9 +912,10 @@ function plate_crop_rename_node(object $n, string $layer, string $from, string $
  * @param array{layer: string, mark: string} $from
  * @param array{layer: string, mark: string} $to
  * @param bool $alone the series was the only one of its label: a block that says „all of the label" now names it
+ * @param ?string $part only what asks for this kind of measure follows — a part's name, or '' for the structures themselves
  * @return int how many plates changed
  */
-function plates_series_follow(PDO $pdo, int $userId, int $pointId, array $from, array $to, bool $alone): int
+function plates_series_follow(PDO $pdo, int $userId, int $pointId, array $from, array $to, bool $alone, ?string $part = null): int
 {
     if (!plates_ready($pdo)) {
         return 0;
@@ -929,7 +930,9 @@ function plates_series_follow(PDO $pdo, int $userId, int $pointId, array $from, 
     if ($from === null || $to === null) {
         return 0;
     }
-    return plates_each_node($pdo, $pointId, static fn(object $root): bool => plate_series_follow($root, $from, $to, $alone));
+    // As long as a line keeps it (photos.php).
+    $part = $part === null ? null : mb_substr(trim($part), 0, 40);
+    return plates_each_node($pdo, $pointId, static fn(object $root): bool => plate_series_follow($root, $from, $to, $alone, $part));
 }
 
 /**
@@ -1013,37 +1016,42 @@ function plate_series_tick(array $series): string
 }
 
 /** One node of a page, its kids and the cells lying on it as insets — true where something followed. */
-function plate_series_follow(object $n, array $from, array $to, bool $alone): bool
+function plate_series_follow(object $n, array $from, array $to, bool $alone, ?string $part = null): bool
 {
     $hit = false;
     if (($n->t ?? '') === 'split') {
         foreach (is_array($n->kids ?? null) ? $n->kids : [] as $kid) {
             if (is_object($kid)) {
-                $hit = plate_series_follow($kid, $from, $to, $alone) || $hit;
+                $hit = plate_series_follow($kid, $from, $to, $alone, $part) || $hit;
             }
         }
         return $hit;
     }
-    $block = static function (mixed $d) use ($from, $to, $alone, &$hit): void {
+    // True where the block now names the other series.
+    $block = static function (mixed $d) use ($from, $to, $alone, $part, &$hit): bool {
         if (!is_object($d) || !in_array($d->kind ?? '', ['values', 'plot', 'row'], true)
             || is_string($d->crop ?? null) || ($d->layer ?? null) !== $from['layer']) {
-            return;
+            return false;
         }
         $mark = $d->mark ?? null;
         if (is_string($mark) ? $mark !== $from['mark'] : !$alone) {
-            return;
+            return false;
+        }
+        if ($part !== null && ($d->part ?? '') !== $part) {
+            return false;
         }
         if ($d->layer === $to['layer'] && $mark === $to['mark']) {
-            return;
+            return false;
         }
         $d->layer = $to['layer'];
         $d->mark = $to['mark'];
         $hit = true;
+        return true;
     };
-    $block($n->block ?? null);
+    $followed = $block($n->block ?? null);
     $old = plate_series_tick($from);
     $new = plate_series_tick($to);
-    foreach (['notes', 'measures'] as $key) {
+    foreach ($part === null ? ['notes', 'measures'] : [] as $key) {
         if (!is_array($n->$key ?? null)) {
             continue;
         }
@@ -1055,7 +1063,7 @@ function plate_series_follow(object $n, array $from, array $to, bool $alone): bo
         }
     }
     // The bracket behind a name: the old word stays beside the new one, a word no measure carries is not shown.
-    if ($from['mark'] !== '' && $to['mark'] !== '' && $from['mark'] !== $to['mark'] && is_array($n->labelMarks ?? null)
+    if (($followed || $part === null) && $from['mark'] !== '' && $to['mark'] !== '' && $from['mark'] !== $to['mark'] && is_array($n->labelMarks ?? null)
         && in_array($from['mark'], $n->labelMarks, true) && !in_array($to['mark'], $n->labelMarks, true)) {
         $n->labelMarks[] = $to['mark'];
         $hit = true;
@@ -1063,7 +1071,7 @@ function plate_series_follow(object $n, array $from, array $to, bool $alone): bo
     foreach (is_array($n->items ?? null) ? $n->items : [] as $item) {
         if (is_object($item) && ($item->kind ?? '') === 'inset') {
             if (is_object($item->cell ?? null)) {
-                $hit = plate_series_follow($item->cell, $from, $to, $alone) || $hit;
+                $hit = plate_series_follow($item->cell, $from, $to, $alone, $part) || $hit;
             }
         } else {
             $block($item);

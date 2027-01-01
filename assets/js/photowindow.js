@@ -13249,7 +13249,7 @@ export function mountPhotoWindow(host) {
         if (pid == null || pid < 0) return;
         const end = (key) => { const { label, mark } = seriesSplit(key); return { layer: label, mark }; };
         const done = await request('plates.php', { method: 'POST', body: JSON.stringify({ action: 'series_follow',
-            point_id: pid, from: end(change.from), to: end(change.to), alone: change.alone }) });
+            point_id: pid, from: end(change.from), to: end(change.to), alone: change.alone, part: change.part }) });
         document.dispatchEvent(new CustomEvent('seriesfollow', { detail: { point: pid, change, plates: done?.plates ?? [] } }));
     }
 
@@ -13356,7 +13356,7 @@ export function mountPhotoWindow(host) {
         renaming = renaming.then(() => renameStore(hits, pid, {
             back: () => seriesMoved(to, from),
             plates: () => platesFollow(pid, { from, to, alone }),
-            platesLost: t('Die Messreihe heißt jetzt „%s", aber die Tafeln ließen sich nicht anpassen. Lege die Reihe dort neu an.', seriesName(to)),
+            platesLost: t('Die Messreihe heißt jetzt „%s", aber die Tafeln ließen sich nicht anpassen. Wähle sie dort neu aus.', seriesName(to)),
             done: t('Umbenannt. Die Messreihe heißt jetzt „%s".', seriesName(to)),
         }));
     }
@@ -15041,10 +15041,11 @@ export function mountPhotoWindow(host) {
      * (partRename) and a series of measures (seriesRename) alike.
      *
      * @param {{src: object, ms: {m: object, back: () => void}[]}[]} hits the pictures, and per measure the way back
-     * @param {{back: () => void, plates: () => Promise, platesLost: string, done: string}} o
-     *        back when nothing at all was stored: the view returns to the old name too
+     * @param {{back: () => void, plates: () => Promise, platesLost: string, done: ?string, failed: ?string}} o
+     *        back when nothing at all was stored: the view returns to the old name too;
+     *        done and failed where the messages are others (seriesLeftStore)
      */
-    async function renameStore(hits, pid, { back, plates, platesLost, done }) {
+    async function renameStore(hits, pid, { back, plates, platesLost, done = null, failed = null }) {
         const answers = await Promise.allSettled(hits.map(({ src }) => measureSaveRequest({ kind: src.kind, obj: src.obj, pointId: pid })));
         const lost = hits.filter((_, i) => answers[i].status === 'rejected');
         if (lost.length > 0) {
@@ -15055,7 +15056,7 @@ export function mountPhotoWindow(host) {
                 if (lost.length === hits.length) back();
                 else { statsRefresh(); drawOverlay(); }
             }
-            host.status(t('Der neue Name ließ sich nicht speichern. Versuche es bitte noch einmal.'), true);
+            host.status(failed ?? t('Der neue Name ließ sich nicht speichern. Versuche es bitte noch einmal.'), true);
             return;
         }
         if (pid == null || pid < 0) return;
@@ -15065,7 +15066,7 @@ export function mountPhotoWindow(host) {
             host.status(platesLost, true);
             return;
         }
-        host.status(done);
+        if (done !== null) host.status(done);
     }
 
     /* THE COUNT IN THE STATISTICS (18.11.2026: „Das muss dann auch
@@ -18309,24 +18310,63 @@ export function mountPhotoWindow(host) {
      * after the other, and following each into its new series would lead away
      * from the next every time. The measure leaves the picture instead, and
      * the message says where it went.
+     *
+     * THE LAST ONE TAKES THE PLATES ALONG (01.01.2027): with it the series is
+     * gone, and a plate's row, curve and numbers ask for the series by its name
+     * — they stood empty. It is a renaming in single steps, and stored as one.
      */
     function seriesMoveRow(chosen) {
         const { m } = chosen;
         return seriesRow(t('Gehört zu:'), seriesOf(m), (key) => {
             markPanelFor = null;
-            if (seriesOf(m) !== key) {
+            const from = seriesOf(m);
+            if (from !== key) {
                 seriesBorn(key);
                 seriesSet(m, key);
                 if (!inScope(m)) {
                     measureSelected = null;
                     removeAnchor = null;
                 }
-                if (m.temporary !== true) measureSaveQueue();
+                const left = m.temporary === true ? null : seriesLeft(m, from, key);
+                if (left !== null) seriesLeftStore(m, left);
+                else if (m.temporary !== true) measureSaveQueue();
                 statsRefresh();
                 host.status(t('Verschoben. Die Messung gehört jetzt zu „%s".', seriesName(key)));
             }
             drawOverlay();
         });
+    }
+    /**
+     * What the plates have to follow after `m` went from one series into
+     * another — null while the old one holds more of its kind. A kind is the
+     * part measured („Keimporus") or, as '', the structure itself: a row shows
+     * either, and the spores' row is empty although a germ pore is left. A line
+     * that measures nothing in particular stands on no plate and is no kind.
+     * Without `part` the whole series is gone (plateSeriesFollow).
+     */
+    function seriesLeft(m, from, to) {
+        const others = statsSources().flatMap((s) => s.obj.measures ?? [])
+            .filter((x) => x !== m && x.type !== 'crop' && x.temporary !== true);
+        const there = others.filter((x) => seriesOf(x) === from);
+        const kind = (x) => measurePart(x) || (['line', 'path'].includes(x.type) ? null : '');
+        const part = there.length > 0 ? kind(m) : undefined;
+        const alike = (x) => part === undefined || kind(x) === part;
+        if (part === null || there.some(alike)) return null;
+        // What shows all of a label still finds the measure, as long as it kept the label.
+        const { label } = seriesSplit(from);
+        return { from, to, part, alone: seriesSplit(to).label !== label && !others.some((x) => measureLabel(x) === label && alike(x)) };
+    }
+    /** The measure first, then the plates — and the way back where it was not stored. */
+    function seriesLeftStore(m, change) {
+        const src = statsSources().find((s) => (s.obj.measures ?? []).includes(m));
+        const pid = statsPointId();
+        const name = seriesName(change.to);
+        renaming = renaming.then(() => renameStore([{ src, ms: [{ m, back: () => { if (seriesOf(m) === change.to) seriesSet(m, change.from); } }] }], pid, {
+            back: () => { statsRefresh(); drawOverlay(); },
+            plates: () => platesFollow(pid, change),
+            platesLost: t('Verschoben. Die Messung gehört jetzt zu „%s", aber die Tafeln ließen sich nicht anpassen. Wähle die Messreihe dort neu aus.', name),
+            failed: t('Das Verschieben ließ sich nicht speichern. Versuche es bitte noch einmal.'),
+        }));
     }
 
     /* THE CYSTIDIUM'S METHOD, chosen in the line over the picture and kept

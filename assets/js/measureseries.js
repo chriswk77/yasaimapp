@@ -271,18 +271,26 @@ export function seriesTickSet(list, key, on, here) {
  * „all of the label"; as long as there was one series, that was it, and the
  * block now says so — or the spores with a perispore, measured tomorrow, would
  * walk into the row of those without.
+ *
+ * `part`: the last measure of ONE KIND left the series for the other
+ * (01.01.2027, „Gehört zu: …" over the picture) while the series goes on — the
+ * last „Keimporus", or with '' the last spore itself. Only what asks for that
+ * kind follows; a picture's ticks mean the series and stay.
  */
-export function plateSeriesFollow(layout, { from, to, alone }) {
+export function plateSeriesFollow(layout, { from, to, alone, part }) {
     const a = seriesSplit(from), b = seriesSplit(to);
     let hit = false;
+    /** True where the block now names the other series. */
     const block = (d) => {
-        if (!d || !['values', 'plot', 'row'].includes(d.kind) || typeof d.crop === 'string' || d.layer !== a.label) return;
+        if (!d || !['values', 'plot', 'row'].includes(d.kind) || typeof d.crop === 'string' || d.layer !== a.label) return false;
         const all = typeof d.mark !== 'string';
-        if (all ? !alone : d.mark !== a.mark) return;
-        if (d.layer === b.label && d.mark === b.mark) return;
+        if (all ? !alone : d.mark !== a.mark) return false;
+        if (part !== undefined && (d.part ?? '') !== part) return false;
+        if (d.layer === b.label && d.mark === b.mark) return false;
         d.layer = b.label;
         d.mark = b.mark;
         hit = true;
+        return true;
     };
     const ticks = (list) => {
         if (!Array.isArray(list)) return list;
@@ -293,12 +301,12 @@ export function plateSeriesFollow(layout, { from, to, alone }) {
     const cell = (n) => {
         if (!n) return;
         if (n.t === 'split') { (n.kids ?? []).forEach(cell); return; }
-        block(n.block);
-        for (const key of ['notes', 'measures']) if (n[key] !== undefined) n[key] = ticks(n[key]);
+        const followed = block(n.block);
+        if (part === undefined) for (const key of ['notes', 'measures']) if (n[key] !== undefined) n[key] = ticks(n[key]);
         /* The bracket behind a name follows too. The old word stays beside
            the new one: a picture may hold it from another series, and what no
            measure carries is not shown (plateparts.js, pictureLabel). */
-        if (a.mark !== '' && b.mark !== '' && a.mark !== b.mark && Array.isArray(n.labelMarks)
+        if ((followed || part === undefined) && a.mark !== '' && b.mark !== '' && a.mark !== b.mark && Array.isArray(n.labelMarks)
             && n.labelMarks.includes(a.mark) && !n.labelMarks.includes(b.mark)) {
             n.labelMarks = [...n.labelMarks, b.mark];
             hit = true;

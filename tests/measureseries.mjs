@@ -114,6 +114,25 @@ check(plateSeriesFollow(l, { from: 'Sporen\nlarge', to: 'Sporen\n=Macrospores', 
     && kids(l)[0].items[1].cell.block.mark === '=Macrospores', 'an inset\'s block follows');
 is(kids(l)[1].labelMarks, ['large', '=Macrospores'], 'the bracket behind a picture\'s name gets the new word beside the old');
 
+// The last of one kind left its series, the series goes on („Gehört zu: …", 01.01.2027).
+const kindPage = () => ({ pages: [{ root: { t: 'split', kids: [
+    { t: 'cell', labelMarks: ['large', 'Keimporus'], block: { kind: 'row', layer: 'Sporen', mark: 'large', part: 'Keimporus' }, items: [
+        { kind: 'values', layer: 'Sporen', mark: 'large', lines: ['range', 'part:Keimporus'] }, { kind: 'plot', layer: 'Sporen', mark: null, part: 'Keimporus' }] },
+    { t: 'cell', block: { kind: 'plot', layer: 'Sporen', mark: 'large' }, items: [] },
+    { t: 'cell', pic: 'photo:1', block: null, notes: [], measures: ['Sporen\nlarge'], labelMarks: ['large'], items: [] },
+] } }] });
+const kindsNow = (l) => [kids(l)[0].block.mark, kids(l)[0].items[0].mark, kids(l)[0].items[1].mark, kids(l)[1].block.mark, kids(l)[2].measures[0], kids(l)[0].labelMarks, kids(l)[2].labelMarks];
+const kind = { from: 'Sporen\nlarge', to: 'Sporen\nsmall', alone: false };
+l = kindPage();
+plateSeriesFollow(l, { ...kind, part: 'Keimporus' });
+is(kindsNow(l), ['small', 'large', null, 'large', 'Sporen\nlarge', ['large', 'Keimporus', 'small'], ['large']], 'the last germ pore left: its row follows, the spores\' curve, the numbers and the picture stay');
+l = kindPage();
+plateSeriesFollow(l, { ...kind, part: '' });
+is(kindsNow(l), ['large', 'small', null, 'small', 'Sporen\nlarge', ['large', 'Keimporus'], ['large']], 'the last spore left: curve and numbers follow, the germ pore\'s row stays');
+l = kindPage();
+plateSeriesFollow(l, { from: 'Sporen\nlarge', to: 'Konidien', alone: true, part: 'Keimporus' });
+is([kids(l)[0].block.layer, kids(l)[0].items[1].layer, kids(l)[0].items[1].mark, kids(l)[1].block.layer], ['Konidien', 'Konidien', '', 'Sporen'], 'into another label, and none of its kind left: what shows all of the label follows too');
+
 console.log('\nA plate follows a part measure — the same cases as tests/plates.php');
 const partPage = () => ({ pages: [{ root: { t: 'split', kids: [
     { t: 'cell', labelMarks: ['large', 'Keimporus'], block: { kind: 'row', layer: 'Sporen', mark: null, part: 'Keimporus' }, items: [

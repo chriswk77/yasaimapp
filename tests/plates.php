@@ -247,6 +247,29 @@ $sp = $seriesPage();
 check(plate_series_follow($sp, ['layer' => 'Sporen', 'mark' => 'large'], ['layer' => 'Sporen', 'mark' => '=Macrospores'], false)
       && $sp->kids[0]->items[1]->cell->block->mark === '=Macrospores' && $sp->kids[1]->labelMarks === ['large', '=Macrospores'],
     'an inset\'s block follows, and the bracket behind a picture\'s name gets the new word beside the old');
+// The last of one kind left its series, the series goes on („Gehört zu: …", 01.01.2027) — the same cases.
+$kindPage = static fn(): object => json_decode(json_encode(['t' => 'split', 'kids' => [
+    ['t' => 'cell', 'labelMarks' => ['large', 'Keimporus'], 'block' => ['kind' => 'row', 'layer' => 'Sporen', 'mark' => 'large', 'part' => 'Keimporus', 'crop' => null], 'items' => [
+        ['kind' => 'values', 'layer' => 'Sporen', 'mark' => 'large', 'lines' => ['range', 'part:Keimporus']], ['kind' => 'plot', 'layer' => 'Sporen', 'mark' => null, 'part' => 'Keimporus']]],
+    ['t' => 'cell', 'block' => ['kind' => 'plot', 'layer' => 'Sporen', 'mark' => 'large', 'part' => null], 'items' => []],
+    ['t' => 'cell', 'pic' => 'photo:1', 'block' => null, 'notes' => [], 'measures' => ["Sporen\nlarge"], 'labelMarks' => ['large'], 'items' => []],
+]]));
+$kindsNow = static fn(object $p): array => [$p->kids[0]->block->mark, $p->kids[0]->items[0]->mark, $p->kids[0]->items[1]->mark, $p->kids[1]->block->mark,
+    $p->kids[2]->measures[0], $p->kids[0]->labelMarks, $p->kids[2]->labelMarks];
+$kindFrom = ['layer' => 'Sporen', 'mark' => 'large'];
+$kindTo = ['layer' => 'Sporen', 'mark' => 'small'];
+$kp = $kindPage();
+check(plate_series_follow($kp, $kindFrom, $kindTo, false, 'Keimporus')
+      && $kindsNow($kp) === ['small', 'large', null, 'large', "Sporen\nlarge", ['large', 'Keimporus', 'small'], ['large']],
+    'the last germ pore left: its row follows, the spores\' curve, the numbers and the picture stay');
+$kp = $kindPage();
+check(plate_series_follow($kp, $kindFrom, $kindTo, false, '')
+      && $kindsNow($kp) === ['large', 'small', null, 'small', "Sporen\nlarge", ['large', 'Keimporus'], ['large']],
+    'the last spore left: curve and numbers follow, the germ pore\'s row stays');
+$kp = $kindPage();
+check(plate_series_follow($kp, $kindFrom, ['layer' => 'Konidien', 'mark' => ''], true, 'Keimporus')
+      && [$kp->kids[0]->block->layer, $kp->kids[0]->items[1]->layer, $kp->kids[0]->items[1]->mark, $kp->kids[1]->block->layer] === ['Konidien', 'Konidien', '', 'Sporen'],
+    'into another label, and none of its kind left: what shows all of the label follows too');
 // The last line of a part measure renamed (01.01.2027) — the same cases as tests/measureseries.mjs.
 $partPage = static fn(): object => json_decode(json_encode(['t' => 'split', 'kids' => [
     ['t' => 'cell', 'labelMarks' => ['large', 'Keimporus'], 'block' => ['kind' => 'row', 'layer' => 'Sporen', 'mark' => null, 'part' => 'Keimporus', 'crop' => null], 'items' => [

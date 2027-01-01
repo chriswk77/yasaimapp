@@ -170,14 +170,16 @@ if (($input['action'] ?? '') === 'crop_rename') {
     json_response(['changed' => $changed, 'plates' => plates_for_point($pdo, $userId, $pointId)]);
 }
 
-/* A SERIES OF MEASURES RENAMED there, or no longer the only one of its
-   label (29.12.2026, assets/js/measureseries.js) — the same, for the values,
-   the distributions and the rows of measures (plates_series_follow). */
+/* A SERIES OF MEASURES RENAMED there, no longer the only one of its label
+   (29.12.2026, assets/js/measureseries.js), or left by its last measure
+   (01.01.2027) — the same, for the values, the distributions and the rows of
+   measures (plates_series_follow). */
 if (($input['action'] ?? '') === 'series_follow') {
     $pointId = (int) ($input['point_id'] ?? 0);
     try {
         $changed = plates_series_follow($pdo, $userId, $pointId, (array) ($input['from'] ?? []),
-            (array) ($input['to'] ?? []), ($input['alone'] ?? false) === true);
+            (array) ($input['to'] ?? []), ($input['alone'] ?? false) === true,
+            is_string($input['part'] ?? null) ? $input['part'] : null);
     } catch (InvalidArgumentException $e) {
         json_error(error_for_user($e), 422);
     }

@@ -5398,13 +5398,26 @@ export function mountPlates(host) {
         }
         /* WHICH SERIES (measureseries.js) — one, or all of the layer: what a
            block of before 29.12.2026 shows, and what one asks for where the
-           numbers are meant together. Only where the layer has more than one. */
-        const marks = cropRow || !['values', 'plot', 'row'].includes(kind) ? [] : marksOf(pics, d.layer)
-            .filter(mark => mark === d.mark || kind === 'values' || rowsFor(pics, { ...d, mark }, styleNow()).length > 0);
-        if (marks.length > 1) {
+           numbers are meant together. Only where the layer has more than one.
+           AND THE WAY BACK for a block whose series is gone (01.01.2027), as
+           for the cutouts below: one series left is then a choice too, and so
+           is another label of the category — its measures may lie there now. */
+        const held = cropRow || !['values', 'plot', 'row'].includes(kind) ? [] : seriesHeld(pics);
+        const now = typeof d.mark === 'string' ? seriesKey(d.layer, d.mark) : '*';
+        const shows = key => kind === 'values' || rowsFor(pics, { ...d, layer: seriesSplit(key).label, mark: seriesSplit(key).mark }, styleNow()).length > 0;
+        const ofLayer = held.filter(key => seriesSplit(key).label === d.layer);
+        const lost = !draft && (now === '*' ? !ofLayer.some(shows) : !held.includes(now) || !shows(now));
+        const all = ofLayer.filter(key => key === now || shows(key));
+        const series = lost ? held.filter(key => key !== now && shows(key)
+            && (seriesSplit(key).label === d.layer || (seriesCategory(key) !== null && seriesCategory(key) === seriesCategory(d.layer)))) : all;
+        if (series.length > (lost ? 0 : 1)) {
             selBox.append(choiceLine(t('Zeigen'),
-                [...marks.map(mark => [mark === '' ? '=' : mark, seriesName(seriesKey(d.layer, mark))]), ['*', t('Alle zusammen')]],
-                typeof d.mark === 'string' ? d.mark || '=' : '*', v => { d.mark = v === '*' ? null : v === '=' ? '' : v; }));
+                [...series.map(key => [key, seriesName(key)]), ...(!lost || all.length > 1 ? [['*', t('Alle zusammen')]] : [])],
+                now, v => {
+                    if (v === '*') { d.mark = null; return; }
+                    d.layer = seriesSplit(v).label;
+                    d.mark = seriesSplit(v).mark;
+                }));
         }
         /* WHICH CUTOUTS, the same (01.01.2027) — the way back for a row
            whose name no cutout carries any more: it takes another name and
