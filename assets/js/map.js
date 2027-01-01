@@ -470,6 +470,7 @@ function containerName(c) {
 // for both kinds of room.
 chat.adoptStart(sharedStart);
 chat.adoptFriends(start.friends ?? []);
+chat.adoptBooks(start.bookRooms ?? []);
 chat.onUnreadChange(() => drawList());
 /* FOR EVERYBODY WHO IS SIGNED IN (08.11.2026). Until then the poll ran
    only for whoever had a share, a friend or an open request of his own
@@ -8301,6 +8302,22 @@ setSidebar(sidebarStored === null ? (GUEST || isPhone()) : sidebarStored === tru
                 chat.openFriendChat(f, start.user?.id);
             });
             return rowButton;
+        }), ...chat.bookRooms().map((r) => {
+            // The commented finds of one's find book, behind the people (chat.js, openBookChat).
+            const rowButton = document.createElement('button');
+            rowButton.type = 'button';
+            rowButton.className = 'chat-flyout-row';
+            rowButton.dataset.name = r.name;
+            rowButton.classList.toggle('has-unread', r.personal > 0);
+            rowButton.classList.toggle('has-status', r.unread > 0 && r.personal === 0);
+            const symbol = icon('globe');
+            symbol.classList.add('chat-flyout-symbol');
+            rowButton.append(symbol, document.createTextNode(r.name));
+            rowButton.addEventListener('click', () => {
+                closeFlyout();
+                chat.openBookChat(r, start.user?.id);
+            });
+            return rowButton;
         }));
         arrangeChatFlyout(flyout, { keep, onChange: () => { if (!flyout.hidden) placeFlyout(openedBy); } });
     }
@@ -14450,6 +14467,14 @@ async function windowFromUrl() {
         const friend = (start.friends ?? []).find(f => f.id === Number(p.get('friend')));
         if (friend) chat.openFriendChat(friend, start.user?.id);
         else status(t('Diesen Freund gibt es hier nicht mehr.'), true);
+        return;
+    }
+    // The same road for a conversation of the find book.
+    if (p.get('window') === 'book-chat') {
+        history.replaceState(null, '', location.pathname);
+        const room = chat.bookRooms().find(r => r.key === p.get('room'));
+        if (room) chat.openBookChat(room, start.user?.id);
+        else status(t('Diese Unterhaltung gibt es nicht mehr.'), true);
         return;
     }
 

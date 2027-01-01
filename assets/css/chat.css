@@ -185,6 +185,33 @@
     .chat-quote-button:hover { color: var(--text); background: color-mix(in srgb, var(--text) 9%, transparent); }
 }
 
+/* A COMMENT A WORD LIST CAUGHT (find book rooms, 01.01.2027): the bubble in
+   a dashed frame, because nobody but the owner sees it yet, and under the
+   words why, with the button that lets it out. */
+.chat-message.is-held { border: 1px dashed color-mix(in srgb, var(--warn) 60%, transparent); }
+.chat-held {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .4rem .6rem;
+    margin-top: .4rem;
+    color: var(--text-quiet);
+    font-size: .8rem;
+}
+
+/* „Deine Antwort steht öffentlich im Fundbuch": over the writing line, and
+   part of it — so the line's own rule goes. */
+.chat-public {
+    margin: 0;
+    padding: .5rem .6rem 0;
+    border-top: 1px solid var(--border);
+    background: var(--ground-2);
+    color: var(--text-quiet);
+    font-size: .8rem;
+}
+.chat-public + .chat-write { border-top: 0; }
+
 /* „Zitieren" at a mark: fixed under the marked words (chat.js places it),
    centred on them, above the conversation. */
 .chat-quote-chip {

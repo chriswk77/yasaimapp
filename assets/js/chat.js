@@ -17,6 +17,11 @@
  * bottom edge from the right, like a messenger's. The phone keeps ONE
  * full-screen window: there a second one could only lie under the first.
  *
+ * AND A THIRD KIND OF ROOM SINCE 01.01.2027: a commented find of one's
+ * find book, {book: 'book-point'} (openBookChat; includes/
+ * find_book_comments.php). The visitors are its authors, and what one
+ * writes there stands on the homepage.
+ *
  * WHO MAY READ IS DECIDED BY THE ROOM, and the server decides it on
  * every call (includes/chat.php). Nothing here is a boundary; this is the
  * view onto it.
@@ -35,9 +40,11 @@
 
 import { api } from './api.js';
 import { t } from './i18n.js';
+import { confirm, report } from './dialogs.js';
 import { icon } from './icons.js';
 import { shortName, shortNames } from './names.js';
 import { settings } from './settings.js';
+import { toast } from './toast.js';
 
 /** How often the open window asks. Seconds, not milliseconds — see below. */
 const POLL_SECONDS = 5;
@@ -53,8 +60,8 @@ const POLL_SECONDS = 5;
    included, which is exactly why this is not a bare id comparison: a
    container and a friend that happen to share a number are different
    rooms. The key says the same as one string, for the map of windows. */
-const sameRoom = (a, b) => !!a && !!b && a.container === b.container && a.friend === b.friend;
-const roomKey = (r) => (r.container !== undefined ? 'c' + r.container : 'f' + r.friend);
+const sameRoom = (a, b) => !!a && !!b && a.container === b.container && a.friend === b.friend && a.book === b.book;
+const roomKey = (r) => (r.container !== undefined ? 'c' + r.container : r.book !== undefined ? 'b' + r.book : 'f' + r.friend);
 
 /** The page's dialog: the first window, and the pattern of every further one. */
 const template = document.getElementById('chat-window');
@@ -213,7 +220,28 @@ export function friendUnreadAny() {
     for (const n of friendPersonal.values()) {
         if (n > 0) return true;
     }
-    return false;
+    return books.some(r => r.personal > 0);   // a visitor's comment is somebody writing too
+}
+
+/* THE CONVERSATIONS OF THE FIND BOOK, [{key, name, unread, personal, latest}],
+   the latest first. Kept as the server's whole list and not as counts beside
+   a known set, because a first comment opens a room nobody had before. */
+let books = [];
+
+export function bookRooms() {
+    return books;
+}
+
+/** What the document brought — before the first poll. */
+export function adoptBooks(list) {
+    books = Array.isArray(list) ? list : [];
+}
+
+function setBookSeen(key) {
+    const r = books.find(x => x.key === key);
+    if (!r || (r.unread === 0 && r.personal === 0)) return;
+    r.unread = r.personal = 0;
+    tellBadges();
 }
 
 /** Read the counts out of the start data — once, when the map comes up. */
@@ -312,6 +340,7 @@ function row(message, me, company, w) {
         return el;
     }
 
+    const inBook = w?.room?.book !== undefined;
     if (message.user_id !== me) {
         // The author's name over a message does the same as the one in the
         // column: it is the name one has in front of one's eyes at the
@@ -319,7 +348,8 @@ function row(message, me, company, w) {
         const who = document.createElement('button');
         who.type = 'button';
         who.className = 'chat-author';
-        const short = shortName(message.display_name, company);
+        // A visitor's name as he typed it: it stands like that on the homepage.
+        const short = inBook ? message.display_name : shortName(message.display_name, company);
         el.dataset.author = short;
         who.textContent = short;
         who.title = t('%s — antworten', message.display_name);
@@ -334,6 +364,24 @@ function row(message, me, company, w) {
     drawText(text, message.text);
     el.append(text);
 
+    /* CAUGHT BY A WORD LIST (find_book_comments.php): the visitor was told
+       „wird geprüft", and here it is checked — why it was caught, and the one
+       button that lets it out. Deleting is the bucket every comment has. */
+    if (message.kind === 'held') {
+        el.classList.add('is-held');
+        const held = document.createElement('div');
+        held.className = 'chat-held';
+        const why = document.createElement('span');
+        why.textContent = t('Zurückgehalten, steht nicht im Fundbuch. Grund: %s', message.reason ?? '');
+        const release = document.createElement('button');
+        release.type = 'button';
+        release.className = 'button small subtle';
+        release.append(icon('check'), t('Freigeben'));
+        release.addEventListener('click', () => bookDeed(w, el, { release: message.id }, release));
+        held.append(why, release);
+        el.append(held);
+    }
+
     const when = document.createElement('div');
     when.className = 'chat-when';
     /* THE QUOTE BUTTON under every message of somebody else (04.12.2026:
@@ -341,7 +389,8 @@ function row(message, me, company, w) {
        sight, small and quiet beside the time — a control that first has to
        be hovered is invisible to a thumb. With a part of this message
        marked it takes that part, otherwise the whole message. */
-    if (message.user_id !== me && w) {
+    // Not in the find book: there the „>" lines would stand on the homepage as they are.
+    if (message.user_id !== me && w && !inBook) {
         const quote = document.createElement('button');
         quote.type = 'button';
         quote.className = 'chat-quote-button';
@@ -357,10 +406,85 @@ function row(message, me, company, w) {
         });
         when.append(quote);
     }
+    /* EVERY COMMENT CAN BE TAKEN BACK HERE, one's own answer above all: it
+       is public the moment it is sent. Correcting one is in the settings. */
+    if (inBook) {
+        const gone = document.createElement('button');
+        gone.type = 'button';
+        gone.className = 'chat-quote-button';
+        gone.title = t('Löschen');
+        gone.setAttribute('aria-label', t('Löschen'));
+        gone.append(icon('delete'));
+        gone.addEventListener('click', async () => {
+            const yes = await confirm({
+                title: t('Kommentar löschen?'),
+                text: message.user_id === me
+                    ? t('Deine Antwort verschwindet auch aus dem Fundbuch. Sie lässt sich nicht zurückholen.')
+                    : t('Den Kommentar von %s löschen? Er lässt sich nicht zurückholen.', message.display_name),
+                button: t('Löschen'),
+                danger: true,
+            });
+            if (yes) bookDeed(w, el, { remove: message.id }, gone);
+        });
+        when.append(gone);
+    }
     when.append(readableTime(message.created_at));
     el.append(when);
 
     return el;
+}
+
+/** On the phone the chat is modal and a toast would lie behind it — there a window says it. */
+function sayFailed(w, text) {
+    if (w.el.matches(':modal')) report({ text });
+    else toast(text, 'error');
+}
+
+/** Release or delete a comment, and draw what became of it. */
+async function bookDeed(w, el, deed, button) {
+    button.disabled = true;
+    try {
+        const answer = await api.post('chat', { ...w.room, ...deed });
+        if (deed.remove) {
+            el.remove();
+            toast(t('Der Kommentar ist gelöscht.'));
+            // The last one takes the conversation along: nothing is left to answer.
+            if (!w.list.querySelector('.chat-message')) {
+                books = books.filter(r => r.key !== w.room?.book);
+                tellBadges();
+                close(w);
+            }
+        } else if (answer?.message) {
+            el.replaceWith(row(answer.message, w.me, w.company, w));
+            toast(t('Der Kommentar ist freigegeben.'));
+        }
+        knockAt(answer?.refresh);
+    } catch (err) {
+        sayFailed(w, err?.message ?? t('Das hat nicht geklappt.'));
+        button.disabled = false;
+    }
+}
+
+/* THE HOMEPAGE FETCHES AT ONCE (find_book_refresh_url in
+   find_book_comments.php says why the browser knocks and not the server).
+   It answers in slices while a plate is missing, and with `idle` while its
+   last round is younger than a minute — then once more after that minute.
+   Silent in every failure: the hourly round brings the answer anyway. */
+let knocking = null;
+async function knockAt(url, again = true) {
+    if (!url) return;
+    clearTimeout(knocking);
+    try {
+        for (let round = 0; round < 40; round++) {
+            const r = await (await fetch(url, { cache: 'no-store', credentials: 'omit' })).json();
+            if (r.idle) {
+                if (again) knocking = setTimeout(() => knockAt(url, false), 65_000);
+                return;
+            }
+            if (r.done || r.failed) return;
+            await new Promise(ok => setTimeout(ok, 1000));
+        }
+    } catch { /* unreachable, or a package without that door */ }
 }
 
 /* ---- Quoting -----------------------------------------------------------------
@@ -470,7 +594,7 @@ document.addEventListener('selectionchange', () => {
         // One message, not a change line, and something in it besides blanks.
         if (start && start === end && !start.classList.contains('is-change') && sel.toString().trim() !== '') {
             for (const w of wins.values()) {
-                if (!w.list.contains(start)) continue;
+                if (!w.list.contains(start) || w.room?.book !== undefined) continue;
                 const box = range.getBoundingClientRect();
                 w.chip.hidden = false;
                 w.chip.style.left = Math.round(Math.min(box.left + box.width / 2, innerWidth - 60)) + 'px';
@@ -558,6 +682,7 @@ async function fetchNew(w, force = false) {
     const state = answer.latest ?? w.highest;
     if (state > 0) {
         if (room.container !== undefined) setUnread(room.container, 0);
+        else if (room.book !== undefined) setBookSeen(room.book);
         else setFriendUnread(room.friend, 0);
         /* ONLY WHEN THERE IS SOMETHING NEW TO MARK (23.09.2026:
            „bei jedem Polling blinkt kurz eine Badge auf — einer, lokal").
@@ -638,7 +763,12 @@ async function fetchUnread() {
         const acceptedChanged = freshAccepted !== JSON.stringify(accepted);
         if (acceptedChanged) accepted = JSON.parse(freshAccepted);
 
-        if (changed || friendsChanged || requestsChanged || acceptedChanged) tellBadges();
+        // The find book's rooms: the whole list, an open window's counted as read.
+        const freshBooks = (answer.books ?? []).map(r => (wins.has('b' + r.key) ? { ...r, unread: 0, personal: 0 } : r));
+        const booksChanged = JSON.stringify(freshBooks) !== JSON.stringify(books);
+        if (booksChanged) books = freshBooks;
+
+        if (changed || friendsChanged || booksChanged || requestsChanged || acceptedChanged) tellBadges();
     } catch { /* no network — the next attempt comes by itself */ }
 }
 
@@ -697,7 +827,7 @@ function makeWin(el) {
         members:  el.querySelector('.chat-people-list'),
         people:   el.querySelector('.chat-people'),
         minimize: el.querySelector('.chat-minimize'),
-        room: null,     // {container} or {friend}, null while the window is free
+        room: null,     // {container}, {friend} or {book}, null while the window is free
         me: null,
         company: [],
         highest: 0,     // the highest number drawn
@@ -751,6 +881,7 @@ function windowFor(room) {
     el.classList.remove('is-minimized', 'has-news');
     el.querySelector('.chat-messages').replaceChildren();
     el.querySelector('.chat-quote-chip')?.remove();
+    el.querySelector('.chat-public')?.remove();
     template.after(el);
     return { w: makeWin(el), fresh: true };
 }
@@ -780,6 +911,7 @@ function open(room, data, fill, restoring, kept) {
     w.room = room;
     w.highest = 0;
     wins.set(roomKey(room), w);
+    setPublic(w, room.book !== undefined);
     fill(w);
     w.list.replaceChildren();
     w.text.value = kept?.draft ?? '';
@@ -868,6 +1000,42 @@ export function openFriendChat(friend, me, restoring = false, kept = null) {
         w.me = me;
         w.company = [friend.name];
     }, restoring, kept);
+}
+
+/**
+ * Open the conversation under one find of the find book.
+ *
+ * @param {object} room  {key, name} — „3-1419", „Fundbuch · Gamundia xerophila"
+ * @param {number} me  my user id
+ *
+ * NO COMPANY: the visitors' names are what they typed, and they stand on the
+ * homepage in full — shortened here they would be somebody else's.
+ */
+export function openBookChat(room, me, restoring = false, kept = null) {
+    const data = { kind: 'book', me, book: { key: room.key, name: room.name } };
+    return open({ book: room.key }, data, (w) => {
+        w.people.hidden = true;
+        w.people.open = false;
+        setHeading(w, room.name, room.name);
+        w.members.replaceChildren();
+        w.me = me;
+        w.company = [];
+    }, restoring, kept);
+}
+
+/* THE WINDOW SAYS THAT ONE SPEAKS IN PUBLIC, right where one writes — in
+   every other room only those see it who stand in its list. Set on every
+   opening and not once: on the phone one window serves all rooms. */
+function setPublic(w, on) {
+    w.note?.remove();
+    w.note = null;
+    w.text.maxLength = on ? 2000 : 10000;
+    w.text.placeholder = on ? t('Öffentlich antworten …') : t('Nachricht schreiben …');
+    if (!on) return;
+    w.note = document.createElement('p');
+    w.note.className = 'chat-public';
+    w.note.textContent = t('Deine Antwort steht öffentlich im Fundbuch, mit deinem Namen.');
+    w.form.before(w.note);
 }
 
 /* ---- The floating chat on the desktop ---------------------------------------
@@ -1126,6 +1294,7 @@ function bindWin(w) {
                 friendStarted.add(room.friend);
                 tellBadges();
             }
+            knockAt(answer?.refresh);
             if (sameRoom(w.room, room) && answer?.message) {
                 w.list.append(row(answer.message, w.me, w.company, w));
                 w.highest = Math.max(w.highest, answer.message.id);
@@ -1136,6 +1305,8 @@ function bindWin(w) {
             // The reason belongs next to the field, not in the console — one is
             // standing in front of a message that did not go out.
             w.head.title = err?.message ?? '';
+            // A public answer that did not go out is said aloud: the reason lies with the find book, not with the network.
+            if (room.book !== undefined && err?.message) sayFailed(w, err.message);
             w.text.setAttribute('aria-invalid', 'true');
             setTimeout(() => w.text.removeAttribute('aria-invalid'), 3000);
         }
@@ -1163,5 +1334,6 @@ if (wide.matches) {
         const r = kept.room;
         if (r?.kind === 'friend' && r.friend) openFriendChat(r.friend, r.me, true, kept);
         else if (r?.kind === 'container' && r.container) openChat(r.container, r.me, true, kept);
+        else if (r?.kind === 'book' && r.book) openBookChat(r.book, r.me, true, kept);
     }
 }

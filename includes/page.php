@@ -91,21 +91,20 @@ function app_tools(): array
  * address (?window=friend-chat, windowFromUrl in map.js). The dot is the
  * state at the page's loading — these pages do not poll; the map does.
  *
- * Nothing without friends, like the map's bubble.
+ * Nothing without friends or comments on a find book, like the map's bubble.
  */
 function header_chat(PDO $pdo, int $me): void
 {
     require_once __DIR__ . '/friends.php';
     require_once __DIR__ . '/chat.php';
-    if (!friends_ready($pdo)) {
+    require_once __DIR__ . '/find_book_comments.php';
+    $friends = friends_ready($pdo) ? friends_overview($pdo, $me)['friends'] : [];
+    $rooms = find_book_rooms($pdo, $me);
+    if ($friends === [] && $rooms === []) {
         return;
     }
-    $friends = friends_overview($pdo, $me)['friends'];
-    if ($friends === []) {
-        return;
-    }
-    $unread = friend_chat_unread($pdo, $me);
-    $started = friend_chat_started($pdo, $me);
+    $unread = $friends === [] ? [] : friend_chat_unread($pdo, $me);
+    $started = $friends === [] ? [] : friend_chat_started($pdo, $me);
     $any = false;
     $rows = '';
     foreach ($friends as $f) {
@@ -124,13 +123,22 @@ function header_chat(PDO $pdo, int $me): void
             . ' data-friend="' . $id . '" data-name="' . h($name) . '">'
             . chat_flyout_symbol(isset($started[$id])) . h($name) . '</a>';
     }
+    // The find book's conversations behind the people (find_book_comments.php), as on the map.
+    foreach ($rooms as $r) {
+        $written = $r['personal'] > 0;
+        $any = $any || $written;
+        $rows .= '<a class="chat-flyout-row' . ($written ? ' has-unread' : ($r['unread'] > 0 ? ' has-status' : '')) . '"'
+            . ' href="' . h(url() . '?window=book-chat&room=' . $r['key']) . '"'
+            . ' data-book="' . h($r['key']) . '" data-name="' . h($r['name']) . '">'
+            . icon('globe', ['class' => 'chat-flyout-symbol']) . h($r['name']) . '</a>';
+    }
     // The window comes along with the bubble (page_footer prints it).
     $GLOBALS['chat_window_wanted'] = true;
     echo '<div class="header-chat">'
         . '<button type="button" class="symbol-button chat-entry' . ($any ? ' has-unread' : '') . '" id="header-chat"'
         . ' data-me="' . $me . '"'
         . ' aria-expanded="false" aria-controls="header-chat-list"'
-        . ' title="' . h(t('Chats mit Freunden')) . '" aria-label="' . h(t('Chats mit Freunden')) . '">'
+        . ' title="' . h(t('Chats')) . '" aria-label="' . h(t('Chats')) . '">'
         . icon('speech-bubble') . '</button>'
         . '<div class="chat-flyout" id="header-chat-list" hidden>' . chat_flyout_parts($rows) . '</div>'
         . '</div>';

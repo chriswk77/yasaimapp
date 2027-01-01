@@ -1,6 +1,6 @@
 # Die Fundbuch-Schnittstelle — Entwurf für Version 2
 
-Stand: 02.12.2026. Gebaut sind Stufe 1 (mehrere Fundbücher, Version 2, Migration 0210) und Stufe 2 (Kommentare, Migration 0211); die Bilder folgen.
+Stand: 01.01.2027. Gebaut sind Stufe 1 (mehrere Fundbücher, Version 2, Migration 0210) und Stufe 2 (Kommentare, Migration 0211; Antworten aus dem Chat, Migration 0219); die Bilder folgen.
 
 Diese Beschreibung ist zugleich das, was jemand braucht, der ein eigenes
 Fundbuch bauen will. Wo „heute" steht, ist Version 1 gemeint, wie sie live
@@ -71,6 +71,7 @@ beim Einrichten genau die Einstellungen, die das Paket kann.
 | `name`, `version`, `homepage` | Für die Anzeige in YASAIMAPP. |
 | `api` | Welche Versionen dieser Schnittstelle das Paket spricht. YASAIMAPP antwortet in der höchsten gemeinsamen. |
 | `shows` | Was das Paket zeigt: `plates` (Tafeln), später `pictures` (Bilder). |
+| `refresh` | Freiwillig: ein Pfad unterhalb der eigenen Adresse, an dem das Paket sofort neu abholt, zum Beispiel `"pull.php?now=1"`. Siehe Abschnitt 9. |
 | `supports` | Welche Einstellungen es umsetzt — nur Namen aus der Liste in Abschnitt 4. Unbekannte Namen werden übergangen. |
 
 **Die Liste der Einstellungen legt YASAIMAPP fest, nicht das Paket.** Ein
@@ -131,10 +132,14 @@ warum ein angehakter Fund fehlt.
 1. Land und Bundesland
 2. Gemeinde
 3. Messtischblatt
-4. Messtischblatt-Viertel, etwa 5,5 × 5,5 km — so wie heute und wie die
-   DGfM ihre Funde zeigt
-5. Koordinate, auf etwa 1 km gerundet, dazu der Ortsteil
-6. genaue Koordinate — mit Warnhinweis: seltene und geschützte Arten
+4. Messtischblatt-Viertel (`5617/3`), etwa 5,5 × 5,5 km — so wie die DGfM
+   ihre Funde zeigt
+5. Sechzehntel (`5617/32`), etwa 2,8 km
+6. Vierundsechzigstel (`5617/321`), etwa 1,4 km
+7. Koordinate, auf etwa 1 km gerundet, dazu der Ortsteil; das
+   Messtischblatt bleibt hier beim Viertel, weil sich der Ort aus beidem
+   zusammen sonst enger eingrenzen ließe
+8. genaue Koordinate — mit Warnhinweis: seltene und geschützte Arten
    werden damit für jeden auffindbar
 
 **Lizenzen:** CC BY 4.0 · CC BY-SA 4.0 · CC BY-NC 4.0 · CC BY-NC-SA 4.0 ·
@@ -232,7 +237,9 @@ Antwort:
 - **Was ausgeschaltet ist, fehlt ganz** — kein leeres Feld, kein `null`.
   Ein Paket fragt also `if (isset($find['keyings']))`, nicht nach einer
   Einstellung.
-- `place` enthält genau die Teile der eingestellten Stufe; bei den
+- `place` enthält genau die Teile der eingestellten Stufe. `quarter` hat
+  eine bis drei Ziffern (`"3"`, `"32"`, `"321"`); ein Paket schreibt sie
+  hinter das Blatt, wie sie kommen: `5617/321`. Bei den
   Koordinaten-Stufen kommen `lat`, `lon` und `district` (der Ortsteil)
   hinzu.
 - `book.settings` enthält nur, was das Paket unter `supports` nennt;
@@ -309,7 +316,8 @@ Impressum, Datenschutz und Farben kommen aus YASAIMAPP.
   Fundbuch.
 - **`map_find_book_comments`** (Migration 0211): `book_id`, `point_id`,
   `name`, `text`, `created_at`, `edited_at`, `caught_at` und
-  `caught_reason` für die abgefangenen.
+  `caught_reason` für die abgefangenen; seit 0219 `answer` (vom Besitzer
+  geschrieben) und `seen_at` (im Chat gesehen).
 - An `map_plates` bleibt `licence_note` (der Zusatz). `published_at`,
   `licence` und `cleared_users` dort werden nicht mehr gelesen.
 
@@ -373,6 +381,22 @@ Tafelbuch: `comment.php` und `inc/comments.php` — fünf Versuche in zehn
 Minuten, zwanzig am Tag, die Adresse nur als Prüfsumme mit dem Salz des
 Tages, einen Tag lang.
 
+**Der Besitzer antwortet im Chat** (Migration 0219). Jeder kommentierte
+Fund ist dort eine eigene Unterhaltung. Seine Antwort kommt als weiterer
+Eintrag in `comments`, mit seinem Namen und `"answer": true`; das Feld
+fehlt bei den Kommentaren der Besucher. Ein Paket, das es nicht kennt,
+zeigt die Antwort als gewöhnlichen Kommentar.
+
+**Damit die Antwort nicht erst mit der nächsten Runde erscheint**, nennt
+ein Paket in `fundbuch.json` unter `refresh` einen Pfad. Nach einer
+Antwort, einer Freigabe oder einem Löschen im Chat ruft ihn der **Browser
+des Besitzers** auf, nicht der Server von YASAIMAPP. Die Adresse muss
+deshalb `Access-Control-Allow-Origin: *` senden und JSON antworten:
+`{"done": true}`, wenn alles geholt ist, `{"done": false}`, solange noch
+etwas fehlt (dann wird wieder gefragt), `{"idle": true}`, wenn die letzte
+Runde zu kurz her ist (dann einmal nach gut einer Minute). Weil jeder sie
+aufrufen kann, braucht sie selbst eine Bremse.
+
 **Der Besitzer** sieht alle Kommentare eines Fundbuchs in Einstellungen →
 Fundbuch unter dessen Einstellungen, die neuesten zuerst, und ändert oder
 löscht sie dort.
@@ -393,7 +417,8 @@ löscht sie dort.
 
 1. **Angaben:** jedes gesammelte Feld ein eigener Haken pro Fundbuch,
    auch die Notiz und die eigenen Felder der Listen.
-2. **Ort:** die sechs Stufen, auch die genaue Koordinate.
+2. **Ort:** die sechs Stufen, auch die genaue Koordinate; seit dem
+   01.01.2027 acht, mit Sechzehntel und Vierundsechzigstel.
 3. **Bestimmungssicherheit:** eine Einstellung pro Fundbuch.
 4. **Lizenzen:** die sechs reichen vorerst.
 5. **Name des ersten Pakets:** „Tafelbuch".

@@ -64,20 +64,33 @@ const FIND_BOOK_LICENCE_OPENNESS = [
 ];
 
 /**
- * THE PLACE IN SIX STEPS, each including the ones before (02.12.2026:
- * „genau die 6 Stufen sind richtig, auch die genaue Koordinate"). Step 4 is
- * what every find book showed until then — the quarter of the sheet, about
- * 5.5 × 5.5 km, as the DGfM shows its finds. The district (Ortsteil) comes
- * only with a coordinate: it says more than the quarter does.
+ * THE PLACE IN STEPS, each saying more than the one before (02.12.2026:
+ * „genau die 6 Stufen sind richtig, auch die genaue Koordinate"; two finer
+ * ones of the sheet since 01.01.2027). Step 4 is what every find book showed
+ * before there was a choice — the quarter of the sheet, about 5.5 × 5.5 km,
+ * as the DGfM shows its finds. The district (Ortsteil) comes only with a
+ * coordinate: it says more than the quarter does.
  */
 const FIND_BOOK_PLACE_LEVELS = [
     1 => 'Land und Bundesland',
     2 => 'dazu die Gemeinde',
-    3 => 'dazu das Messtischblatt',
-    4 => 'dazu das Viertel des Messtischblatts',
-    5 => 'dazu die Koordinate, auf etwa 1 km gerundet',
-    6 => 'dazu die genaue Koordinate',
+    3 => 'dazu das Messtischblatt, zum Beispiel 5617 (etwa 11 km)',
+    4 => 'dazu das Viertel, zum Beispiel 5617/3 (etwa 5,5 km)',
+    7 => 'noch feiner: das Sechzehntel, zum Beispiel 5617/32 (etwa 2,8 km)',
+    8 => 'noch feiner: das Vierundsechzigstel, zum Beispiel 5617/321 (etwa 1,4 km)',
+    5 => 'Messtischblatt-Viertel und Koordinate, auf etwa 1 km gerundet',
+    6 => 'die genaue Koordinate',
 ];
+/**
+ * How many digits behind the sheet each level gives away (01.01.2027: „die
+ * Option … Also bis 3 Stellen Genauigkeit … nur das reine Messtischblatt
+ * können wir nicht steuern"). 7 and 8 came later and stand between 4 and 5:
+ * THE NUMBER IS ONLY A NAME, kept in the find books' settings, the ORDER is
+ * the list above. With the rounded coordinate (5) it stays at the quarter: a
+ * square of 1.4 km laid over a rounded point narrows the spot down further
+ * than „about 1 km" promises.
+ */
+const FIND_BOOK_PLACE_DIGITS = [4 => 1, 7 => 2, 8 => 3, 5 => 1, 6 => 3];
 const FIND_BOOK_PLACE_DEFAULT = 4;
 
 /** The levels of certainty a find book shows unless told otherwise — the sure ones, as before 02.12.2026. */
@@ -218,6 +231,10 @@ function find_book_package_clean(mixed $said): ?array
         'homepage' => preg_match('~^https://~', $homepage) ? $homepage : '',
         'shows'    => $list($said['shows'] ?? [], ['plates', 'pictures']),
         'supports' => $list($said['supports'] ?? [], FIND_BOOK_SUPPORTS),
+        // Where it can be told to fetch at once — a path below its own address, never another host (find_book_refresh_url).
+        'refresh'  => is_string($said['refresh'] ?? null)
+            && preg_match('~^[a-z0-9_-]+(?:[./][a-z0-9_-]+)*(?:\?[a-z0-9_=&-]+)?$~i', $said['refresh']) && strlen($said['refresh']) <= 120
+            ? $said['refresh'] : '',
     ];
 }
 

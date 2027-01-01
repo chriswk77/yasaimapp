@@ -13,6 +13,12 @@
  * means is decided by which of the two parameters it carries; both at
  * once is a caller error and answered as one.
  *
+ * AND THE COMMENTS ON ONE'S FIND BOOK since 0219 (find_book_comments.php):
+ * ?book=<find book>-<point>. Writing there is a public answer, and two calls
+ * more exist, for the owner's hand: {book, release: id} lets a caught comment
+ * out, {book, remove: id} deletes one. Their answers carry `refresh`, where
+ * the homepage can be told to fetch at once (or null).
+ *
  * WHY 'since' AND NOT A TIMESTAMP: two devices have two clocks, and the
  * server's is a third. The running number is the only order all three
  * agree on — and it is the one the device already holds, because it drew
@@ -34,6 +40,7 @@ require_once __DIR__ . '/../../includes/chat.php';
 // For the open friend requests, which ride along in the unread answer —
 // see there.
 require_once __DIR__ . '/../../includes/friends.php';
+require_once __DIR__ . '/../../includes/find_book_comments.php';
 
 $userId = (int) $me['id'];
 
@@ -77,11 +84,55 @@ if ($method === 'GET' && isset($_GET['unread'])) {
     json_response([
         'unread' => chat_ready($pdo) ? chat_unread($pdo, $userId) : [],
         'friends' => friend_chat_unread($pdo, $userId),
+        // ALL of them with their names, not only the unread: a first comment opens a room the page does not know yet.
+        'books' => find_book_rooms($pdo, $userId),
         'friendRequests' => $requests,
         // And the answers to MY requests (13.09.2026) — the same reason,
         // the same poll: friends_accepted_unseen.
         'friendAccepted' => friends_ready($pdo) ? friends_accepted_unseen($pdo, $userId) : [],
     ]);
+}
+
+/* THE FIND BOOK'S ROOM — the key like the others from the address or the body. */
+$bookKey = (string) ($_GET['book'] ?? $input['book'] ?? '');
+if ($bookKey !== '') {
+    $room = find_book_room($pdo, $userId, $bookKey);
+    if ($room === null) {
+        json_error(t('Diese Unterhaltung gibt es nicht mehr.'), 404);
+    }
+    if ($method === 'GET') {
+        json_response(find_book_room_messages($pdo, $userId, $room, (int) ($_GET['since'] ?? 0)));
+    }
+    if ($method !== 'POST') {
+        json_error(t('Methode nicht unterstützt.'), 405);
+    }
+    $read = (int) ($input['read'] ?? 0);
+    if ($read > 0) {
+        find_book_room_seen($pdo, $room, $read);
+        json_response(['read_up_to' => $read]);
+    }
+    $refresh = find_book_refresh_url($room['book']);
+    foreach (['release', 'remove'] as $deed) {
+        $commentId = (int) ($input[$deed] ?? 0);
+        if ($commentId <= 0) {
+            continue;
+        }
+        if (find_book_room_comment($pdo, $userId, $room, $commentId) === null) {
+            json_error(t('Diesen Kommentar gibt es nicht mehr.'), 404);
+        }
+        if ($deed === 'remove') {
+            find_book_comment_delete($pdo, $userId, $commentId);
+            json_response(['removed' => $commentId, 'refresh' => $refresh]);
+        }
+        find_book_comment_release($pdo, $userId, $commentId);
+        json_response(['message' => find_book_room_comment($pdo, $userId, $room, $commentId), 'refresh' => $refresh]);
+    }
+    try {
+        $message = find_book_answer($pdo, $me, $room, (string) ($input['text'] ?? ''));
+    } catch (InvalidArgumentException $e) {
+        json_error(error_for_user($e), 422);
+    }
+    json_response(['message' => $message, 'refresh' => $refresh]);
 }
 
 /* The friend, like the container, may come from the body — the queue

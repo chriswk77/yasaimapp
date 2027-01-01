@@ -429,7 +429,7 @@ function publication_plan_v1(PDO $pdo, array $book, array $plan): array
             'country' => $f['place']['country'] ?? '',
             'certainty' => $certainty,
             'mtb'     => $f['place']['mtb'] ?? '',
-            'quarter' => $f['place']['quarter'] ?? '',
+            'quarter' => substr($f['place']['quarter'] ?? '', 0, 1),
             'details' => $details,
             'keyings' => $f['keyings'] ?? [],
             'plates'  => array_map(static fn(array $pg): array => ['id' => $pg['id'], 'k' => $pg['k'], 'w' => $pg['w'], 'h' => $pg['h']], $f['plates']),
@@ -442,8 +442,9 @@ function publication_plan_v1(PDO $pdo, array $book, array $plan): array
 /**
  * The place in the book's step (find_books.php, FIND_BOOK_PLACE_LEVELS) —
  * only the parts that step allows are in the answer. The SHEET exists only
- * in Germany, where the grid is; its QUARTER is the first digit of the
- * stored quadrant (1 NW, 2 NE, 3 SW, 4 SE), never the finer ones.
+ * in Germany, where the grid is; `quarter` holds as many digits of the
+ * stored quadrant (1 NW, 2 NE, 3 SW, 4 SE) as the step gives away —
+ * FIND_BOOK_PLACE_DIGITS: „3", „32" or „321".
  */
 function publication_find_place(array $p, int $level): array
 {
@@ -460,14 +461,15 @@ function publication_find_place(array $p, int $level): array
     if ($level >= 3) {
         $place['mtb'] = $inGrid ? $sheet : '';
     }
-    if ($level >= 4) {
-        $place['quarter'] = $inGrid && preg_match('/^([1-4])/', trim((string) ($p['mtb_quadrant'] ?? '')), $m) ? $m[1] : '';
+    $digits = FIND_BOOK_PLACE_DIGITS[$level] ?? 0;
+    if ($digits > 0) {
+        $place['quarter'] = $inGrid && preg_match('/^[1-4]{1,' . $digits . '}/', trim((string) ($p['mtb_quadrant'] ?? '')), $m) ? $m[0] : '';
     }
-    if ($level >= 5 && $p['lat'] !== null && $p['lon'] !== null) {
+    if (($level === 5 || $level === 6) && $p['lat'] !== null && $p['lon'] !== null) {
         // Two decimals: about 1.1 km north to south, less east to west — „auf etwa 1 km gerundet".
-        $digits = $level >= 6 ? 6 : 2;
-        $place['lat'] = round((float) $p['lat'], $digits);
-        $place['lon'] = round((float) $p['lon'], $digits);
+        $decimals = $level === 6 ? 6 : 2;
+        $place['lat'] = round((float) $p['lat'], $decimals);
+        $place['lon'] = round((float) $p['lon'], $decimals);
         $place['district'] = trim((string) ($p['district'] ?? ''));
     }
     return $place;

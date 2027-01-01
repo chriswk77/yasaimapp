@@ -24,6 +24,9 @@
  *   word „casino". allow.txt keeps the trade's words („Stiel nackt", „in
  *   Rosetten") from ever being a reason.
  *
+ * THE OWNER ANSWERS IN THE CHAT (01.01.2027, migration 0219): every find with
+ * a comment is a conversation in his chat list — at the end of this file.
+ *
  * THE VISITOR'S ADDRESS NEVER REACHES THIS SERVER. The brake per visitor
  * lives in the package, which sees the address anyway; here a comment is a
  * name, a text and a time.
@@ -179,7 +182,7 @@ function find_book_comment_add(PDO $pdo, array $book, int $pointId, string $name
  * out with the list.
  *
  * @param list<int> $pointIds
- * @return array<int, list<array{id: int, name: string, text: string, date: string}>>
+ * @return array<int, list<array{id: int, name: string, text: string, date: string, answer?: true}>>
  */
 function find_book_comments_for(PDO $pdo, array $book, array $pointIds): array
 {
@@ -187,7 +190,8 @@ function find_book_comments_for(PDO $pdo, array $book, array $pointIds): array
         return [];
     }
     $in = implode(',', array_fill(0, count($pointIds), '?'));
-    $q = $pdo->prepare("SELECT id, point_id, name, text, created_at FROM map_find_book_comments
+    $answer = find_book_chat_ready($pdo) ? 'answer' : '0 AS answer';
+    $q = $pdo->prepare("SELECT id, point_id, name, text, created_at, $answer FROM map_find_book_comments
                          WHERE book_id = ? AND caught_at IS NULL AND point_id IN ($in) ORDER BY created_at, id");
     $q->execute([$book['id'], ...$pointIds]);
     $out = [];
@@ -195,7 +199,7 @@ function find_book_comments_for(PDO $pdo, array $book, array $pointIds): array
         $out[(int) $r['point_id']][] = [
             'id' => (int) $r['id'], 'name' => (string) $r['name'], 'text' => (string) $r['text'],
             'date' => date('c', strtotime((string) $r['created_at'])),
-        ];
+        ] + ((int) $r['answer'] === 1 ? ['answer' => true] : []);
     }
     return $out;
 }
@@ -204,14 +208,14 @@ function find_book_comments_for(PDO $pdo, array $book, array $pointIds): array
  * The comments of one of the account's find books for the settings, newest
  * first, with the find's title — shown or caught.
  *
- * @return list<array{id: int, point_id: int, title: string, name: string, text: string, created_at: string, edited_at: ?string, caught_reason: ?string}>
+ * @return list<array{id: int, point_id: int, title: string, name: string, text: string, created_at: string, edited_at: ?string, caught_reason: ?string, answer: bool}>
  */
 function find_book_comments_of(PDO $pdo, int $userId, int $bookId, bool $caught, int $limit = 100): array
 {
     if (!find_book_comments_ready($pdo)) {
         return [];
     }
-    $q = $pdo->prepare('SELECT c.id, c.point_id, p.title, c.name, c.text, c.created_at, c.edited_at, c.caught_reason
+    $q = $pdo->prepare('SELECT c.id, c.point_id, p.title, c.name, c.text, c.created_at, c.edited_at, c.caught_reason, ' . (find_book_chat_ready($pdo) ? 'c.answer' : '0') . ' AS answer
                           FROM map_find_book_comments c
                           JOIN map_find_books b ON b.id = c.book_id
                           JOIN map_points p ON p.id = c.point_id
@@ -224,6 +228,7 @@ function find_book_comments_of(PDO $pdo, int $userId, int $bookId, bool $caught,
         'name' => (string) $r['name'], 'text' => (string) $r['text'], 'created_at' => (string) $r['created_at'],
         'edited_at' => $r['edited_at'] !== null ? (string) $r['edited_at'] : null,
         'caught_reason' => $r['caught_reason'] !== null ? (string) $r['caught_reason'] : null,
+        'answer' => (int) $r['answer'] === 1,
     ], $q->fetchAll());
 }
 
@@ -269,4 +274,197 @@ function find_book_comment_delete(PDO $pdo, int $userId, int $commentId): void
     $pdo->prepare('DELETE c FROM map_find_book_comments c JOIN map_find_books b ON b.id = c.book_id
                     WHERE c.id = ? AND b.user_id = ?')
         ->execute([$commentId, $userId]);
+}
+
+// ---------------------------------------------------------------------------
+// The conversations in the chat (01.01.2027, migration 0219)
+//
+// „Wollen wir das in yasaimapp wie ein Chat behandeln? … dort könnte ich dann
+// direkt über den Chat auch antworten." A commented find is a ROOM like a
+// friend's or a list's (api/v1/chat.php, assets/js/chat.js), named „Fundbuch ·
+// Gamundia xerophila", and the visitors are its authors. NO USER IS MADE UP
+// for a find or a visitor: an account would turn up among the friends, in the
+// shares, in every list of people — a room needs only a key.
+//
+// THE KEY IS „book-point", both numbers: the same find may stand in two find
+// books, and each has its own comments.
+//
+// WHAT THE OWNER WRITES IS PUBLIC. A visitor leaves a name and nothing one
+// could write to, so there is no private answer; the window says so above its
+// field.
+// ---------------------------------------------------------------------------
+
+/** Whether migration 0219 is applied. */
+function find_book_chat_ready(PDO $pdo): bool
+{
+    static $ready = null;
+    return $ready ??= find_book_comments_ready($pdo) && column_exists($pdo, 'map_find_book_comments', 'answer');
+}
+
+/**
+ * The account's conversations, the latest first. `personal` counts what a
+ * visitor wrote and lights the bubble in full; a CAUGHT comment counts as
+ * `unread` only and lights the quiet dot — it is most often spam, but a real
+ * one among them should not go unseen for its 30 days.
+ *
+ * Runs with the map's every load and with the poll, so one query for all.
+ *
+ * @return list<array{key: string, name: string, unread: int, personal: int, latest: int}>
+ */
+function find_book_rooms(PDO $pdo, int $userId): array
+{
+    if (!find_book_chat_ready($pdo)) {
+        return [];
+    }
+    $q = $pdo->prepare('SELECT c.book_id, c.point_id, b.site_url, p.title, p.find_number, MAX(c.id) AS latest,
+                               SUM(c.answer = 0 AND c.seen_at IS NULL) AS unread,
+                               SUM(c.answer = 0 AND c.seen_at IS NULL AND c.caught_at IS NULL) AS personal
+                          FROM map_find_books b
+                          JOIN map_find_book_comments c ON c.book_id = b.id
+                          JOIN map_points p ON p.id = c.point_id AND p.deleted_at IS NULL
+                         WHERE b.user_id = ?
+                         GROUP BY c.book_id, c.point_id, b.site_url, p.title, p.find_number
+                         ORDER BY latest DESC');
+    $q->execute([$userId]);
+    $rows = $q->fetchAll();
+    $several = count(array_unique(array_column($rows, 'book_id'))) > 1;
+    $title = static fn(array $r): string => trim((string) $r['title']) ?: (string) $r['find_number'];
+    $same = array_count_values(array_map(static fn(array $r): string => $r['book_id'] . ' ' . $title($r), $rows));
+    return array_map(static function (array $r) use ($several, $title, $same): array {
+        // Two finds of one species are told apart by their numbers, two find books by their addresses.
+        $find = $title($r);
+        $number = trim((string) $r['find_number']);
+        if ($same[$r['book_id'] . ' ' . $find] > 1 && $number !== '' && $number !== $find) {
+            $find .= ' (' . $number . ')';
+        }
+        return [
+            'key'      => $r['book_id'] . '-' . $r['point_id'],
+            'name'     => ($several ? (string) parse_url((string) $r['site_url'], PHP_URL_HOST) : t('Fundbuch')) . ' · ' . $find,
+            'unread'   => (int) $r['unread'],
+            'personal' => (int) $r['personal'],
+            'latest'   => (int) $r['latest'],
+        ];
+    }, $rows);
+}
+
+/**
+ * The room a key names, if it is the account's and holds a comment — or
+ * null, which is the whole access check: every call below goes through it.
+ *
+ * @return ?array{book: array, point: int}
+ */
+function find_book_room(PDO $pdo, int $userId, string $key): ?array
+{
+    if (!find_book_chat_ready($pdo) || !preg_match('/^(\d+)-(\d+)$/', $key, $m)) {
+        return null;
+    }
+    $book = find_book_get($pdo, $userId, (int) $m[1]);
+    if ($book === null || $book['legacy']) {
+        return null;
+    }
+    $q = $pdo->prepare('SELECT 1 FROM map_find_book_comments c JOIN map_points p ON p.id = c.point_id AND p.deleted_at IS NULL
+                         WHERE c.book_id = ? AND c.point_id = ? LIMIT 1');
+    $q->execute([$book['id'], (int) $m[2]]);
+    return $q->fetchColumn() ? ['book' => $book, 'point' => (int) $m[2]] : null;
+}
+
+/**
+ * A row as the chat window draws it (the shape of friend_chat_messages).
+ * A visitor has no account: user_id 0. `held` = caught, not on the homepage.
+ */
+function find_book_room_message(array $r, int $userId): array
+{
+    return [
+        'id'           => (int) $r['id'],
+        'user_id'      => (int) $r['answer'] === 1 ? $userId : 0,
+        'text'         => (string) $r['text'],
+        'created_at'   => (string) $r['created_at'],
+        'display_name' => (string) $r['name'],
+        'kind'         => $r['caught_at'] !== null ? 'held' : 'chat',
+    ] + ($r['caught_at'] !== null ? ['reason' => (string) $r['caught_reason']] : []);
+}
+
+/** @return array{messages: list<array>, latest: int} */
+function find_book_room_messages(PDO $pdo, int $userId, array $room, int $since = 0): array
+{
+    $q = $pdo->prepare('SELECT * FROM map_find_book_comments WHERE book_id = ? AND point_id = ? ORDER BY id');
+    $q->execute([$room['book']['id'], $room['point']]);
+    $rows = $q->fetchAll();
+    return [
+        'messages' => array_map(static fn(array $r): array => find_book_room_message($r, $userId),
+            array_values(array_filter($rows, static fn(array $r): bool => (int) $r['id'] > $since))),
+        'latest'   => $rows === [] ? 0 : (int) end($rows)['id'],
+    ];
+}
+
+/** Seen up to this comment — the dot goes out. */
+function find_book_room_seen(PDO $pdo, array $room, int $upTo): void
+{
+    $pdo->prepare('UPDATE map_find_book_comments SET seen_at = NOW()
+                    WHERE book_id = ? AND point_id = ? AND id <= ? AND seen_at IS NULL')
+        ->execute([$room['book']['id'], $room['point'], $upTo]);
+}
+
+/**
+ * The name under an answer. NEVER THE MAIL ADDRESS: everywhere inside the
+ * application an account without a name is shown by it (sql_display_name),
+ * but this one is printed on a homepage.
+ */
+function find_book_answer_name(array $user, array $book): string
+{
+    $name = user_full_name($user) ?: trim((string) ($book['operator']['name'] ?? '')) ?: 'Fundbuch';
+    return mb_substr($name, 0, 80);
+}
+
+/**
+ * The owner's answer: a comment with the mark, public like the others. The
+ * checks for a visitor do not apply — a link of his own he may post.
+ *
+ * REFUSED WHERE NOBODY WOULD SEE IT: a find taken out of the book or a book
+ * with its comments switched off would swallow it without a word.
+ */
+function find_book_answer(PDO $pdo, array $user, array $room, string $text): array
+{
+    $text = trim(preg_replace("/\n{3,}/", "\n\n", str_replace("\r", '', $text)) ?? '');
+    if ($text === '') {
+        throw new InvalidArgumentException(t('Die Nachricht ist leer.'));
+    }
+    if (mb_strlen($text) > FIND_BOOK_COMMENT_TEXT_MAX) {
+        throw new InvalidArgumentException(t('Die Antwort darf höchstens %d Zeichen lang sein.', FIND_BOOK_COMMENT_TEXT_MAX));
+    }
+    if (!find_book_comments_open($pdo, $room['book'])) {
+        throw new InvalidArgumentException(t('Kommentare sind in diesem Fundbuch ausgeschaltet. Deine Antwort wäre dort nicht zu sehen.'));
+    }
+    require_once __DIR__ . '/publication.php';
+    if (!in_array($room['point'], publication_plan($pdo, $room['book'])['points'] ?? [], true)) {
+        throw new InvalidArgumentException(t('Dieser Fund steht gerade nicht im Fundbuch. Deine Antwort wäre dort nicht zu sehen.'));
+    }
+    $pdo->prepare('INSERT INTO map_find_book_comments (book_id, point_id, name, text, answer, created_at, seen_at)
+                   VALUES (?, ?, ?, ?, 1, NOW(), NOW())')
+        ->execute([$room['book']['id'], $room['point'], find_book_answer_name($user, $room['book']), $text]);
+    $id = (int) $pdo->lastInsertId();
+    find_book_room_seen($pdo, $room, $id);
+    return find_book_room_messages($pdo, (int) $user['id'], $room, $id - 1)['messages'][0];
+}
+
+/** One comment of a room, as the window draws it, or null. */
+function find_book_room_comment(PDO $pdo, int $userId, array $room, int $commentId): ?array
+{
+    foreach (find_book_room_messages($pdo, $userId, $room)['messages'] as $m) {
+        if ($m['id'] === $commentId) return $m;
+    }
+    return null;
+}
+
+/**
+ * Where the homepage is told to fetch now, or null. THE OWNER'S BROWSER
+ * KNOCKS THERE, NOT THIS SERVER: the address is typed by whoever sets up a
+ * find book, and a server that calls addresses others typed can be sent
+ * anywhere. Only a package that names a path of its own (fundbuch.json,
+ * `refresh`) is knocked at; every other brings the answer with its next round.
+ */
+function find_book_refresh_url(array $book): ?string
+{
+    $path = (string) ($book['package']['refresh'] ?? '');
+    return $path === '' ? null : rtrim($book['site_url'], '/') . '/' . $path;
 }

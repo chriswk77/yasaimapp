@@ -415,6 +415,9 @@ if (!$guest && friends_ready($pdo)) {
         'id' => (int) $r['id'], 'name' => (string) $r['display_name'],
     ], $overview['incoming']);
 }
+// The conversations under the finds of one's find books (migration 0219) — in the same list as the friends.
+require_once __DIR__ . '/includes/find_book_comments.php';
+$startData['bookRooms'] = $guest ? [] : find_book_rooms($pdo, (int) $me['id']);
 
 /* THE EXCURSIONS ONE LEADS, AND THEIR FINDS (26.08.2026:
    „eine Liste, nur Exkursionen, wo erstmal alles drin ist").
@@ -632,14 +635,14 @@ function clear_button(string $id, string $label): string
         <div class="app-bar-tools">
             <?php /* THE CLOCK (header_clock(), assets/js/clock.js) — the bar is the desk's alone. */ ?>
             <?= header_clock(true) ?>
-            <?php if ($startData['friends'] !== []): ?>
+            <?php if ($startData['friends'] !== [] || $startData['bookRooms'] !== []): ?>
             <?php /* THE CHAT IN THE BAR AT THE DESK (10.10.2026: „leg
                  mir … den Chat-Button auch noch mit in die Kopfleiste"). The
                  same door as the bubble over the map, which hides at the
                  desk while this one stands (map.css): one flyout, placed
                  under whichever bubble opened it (bindFriendChat). */ ?>
             <button type="button" class="symbol-button small chat-entry" id="friend-chat-entry-bar"
-                    title="<?= h(t('Chats mit Freunden')) ?>" aria-label="<?= h(t('Chats mit Freunden')) ?>" aria-expanded="false">
+                    title="<?= h(t('Chats')) ?>" aria-label="<?= h(t('Chats')) ?>" aria-expanded="false">
                 <?= icon('speech-bubble') ?>
             </button>
             <?php endif; ?>
@@ -1012,13 +1015,13 @@ function clear_button(string $id, string $label): string
              Now the chat hangs where it belongs: over the map, always in
              the same place, regardless of whether the list happens to be
              open. */ ?>
-        <?php if ($startData['friends'] !== []): ?>
+        <?php if ($startData['friends'] !== [] || $startData['bookRooms'] !== []): ?>
             <button type="button" class="symbol-button chat-entry chat-entry-floating" id="friend-chat-entry-floating"
-                    title="<?= h(t('Chats mit Freunden')) ?>" aria-label="<?= h(t('Chats mit Freunden')) ?>" aria-expanded="false">
+                    title="<?= h(t('Chats')) ?>" aria-label="<?= h(t('Chats')) ?>" aria-expanded="false">
                 <?= icon('speech-bubble') ?>
             </button>
 
-            <?php /* The flyout the bubbles open: one row per friend, the
+            <?php /* The flyout the bubbles open: one row per friend and per commented find, the
                  green dot on the rows where the other side has written,
                  only those while somebody did, and „+ Chat beginnen" for
                  the rest (assets/js/chatflyout.js). map.js fills the rows

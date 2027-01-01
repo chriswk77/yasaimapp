@@ -48,13 +48,14 @@ if (chatWindow && desk.matches && kept) import('./chat.js');
 
 if (chatWindow && bubble && list) {
     list.addEventListener('click', async (e) => {
-        const row = e.target.closest('a[data-friend]');
+        const row = e.target.closest('a[data-friend], a[data-book]');
         if (!row || !desk.matches) return;          // the phone follows the link
         e.preventDefault();
         list.hidden = true;
         bubble.setAttribute('aria-expanded', 'false');
         const chat = await import('./chat.js');
-        chat.openFriendChat({ id: Number(row.dataset.friend), name: row.dataset.name }, Number(bubble.dataset.me));
+        if (row.dataset.book) chat.openBookChat({ key: row.dataset.book, name: row.dataset.name }, Number(bubble.dataset.me));
+        else chat.openFriendChat({ id: Number(row.dataset.friend), name: row.dataset.name }, Number(bubble.dataset.me));
         // Read now — the dots of this page's loading go with it.
         row.classList.remove('has-unread');
         if (!list.querySelector('.has-unread')) bubble.classList.remove('has-unread');

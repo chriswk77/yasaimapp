@@ -971,8 +971,8 @@ return [
         => 'Chat with %s — something new',
     'Chat schließen'
         => 'Close chat',
-    'Chats mit Freunden'
-        => 'Chats with friends',
+    'Chats'
+        => 'Chats',
     /* THE CLOCK IN THE HEADER (05.12.2026, header_clock(), assets/js/clock.js). */
     'Uhr, Eieruhr und Wecker'
         => 'Clock, egg timer and alarm',
@@ -11180,14 +11180,18 @@ return [
         => 'Country and state',
     'dazu die Gemeinde'
         => 'plus the municipality',
-    'dazu das Messtischblatt'
-        => 'plus the map sheet (MTB)',
-    'dazu das Viertel des Messtischblatts'
-        => 'plus the quarter of the map sheet',
-    'dazu die Koordinate, auf etwa 1 km gerundet'
-        => 'plus the coordinate, rounded to about 1 km',
-    'dazu die genaue Koordinate'
-        => 'plus the exact coordinate',
+    'dazu das Messtischblatt, zum Beispiel 5617 (etwa 11 km)'
+        => 'plus the map sheet (MTB), for example 5617 (about 11 km)',
+    'dazu das Viertel, zum Beispiel 5617/3 (etwa 5,5 km)'
+        => 'plus the quarter, for example 5617/3 (about 5.5 km)',
+    'noch feiner: das Sechzehntel, zum Beispiel 5617/32 (etwa 2,8 km)'
+        => 'finer still: the sixteenth, for example 5617/32 (about 2.8 km)',
+    'noch feiner: das Vierundsechzigstel, zum Beispiel 5617/321 (etwa 1,4 km)'
+        => 'finer still: the sixty-fourth, for example 5617/321 (about 1.4 km)',
+    'Messtischblatt-Viertel und Koordinate, auf etwa 1 km gerundet'
+        => 'quarter of the map sheet and the coordinate, rounded to about 1 km',
+    'die genaue Koordinate'
+        => 'the exact coordinate',
     'Telefon'
         => 'Phone',
     // Comments on a find book (02.12.2026)
@@ -11638,4 +11642,33 @@ return [
         => 'Draw a rectangle over a bright, empty spot, and the colours are balanced after it. Quicker: with the right mouse button straight in the live picture.',
     '**Der Kernbereich** ist ein Kreis. Bei manchen Objektiven bekommt alles am Bildrand farbige Säume. Leg den Kreis um den sauberen Teil, dann siehst du, wo du gut messen und fotografieren kannst. Er ist nur eine Sichthilfe, das Foto bleibt ganz.'
         => '**The core area** is a circle. With some objectives everything at the edge of the picture gets colour fringes. Put the circle round the clean part, and you see where you can measure and photograph well. It is only a visual aid, the photo stays whole.',
+    // The find book's comments in the chat (01.01.2027)
+    'Antworten schreibst du im Chat: Jeder kommentierte Fund steht dort als eigene Unterhaltung, zum Beispiel „Fundbuch · Fliegenpilz“.'
+        => 'You answer in the chat: every find with a comment stands there as a conversation of its own, for example “Find book · Fly agaric”.',
+    'Deine Antwort steht öffentlich im Fundbuch, mit deinem Namen.'
+        => 'Your answer stands in the find book for everybody to read, with your name.',
+    'Deine Antwort verschwindet auch aus dem Fundbuch. Sie lässt sich nicht zurückholen.'
+        => 'Your answer disappears from the find book too. It cannot be brought back.',
+    'deine Antwort'
+        => 'your answer',
+    'Der Kommentar ist freigegeben.'
+        => 'The comment is released.',
+    'Der Kommentar ist gelöscht.'
+        => 'The comment is deleted.',
+    'Die Antwort darf höchstens %d Zeichen lang sein.'
+        => 'The answer may be at most %d characters long.',
+    'Diese Unterhaltung gibt es nicht mehr.'
+        => 'This conversation no longer exists.',
+    'Diesen Kommentar gibt es nicht mehr.'
+        => 'This comment no longer exists.',
+    'Dieser Fund steht gerade nicht im Fundbuch. Deine Antwort wäre dort nicht zu sehen.'
+        => 'This find is not in the find book at the moment. Your answer would not be seen there.',
+    'Kommentar löschen?'
+        => 'Delete the comment?',
+    'Kommentare sind in diesem Fundbuch ausgeschaltet. Deine Antwort wäre dort nicht zu sehen.'
+        => 'Comments are switched off in this find book. Your answer would not be seen there.',
+    'Öffentlich antworten …'
+        => 'Answer publicly …',
+    'Zurückgehalten, steht nicht im Fundbuch. Grund: %s'
+        => 'Held back, not in the find book. Reason: %s',
 ];

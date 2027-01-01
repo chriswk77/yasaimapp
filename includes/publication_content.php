@@ -519,6 +519,7 @@ function publication_render_comments(PDO $pdo, int $userId, array $book, string 
             . '<input type="hidden" name="comment" value="' . $comment . '">';
     };
     $when = static fn(array $c): string => t('%1$s zu %2$s', date('d.m.Y, H:i', strtotime($c['created_at'])), $c['title'])
+        . ($c['answer'] ? ' · ' . t('deine Antwort') : '')
         . ($c['edited_at'] !== null ? ' · ' . t('von dir geändert') : '');
     ?>
     <div class="settings-group find-book-comments">
@@ -527,6 +528,9 @@ function publication_render_comments(PDO $pdo, int $userId, array $book, string 
         <p><?= h(t('Kommentare sind ausgeschaltet. Du schaltest sie oben bei diesem Fundbuch ein.')) ?></p>
         <?php else: ?>
         <p><?= h(t('Ein Kommentar erscheint sofort auf deiner Homepage. Hier kannst du ihn ändern oder löschen; auf der Homepage siehst du das nach dem nächsten Abholen.')) ?></p>
+        <?php if (find_book_chat_ready($pdo)): ?>
+        <p><?= h(t('Antworten schreibst du im Chat: Jeder kommentierte Fund steht dort als eigene Unterhaltung, zum Beispiel „Fundbuch · Fliegenpilz“.')) ?></p>
+        <?php endif; ?>
         <?php endif; ?>
 
         <?php if ($shown === []): ?>
