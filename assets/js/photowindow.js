@@ -794,6 +794,19 @@ export function mountPhotoWindow(host) {
         return foreign !== null && host.sharedRights(foreign).has(right);
     }
 
+    /* MAY I MEASURE ON THIS PICTURE of the find, in the window or not? What a
+       renaming asks for every picture it touches, by the rule scaleMayEdit()
+       has for the open one (01.01.2027) — until then it refused every
+       picture of somebody else, and a friend allowed to measure was offered
+       the pencil and then turned away. */
+    function measureMay(src) {
+        const mine = src.kind === 'cloud' ? src.obj.mine !== false
+            : !src.obj.photographer_id || src.obj.photographer_id === host.start.user.id;
+        if (mine) return src.kind === 'cloud' || host.mayEditPhotos();
+        const foreign = host.foreign();
+        return foreign !== null && host.sharedRights(foreign).has('measure');
+    }
+
     function scaleMayEdit() {
         // The guest never may — the measure bar is gone for him anyway
         // (scaleTopbarSync); once more here, so that no second path offers
@@ -13323,7 +13336,6 @@ export function mountPhotoWindow(host) {
      * pictures is not the viewer's to change, nothing is renamed.
      */
     function seriesRename(from, to) {
-        const may = (src) => (src.kind === 'cloud' ? src.obj.mine !== false : host.mayEditPhotos());
         const hits = statsSources().map((src) => ({ src, ms: (src.obj.measures ?? [])
             .filter((m) => m.type !== 'crop' && seriesOf(m) === from)
             // Not stored, it takes its old name back — unless it has been given a third one since.
@@ -13331,7 +13343,7 @@ export function mountPhotoWindow(host) {
             .filter((h) => h.ms.length > 0);
         // A series nothing is measured in yet is only the choice.
         if (hits.length === 0) { seriesMoved(from, to); return; }
-        if (hits.some((h) => !may(h.src))) {
+        if (hits.some((h) => !measureMay(h.src))) {
             host.status(t('Einige dieser Messungen liegen auf Fotos, die du nicht ändern darfst. Deshalb wurde nichts umbenannt.'), true);
             layerChipsSync();
             statsRefresh();
@@ -14929,7 +14941,6 @@ export function mountPhotoWindow(host) {
     function cropRename(from, to, keep = false) {
         // A row always has a name (cropTabEnsure): an emptied field renames nothing.
         if (to === '' || to === from) return;
-        const may = (src) => (src.kind === 'cloud' ? src.obj.mine !== false : host.mayEditPhotos());
         const hits = statsSources().map(src => ({ src, ms: (src.obj.measures ?? [])
             .filter(m => m.type === 'crop' && measureLabel(m) === CROP_LAYER && measureCrop(m) === from)
             .map((m) => {
@@ -14945,7 +14956,7 @@ export function mountPhotoWindow(host) {
             .filter(h => h.ms.length > 0);
         // A name no cutout carries yet — the one the next will get — is only the choice (cropTabEnsure).
         if (hits.length === 0) { cropTabFollow(from, to); return; }
-        if (hits.some(h => !may(h.src))) {
+        if (hits.some(h => !measureMay(h.src))) {
             host.status(t('Einige dieser Ausschnitte liegen auf Fotos, die du nicht ändern darfst. Deshalb wurde nichts umbenannt.'), true);
             layerChipsSync();
             statsRefresh();
@@ -14972,10 +14983,62 @@ export function mountPhotoWindow(host) {
             done: t('Umbenannt. Die Ausschnitte heißen jetzt „%s".', vocab(to)),
         }));
     }
+    /* A PART'S NEW NAME TAKES ITS LOOK ALONG, where it has none of its own:
+       the way its tiles are turned and the air round them are kept by the
+       name, and the row on the plate would turn over with the renaming. */
+    function partLookTake(from, to) {
+        const posts = [];
+        const post = (...fields) => {
+            const body = new FormData();
+            for (const [name, value] of [['label', to], ...fields]) body.append(name, String(value));
+            posts.push(body);
+        };
+        const turned = measureStyle.part_direction ?? {};
+        if (turned[from] !== undefined && turned[to] === undefined) {
+            measureStyle.part_direction = { ...turned, [to]: turned[from] };
+            post(['part_direction', turned[from]]);
+        }
+        const air = airStyle().spore_air;
+        if (air[from] !== undefined && air[to] === undefined) {
+            // This find's own, as the slider writes it — else the account's.
+            const pid = statsPointId(), own = findAirReady ? findAirOf(pid) : null;
+            (own ?? measureStyle.spore_air)[to] = air[from];
+            post(['spore_air', air[from]], ...(own ? [['point_id', pid]] : []));
+        }
+        // One after the other: each writes the whole style back. A look that does not stick is an inconvenience, not a loss.
+        posts.reduce((before, body) => before.then(() => request('measure_style.php', { method: 'POST', body })), Promise.resolve()).catch(() => {});
+    }
+    /**
+     * THE LAST LINE OF A PART MEASURE GETS ANOTHER NAME (01.01.2027), given
+     * in the line over the picture: the part's old name is gone from its
+     * series, and the plates follow as they do for the cutouts. `alone`: no
+     * other series of the layer holds it either (platePartFollow).
+     */
+    function partRename(m, to, alone) {
+        const from = measurePart(m), layer = measureLabel(m), mark = measureMark(m);
+        const src = statsSources().find((s) => (s.obj.measures ?? []).includes(m));
+        const pid = statsPointId();
+        m.part = to;
+        partLookTake(partAirKey(layer, from), partAirKey(layer, to));
+        statsTabSet(to, true);
+        renaming = renaming.then(() => renameStore([{ src, ms: [{ m, back: () => { if (m.part === to) m.part = from; } }] }], pid, {
+            back: () => {
+                if (statsTabs.get(statsLabel) === to) statsTabSet(from, true);
+                else { statsRefresh(); drawOverlay(); }
+            },
+            plates: async () => {
+                const change = { layer, mark, from, to, alone };
+                const done = await request('plates.php', { method: 'POST', body: JSON.stringify({ action: 'part_rename', point_id: pid, ...change }) });
+                document.dispatchEvent(new CustomEvent('partrenamed', { detail: { point: pid, change, plates: done?.plates ?? [] } }));
+            },
+            platesLost: t('Das Teilmaß heißt jetzt „%s", aber die Tafeln ließen sich nicht anpassen. Wähle es dort neu aus.', vocab(to)),
+            done: t('Umbenannt. Das Teilmaß heißt jetzt „%s".', vocab(to)),
+        }));
+    }
     /**
      * What a renaming owes the server — the pictures it touched, then the
-     * find's plates —, for a row of cutouts (cropRename) and a series of
-     * measures (seriesRename) alike.
+     * find's plates —, for a row of cutouts (cropRename), a part measure
+     * (partRename) and a series of measures (seriesRename) alike.
      *
      * @param {{src: object, ms: {m: object, back: () => void}[]}[]} hits the pictures, and per measure the way back
      * @param {{back: () => void, plates: () => Promise, platesLost: string, done: string}} o
@@ -18358,12 +18421,21 @@ export function mountPhotoWindow(host) {
                one cutout, or ten renamed one after the other. Then it IS
                the renaming of the row, and goes its way (cropRename), or
                the plate would look for a name nothing carries any more. */
-            if (m && kind === 'name' && !chosen.free && m.temporary !== true && scaleMayEdit() && word !== '' && word !== current
-                && !statsSources().some(s => (s.obj.measures ?? [])
-                    .some(x => x !== m && x.type === 'crop' && x.temporary !== true && measureCrop(x) === current))) {
-                markPanelFor = null;
-                cropRename(current, word, true);
-                return;
+            if (m && !chosen.free && m.temporary !== true && scaleMayEdit() && word !== '' && word !== current) {
+                const others = statsSources().flatMap(s => s.obj.measures ?? [])
+                    .filter(x => x !== m && x.type === m.type && x.temporary !== true && k.of(x) === current);
+                if (kind === 'name' && others.length === 0) {
+                    markPanelFor = null;
+                    cropRename(current, word, true);
+                    return;
+                }
+                // A part measure the same, within its series (partRename); a line that measured nothing in particular has no row to lose.
+                const layer = others.filter(x => measureLabel(x) === measureLabel(m));
+                if (kind === 'part' && current !== '' && !layer.some(x => measureMark(x) === measureMark(m))) {
+                    markPanelFor = null;
+                    partRename(m, word, layer.length === 0);
+                    return;
+                }
             }
             if (m) {
                 if (word === '') delete m[k.key];

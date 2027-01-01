@@ -4758,6 +4758,12 @@ return [
         => 'The new name could not be saved. Please try again.',
     'Die Ausschnitte heißen jetzt „%s", aber die Tafeln ließen sich nicht anpassen. Lege die Reihe dort neu an.'
         => 'The cutouts are now called “%s”, but the plates could not be adjusted. Lay the row down there again.',
+    'Das Teilmaß heißt jetzt „%s", aber die Tafeln ließen sich nicht anpassen. Wähle es dort neu aus.'
+        => 'The part measure is now called “%s”, but the plates could not be adjusted. Choose it there again.',
+    'Umbenannt. Das Teilmaß heißt jetzt „%s".'
+        => 'Renamed. The part measure is now called “%s”.',
+    'Teilmaß'
+        => 'Part measure',
     'Umbenannt. Die Ausschnitte heißen jetzt „%s".'
         => 'Renamed. The cutouts are now called “%s”.',
     'Breite messen'

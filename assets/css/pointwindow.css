@@ -2449,7 +2449,7 @@ button.file-name { cursor: pointer; }
    group's head — or of the row with „Hochladen" where no picture carries a
    name. A first heading takes it as a flex row, its words keeping their
    place. */
-.picture-pick-switch { margin-left: auto; align-self: center; height: 1.45rem; }
+.picture-pick-switch { flex: none; margin-left: auto; align-self: center; height: 1.45rem; }
 .photo-group-title:has(> .picture-pick-switch) { display: flex; align-items: center; gap: .45rem; }
 
 /* THE FOOT UNDER THE PICTURES: one button, „3 ausgewählt", sticking to the

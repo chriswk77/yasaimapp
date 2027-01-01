@@ -39,7 +39,7 @@ import * as imageZoom from './imagezoom.js';
 import { cropFrame } from './cropframe.js';
 import { shortcutsProvide, zoomRows, panRow, windowCovered } from './shortcuts.js';
 import * as exif from './exif.js';
-import { subjectIcon } from './subjecticons.js';
+import { subjectIcon, subjectWord } from './subjecticons.js';
 import { GROUP_HEADS } from './titlegroups.js';
 import { vocab, vocabStored } from './vocabulary.js';
 import { hoverPick } from './hoverpick.js';
@@ -455,7 +455,7 @@ export function mountPhotoGallery(host) {
     }
     function groupShow(name) {
         if (name !== null) photoGroup = name;
-        groupNow?.replaceChildren(...(name === null ? [] : [subjectIcon(name, name === t('Ohne Motivnamen') ? 'label' : null), vocab(name)]));
+        groupNow?.replaceChildren(...(name === null ? [] : [subjectIcon(name, name === t('Ohne Motivnamen') ? 'label' : null), subjectWord(vocab(name))]));
         for (const el of photoFields.gallery.children) el.classList.toggle('is-off', name !== null && el.dataset.group !== name);
         for (const b of groupMenu.children) {
             b.classList.toggle('is-active', b.dataset.group === name);

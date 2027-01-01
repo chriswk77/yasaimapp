@@ -10,7 +10,7 @@
 
 import {
     CATEGORIES, categoryOf, seriesKey, seriesSplit, seriesOf, seriesSet, seriesName, seriesTyped, seriesWords, seriesBegin,
-    seriesSuggest, seriesSort, seriesIn, seriesTick, seriesTicked, seriesTickSet, plateSeriesFollow,
+    seriesSuggest, seriesSort, seriesIn, seriesTick, seriesTicked, seriesTickSet, plateSeriesFollow, platePartFollow,
 } from '../assets/js/measureseries.js';
 
 let failed = 0;
@@ -113,6 +113,28 @@ l = page();
 check(plateSeriesFollow(l, { from: 'Sporen\nlarge', to: 'Sporen\n=Macrospores', alone: false })
     && kids(l)[0].items[1].cell.block.mark === '=Macrospores', 'an inset\'s block follows');
 is(kids(l)[1].labelMarks, ['large', '=Macrospores'], 'the bracket behind a picture\'s name gets the new word beside the old');
+
+console.log('\nA plate follows a part measure — the same cases as tests/plates.php');
+const partPage = () => ({ pages: [{ root: { t: 'split', kids: [
+    { t: 'cell', labelMarks: ['large', 'Keimporus'], block: { kind: 'row', layer: 'Sporen', mark: null, part: 'Keimporus' }, items: [
+        { kind: 'values', layer: 'Sporen', mark: 'large', lines: ['range', 'part:Keimporus', 'part:Apikulus'] },
+        { kind: 'inset', cell: { t: 'cell', block: { kind: 'plot', layer: 'Sporen', mark: '', part: 'Keimporus' } } }] },
+    { t: 'cell', labelMarks: ['Keimporus'], block: { kind: 'row', layer: 'Asci', mark: null, part: 'Keimporus' }, items: [] },
+    { t: 'cell', block: { kind: 'row', layer: 'Sporen', mark: '', part: null }, items: [] },
+] } }] });
+const partsNow = (l) => [kids(l)[0].block.part, kids(l)[0].items[1].cell.block.part, kids(l)[0].items[0].lines.slice(1), kids(l)[1].block.part, kids(l)[2].block.part];
+const pore = { layer: 'Sporen', mark: '', from: 'Keimporus', to: 'Porus' };
+l = partPage();
+check(platePartFollow(l, { ...pore, alone: true }), 'the last line of the part in the layer: something follows');
+is(partsNow(l), ['Porus', 'Porus', ['part:Porus', 'part:Apikulus'], 'Keimporus', null], '… the series\' own, what shows all of the layer, and a text that borrowed the part; another layer stays');
+is([kids(l)[0].labelMarks, kids(l)[1].labelMarks], [['large', 'Porus'], ['Keimporus']], '… and the word ticked for the row\'s label');
+l = partPage();
+platePartFollow(l, { ...pore, alone: false });
+is(partsNow(l), ['Keimporus', 'Porus', ['part:Keimporus', 'part:Apikulus'], 'Keimporus', null], 'another series still holds it: only the series\' own follows');
+l = partPage();
+platePartFollow(l, { ...pore, mark: 'large', to: 'Apikulus', alone: false });
+is(partsNow(l), ['Keimporus', 'Keimporus', ['part:Apikulus'], 'Keimporus', null], 'joined into a part the text shows already: it stands there once');
+check(!platePartFollow(l, { ...pore, from: 'Ornament', alone: true }), 'a part no plate shows changes nothing');
 
 console.log(failed ? `\n${failed} failed.` : '\nAll good.');
 process.exit(failed ? 1 : 0);

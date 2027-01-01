@@ -13,6 +13,9 @@
  *   POST plates.php {action: crop_rename, point_id, layer, from, to}
  *                                                       a cutout name renamed in
  *                                                       every plate of the find
+ *   POST plates.php {action: part_rename, point_id, layer, mark, from, to, alone}
+ *                                                       the last line of a part measure
+ *                                                       got another name, the same
  *   POST plates.php multipart {action: image, id, page, hash, since?, image}
  *                                                       one drawn page into the
  *                                                       maker's cloud (plate_images.php);
@@ -175,6 +178,19 @@ if (($input['action'] ?? '') === 'series_follow') {
     try {
         $changed = plates_series_follow($pdo, $userId, $pointId, (array) ($input['from'] ?? []),
             (array) ($input['to'] ?? []), ($input['alone'] ?? false) === true);
+    } catch (InvalidArgumentException $e) {
+        json_error(error_for_user($e), 422);
+    }
+    json_response(['changed' => $changed, 'plates' => plates_for_point($pdo, $userId, $pointId)]);
+}
+
+/* A PART MEASURE'S LAST LINE RENAMED there (01.01.2027) — its curve, its row
+   and its line among the values (plates_part_rename). */
+if (($input['action'] ?? '') === 'part_rename') {
+    $pointId = (int) ($input['point_id'] ?? 0);
+    try {
+        $changed = plates_part_rename($pdo, $userId, $pointId, (string) ($input['layer'] ?? ''), (string) ($input['mark'] ?? ''),
+            (string) ($input['from'] ?? ''), (string) ($input['to'] ?? ''), ($input['alone'] ?? false) === true);
     } catch (InvalidArgumentException $e) {
         json_error(error_for_user($e), 422);
     }

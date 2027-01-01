@@ -105,6 +105,17 @@ export function subjectIcon(name, own = null) {
     return monogram(name);
 }
 
+/** The name beside its symbol in a rail's head, on one line: a head is a bar of fixed height, and a
+ *  Motivname may have 120 letters — three lines of it once ran out of the bar over the picture below
+ *  (01.01.2027). Cut short, the whole of it stands in the tooltip. */
+export function subjectWord(name) {
+    const word = document.createElement('span');
+    word.className = 'subject-word';
+    word.textContent = name;
+    word.title = name;
+    return word;
+}
+
 /* A NAME WITHOUT A DRAWING WEARS ITS LETTERS in a rounded square — the
    first two of a single word („Keimporen" → Ke), the initials of the first
    two words otherwise („Sporen KOH" → SK). Drawn here rather than in the

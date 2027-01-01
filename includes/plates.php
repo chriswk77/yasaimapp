@@ -798,9 +798,7 @@ function plates_crop_rename(PDO $pdo, int $userId, int $pointId, string $layer, 
     if (!plates_ready($pdo)) {
         return 0;
     }
-    if (!point_in_circle($pdo, $userId, $pointId)) {
-        throw new InvalidArgumentException(t('Tafeln machen der Besitzer und die Mitbesitzer eines Funds.'));
-    }
+    plates_follow_check($pdo, $userId, $pointId);
     $layer = plate_layer($layer);
     $from = plate_mark($from);
     $to = plate_mark($to);
@@ -808,6 +806,22 @@ function plates_crop_rename(PDO $pdo, int $userId, int $pointId, string $layer, 
         return 0;
     }
     return plates_each_node($pdo, $pointId, static fn(object $root): bool => plate_crop_rename_node($root, $layer, $from, $to));
+}
+
+/**
+ * WHO MAY RENAME WHAT THE PLATES ASK FOR: the find's holder and co-owners —
+ * and whoever a share allows to measure its pictures (01.01.2027). A friend
+ * with that right names the cutouts and measures there, and the plates have to
+ * follow, or such a renaming empties the owner's row. It changes the name and
+ * nothing else of a plate; plate_save() keeps the makers' rule.
+ */
+function plates_follow_check(PDO $pdo, int $userId, int $pointId): void
+{
+    if (point_in_circle($pdo, $userId, $pointId)
+        || in_array('measure', point_foreign_rights($pdo, $userId, $pointId)['rights'] ?? [], true)) {
+        return;
+    }
+    throw new InvalidArgumentException(t('Tafeln machen der Besitzer und die Mitbesitzer eines Funds.'));
 }
 
 /**
@@ -905,9 +919,7 @@ function plates_series_follow(PDO $pdo, int $userId, int $pointId, array $from, 
     if (!plates_ready($pdo)) {
         return 0;
     }
-    if (!point_in_circle($pdo, $userId, $pointId)) {
-        throw new InvalidArgumentException(t('Tafeln machen der Besitzer und die Mitbesitzer eines Funds.'));
-    }
+    plates_follow_check($pdo, $userId, $pointId);
     $read = static function (array $s): ?array {
         $layer = plate_layer($s['layer'] ?? null);
         return $layer === null ? null : ['layer' => $layer, 'mark' => plate_mark($s['mark'] ?? '') ?? ''];
@@ -918,6 +930,80 @@ function plates_series_follow(PDO $pdo, int $userId, int $pointId, array $from, 
         return 0;
     }
     return plates_each_node($pdo, $pointId, static fn(object $root): bool => plate_series_follow($root, $from, $to, $alone));
+}
+
+/**
+ * THE LAST LINE OF A PART MEASURE IN ITS SERIES GOT ANOTHER NAME (01.01.2027)
+ * — every plate of the find follows, as for the cutouts. TWIN of
+ * platePartFollow() in assets/js/measureseries.js.
+ *
+ * @param bool $alone no series of the layer holds the old name any more
+ * @return int how many plates changed
+ */
+function plates_part_rename(PDO $pdo, int $userId, int $pointId, string $layer, string $mark, string $from, string $to, bool $alone): int
+{
+    if (!plates_ready($pdo)) {
+        return 0;
+    }
+    plates_follow_check($pdo, $userId, $pointId);
+    $layer = plate_layer($layer);
+    // As long as a line keeps it (photos.php).
+    $from = mb_substr(trim($from), 0, 40);
+    $to = mb_substr(trim($to), 0, 40);
+    if ($layer === null || $from === '' || $to === '' || $from === $to) {
+        return 0;
+    }
+    $mark = plate_mark($mark) ?? '';
+    return plates_each_node($pdo, $pointId, static fn(object $root): bool => plate_part_follow($root, $layer, $mark, $from, $to, $alone));
+}
+
+/** One node of a page, its kids and the cells lying on it as insets — true where a part followed. */
+function plate_part_follow(object $n, string $layer, string $mark, string $from, string $to, bool $alone): bool
+{
+    $hit = false;
+    if (($n->t ?? '') === 'split') {
+        foreach (is_array($n->kids ?? null) ? $n->kids : [] as $kid) {
+            if (is_object($kid)) {
+                $hit = plate_part_follow($kid, $layer, $mark, $from, $to, $alone) || $hit;
+            }
+        }
+        return $hit;
+    }
+    $block = static function (mixed $d, ?object $cell = null) use ($layer, $mark, $from, $to, $alone, &$hit): void {
+        if (!is_object($d) || !in_array($d->kind ?? '', ['values', 'plot', 'row'], true)
+            || is_string($d->crop ?? null) || ($d->layer ?? null) !== $layer) {
+            return;
+        }
+        $text = $d->kind === 'values';
+        $own = $d->mark ?? null;
+        if ($own !== $mark && !($alone && (!is_string($own) || ($text && $mark === '')))) {
+            return;
+        }
+        if (!$text && ($d->part ?? null) === $from) {
+            $d->part = $to;
+            $hit = true;
+            // „mit Keimporus" ticked for its label: the word lies in the cell.
+            if ($cell !== null && is_array($cell->labelMarks ?? null)) {
+                $cell->labelMarks = array_values(array_unique(array_map(
+                    static fn(mixed $word): mixed => $word === $from ? $to : $word, $cell->labelMarks)));
+            }
+        } elseif ($text && is_array($d->lines ?? null) && in_array('part:' . $from, $d->lines, true)) {
+            $d->lines = array_values(array_unique(array_map(
+                static fn(mixed $key): mixed => $key === 'part:' . $from ? 'part:' . $to : $key, $d->lines)));
+            $hit = true;
+        }
+    };
+    $block($n->block ?? null, $n);
+    foreach (is_array($n->items ?? null) ? $n->items : [] as $item) {
+        if (is_object($item) && ($item->kind ?? '') === 'inset') {
+            if (is_object($item->cell ?? null)) {
+                $hit = plate_part_follow($item->cell, $layer, $mark, $from, $to, $alone) || $hit;
+            }
+        } else {
+            $block($item);
+        }
+    }
+    return $hit;
 }
 
 /** The entry of a picture cell's ticks for one series alone — seriesTick(). */

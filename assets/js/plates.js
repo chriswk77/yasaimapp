@@ -52,13 +52,13 @@ import {
     inkFor, softRect, softWanted, softStrength, writeOnCanvas, rowWriting, SOFT_FEATHER, SOFT_FEATHER_Y, SOFT_BLUR,
 } from './plateparts.js';
 import { valueLines, CROP_LAYER, cropBlock } from './measurestats.js';
-import { seriesSplit, seriesKey, seriesName, seriesCategory, seriesTicked, seriesTickSet, markWhole, markWord, plateSeriesFollow } from './measureseries.js';
+import { seriesSplit, seriesKey, seriesName, seriesCategory, seriesTicked, seriesTickSet, markWhole, markWord, plateSeriesFollow, platePartFollow } from './measureseries.js';
 import { mediaLabel } from './media.js';
 import { developEmpty, developThumb } from './develop.js';
 import { renderPage, jpegBytes, pdfBlob, fileBase } from './plateprint.js';
 import { noteLayers, measureLayers, notesSized, noteShapes, noteSvg } from './plateannot.js';
 import { ARROW_WEIGHTS, arrowWeightOf, arrowWeightSet, arrowTextLook, arrowWordsGrip, textStep } from './measuredraw.js';
-import { subjectIcon } from './subjecticons.js';
+import { subjectIcon, subjectWord } from './subjecticons.js';
 import { edgePatch, edgeOf, edgeModelNow, edgeModelAsked } from './edgefill.js';
 import * as inpaint from './inpaint.js';
 import { vocab, vocabPhrase } from './vocabulary.js';
@@ -613,6 +613,14 @@ export function mountPlates(host) {
         const { point, change, plates: now } = e.detail ?? {};
         if (point !== pointId || !Array.isArray(now)) return;
         platesFollowed(now, lay => plateSeriesFollow(lay, change));
+    });
+
+    /* THE LAST LINE OF A PART MEASURE GOT ANOTHER NAME (01.01.2027,
+       photowindow.js partRename; plates.php, part_rename). */
+    document.addEventListener('partrenamed', (e) => {
+        const { point, change, plates: now } = e.detail ?? {};
+        if (point !== pointId || !Array.isArray(now)) return;
+        platesFollowed(now, lay => platePartFollow(lay, change));
     });
 
     /* A NAME OF PICTURE CUTOUTS RENAMED in the photo window (22.11.2026,
@@ -4864,7 +4872,7 @@ export function mountPlates(host) {
         stripGroup = name;
         const now = strip.querySelector('.plate-strip-now');
         const sign = strip.querySelector(`.plate-strip-menu-item[data-group="${CSS.escape(name ?? '')}"] > svg`);
-        now?.replaceChildren(...(name === null ? [] : [...(sign ? [sign.cloneNode(true)] : []), vocabPhrase(name)]));
+        now?.replaceChildren(...(name === null ? [] : [...(sign ? [sign.cloneNode(true)] : []), subjectWord(vocabPhrase(name))]));
         for (const el of strip.querySelectorAll('[data-group]')) {
             const on = el.dataset.group === name;
             el.classList.toggle('is-active', on);
@@ -5407,6 +5415,13 @@ export function mountPlates(host) {
             if (names.some(name => name !== now)) {
                 selBox.append(choiceLine(t('Zeigen'), names.map(name => [name, name === '' ? t('ohne Namen') : vocab(name)]),
                     now, v => { d.layer = CROP_LAYER; d.crop = v; }));
+            }
+        }
+        // WHICH PART MEASURE, for the same reason — among those its series holds.
+        if (d.part && ['plot', 'row'].includes(kind) && !draft) {
+            const parts = partsOf(pics, d.layer, d.mark);
+            if (parts.some(part => part !== d.part)) {
+                selBox.append(choiceLine(t('Teilmaß'), parts.map(part => [part, vocab(part)]), d.part, v => { d.part = v; }));
             }
         }
         if (kind === 'row') {

@@ -50,7 +50,7 @@ import { saveSequenceFasta } from './photogallery.js';
 import { fitRows, widthsForHeight } from './rowfit.js';
 import { findNumberFallback } from './findnumber.js';
 import { leadRank, subjectGroups } from './gallerysort.js';
-import { subjectIcon } from './subjecticons.js';
+import { subjectIcon, subjectWord } from './subjecticons.js';
 import { vocab } from './vocabulary.js';
 import { hoverPick } from './hoverpick.js';
 import { mountArchive } from './findsarchive.js';
@@ -2601,7 +2601,7 @@ function railGroups() {
 function railGroupShow(name, drawing = false) {
     if (!drawing) railWish = null;
     railGroup = name;
-    railNow.replaceChildren(...(name === null ? [] : [subjectIcon(name, name === t('Ohne Motivnamen') ? 'label' : null), vocab(name)]));
+    railNow.replaceChildren(...(name === null ? [] : [subjectIcon(name, name === t('Ohne Motivnamen') ? 'label' : null), subjectWord(vocab(name))]));
     for (const el of gallery.children) el.classList.toggle('is-off', name !== null && el.dataset.group !== name);
     for (const item of railMenu.children) item.classList.toggle('is-active', item.dataset.group === name);
 }

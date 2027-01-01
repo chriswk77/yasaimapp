@@ -311,3 +311,43 @@ export function plateSeriesFollow(layout, { from, to, alone }) {
     for (const page of layout?.pages ?? []) cell(page?.root);
     return hit;
 }
+
+/**
+ * One layout after the LAST LINE OF A PART MEASURE in a series got another
+ * name (01.01.2027: „Keimporus" becomes „Apikalporus"). Its curve, its row and
+ * its line among a text's numbers ask by that name and would find nothing. In
+ * place; true where something changed. THE TWIN of plate_part_follow() in
+ * includes/plates.php.
+ *
+ * `alone`: no series of the layer holds the old name any more. Then what shows
+ * all of the layer follows too, and a text of another series that borrowed the
+ * part from the unnamed one (plateparts.js, valueParts).
+ */
+export function platePartFollow(layout, { layer, mark, from, to, alone }) {
+    let hit = false;
+    const block = (d, n = null) => {
+        if (!d || !['values', 'plot', 'row'].includes(d.kind) || typeof d.crop === 'string' || d.layer !== layer) return;
+        const text = d.kind === 'values';
+        if (d.mark !== mark && !(alone && (typeof d.mark !== 'string' || (text && mark === '')))) return;
+        if (!text && d.part === from) {
+            d.part = to;
+            hit = true;
+            // „mit Keimporus" ticked for its label: the word lies in the cell.
+            if (n?.labelMarks?.includes(from)) n.labelMarks = [...new Set(n.labelMarks.map((word) => (word === from ? to : word)))];
+        } else if (text && Array.isArray(d.lines) && d.lines.includes('part:' + from)) {
+            d.lines = [...new Set(d.lines.map((key) => (key === 'part:' + from ? 'part:' + to : key)))];
+            hit = true;
+        }
+    };
+    const cell = (n) => {
+        if (!n) return;
+        if (n.t === 'split') { (n.kids ?? []).forEach(cell); return; }
+        block(n.block, n);
+        for (const item of n.items ?? []) {
+            if (item?.kind === 'inset') cell(item.cell);
+            else block(item);
+        }
+    };
+    for (const page of layout?.pages ?? []) cell(page?.root);
+    return hit;
+}

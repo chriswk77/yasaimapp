@@ -247,6 +247,30 @@ $sp = $seriesPage();
 check(plate_series_follow($sp, ['layer' => 'Sporen', 'mark' => 'large'], ['layer' => 'Sporen', 'mark' => '=Macrospores'], false)
       && $sp->kids[0]->items[1]->cell->block->mark === '=Macrospores' && $sp->kids[1]->labelMarks === ['large', '=Macrospores'],
     'an inset\'s block follows, and the bracket behind a picture\'s name gets the new word beside the old');
+// The last line of a part measure renamed (01.01.2027) — the same cases as tests/measureseries.mjs.
+$partPage = static fn(): object => json_decode(json_encode(['t' => 'split', 'kids' => [
+    ['t' => 'cell', 'labelMarks' => ['large', 'Keimporus'], 'block' => ['kind' => 'row', 'layer' => 'Sporen', 'mark' => null, 'part' => 'Keimporus', 'crop' => null], 'items' => [
+        ['kind' => 'values', 'layer' => 'Sporen', 'mark' => 'large', 'lines' => ['range', 'part:Keimporus', 'part:Apikulus']],
+        ['kind' => 'inset', 'cell' => ['t' => 'cell', 'block' => ['kind' => 'plot', 'layer' => 'Sporen', 'mark' => '', 'part' => 'Keimporus']]]]],
+    ['t' => 'cell', 'labelMarks' => ['Keimporus'], 'block' => ['kind' => 'row', 'layer' => 'Asci', 'mark' => null, 'part' => 'Keimporus'], 'items' => []],
+    ['t' => 'cell', 'block' => ['kind' => 'row', 'layer' => 'Sporen', 'mark' => '', 'part' => null], 'items' => []],
+]]));
+$partsNow = static fn(object $p): array => [$p->kids[0]->block->part, $p->kids[0]->items[1]->cell->block->part,
+    array_slice($p->kids[0]->items[0]->lines, 1), $p->kids[1]->block->part, $p->kids[2]->block->part];
+$pp = $partPage();
+check(plate_part_follow($pp, 'Sporen', '', 'Keimporus', 'Porus', true)
+      && $partsNow($pp) === ['Porus', 'Porus', ['part:Porus', 'part:Apikulus'], 'Keimporus', null]
+      && $pp->kids[0]->labelMarks === ['large', 'Porus'] && $pp->kids[1]->labelMarks === ['Keimporus'],
+    'the last line of a part in the layer renamed: the series\' own, what shows all of the layer, a text that borrowed it and the label\'s word follow, another layer stays');
+$pp = $partPage();
+check(plate_part_follow($pp, 'Sporen', '', 'Keimporus', 'Porus', false)
+      && $partsNow($pp) === ['Keimporus', 'Porus', ['part:Keimporus', 'part:Apikulus'], 'Keimporus', null],
+    'another series still holds it: only the series\' own follows');
+$pp = $partPage();
+check(plate_part_follow($pp, 'Sporen', 'large', 'Keimporus', 'Apikulus', false)
+      && $partsNow($pp) === ['Keimporus', 'Keimporus', ['part:Apikulus'], 'Keimporus', null]
+      && !plate_part_follow($pp, 'Sporen', '', 'Ornament', 'Porus', true),
+    'joined into a part the text shows already it stands there once; a part no plate shows changes nothing');
 // Which of the layer's measures (07.10.2026): all, the unmarked, or one mark.
 check($blocks[0]['items'][0]['mark'] === null
       && plate_block(['kind' => 'row', 'layer' => 'Pleurozystiden', 'mark' => ' Chrysozystide '])['mark'] === 'Chrysozystide'
