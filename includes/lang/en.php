@@ -5020,7 +5020,7 @@ return [
         => 'Length × breadth, bent',
     'Ausschnitt' => 'Crop',
     'Ganzes Bild' => 'Whole picture',
-    'Ausschnitt setzen — oder klicke ins Bild' => 'Set a crop — or click in the picture',
+    'Ausschnitt wie zuletzt — oder Rechtsklick ins Foto' => 'The last crop again — or right-click in the photo',
     'Der Ausschnitt ließ sich nicht machen, gespeichert wird das ganze Bild.' => 'The crop could not be made, the whole picture is saved.',
     'Das ganze Bild speichern' => 'Save the whole picture',
     'Messungen löschen'
@@ -11630,10 +11630,14 @@ return [
         => 'do not save the photo',
     'Klick'
         => 'Click',
-    'Rahmen hierher setzen'
-        => 'put the frame here',
-    'Rahmen setzen, so groß wie zuletzt'
-        => 'set a frame, as large as last time',
+    'neuen Rahmen setzen'
+        => 'set a new frame',
+    'vier Punkte: oben, unten, dann die Seiten'
+        => 'four points: top, bottom, then the sides',
+    'Rahmen wie zuletzt, hier'
+        => 'the last frame again, here',
+    'Punkte verwerfen'
+        => 'drop the points',
     'Ziehen'
         => 'Drag',
     'im Rahmen: verschieben, am Rand: Größe ändern'

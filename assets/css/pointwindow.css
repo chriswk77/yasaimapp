@@ -1256,7 +1256,7 @@ body.detail-collapsed .detail { width: var(--grip-width); }
 #photo-subject-window.is-microscope .photo-subject-frame {
     grid-area: picture;
     position: relative;
-    cursor: var(--aim-cursor);   /* a click sets the crop frame (cropframe.js) */
+    cursor: var(--aim-cursor);   /* clicks set the crop frame (cropframe.js) */
     min-height: 0;
     overflow: hidden;
     touch-action: none;

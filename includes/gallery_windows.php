@@ -239,8 +239,9 @@ function gallery_windows_render(): void
                 <img class="photo-subject-preview" id="photo-subject-preview" alt="" hidden>
             </div>
             <?php /* FROM THE MICROSCOPE: the picture whole or a part of it. A
-                 click in the picture sets the frame too (cropframe.js) — the
-                 button is for the one who looks for it, and the way back.
+                 right click in the picture brings the last frame too
+                 (cropframe.js) — the button is for the one who looks for it,
+                 for a screen without a mouse, and the way back.
                  IN THE COLUMN ON THE RIGHT, at its head (04.12.2026: „dass
                  wir die ganzen Bedienelemente auf der rechten Seite haben")
                  — over the picture's corner it covered part of the shot one
@@ -248,7 +249,7 @@ function gallery_windows_render(): void
             <div class="photo-subject-view" id="photo-subject-view" role="group"
                  aria-label="<?= h(t('Ausschnitt')) ?>" hidden>
                 <button type="button" class="button subtle small" data-view="cut" aria-pressed="false"
-                        title="<?= h(t('Ausschnitt setzen — oder klicke ins Bild')) ?>"><?= h(t('Ausschnitt')) ?></button>
+                        title="<?= h(t('Ausschnitt wie zuletzt — oder Rechtsklick ins Foto')) ?>"><?= h(t('Ausschnitt')) ?></button>
                 <button type="button" class="button subtle small" data-view="whole" aria-pressed="false"
                         title="<?= h(t('Das ganze Bild speichern')) ?>"><?= h(t('Ganzes Bild')) ?></button>
             </div>

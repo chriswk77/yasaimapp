@@ -10,11 +10,26 @@
  * spore rolled into the field while the frame was being placed. Under the
  * lens only the shutter counts, and the whole picture is taken anyway.
  *
- * A CLICK PUTS THE FRAME ON WHAT ONE CLICKS, centred, in the size used last
- * („Du kannst dir ja die Ausschnittgröße dann merken … dass man zum Beispiel
- * immer die gleichen Ausschnittgrößen macht") — the usual case is one click.
- * Inside it a drag moves it, at a corner or a line it changes the size — a
- * line goes out alone, the opposite one stays; beside it, on a magnified
+ * FOUR CLICKS SET THE FRAME, the rectangle measure's (01.01.2027: „mit dem
+ * Rechteck größer, kleiner ziehen ist sehr umständlich, gerade wenn ich noch
+ * drehe … einfache Klicken und 4 Punkte wie beim Rechteck messen. Durch diese
+ * 4 Punkte setze ich gleich schon den Winkel"): the two ends, then the two
+ * sides. A long ascus lies askew and wanted a frame, a turn and two pulls
+ * before. THE FIRST CLICK IS THE LATER PICTURE'S TOP, as it is on a
+ * measure's tile (measurestats.js, sporeDraw). Until the fourth there is no
+ * frame, and Escape takes the points back with what stood before them.
+ *
+ * A RIGHT CLICK PUTS THE LAST ONE on what one clicks, centred, in its size
+ * AND ITS ANGLE (that day: „setzen ihn gleich in dem letzten Winkel ein, den
+ * wir hatten, und drehen ihn dann in die richtige Lage") — what the plain
+ * click did before, for cuts that are to come out alike („dass man zum
+ * Beispiel immer die gleichen Ausschnittgrößen macht"). A right drag moves
+ * the picture as it did. NEAR THE EDGE IT GETS SMALLER AND KEEPS IN MIND HOW
+ * LARGE IT WAS MEANT: turned or moved to where there is room, it grows back
+ * (`full`) — a long frame turned upright fits into no picture.
+ *
+ * Inside the frame a drag moves it, at a corner or a line it changes the size
+ * — a line goes out alone, the opposite one stays; beside it, on a magnified
  * picture, the drag stays the zoom's and moves the picture. What will go is
  * darkened.
  *
@@ -25,7 +40,7 @@
  *
  * OR IT IS DRAWN, in a size of its own („ich will auch, dass ich einen Rahmen
  * direkt aufziehen kann in neuer Größe"): a drag that begins on no grip, and
- * the size drawn is the next click's. ONLY WHERE THAT DRAG HAS NOTHING ELSE
+ * the size drawn is the next right click's. ONLY WHERE THAT DRAG HAS NOTHING ELSE
  * TO DO: the whole picture in sight does not move anyway, and magnified the
  * mouse draws as long as no frame stands; once one does, the drag beside it
  * moves the picture. The middle button moves it always, and a finger on a
@@ -39,8 +54,7 @@
  * stem, because the drag beside the frame already moves the picture (in
  * „Bearbeiten" that drag turns; there nothing else wants it). No corner
  * leaves the picture: turned near the edge the frame moves in, and shrinks
- * where it would not fit. Straight is a notch too. The angle belongs to the
- * one picture, the next starts straight.
+ * where it would not fit. Straight is a notch too.
  *
  * THE JOINER'S TRIANGLE SAYS WHICH WAY IS UP (29.12.2026: „was aber nicht
  * klar ist, was oben ist und was unten ist, wenn ich weiter drehe … dass das
@@ -57,7 +71,7 @@
  * frame came about) — the gesture that sizes the brush in „Bearbeiten". The
  * middle does not move and the shape does not change: at the picture's edge
  * the frame stops growing instead of being pushed in. The wheel alone stays
- * the zoom's. The size reached is the next click's.
+ * the zoom's. The size reached is the next right click's.
  *
  * UNDER IT STANDS THE NAME IT WILL BE SAVED BY (25.12.2026: „weil ich oft mit
  * Space einfach bestätige. Und dann hat man das beim Ausschnitt ziehen schon
@@ -74,10 +88,10 @@
  */
 
 import { t } from './i18n.js';
-import { wheelStep, wheelFromPad } from './shortcuts.js';
+import { wheelStep, wheelFromPad, windowCovered } from './shortcuts.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
-const SLACK = 5;        // px a click may tremble before it is a drag
+const SLACK = 5;        // px a click may tremble before it is a drag, and a second one be the same point
 const DRAWN = 16;       // px a drawn frame must at least have
 const NOTCH = 12;       // px on the screen between the edges that still snap to square
 const LEVEL = 2;        // degrees round upright that snap
@@ -102,7 +116,7 @@ export const CROP_START = { w: 0.375, h: 0.375 };   // half the height of a 4:3 
  * @param {HTMLImageElement} image  the picture, contained in the frame
  * @param {() => {s: number, tx: number, ty: number}} zoomState
  * @param {(on: boolean) => void} changed  a frame came or went
- * @returns {{start: Function, end: Function, draw: Function, show: Function, rect: Function}}
+ * @returns {{start: Function, end: Function, draw: Function, show: Function, setting: Function, rect: Function}}
  */
 export function cropFrame(frame, image, zoomState, changed) {
     const layer = document.createElementNS(SVG, 'svg');
@@ -119,8 +133,14 @@ export function cropFrame(frame, image, zoomState, changed) {
     let live = false;
     let size = CROP_START;
     let resized = null;     // tells the caller a new size
-    let box = null;         // {cx, cy, w, h, a} in the picture's pixels, a in degrees clockwise, or null: whole
+    /* {cx, cy, w, h, a} in the picture's pixels, a in degrees clockwise, or
+       null: whole. `full` {w, h} where it was meant larger than it fits. */
+    let box = null;
     let before = null;      // the box „whole picture" put away
+    let points = [];        // the clicks of a frame being set, in the picture's pixels
+    let hover = null;       // the pointer while they are being set
+    let replaced = null;    // the box that stood before the first of them
+    let last = null;        // the last click: a double click sets one point
     let word = '';          // what stands in the frame while it is dragged: „1:1", the angle
 
     const picture = () => (image.naturalWidth > 0 && !image.hidden ? { w: image.naturalWidth, h: image.naturalHeight } : null);
@@ -155,6 +175,39 @@ export function cropFrame(frame, image, zoomState, changed) {
         ex *= k;
         ey *= k;
         return { ...b, w: b.w * k, h: b.h * k, cx: between(b.cx, ex / 2, p.w - ex / 2), cy: between(b.cy, ey / 2, p.h - ey / 2) };
+    }
+
+    /** The frame as large as it was meant, whatever the edge took from it. */
+    const wanted = (b) => ({ ...b, full: b.full ?? { w: b.w, h: b.h }, ...b.full });
+    /** Its size and angle are the next right click's. */
+    function keep(p) {
+        const b = wanted(box);
+        size = { w: b.w / p.w, h: b.h / p.w, a: box.a };
+        resized?.(size);
+    }
+    /* THE FRAME OF FOUR POINTS: the axis from the first to the second, the
+       sides through the other two. IT STAYS WHERE IT WAS CLICKED and is not
+       pushed in from the edge as `fit` does it, or it would slide off its
+       ascus: what lies outside the picture is taken off the end or the side
+       that reaches out, whichever costs the smaller share of it. */
+    function framed([a, b, c, d], p) {
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const angle = Math.atan2(a[0] - b[0], b[1] - a[1]) * 180 / Math.PI;
+        const [u, v] = axes(angle);
+        const beside = ([x, y]) => (x - a[0]) * u[0] + (y - a[1]) * u[1];
+        const us = [beside(c), beside(d)].sort((m, n) => m - n), vs = [0, len];
+        for (const [i, sign, end] of [[0, 1, p.w], [0, -1, 0], [1, 1, p.h], [1, -1, 0]]) {
+            const du = sign * u[i], dv = sign * v[i];
+            const U = du > 0 ? 1 : 0, V = dv > 0 ? 1 : 0;
+            const over = sign * a[i] + du * us[U] + dv * vs[V] - end * sign;
+            if (over <= 0) continue;
+            const share = (d1, span) => (Math.abs(d1) < 1e-9 || span <= 0 ? Infinity : over / Math.abs(d1) / span);
+            if (share(du, us[1] - us[0]) < share(dv, vs[1] - vs[0])) us[U] -= over / du;
+            else vs[V] -= over / dv;
+        }
+        const least = SMALLEST * p.w;
+        const [cx, cy] = spot({ cx: a[0], cy: a[1], a: angle }, (us[0] + us[1]) / 2, (vs[0] + vs[1]) / 2);
+        return fit({ cx, cy, w: Math.max(least, us[1] - us[0]), h: Math.max(least, vs[1] - vs[0]), a: angle }, p);
     }
 
     // The grips: which way each pulls from the middle, and the way it points in degrees.
@@ -196,33 +249,59 @@ export function cropFrame(frame, image, zoomState, changed) {
         caption.style.top = `${between(y + 14, 6, Math.max(6, frame.clientHeight - caption.offsetHeight - 6)).toFixed(1)}px`;
     }
 
+    const n = (v) => v.toFixed(1);
+    // Black in a white seam, as the scale is: it reads on a bright slide and in a dark field.
+    const seamed = (d, more = '') => `<path d="${d}" fill="none" stroke="#fff" stroke-width="4.5" ${more}/><path d="${d}" fill="none" stroke="#000" stroke-width="2" ${more}/>`;
+    /** What goes darkened, and a frame with the joiner's triangle; `under`
+     *  and `over` are drawn with it, in its own directions. */
+    function framing(b, g, under = '', over = '') {
+        const w = b.w * g.k, h = b.h * g.k;
+        const corner = (x, y) => spot(b, x * b.w / 2, y * b.h / 2).map((v, i) => n((i ? g.y0 : g.x0) + v * g.k)).join(' ');
+        const whole = `M${n(g.x0)} ${n(g.y0)}h${n(g.p.w * g.k)}v${n(g.p.h * g.k)}h${n(-g.p.w * g.k)}z`;
+        return `<path d="${whole}M${corner(-1, -1)}L${corner(1, -1)}L${corner(1, 1)}L${corner(-1, 1)}z" fill="#000" fill-opacity=".5" fill-rule="evenodd"/>`
+            + `<g transform="translate(${n(g.x0 + b.cx * g.k)} ${n(g.y0 + b.cy * g.k)}) rotate(${b.a.toFixed(2)})">` + under
+            + seamed(`M${n(-w / 2)} ${n(-h / 2)}h${n(w)}v${n(h)}h${n(-w)}z`)
+            + `<g transform="translate(${n(-w / 2)} ${n(-h / 2)}) scale(${Math.min(1, w / MARK_FULL, h / MARK_FULL).toFixed(3)})" stroke-linejoin="round">`
+            + seamed(mark, 'vector-effect="non-scaling-stroke"') + '</g>' + over + '</g>';
+    }
+    /** The frame being set: the axis, then a side riding along, then the whole of it as it will stand. */
+    function pointsDrawn(g) {
+        const set = (hover ? [...points, hover] : points).slice(0, 4);
+        const on = ([x, y]) => `${n(g.x0 + x * g.k)} ${n(g.y0 + y * g.k)}`;
+        let out = set.length === 4 ? framing(framed(set, g.p), g) : '';
+        if (set.length > 1) {
+            const [a, b, c] = set;
+            out += seamed(`M${on(a)}L${on(b)}`);
+            if (set.length === 3) {
+                // The side runs beside the axis, as far off as the pointer.
+                const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+                const q = [(a[1] - b[1]) / len, (b[0] - a[0]) / len];
+                const off = (c[0] - a[0]) * q[0] + (c[1] - a[1]) * q[1];
+                const aside = (at) => on([at[0] + q[0] * off, at[1] + q[1] * off]);
+                out += seamed(`M${on(a)}L${aside(a)}L${aside(b)}L${on(b)}`);
+            }
+        }
+        return out + points.map(([x, y]) => `<circle cx="${n(g.x0 + x * g.k)}" cy="${n(g.y0 + y * g.k)}" r="4" fill="#000" stroke="#fff" stroke-width="1.5"/>`).join('');
+    }
+
     function draw() {
         const g = live && box ? place() : null;
         frame.style.cursor = g && press?.grab ? cursorOf(press.grab) : '';
         if (!g) {
-            layer.innerHTML = '';
-            placeCaption(live ? place() : null);
+            const whole = live ? place() : null;
+            layer.innerHTML = whole && points.length > 0 ? pointsDrawn(whole) : '';
+            placeCaption(whole);
             return;
         }
-        const n = (v) => v.toFixed(1);
         const w = box.w * g.k, h = box.h * g.k;
-        const corner = (x, y) => spot(box, x * box.w / 2, y * box.h / 2).map((v, i) => n((i ? g.y0 : g.x0) + v * g.k)).join(' ');
-        const whole = `M${n(g.x0)} ${n(g.y0)}h${n(g.p.w * g.k)}v${n(g.p.h * g.k)}h${n(-g.p.w * g.k)}z`;
-        const rect = `x="${n(-w / 2)}" y="${n(-h / 2)}" width="${n(w)}" height="${n(h)}"`;
         // The knob keeps its side while a grip is held; a jump would read as a slip.
         const knob = press?.grab && press.knob ? Math.sign(press.knob) * (h / 2 + STEM) : knobAt(g);
         const stem = Math.sign(knob || -1) * h / 2;
         // Nothing to catch while a grip is held: the cursor is the frame's then.
         const grip = (name, x, y, gw, gh, more = '') => (press?.grab ? '' : `<rect class="crop-frame-grab" data-crop="${name}" style="cursor:${cursorOf(name)}"
             x="${n(x - gw / 2)}" y="${n(y - gh / 2)}" width="${n(gw)}" height="${n(gh)}" fill="transparent">${more}</rect>`);
-        layer.innerHTML = `<path d="${whole}M${corner(-1, -1)}L${corner(1, -1)}L${corner(1, 1)}L${corner(-1, 1)}z" fill="#000" fill-opacity=".5" fill-rule="evenodd"/>`
-            + `<g transform="translate(${n(g.x0 + box.cx * g.k)} ${n(g.y0 + box.cy * g.k)}) rotate(${box.a.toFixed(2)})">`
-            // Black in a white seam, as the scale is: it reads on a bright slide and in a dark field.
-            + `<path d="M0 ${n(stem)}V${n(knob)}" stroke="#fff" stroke-width="4.5"/><path d="M0 ${n(stem)}V${n(knob)}" stroke="#000" stroke-width="2"/>`
-            + `<rect ${rect} fill="none" stroke="#fff" stroke-width="4.5"/><rect ${rect} fill="none" stroke="#000" stroke-width="2"/>`
-            + `<g transform="translate(${n(-w / 2)} ${n(-h / 2)}) scale(${Math.min(1, w / MARK_FULL, h / MARK_FULL).toFixed(3)})" fill="none" stroke-linejoin="round">`
-            + `<path d="${mark}" stroke="#fff" stroke-width="4.5" vector-effect="non-scaling-stroke"/><path d="${mark}" stroke="#000" stroke-width="2" vector-effect="non-scaling-stroke"/></g>`
-            + grip('move', 0, 0, w, h)
+        layer.innerHTML = framing(box, g, seamed(`M0 ${n(stem)}V${n(knob)}`),
+            grip('move', 0, 0, w, h)
             // Wider than they are drawn, for the thumb; the corners over the lines.
             + ['n', 'e', 's', 'w'].map((k) => grip(k, GRIPS[k][0] * w / 2, GRIPS[k][1] * h / 2, GRIPS[k][0] ? 16 : w, GRIPS[k][0] ? h : 16)).join('')
             + ['nw', 'ne', 'se', 'sw'].map((k) => {
@@ -230,20 +309,49 @@ export function cropFrame(frame, image, zoomState, changed) {
                 return `<rect x="${n(x - 6)}" y="${n(y - 6)}" width="12" height="12" fill="#fff" stroke="#000" stroke-width="1.5"/>` + grip(k, x, y, 28, 28);
             }).join('')
             + `<circle cy="${n(knob)}" r="8" fill="#fff" stroke="#000" stroke-width="1.5"/>`
-            + grip('turn', 0, knob, 32, 32, `<title>${t('Drehen')}</title>`)
-            + '</g>'
+            + grip('turn', 0, knob, 32, 32, `<title>${t('Drehen')}</title>`))
             + (word ? `<text x="${n(g.x0 + box.cx * g.k)}" y="${n(g.y0 + box.cy * g.k)}" class="crop-frame-word">${word}</text>` : '');
         placeCaption(g, knob);
     }
 
-    /** A frame of the kept size round a point of the picture, pushed in from the edge. */
+    /** The last frame again round a point of the picture, pushed in from the edge. */
     function put([cx, cy]) {
         const p = picture();
         if (!p) return;
-        // Set anew in the same picture it keeps its angle: the frame is being moved over, not begun again.
-        box = fit({ cx, cy, w: size.w * p.w, h: size.h * p.w, a: box?.a ?? 0 }, p);
+        points = [];
+        box = fit(wanted({ cx, cy, w: size.w * p.w, h: size.h * p.w, a: size.a ?? 0 }), p);
         draw();
         changed(true);
+    }
+    /** A click: one more of the four points. */
+    function point(at, g) {
+        at = at.map((v, i) => between(v, 0, i ? g.p.h : g.p.w));
+        const again = last && Math.hypot(at[0] - last[0], at[1] - last[1]) * g.k <= SLACK;
+        if (!again) {
+            last = at;
+            if (points.length === 0) {
+                replaced = box;
+                box = null;
+                if (replaced) changed(false);
+            }
+            points.push(at);
+            if (points.length === 4) {
+                box = framed(points, g.p);
+                points = [];
+                keep(g.p);
+                changed(true);
+            }
+        }
+        hover = null;
+        draw();
+    }
+    /** The points taken back: what stood before them stands again. */
+    function unset() {
+        points = [];
+        hover = last = null;
+        box = replaced;
+        draw();
+        changed(box !== null);
     }
 
     /** How far one may go from a point in a direction before the picture ends. */
@@ -279,7 +387,7 @@ export function cropFrame(frame, image, zoomState, changed) {
             }
         }
         const middle = along(U, w / 2);
-        box = { ...from, w, h, cx: middle[0] + V[0] * h / 2, cy: middle[1] + V[1] * h / 2 };
+        box = { a: from.a, w, h, cx: middle[0] + V[0] * h / 2, cy: middle[1] + V[1] * h / 2 };
     }
     /** The frame turned with the pointer round its middle. */
     function turn(from, start, now, p) {
@@ -288,8 +396,8 @@ export function cropFrame(frame, image, zoomState, changed) {
         const quarter = Math.round(a / 90) * 90;
         if (Math.abs(a - quarter) <= LEVEL) a = quarter;
         a = ((a + 180) % 360 + 360) % 360 - 180;
-        // Always from the frame as it was taken: what it lost near the edge comes back.
-        box = fit({ ...from, a }, p);
+        // Always from the frame as it was meant: what it lost near the edge comes back.
+        box = fit({ ...wanted(from), a }, p);
         word = `${Math.round(a)}°`;
     }
 
@@ -300,7 +408,7 @@ export function cropFrame(frame, image, zoomState, changed) {
         const most = Math.max(1, Math.min(2 * Math.min(box.cx, p.w - box.cx) / ex, 2 * Math.min(box.cy, p.h - box.cy) / ey));
         const least = Math.min(1, SMALLEST * p.w / Math.min(box.w, box.h));
         const by = between(k, least, most);
-        box = { ...box, w: box.w * by, h: box.h * by };
+        box = { cx: box.cx, cy: box.cy, a: box.a, w: box.w * by, h: box.h * by };
     }
 
     let fingers = 0;
@@ -320,9 +428,15 @@ export function cropFrame(frame, image, zoomState, changed) {
             draw();
             return;
         }
-        if (e.button !== 0) return;
+        const right = e.button === 2;
+        if (e.button !== 0 && !right) return;
         const g = place();
         if (!g) return;
+        if (right) {
+            // Its drag is the zoom's; what it was shows on release, for the Mac sends `contextmenu` with the press.
+            press = { id: e.pointerId, x: e.clientX, y: e.clientY, grab: null, right, from: box, start: at(e, g), knob: 0, dragged: false };
+            return;
+        }
         const zoomed = zoomState().s > 1.001;
         const grab = e.target.closest?.('[data-crop]')?.dataset.crop
             ?? (!zoomed || (box === null && e.pointerType === 'mouse') ? 'draw' : null);
@@ -336,6 +450,11 @@ export function cropFrame(frame, image, zoomState, changed) {
         }
     }
     function onMove(e) {
+        if (!press && live && points.length > 0 && e.pointerType !== 'touch') {
+            const g = place();
+            hover = g && frame.contains(e.target) ? at(e, g).map((v, i) => between(v, 0, i ? g.p.h : g.p.w)) : null;
+            draw();
+        }
         if (!press || e.pointerId !== press.id) return;
         if (!press.dragged && Math.hypot(e.clientX - press.x, e.clientY - press.y) <= SLACK) return;
         press.dragged = true;
@@ -350,7 +469,7 @@ export function cropFrame(frame, image, zoomState, changed) {
             const was = box;
             resize((to[1] < 0 ? 'n' : 's') + (to[0] < 0 ? 'w' : 'e'), { cx: x, cy: y, w: 0, h: 0, a: 0 }, to[0], to[1], g);
             if (was === press.from) changed(true);
-        } else if (press.grab === 'move') box = fit({ ...press.from, cx: press.from.cx + dx, cy: press.from.cy + dy }, g.p);
+        } else if (press.grab === 'move') box = fit({ ...wanted(press.from), cx: press.from.cx + dx, cy: press.from.cy + dy }, g.p);
         else if (press.grab === 'turn') turn(press.from, press.start, now, g.p);
         // By the way the pointer went, not to where it is: the line does not jump under it.
         else resize(press.grab, press.from, dx, dy, g);
@@ -360,7 +479,7 @@ export function cropFrame(frame, image, zoomState, changed) {
         if (!live) return;
         fingers = Math.max(0, fingers - 1);
         if (!press || e.pointerId !== press.id) return;
-        const { grab, dragged, start, from } = press;
+        const { grab, dragged, start, from, right } = press;
         press = null;
         word = '';
         const p = picture();
@@ -377,18 +496,20 @@ export function cropFrame(frame, image, zoomState, changed) {
             // A click with a long tremble is no frame.
             if (grab === 'draw' && g && Math.max(box.w, box.h) * g.k < DRAWN) {
                 box = from;
-                put(start);
+                changed(box !== null);
+                point(start, g);
                 return;
             }
-            if (grab === 'draw' || (grab && grab in GRIPS)) {
-                size = { w: box.w / p.w, h: box.h / p.w };
-                resized?.(size);
-            }
+            if (grab === 'draw') points = [];
+            if (grab === 'draw' || grab === 'turn' || (grab && grab in GRIPS)) keep(p);
             draw();
             return;
         }
-        // A click: on a grip nothing, in the picture the frame goes there.
-        if ((grab === null || grab === 'move' || grab === 'draw') && start[0] >= 0 && start[1] >= 0 && start[0] <= p.w && start[1] <= p.h) put(start);
+        // A click: on a grip nothing; in the picture a point, or with the right button the last frame.
+        const inside = start[0] >= 0 && start[1] >= 0 && start[0] <= p.w && start[1] <= p.h;
+        const g = place();
+        if (g && inside && right) put(start);
+        else if (g && inside && (grab === null || grab === 'move' || grab === 'draw')) point(start, g);
         else draw();
     }
     function onWheel(e) {
@@ -399,10 +520,17 @@ export function cropFrame(frame, image, zoomState, changed) {
         const step = p && !press?.grab ? wheelStep(e) : 0;
         if (!step) return;
         scale(wheelFromPad(e) ? WHEEL_PAD ** step : WHEEL_MOUSE ** (Math.sign(step) * Math.sqrt(Math.abs(step))), p);
-        size = { w: box.w / p.w, h: box.h / p.w };
-        resized?.(size);
+        keep(p);
         draw();
     }
+    // Escape: the points first, and only then the window's own „not saved".
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || !live || points.length === 0 || windowCovered(frame.closest('dialog'))) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        unset();
+    }, true);
+    frame.addEventListener('contextmenu', (e) => { if (live) e.preventDefault(); });
     frame.addEventListener('wheel', onWheel, { capture: true, passive: false });
     // In the capture phase: the zoom on the same frame must not take a press on the box for a pan …
     frame.addEventListener('pointerdown', onDown, true);
@@ -420,7 +548,8 @@ export function cropFrame(frame, image, zoomState, changed) {
             // Turned, a frame may be longer than the picture is wide (its diagonal) — up to twice is no slip.
             size = kept && kept.w > 0 && kept.h > 0 && kept.w <= 2 ? kept : CROP_START;
             resized = onSize;
-            box = before = press = null;
+            box = before = press = hover = replaced = last = null;
+            points = [];
             word = '';
             fingers = 0;
             draw();
@@ -428,7 +557,8 @@ export function cropFrame(frame, image, zoomState, changed) {
         },
         end() {
             live = false;
-            box = before = press = null;
+            box = before = press = hover = replaced = last = null;
+            points = [];
             draw();
         },
         draw,
@@ -439,7 +569,15 @@ export function cropFrame(frame, image, zoomState, changed) {
         },
         /** The buttons' way: the frame back as it was, or one in the middle of what is in sight; or the whole picture. */
         show(on) {
-            if (!live || on === (box !== null)) return;
+            if (!live) return;
+            if (points.length > 0) {
+                // Half set and another way taken: what stood before is the frame to come back to.
+                before = replaced ?? before;
+                points = [];
+                hover = last = null;
+                draw();
+            }
+            if (on === (box !== null)) return;
             if (!on) {
                 before = box;
                 box = null;
@@ -457,6 +595,8 @@ export function cropFrame(frame, image, zoomState, changed) {
                 put([(frame.clientWidth / 2 - g.x0) / g.k, (frame.clientHeight / 2 - g.y0) / g.k]);
             }
         },
+        /** Is a frame just being set, point by point? */
+        setting: () => live && points.length > 0,
         /** The frame in shares of the picture's width and height — x and y the
          *  corner as it lies unturned, `angle` in degrees clockwise about the
          *  middle — or null for the whole picture. */

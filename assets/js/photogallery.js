@@ -920,13 +920,16 @@ export function mountPhotoGallery(host) {
     shortcutsProvide(() => {
         const win = document.getElementById('photo-subject-window');
         if (!win?.open || !win.classList.contains('is-microscope') || windowCovered(win)) return [];
-        const framed = subjectCrop?.rect() != null;
+        const framed = subjectCrop?.rect() != null, setting = subjectCrop?.setting() === true;
         return [
-            { title: t('Foto'), rows: [...zoomRows(), panRow(), [t('Leertaste'), t('Motivnamen übernehmen')], ['Esc', t('Foto nicht speichern')]] },
+            { title: t('Foto'), rows: [...zoomRows(), panRow(), [t('Leertaste'), t('Motivnamen übernehmen')],
+                ...(setting ? [] : [['Esc', t('Foto nicht speichern')]])] },
             { title: t('Ausschnitt'), rows: [
-                [t('Klick'), framed ? t('Rahmen hierher setzen') : t('Rahmen setzen, so groß wie zuletzt')],
+                [t('Klick'), framed ? t('neuen Rahmen setzen') : t('vier Punkte: oben, unten, dann die Seiten')],
+                [t('Rechtsklick'), t('Rahmen wie zuletzt, hier')],
                 [t('Ziehen'), framed ? t('im Rahmen: verschieben, am Rand: Größe ändern') : t('neuen Rahmen aufziehen')],
                 ...(framed ? [[t('Shift + Mausrad'), t('Rahmen größer und kleiner')]] : []),
+                ...(setting ? [['Esc', t('Punkte verwerfen')]] : []),
             ] },
         ];
     });
