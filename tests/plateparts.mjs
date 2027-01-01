@@ -17,7 +17,7 @@
 globalThis.document ??= { createElement: () => ({ getContext: () => ({ font: '', measureText: (s) => ({ width: 50 * String(s).length }) }) }) };
 
 import { CYSTID_SHOWS } from '../assets/js/measurestats.js';
-import { tileMiddle, tileTextAt, tileWidth, besideMiddle, catchHeld, stayPut, commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName, valuesRows, countKeysOf, insetFrame, textFrame, pageMargin, PAGE_EDGES, kidEdges, cellCorners, boxCorners, cornersInside, roundPath, rimPath, paperPath, frameSides, insetContent, paperOf, paperUnder, contrastOf, blockPlotInner, plotEvenSize, plotIsEven, insetBoxOn, isBoxed, joinBoxes, frameOut, itemPad, typeAir, LABEL_AIR, WORDS_EDGE, catchLine, barGeometry, mediaGeometry, labelGeometry, BOX_PAD_X, BOX_PAD_Y } from '../assets/js/plateparts.js';
+import { tileMiddle, tileTextAt, tileWidth, besideMiddle, catchHeld, stayPut, styleShown, commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName, valuesRows, countKeysOf, insetFrame, textFrame, pageMargin, PAGE_EDGES, kidEdges, cellCorners, boxCorners, cornersInside, roundPath, rimPath, paperPath, frameSides, insetContent, paperOf, paperUnder, contrastOf, blockPlotInner, plotEvenSize, plotIsEven, insetBoxOn, isBoxed, joinBoxes, frameOut, itemPad, typeAir, LABEL_AIR, WORDS_EDGE, catchLine, barGeometry, mediaGeometry, labelGeometry, BOX_PAD_X, BOX_PAD_Y } from '../assets/js/plateparts.js';
 
 let failed = 0;
 function check(b, what) {
@@ -203,6 +203,24 @@ console.log('\nWhat lies on a cell while its edge is pulled (02.01.2027)');
     check(at(1000, 100) === '8,84', 'and it grows narrower only where there is no room left');
     check(at(1000, 150, { ...photo, gaps: [8, 2] }) === '48,100', 'what stood closer to the edge than the margin keeps that');
     check(at(1000, 80, { ...photo, least: 100 }) === '0,100', 'words keep their width');
+}
+
+console.log('\nWhat a page takes from the account\'s style (02.01.2027)');
+{
+    const style = { line_color: '#000000', seam_color: '#ffffff', spore_air: { Sporen: 200, Asci: 150 }, straight_length: ['Sporen'], part_direction: {},
+        photo_titles: ['Hauptmotiv'], plate: { corner: 0, text_pt: 10 }, export: { file_name: '{Motiv}' } };
+    const same = (root, other, layout = {}) => JSON.stringify(styleShown(root, layout, style)) === JSON.stringify(styleShown(root, layout, { ...style, ...other }));
+    const photo = { t: 'cell', pic: 'cloud:1', items: [] }, row = { t: 'cell', block: { kind: 'row', layer: 'Sporen' }, items: [] };
+    const page = { t: 'split', kids: [photo, row] };
+    check(same(page, { plate: { corner: 3, text_pt: 12 }, photo_titles: [], export: {} }), 'the hand for the next new plate, the names and the export are none of its business');
+    check(!same(page, { spore_air: { Sporen: 250 } }) && same(page, { spore_air: { Sporen: 200, Asci: 250 } }), 'the air of its own row is, another layer\'s is not');
+    check(same({ ...page, kids: [photo, { ...row, block: { ...row.block, air: 180 } }] }, { spore_air: {} }), 'nor the account\'s where the row has its own');
+    check(!same(page, { straight_length: [] }), 'how its lengths are read');
+    const noted = { ...photo, notes: ['Sporen'] };
+    check(!same(noted, { line_color: '#ff0000' }) && same(photo, { line_color: '#ff0000' }), 'the lines\' colour only where measures are written on a photo');
+    check(!same(noted, { plate: { text_pt: 12 } }) && same(noted, { plate: { text_pt: 12 } }, { notePt: 8 }), 'the writing\'s size only where the plate has none of its own');
+    const set = (cell) => ({ ...photo, items: [{ kind: 'inset', cell }, { kind: 'values', layer: 'Asci' }] });
+    check(!same(set(row), { spore_air: {} }) && !same(set(photo), { straight_length: ['Asci'] }), 'and what lies on a photo counts as well');
 }
 
 console.log('\nThe frame inside its box (01.01.2027)');

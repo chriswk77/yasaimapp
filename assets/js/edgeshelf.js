@@ -7,7 +7,11 @@
  * edgefill.js computes what a row's tile shows past its picture's edge —
  * up to that day anew after every load of the page, and twice where the
  * editor draws the preview and the finished page the original. Here each
- * fill is laid down and found again.
+ * fill is laid down and found again. Once for each of the two it stays:
+ * the preview's would be quick for the page too and softer than the photo
+ * beside it (02.01.2027: „Die Live-Bearbeitung muss schneller gehen,
+ * deswegen rechnen wir hier mit den Vorschaubildern. Während das eigentliche
+ * Rendern … die Originalbilder heranziehen sollte").
  *
  * ON THE DEVICE, NOT IN THE CLOUD as the patches of „Entfernen" are
  * (develop_patches.php). Those belong to the picture: chosen by its

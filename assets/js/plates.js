@@ -48,7 +48,7 @@ import {
     detailLabels, DETAIL_GAP, notePtOf, PT_MM, LINE_ITEM, LINE_TILE, insetFrame, textFrame, frameSides, insetContent, insetBoxOn, isBoxed, joinBoxes, paperPath, rimPath, pageEdgeOf, itemPad,
     pageMargin, PAGE_EDGES, kidEdges, cellCorners, boxCorners, cornersInside, roundPath, typeAir, LABEL_AIR, TILE_PAD, clamp, esc,
     load, loadAnew, loadFor, picView, pictureOf, measureBack, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, creditOf, creditGeometry, pictureCredit, rowCredit, pictureMarks, rowMediaLabel, rowLabelSubs, rowLabel, rowWord, drawMedia, detailsHtml,
-    ROW_AIR_MIN_CROP, labelShortens, seriesHeld, partsOf, cropsOf, countsOf, countKeysOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, cystidShown, keyingRows, blockPlotInner, plotEvenSize, plotIsEven, paperOf, paperUnder, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, tileWidth, tileMiddle, ROW_PAD_THIN, EDGE_MM, WORDS_EDGE, catchLine, catchHeld, besideMiddle, stayPut,
+    ROW_AIR_MIN_CROP, labelShortens, seriesHeld, partsOf, cropsOf, countsOf, countKeysOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, cystidShown, keyingRows, blockPlotInner, plotEvenSize, plotIsEven, paperOf, paperUnder, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, tileWidth, tileMiddle, ROW_PAD_THIN, EDGE_MM, WORDS_EDGE, catchLine, catchHeld, besideMiddle, stayPut, styleShown,
     inkFor, softRect, softWanted, softStrength, writeOnCanvas, rowWriting, SOFT_FEATHER, SOFT_FEATHER_Y, SOFT_BLUR,
 } from './plateparts.js';
 import { valueLines, CROP_LAYER, cropBlock, cystidStacked, CYSTID_SHOWS } from './measurestats.js';
@@ -929,15 +929,22 @@ export function mountPlates(host) {
      *
      * CYSTID_TEXT where it writes about Hebeloma's cystidia, whose lines
      * stand in sections since the same day (measurestats.js, cystidText).
+     *
+     * OF THE STYLE ONLY WHAT THE PAGE SHOWS, since 02.01.2027 (styleShown).
+     * Until then the whole of it stood here, the hand for the next new plate
+     * included, and every setting tried out on one plate had all finished
+     * ones drawn again where they were next seen. `styleWhole` is that old
+     * hash: a page laid down under it stays current for as long as it fits
+     * (pageCurrent), so the change itself has nothing drawn anew.
      */
     const ROW_DRAWING = 4;
     const FRAMES_INSIDE = 'frames inside 2';
     const CYSTID_TEXT = 'cystid text 2';
-    function pageHash(lay, i, from, filled = false) {
+    function pageHash(lay, i, from, filled = false, styleWhole = false) {
         const pictures = [...from.pics.values()].map(p => [p.key, p.w, p.h, p.scale ?? null, p.measures ?? []]);
         const looks = pageLooks(lay.pages[i].root, from.pics);
         const text = JSON.stringify([lay.pages[i], lay.pages.length, lay.gutter, lay.gutterColor, lay.notePt ?? null,
-            pictures, from.values, from.style, ...(rowsOn(lay.pages[i].root) ? [ROW_DRAWING, filled === true] : []),
+            pictures, from.values, styleWhole ? from.style : styleShown(lay.pages[i].root, lay, from.style), ...(rowsOn(lay.pages[i].root) ? [ROW_DRAWING, filled === true] : []),
             ...(lay.gutter > 0 && framesOn(lay.pages[i].root) ? [FRAMES_INSIDE] : []),
             ...(lay.corner > 0 ? [['corner 2', lay.corner, pageEdgeOf(lay)]] : []),
             ...(cystidTextOn(lay.pages[i].root, from) ? [CYSTID_TEXT] : []),
@@ -1023,8 +1030,8 @@ export function mountPlates(host) {
      */
     function pageCurrent(stored, lay, i, from) {
         if (!stored) return false;
-        if (stored === pageHash(lay, i, from, true)) return true;
-        return edgeModelNow() !== true && stored === pageHash(lay, i, from, false);
+        const is = (filled) => stored === pageHash(lay, i, from, filled) || stored === pageHash(lay, i, from, filled, true);
+        return is(true) || (edgeModelNow() !== true && is(false));
     }
 
     function imagesNow() {

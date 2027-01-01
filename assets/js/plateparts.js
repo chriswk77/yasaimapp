@@ -1509,6 +1509,35 @@ export function rowLook(block, style) {
         pad: block?.pad ?? ROW_DEFAULTS.pad,
     };
 }
+/**
+ * WHAT A PAGE TAKES FROM THE ACCOUNT'S STYLE, as it comes out on it
+ * (02.01.2027) — for the kept page's hash (plates.js, pageHash). The style
+ * carries much more: what the next new plate starts with (`plate`), the
+ * lists of photo names, the export. All of it once stood in the hash, and a
+ * corner rounded on one plate made every finished plate old.
+ * Whoever lets the drawing read another setting adds it here, or the kept
+ * pages do not hear of its change.
+ */
+export function styleShown(root, layout, style) {
+    const out = [];
+    const measured = (d) => out.push(straightOf(d, style), d.part ? partDirection(style, d.layer, d.part) : null);
+    (function walk(node) {
+        if (!node) return;
+        if (node.t === 'split') { (node.kids ?? []).forEach(walk); return; }
+        if (node.block) {
+            measured(node.block);
+            if (node.block.kind === 'row') out.push(rowLook(node.block, style).air);
+        }
+        if (node.notes?.length || node.measures?.length) {
+            out.push(style?.line_color ?? '#000000', style?.seam_color ?? '#ffffff', notePtOf(node, layout, style));
+        }
+        for (const item of node.items ?? []) {
+            if (item.kind === 'values') measured(item);
+            else if (item.kind === 'inset') walk(item.cell);
+        }
+    })(root);
+    return out;
+}
 /** The bar's ink on a row's ground. */
 export const rowInk = (look) => (look.ground === '#000000' ? '#fff' : '#000');
 
