@@ -64,7 +64,7 @@
 
 import { t } from './i18n.js';
 import {
-    notePtOf, PT_MM, LINE_ITEM, LINE_TILE, BOX_PAD_X, BOX_PAD_Y, PAGE_FONT,
+    notePtOf, PT_MM, LINE_ITEM, LINE_TILE, insetFrame, textFrame, frameSides, insetContent, itemPad, PAGE_FONT,
     loadForDone, developImage, lacksPatch, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, creditGeometry, pictureCredit, rowMediaLabel, rowLabel, drawMedia, detailsRows,
     rowsFor, valuesRows, keyingRows, blockPlotInner, plotGroundRect, plotGroundOpacity, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, writeOnCanvas, rowWriting,
     DETAIL_ICONS, EDGE_MM, softRect, softOnCanvas, plotSoft, softStrength,
@@ -150,8 +150,8 @@ export async function renderPage({ layout, page, pics, values, style = null, dpi
     place(page.root, 0, 0, canvas.width, canvas.height, (layout.gutter ?? 0) * mm, boxes);
     await detailIconsReady();
     let missing = 0;
-    // An inset's frame: the colour and width of the lines between the cells.
-    const frame = { w: (layout.gutter ?? 0) * mm, color: layout.gutterColor ?? '#ffffff' };
+    // What frames an inset and a text: the lines between the cells (plateparts.js, insetFrame).
+    const frame = insetFrame(layout, mm), textRim = textFrame(layout, mm);
     // What the cells share while the page is drawn: the originals on their way, and what came of it.
     const work = { arrived: 0, lost: new Set(), coarse: new Set(), unreadable: new Set(), filled: true, times: { pictures: 0, edges: 0 } };
     let cell = 0;
@@ -162,7 +162,7 @@ export async function renderPage({ layout, page, pics, values, style = null, dpi
     work.originals = originals.get;
     // The AI tool at a row's edges, the one stretch inside a cell that can take long (drawBlock).
     work.edging = (on) => say({ ...standing(originals.load, cell, boxes.length), edges: on });
-    const at = { pics, values, style, mm, frame, notePt: notePtOf(layout, style), work };
+    const at = { pics, values, style, mm, frame, textRim, notePt: notePtOf(layout, style), work };
     fetchAhead(boxes, at);
     for (const [i, box] of boxes.entries()) {
         cell = i;
@@ -253,7 +253,7 @@ function fetchAhead(boxes, at) {
         } else if (at.pics.get(cell.pic)?.original) {
             at.work.originals(at.pics.get(cell.pic));
         }
-        for (const item of cell.items ?? []) if (item.kind === 'inset') box(insetBox({ x, y, w, h }, item));
+        for (const item of cell.items ?? []) if (item.kind === 'inset') box(insetBox({ x, y, w, h }, item, at));
     };
     const box = (b) => {
         try {
@@ -386,25 +386,21 @@ async function drawLying(g, box, at, inkOf) {
     return ok;
 }
 
-/** Where an inset stands on the page. */
-const insetBox = (box, item) => ({
-    cell: item.cell,
-    x: Math.round(box.x + item.x * box.w), y: Math.round(box.y + item.y * box.h),
-    w: Math.round(item.w * box.w), h: Math.round(item.h * box.h),
-});
+/** Where an inset's content stands on the page — its box less its frame
+ *  (plateparts.js, insetContent), whose width it carries. */
+function insetBox(box, item, at) {
+    const c = insetContent(item, box.w, box.h, at.frame, at.mm);
+    const x = Math.round(box.x + c.x), y = Math.round(box.y + c.y);
+    return { cell: item.cell, x, y, w: Math.round(box.x + c.x + c.w) - x, h: Math.round(box.y + c.y + c.h) - y, frame: Math.round(c.frame) };
+}
 
 /**
  * An INSET (07.10.2026): a cell of its own in a smaller box, drawn by
- * drawCell itself, on a frame in the colour and width of the page's
+ * drawCell itself, in a frame of the colour and width of the page's
  * lines. False where its picture would not load.
  */
 async function drawInset(g, box, at, item) {
-    const inner = insetBox(box, item);
-    // Its frame where it keeps one (item.frame, 09.11.2026).
-    if (at.frame?.w > 0 && item.frame !== false) {
-        g.fillStyle = at.frame.color;
-        g.fillRect(inner.x - at.frame.w, inner.y - at.frame.w, inner.w + 2 * at.frame.w, inner.h + 2 * at.frame.w);
-    }
+    const inner = insetBox(box, item, at);
     /* A distribution on a soft ground (plateparts.js, plotSoft): its ink
        read off the picture first, then the picture blurred under it as
        under a bar — the box's own frame stays sharp around it. */
@@ -412,6 +408,18 @@ async function drawInset(g, box, at, item) {
     if (item.cell?.block?.kind === 'plot' && item.cell.block.ground === 'soft') {
         beneath = inkOnCanvas(g, inner.x, inner.y, inner.x + inner.w, inner.y + inner.h);
         softOnCanvas(g, softRect(inner.x, inner.y, inner.w, inner.h, at.mm), at.mm, softStrength(item.cell.block.softBlur));
+    }
+    /* Its frame where it keeps one (item.frame, 09.11.2026) — A RING, after
+       the blur (01.01.2027): a filled box lay under a distribution whose
+       ground lets the picture through, and the page showed the frame's
+       colour there, where the editor showed the picture. */
+    if (inner.frame > 0) {
+        const f = inner.frame;
+        g.fillStyle = at.frame.color;
+        g.beginPath();
+        g.rect(inner.x - f, inner.y - f, inner.w + 2 * f, inner.h + 2 * f);
+        g.rect(inner.x, inner.y, inner.w, inner.h);
+        g.fill('evenodd');
     }
     return drawCell(g, inner, { ...at, beneath });
 }
@@ -735,15 +743,14 @@ function drawRow(g, row, x, yMiddle, px) {
 /** A details box or a values text lying on the cell, its ground behind it.
  *  `pass` 'soft' lays only its soft ground, 'words' all but that (drawCell
  *  puts the insets between the two); 'all' both at once. */
-function drawItem(g, item, { pics, values, style, mm }, box, inkFor, pass = 'all') {
+function drawItem(g, item, { pics, values, style, mm, textRim }, box, inkFor, pass = 'all') {
     if (pass === 'soft' && item.ground !== 'soft') return;
     const px = item.pt * PT_MM * mm;
     const lh = px * LINE_ITEM;
     /* A soft ground keeps the box a white or black one has (28.11.2026:
        „unscharf ändert den Rand außenrum" — the words jumped when the
        ground changed); only words on no ground stand bare. */
-    const padX = item.ground === 'none' ? 0 : BOX_PAD_X * mm;
-    const padY = item.ground === 'none' ? 0 : BOX_PAD_Y * mm;
+    const [padX, padY] = itemPad(item, mm, textRim);
     // A width pulled by hand (plates.js, itemResize): the words wrap or stand within it.
     const pulled = item.w > 0 ? item.w * box.w : null;
     // No free text since 09.11.2026 — the editor and the server let none through (plates.js, adopt).
@@ -803,6 +810,15 @@ function drawItem(g, item, { pics, values, style, mm }, box, inkFor, pass = 'all
         g.fillRect(x, y, w, h);
         g.restore();
         ink = item.ground === 'black' ? '#fff' : '#000';
+    }
+    // Its frame, inside the box and under the words (plateparts.js, frameSides).
+    if (item.frame) {
+        const s = frameSides(x - box.x, y - box.y, w, h, box.w, box.h, textRim.w, mm);
+        g.fillStyle = textRim.color;
+        g.beginPath();
+        g.rect(x, y, w, h);
+        g.rect(x + s.l, y + s.t, w - s.l - s.r, h - s.t - s.b);
+        g.fill('evenodd');
     }
     g.fillStyle = ink;
     rows.forEach((row, i) => {

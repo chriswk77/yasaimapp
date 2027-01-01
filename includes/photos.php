@@ -2269,6 +2269,10 @@ function plate_hand_clean(mixed $h): array
         if (in_array($k['valign'] ?? null, ['top', 'middle', 'bottom'], true)) {
             $o['valign'] = $k['valign'];
         }
+        // A text's own frame, off unless ticked (01.01.2027; plates.php, plate_item_box).
+        if (($k['frame'] ?? null) === true) {
+            $o['frame'] = true;
+        }
         return $o;
     };
     $out = [];

@@ -67,6 +67,7 @@
  *           without: what it leaves out (PLATE_WITHOUT); absent where nothing
  *         {kind: 'keying', key_id, show: 'both'|'path'|'remark', label: 'both'|'book'|'key', x, y, pt, ground, groundOpacity}
  *           — a keying way of the find (point_keyings.php), named by the key it ends in
+ *         each of them also frame: true where it wears a frame in the page's lines (plate_item_box)
  *   details {fields: [key…], labels, flow: 'lines'|'one', pt, ground, groundOpacity}
  *           groundOpacity: how much the ground covers a picture, 10–100 %, 100 unset
  *           as a tile also x, y — where its words stand, null at the padding
@@ -247,11 +248,14 @@ function plate_item_valign(array $item): string
     return in_array($item['valign'] ?? '', ['middle', 'bottom'], true) ? $item['valign'] : 'top';
 }
 
-/** A text lying on a picture: its width and height, its place in them, its soft ground's strength (28.11.2026). */
+/** A text lying on a picture: its width and height, its place in them, its soft ground's strength (28.11.2026).
+ *  Its frame (01.01.2027) only where it has one, as the editor keeps it — a false in every text
+ *  would have changed every stored plate's page. */
 function plate_item_box(array $item): array
 {
     return ['w' => plate_item_width($item), 'h' => plate_item_height($item), 'align' => plate_item_align($item),
-        'valign' => plate_item_valign($item), 'softBlur' => plate_soft_blur($item)];
+        'valign' => plate_item_valign($item), 'softBlur' => plate_soft_blur($item)]
+        + (($item['frame'] ?? false) === true ? ['frame' => true] : []);
 }
 
 /** A details field's settings; with $placed its position on the picture too. */

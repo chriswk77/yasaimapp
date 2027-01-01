@@ -4992,6 +4992,8 @@ return [
         => 'Inset: %s',
     'Ziehen verschiebt es. Die Punkte an den Ecken und Seiten ändern die Größe. Das rote Kreuz oben rechts entfernt es. Der Rahmen hat die Farbe und Stärke der Linien zwischen den Fotos.'
         => 'Dragging moves it. The points at the corners and sides change its size. The red cross at the top right removes it. Its frame has the colour and width of the lines between the pictures.',
+    'Der Rahmen hat die Farbe und Stärke der Linien zwischen den Fotos.'
+        => 'The frame has the colour and width of the lines between the pictures.',
     'Einsatz entfernen'
         => 'Remove the inset',
     'Nach vorne – liegt dann über allem anderen auf dieser Kachel'

@@ -16,7 +16,7 @@
 // What the geometry measures its words with — half the size per letter, as good as any here.
 globalThis.document ??= { createElement: () => ({ getContext: () => ({ font: '', measureText: (s) => ({ width: 50 * String(s).length }) }) }) };
 
-import { commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName, valuesRows, countKeysOf } from '../assets/js/plateparts.js';
+import { commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName, valuesRows, countKeysOf, insetFrame, textFrame, frameSides, insetContent, itemPad, typeAir, LABEL_AIR, barGeometry, mediaGeometry, labelGeometry, BOX_PAD_X, BOX_PAD_Y } from '../assets/js/plateparts.js';
 
 let failed = 0;
 function check(b, what) {
@@ -93,10 +93,18 @@ check(rowCredit(rowOf(own, own)) === '' && rowCredit(rowOf(own, bens, own)) === 
 const at = (cell, bar, med, lab) => creditGeometry(cell, 100, 80, 1, '© Ben', bar, med, lab);
 check(at({ credit: 'off' }) === null && at({}) === null && creditGeometry({ credit: 'tr' }, 100, 80, 1, '', null, null, null) === null, 'no corner or no name: nothing to draw');
 const alone = at({ credit: 'tr' });
-check(alone && alone.y === 1.5 && Math.abs(alone.x + alone.w - (100 - 2.6)) < 1e-9, 'alone it stands in its corner at the others\' distance from the edge');
+const nearly = (a, b) => Math.abs(a - b) < 1e-9;
+check(alone && nearly(alone.y + LABEL_AIR.t * alone.font, 2.6) && nearly(alone.x + alone.w, 100 - 2.6), 'alone it stands in its corner, its capitals 2.6 mm from the edge above and beside');
+/* ONE MARGIN ON ALL SIDES, TO WHAT ONE SEES (01.01.2027) */
+const foot = (g) => g.y + g.h - LABEL_AIR.b * g.font, top = (g) => g.y + LABEL_AIR.t * g.font;
+const bars = { b: barGeometry({ bar: 'br' }, 100, 80, 1, 1), t: barGeometry({ bar: 'tl' }, 100, 80, 1, 1) };
+const meds = ['tl', 'bl'].map(med => mediaGeometry({ med }, 100, 80, 1, 'KOH', null)), labs = ['tr', 'br'].map(label => labelGeometry({ label }, 100, 80, 1, 'Sporen', null, null));
+check(nearly(bars.b.y + bars.b.boxH, 77.4) && nearly(foot(meds[1]), 77.4) && nearly(foot(labs[1]), 77.4), 'below, the bar\'s line and the words\' feet stand on one line');
+check(nearly(top(bars.t), 2.6) && nearly(top(meds[0]), 2.6) && nearly(top(labs[0]), 2.6) && nearly(bars.t.x, 2.6) && nearly(meds[0].x, 2.6), 'above, their capitals do, and sideways it is the same margin');
+check(nearly(alone.font / 25.4 * 72, 8), 'their letters are 8 pt — a size a text can have');
 const label = { y: 70, h: 3.3 }, bar = { y: 74, boxH: 4 };
-check(at({ credit: 'br', bar: 'br', label: 'br' }, bar, null, label).y < label.y - 3.3 + 1e-9, 'sharing the corner it lies beyond bar and label, over neither');
-check(at({ credit: 'br', bar: 'bl', label: 'tl' }, bar, null, label).y === alone.y + 80 - 3 - 3.3, '… and at the edge where they stand elsewhere');
+check(at({ credit: 'br', bar: 'br', label: 'br' }, bar, null, label).y < label.y - alone.h + 1e-9, 'sharing the corner it lies beyond bar and label, over neither');
+check(at({ credit: 'br', bar: 'bl', label: 'tl' }, bar, null, label).y === at({ credit: 'br' }).y, '… and at the edge where they stand elsewhere');
 const strips = (cell) => rowStrips(cell, 1, 'KOH', 'Sporen', false, '© Ben');
 const none = strips({ bar: 'off', med: 'off', label: 'bl', labelLine: true, credit: 'br' });
 const both = strips({ bar: 'off', med: 'off', label: 'bl', labelLine: true, credit: 'br', creditLine: true });
@@ -135,6 +143,21 @@ const capPics = new Map([['c1', { measures: [cap], scale: null }]]);
 const counted = (without) => textOf({ layer: 'Lamellen', without }, [], capPics);
 check(countKeysOf(capPics, 'Lamellen').join() === 'count,lamellulae,ratio', 'a cap offers its two counts and the ratio');
 check(counted([]).length === 3 && counted(['count', 'lamellulae']).join() === 'L/l ≈ 1 : 1,5' && counted(['ratio']).length === 2, `the ratio alone, or the counts alone: ${counted([]).join(' | ')}`);
+
+console.log('\nThe frame inside its box (01.01.2027)');
+const MM = 10, fine = { gutter: .6, gutterColor: '#000000' }, same = (a, b) => Math.abs(a - b) < 1e-9;
+const framed = insetContent({ x: .1, y: .1, w: .4, h: .4 }, 1000, 1000, insetFrame(fine, MM), MM);
+check(framed.frame === 6 && framed.x === 106 && framed.y === 106 && same(framed.w, 388) && same(framed.h, 388), 'the content is the box less the frame, on all four sides');
+const bare = insetContent({ x: .1, y: .1, w: .4, h: .4, frame: false }, 1000, 1000, insetFrame(fine, MM), MM);
+check(bare.frame === 0 && bare.x === 100 && bare.w === 400, 'without one it is the box: the edges stand where they stood');
+const corner = frameSides(0, 600, 400, 400, 1000, 1000, 6, MM);
+check(corner.l === 0 && corner.b === 0 && corner.t === 6 && corner.r === 6, 'no frame on a side that lies on the cell\'s edge');
+check(insetContent({ x: .1, y: .1, w: .4, h: .4 }, 1000, 1000, insetFrame({ gutter: 0 }, MM), MM).frame === 0 && textFrame({ gutter: 0 }, MM).w === 6, 'a page without lines: no frame for an inset, the fine one for a text');
+const pads = (item, gutter = .6) => itemPad(item, MM, textFrame({ gutter }, MM));
+check(pads({ ground: 'none' }).join() === '0,0' && pads({ ground: 'white' }).join() === [BOX_PAD_X * MM, BOX_PAD_Y * MM].join(), 'bare words have no paper, a ground gives them some');
+check(pads({ ground: 'white', frame: true }).join() === pads({ ground: 'white' }).join() && pads({ ground: 'none', frame: true }).join() === pads({ ground: 'white' }).join(), 'the fine frame stands in that paper and moves no word');
+check(pads({ ground: 'white', frame: true }, 1.5).every((p, i) => p > 15 + [7, 3][i]), 'a broad one leaves air before the words');
+check(same(typeAir(1.25).t, .2555) && same(typeAir(1.25).b, .2785) && same(typeAir(1.25).t + .716 + typeAir(1.25).b, 1.25), 'the air of a line: over the capitals, under the feet');
 
 console.log(failed === 0 ? '\nAll good.' : `\n${failed} check(s) failed.`);
 process.exit(failed === 0 ? 0 : 1);

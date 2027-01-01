@@ -744,8 +744,8 @@
     background: #eceeed;
 }
 /* AN INSET (plates.js, insetEl): a smaller window lying on its cell —
-   over the picture, under the words; its frame is the page's lines,
-   set as a shadow outside its box (layoutCell). Its own cell fills it. */
+   over the picture, under the words. Its own cell fills it less its frame —
+   the page's lines, that cell's shadow, inside the box (layoutCell). */
 .plate-inset { position: absolute; z-index: 1; }
 .plate-inset > .plate-cell { position: absolute; inset: 0; }
 /* No grey of its own under an inset: a distribution with a see-through

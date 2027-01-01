@@ -178,6 +178,11 @@ check($box === ['w' => 1.0, 'h' => null, 'align' => 'center', 'valign' => 'top',
       && plate_block(['kind' => 'plot', 'layer' => 'Sporen', 'softBlur' => 400])['softBlur'] === 100
       && plate_writing(['bar' => 6, 'med' => 'stark', 'label' => 150, 'x' => 3], 'softBlur') === ['bar' => 6],
     'a text\'s pulled width into the cell, its alignment left unless asked, every soft ground\'s strength 5–100 %');
+// A text's own frame (01.01.2027): kept where ticked, absent otherwise — in the plate and in the hand.
+check(plate_item_box(['frame' => true])['frame'] === true && !array_key_exists('frame', plate_item_box(['frame' => false])) && !array_key_exists('frame', plate_item_box(['frame' => 'ja']))
+      && plate_details(['frame' => true], true)['frame'] === true && !array_key_exists('frame', plate_details(['frame' => true], false))
+      && plate_hand_clean(['values' => ['frame' => true], 'info' => ['frame' => false]]) === ['values' => ['frame' => true]],
+    'a text on a picture keeps its frame, a tile of details has none');
 // A row of cutouts by its name alone (29.11.2026), an older row read as its layer's cutouts are.
 $cropNode = (object) ['t' => 'cell', 'block' => (object) ['kind' => 'row', 'layer' => 'Asci', 'crop' => '']];
 check(plate_crop_name((object) ['layer' => 'Asci', 'crop' => 'Spitzen']) === 'Spitzen'

@@ -85,19 +85,81 @@ export const NICE_UM = [1, 2, 5, 10, 20, 30, 50, 100, 200, 300, 500, 1000, 2000,
 // The lengths a bar steps up through when its words outreach it (barGeometry): the usual ones and 15, 75 in every decade.
 const STEP_UM = [...NICE_UM, 1.5, 7.5, 15, 75, 150, 750, 1500, 7500, 15000, 75000].sort((a, b) => a - b);
 // The bar in millimetres of the page: distance to the cell's edge, line, label.
-const BAR_EDGE = 2.6, BAR_THICK = .7, BAR_FONT = 3, BAR_GAP = .6;
-/* UP AND DOWN CLOSER THAN SIDEWAYS (20.11.2026: „die
-   horizontale Position gut. Die vertikale Position würde ich etwas näher
-   an den Bildrand schieben. Da ist oft noch zu viel Platz"). Bar, medium
-   and label keep 2.6 mm from the side and stand 1.5 mm from the top or
-   the bottom; a row's own strip for the bar shrinks with it. */
-const BAR_EDGE_Y = 1.5;
-/** The bar's, the medium's and the label's distance from the cell's edge, in mm — what moved things snap to (plates.js, snapMove). */
+const BAR_EDGE = 2.6, BAR_THICK = .7, BAR_GAP = .6;
+/* EIGHT POINTS, A SIZE A TEXT CAN HAVE (01.01.2027: „dass es aussieht, als wäre
+   es in einer Zeile, wenn beide die gleiche Schriftgröße haben", and „Setze
+   lieber auf 8"): a value or a detail set behind the label steps by whole
+   points (plates.js, PT_STEPS). The 3 mm of before were 8.5 — none of them. */
+const BAR_FONT = 8 * PT_MM;
+/* ONE MARGIN FOR EVERYTHING, ON ALL FOUR SIDES (01.01.2027: „außen zum Rand
+   soll auch alles gleich sein, also auch die Label, Maßstabsbalken, Medium
+   etc."), measured to what one SEES: the capitals' top, the foot of the
+   letters, the bar's line (WORDS_TOP, WORDS_FOOT below). Since 20.11.2026
+   the bar and the words had stood closer above and below than sideways
+   („Da ist oft noch zu viel Platz") — measured by their boxes, 2.6 mm had
+   left 3.1 to the letters. But their 1.5 mm was theirs alone: the bar's line
+   stood at 1.5, a label's foot beside it at 2.1, and a photo or a text set
+   into the next corner at 2.6. */
+/** The bar's, the medium's and the label's distance from the cell's edge, in mm — what moved things snap to (plates.js, snapLines). */
 export const EDGE_MM = BAR_EDGE;
 // Line heights of the page's type, as multiples of the size.
 export const LINE_ITEM = 1.25, LINE_TILE = 1.3;
 // A box with a ground keeps this much paper around its words (mm).
 export const BOX_PAD_X = 1.4, BOX_PAD_Y = 1, TILE_PAD = 3;
+
+/* --- The frame of what lies on a cell -------------------------------------- */
+/* A FRAME LIES INSIDE ITS BOX (01.01.2027: „ob der Rahmen vielleicht irgendwie
+   extra gerechnet wird" — it was). Until that day an inset's frame was drawn
+   AROUND its box, and everything that lines up asks the box: a values text
+   set flush with a framed photo stood a line's width inside its edge, two
+   framed insets kept less air between them than a framed and a bare one, and
+   the margin to the cell was short by the frame. Inside, the box is what one
+   sees, with a frame or without („dass dieses Einrasten mit und ohne Rahmen
+   funktioniert an gleicher Stelle") — and things that had caught on the box
+   before stand right without being touched.
+   The page's lines lend it width and colour. An inset on a page without lines
+   has none; a TEXT's is ticked by hand (plates.js, off by default) and takes
+   the fine line there, or the tick would do nothing. */
+const FRAME_FINE = .6;
+/** An inset's frame on this page: {w: in the page's units, color}. */
+export const insetFrame = (layout, mm) => ({ w: (layout?.gutter ?? 0) * mm, color: layout?.gutterColor ?? '#ffffff' });
+/** A text's. */
+export const textFrame = (layout, mm) => ({ w: (layout?.gutter > 0 ? layout.gutter : FRAME_FINE) * mm, color: layout?.gutterColor ?? '#ffffff' });
+/** What a frame `fw` wide takes of each side of a box in a cell W × H. NONE
+ *  ON A SIDE THAT LIES ON THE CELL'S EDGE: the page's own line runs there,
+ *  and the two together would be one line twice as thick. */
+export function frameSides(x, y, w, h, W, H, fw, mm) {
+    const f = Math.min(fw, w / 4, h / 4), on = (gap) => (gap > .15 * mm ? f : 0);
+    return { l: on(x), t: on(y), r: on(W - x - w), b: on(H - y - h) };
+}
+/** Where an inset's content stands, in the pixels of its cell W × H: its box
+ *  less its frame, and how wide that frame is drawn around it (0: none). */
+export function insetContent(item, W, H, frame, mm) {
+    const x = item.x * W, y = item.y * H, w = item.w * W, h = item.h * H;
+    if (!(frame.w > 0) || item.frame === false) return { x, y, w, h, frame: 0 };
+    const s = frameSides(x, y, w, h, W, H, frame.w, mm);
+    return { x: x + s.l, y: y + s.t, w: w - s.l - s.r, h: h - s.t - s.b, frame: Math.min(frame.w, w / 4, h / 4) };
+}
+/** The paper around a text's words, [across, up and down]: none on no ground
+ *  and without a frame. A frame stands in that paper, so the fine one moves
+ *  nothing; only a broad one asks for more, or it would touch the words. */
+export function itemPad(item, mm, frame) {
+    if (item.ground === 'none' && !item.frame) return [0, 0];
+    const rim = item.frame ? frame.w : 0;
+    return [Math.max(BOX_PAD_X * mm, rim + .8 * mm), Math.max(BOX_PAD_Y * mm, rim + .4 * mm)];
+}
+/* THE AIR A LINE OF TYPE CARRIES over its capitals and under its feet, in
+   ems: Arial stands 1.117 em high in its line, its capitals .716 over the
+   foot .905 below the top. Words on no ground line up by what one sees of
+   them (plates.js, seenIn) — by their box, a values text „flush" with a
+   photo's edge stood .8 mm below it. */
+export const typeAir = (line) => ({ t: (line - 1.117) / 2 + .189, b: (line - 1.117) / 2 + .212 });
+/** The air of the bar's, the medium's and the label's letters (plates.css: line-height 1.1). */
+export const LABEL_AIR = typeAir(1.1);
+// How far in the box of such words stands so that its letters keep the margin: from the top, from the foot.
+const WORDS_TOP = BAR_EDGE - LABEL_AIR.t * BAR_FONT, WORDS_FOOT = BAR_EDGE - LABEL_AIR.b * BAR_FONT;
+// Between a row's words in a line of their own and its pictures (rowStrips).
+const STRIP_AIR = 1.5;
 export const PAGE_FONT = 'Arial, Helvetica, sans-serif';
 
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -454,10 +516,10 @@ export function barGeometry(cell, W, H, mm, umPx, share = .2) {
         else um = STEP_UM.filter(n => n >= um && n / umPx <= room).pop() ?? um;
     }
     const len = um / umPx;
-    const boxH = font * 1.15 + gap + thick, edge = BAR_EDGE * mm, edgeY = BAR_EDGE_Y * mm;
+    const boxH = font * 1.15 + gap + thick, edge = BAR_EDGE * mm;
     return {
         x: cell.bar.endsWith('r') ? W - edge - len : edge,
-        y: cell.bar.startsWith('b') ? H - edgeY - boxH : edgeY,
+        y: cell.bar.startsWith('b') ? H - edge - boxH : WORDS_TOP * mm,
         len, font, thick, gap, boxH,
         label: barText(um),
     };
@@ -477,10 +539,10 @@ const barText = (um) => (um >= 1000 ? `${String(um / 1000).replace('.', ',')} m
  */
 export function mediaGeometry(cell, W, H, mm, label, bar) {
     if (!label || !cell.med || cell.med === 'off') return null;
-    const font = BAR_FONT * mm, edge = BAR_EDGE * mm, edgeY = BAR_EDGE_Y * mm, h = font * 1.1;
+    const font = BAR_FONT * mm, edge = BAR_EDGE * mm, h = font * 1.1;
     const w = mediaCanvas().measureText(label).width * font / 100;
     const bottom = cell.med.startsWith('b');
-    let y = bottom ? H - edgeY - h : edgeY;
+    let y = bottom ? H - WORDS_FOOT * mm - h : WORDS_TOP * mm;
     /* BEYOND THE BAR AS IT STANDS, not as a picture's would: a row's bar
        over its pictures lies in a frame, a little in from the cell's edge
        (rowBarOver). On a picture both come to the same place. */
@@ -594,10 +656,10 @@ export function rowLabel(d, rows, cell) {
  */
 export function labelGeometry(cell, W, H, mm, label, bar, med) {
     if (!label || !cell.label || cell.label === 'off') return null;
-    const font = BAR_FONT * mm, edge = BAR_EDGE * mm, edgeY = BAR_EDGE_Y * mm, h = font * 1.1;
+    const font = BAR_FONT * mm, edge = BAR_EDGE * mm, h = font * 1.1;
     const w = mediaCanvas().measureText(label).width * font / 100;
     const bottom = cell.label.startsWith('b');
-    let y = bottom ? H - edgeY - h : edgeY;
+    let y = bottom ? H - WORDS_FOOT * mm - h : WORDS_TOP * mm;
     // Beyond what shares the corner, the medium being already beyond the bar.
     if (bar && cell.bar === cell.label) y = bottom ? bar.y - font * .5 - h : bar.y + bar.boxH + font * .5;
     if (med && cell.med === cell.label) y = bottom ? med.y - font * .25 - h : med.y + med.h + font * .25;
@@ -645,10 +707,10 @@ export function rowCredit(rows) {
 /** Where the photographer stands: in his corner (cell.credit), beyond bar, medium and label where they share it. */
 export function creditGeometry(cell, W, H, mm, text, bar, med, label) {
     if (!text || !cell.credit || cell.credit === 'off') return null;
-    const font = BAR_FONT * mm, edge = BAR_EDGE * mm, edgeY = BAR_EDGE_Y * mm, h = font * 1.1;
+    const font = BAR_FONT * mm, edge = BAR_EDGE * mm, h = font * 1.1;
     const w = mediaCanvas().measureText(text).width * font / 100;
     const bottom = cell.credit.startsWith('b');
-    let y = bottom ? H - edgeY - h : edgeY;
+    let y = bottom ? H - WORDS_FOOT * mm - h : WORDS_TOP * mm;
     if (bar && cell.bar === cell.credit) y = bottom ? bar.y - font * .5 - h : bar.y + bar.boxH + font * .5;
     for (const [there, corner] of [[med, cell.med], [label, cell.label]]) {
         if (there && corner === cell.credit) y = bottom ? there.y - font * .25 - h : there.y + there.h + font * .25;
@@ -1266,27 +1328,27 @@ export function rowGeometry(rows, W, H, look, mm, corner, strips = null) {
  * written — an empty one takes no line.
  */
 export function rowStrips(cell, mm, medText, labelText, barOwn, creditText = '') {
-    const font = BAR_FONT * mm, edgeY = BAR_EDGE_Y * mm, h = font * 1.1;
+    const font = BAR_FONT * mm, h = font * 1.1;
     const out = { top: 0, bottom: 0, at: {} };
     for (const side of ['t', 'b']) {
         let reach = 0;       // how far from this edge the lines reach
         let last = null;     // what stands outermost so far
-        // The bar's strip exactly as it always was, so a row without the new lines keeps its look.
+        // The bar's strip: as high as the bar and its margin.
         if (barOwn && typeof cell.bar === 'string' && cell.bar.startsWith(side)) {
-            reach = (BAR_FONT * 1.15 + BAR_GAP + BAR_THICK + BAR_EDGE_Y) * mm;
+            reach = (BAR_FONT * 1.15 + BAR_GAP + BAR_THICK + (side === 't' ? WORDS_TOP : BAR_EDGE)) * mm;
             last = 'bar';
         }
         for (const [key, text, own] of [['med', medText, cell.medLine], ['label', labelText, cell.labelLine], ['credit', creditText, cell.creditLine]]) {
             const corner = cell[key];
             if (!own || !text || typeof corner !== 'string' || corner === 'off' || !corner.startsWith(side)) continue;
             // At the edge its margin; beyond the bar half a line, beyond another line of words a quarter (mediaGeometry, labelGeometry).
-            reach += last === null ? edgeY : last === 'bar' ? font * .5 : font * .25;
+            reach += last === null ? (side === 't' ? WORDS_TOP : WORDS_FOOT) * mm : last === 'bar' ? font * .5 : font * .25;
             out.at[key] = { side, off: reach };
             reach += h;
             last = key;
         }
-        // The last text line keeps the margin to the pictures that the bar keeps to the edge.
-        if (last !== null && last !== 'bar') reach += edgeY;
+        // The last text line keeps some air to the pictures.
+        if (last !== null && last !== 'bar') reach += STRIP_AIR * mm;
         out[side === 't' ? 'top' : 'bottom'] = reach;
     }
     return out;
@@ -1579,8 +1641,8 @@ export function commonColour(runs) {
    Untergrund … spiegelt jetzt quasi die Außenlinie mit rein. Der ist etwas
    weitläufig um den Text gesetzt … Er soll ja nicht das halbe Bild
    verdecken"). It reached 2.4 mm past the writing and faded over 1.8 mm;
-   once bar, medium and label moved to 1.5 mm from the top and the bottom
-   (BAR_EDGE_Y), it reached past the cell's edge, and the blur took the
+   once bar, medium and label stood 1.5 mm from the top and the bottom
+   (until 01.01.2027), it reached past the cell's edge, and the blur took the
    white line between the pictures into itself — the browser mirrors the
    backdrop at an element's edge, the canvas reads what lies there.
    ONLY IN HEIGHT (the same minute: „nur in der Höhe etwas den unscharfen

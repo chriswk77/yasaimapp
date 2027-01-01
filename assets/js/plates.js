@@ -45,7 +45,7 @@ import { toast } from './toast.js';
 import { settings } from './settings.js';
 import { subjectGroups } from './gallerysort.js';
 import {
-    detailLabels, DETAIL_GAP, notePtOf, PT_MM, LINE_ITEM, LINE_TILE, BOX_PAD_X, BOX_PAD_Y, TILE_PAD, clamp, esc,
+    detailLabels, DETAIL_GAP, notePtOf, PT_MM, LINE_ITEM, LINE_TILE, insetFrame, textFrame, frameSides, insetContent, itemPad, typeAir, LABEL_AIR, TILE_PAD, clamp, esc,
     load, loadAnew, loadFor, picView, pictureOf, measureBack, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, creditOf, creditGeometry, pictureCredit, rowCredit, pictureMarks, rowMediaLabel, rowLabelSubs, rowLabel, rowWord, drawMedia, detailsHtml,
     ROW_AIR_MIN_CROP, labelShortens, seriesHeld, partsOf, cropsOf, countsOf, countKeysOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, keyingRows, blockPlotInner, plotEvenSize, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, ROW_PAD_THIN, EDGE_MM,
     inkFor, softRect, softWanted, softStrength, writeOnCanvas, rowWriting, SOFT_FEATHER, SOFT_FEATHER_Y, SOFT_BLUR,
@@ -265,9 +265,9 @@ export function mountPlates(host) {
        HAND_KEYS names what each kind keeps. Untouched, nothing changes:
        the defaults stand until the first setting is made. */
     const HAND_KEYS = {
-        info: ['fields', 'labels', 'flow', 'ground', 'groundOpacity', 'softBlur', 'align', 'valign'],
-        values: ['lines', 'name', 'ground', 'groundOpacity', 'softBlur', 'align', 'valign'],
-        keying: ['show', 'label', 'ground', 'groundOpacity', 'softBlur', 'align', 'valign'],
+        info: ['fields', 'labels', 'flow', 'frame', 'ground', 'groundOpacity', 'softBlur', 'align', 'valign'],
+        values: ['lines', 'name', 'frame', 'ground', 'groundOpacity', 'softBlur', 'align', 'valign'],
+        keying: ['show', 'label', 'frame', 'ground', 'groundOpacity', 'softBlur', 'align', 'valign'],
         row: ['gap', 'gapColor', 'pad'],
         // The cell around a row, and a picture's cell: where its bar, medium and label stand.
         rowCell: ['bar', 'barOver', 'med', 'medFull', 'medLine', 'label', 'labelLine', 'labelShort', 'labelSub', 'credit', 'creditLine', 'ink', 'soft', 'softBlur'],
@@ -894,20 +894,29 @@ export function mountPlates(host) {
      *
      * ROW_DRAWING, a number raised whenever a row comes out differently
      * from the same plate (2: the empty end of the last line wears the
-     * pictures' ground). Each page with a row is then drawn anew once,
-     * the next time its maker sees it at the desk.
+     * pictures' ground; 3: the bar keeps the margin everything keeps). Each
+     * page with a row is then drawn anew once, the next time its maker sees
+     * it at the desk.
      *
      * `filled`: whether the AI tool lay on the device that drew it and so
      * carried the tiles past their photos' edges (edgefill.js). A page
      * drawn without is old for a device that has the tool; a page drawn
      * with it is never old for a device that has not — pageCurrent, below.
+     *
+     * FRAMES_INSIDE the same way where the page frames an inset: since
+     * 01.01.2027 the frame lies inside its box (plateparts.js, frameSides).
+     * NOT FOR THE BAR AND THE WORDS, which moved a millimetre in from the
+     * edge the same day: nearly every page has them, and a page nobody
+     * touches may keep them where they were.
      */
-    const ROW_DRAWING = 2;
+    const ROW_DRAWING = 3;
+    const FRAMES_INSIDE = 'frames inside';
     function pageHash(lay, i, from, filled = false) {
         const pictures = [...from.pics.values()].map(p => [p.key, p.w, p.h, p.scale ?? null, p.measures ?? []]);
         const looks = pageLooks(lay.pages[i].root, from.pics);
         const text = JSON.stringify([lay.pages[i], lay.pages.length, lay.gutter, lay.gutterColor, lay.notePt ?? null,
             pictures, from.values, from.style, ...(rowsOn(lay.pages[i].root) ? [ROW_DRAWING, filled === true] : []),
+            ...(lay.gutter > 0 && framesOn(lay.pages[i].root) ? [FRAMES_INSIDE] : []),
             ...(looks.length > 0 ? [looks] : [])]);
         // cyrb53 — enough to tell one drawing from the next, not a secret.
         let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
@@ -961,6 +970,12 @@ export function mountPlates(host) {
         if (node.t === 'split') return (node.kids ?? []).some(rowsOn);
         if (node.block && node.block.kind !== 'plot') return true;
         return (node.items ?? []).some(item => item.kind === 'inset' && rowsOn(item.cell));
+    }
+    /** Whether an inset of a page's tree wears a frame. */
+    function framesOn(node) {
+        if (!node) return false;
+        if (node.t === 'split') return (node.kids ?? []).some(framesOn);
+        return (node.items ?? []).some(item => item.kind === 'inset' && item.frame !== false);
     }
     /** The hash a page is laid down under from THIS device: with the fill where the AI tool lies here. */
     const pageHashHere = (lay, i, from) => pageHash(lay, i, from, edgeModelNow() === true);
@@ -1463,8 +1478,10 @@ export function mountPlates(host) {
                    does not keep (a picture deleted meanwhile). The working copy
                    takes it over only where it differs — and only if nothing was
                    changed while the save was on its way; otherwise the newer
-                   work stays and goes with the next save. */
-                if (savedJson !== sent && JSON.stringify(bare(layout)) === sent) {
+                   work stays and goes with the next save. NOR WHILE SOMETHING
+                   IS HELD (pageHeld): the redraw takes the node from under
+                   the hand, and the pull ends where it was. */
+                if (savedJson !== sent && !pageHeld && JSON.stringify(bare(layout)) === sent) {
                     /* WHAT WAS CHOSEN STAYS CHOSEN. The server fills in its
                        defaults, so the first save of a new tile already comes
                        back different — and the tile one had just dropped and
@@ -1541,8 +1558,18 @@ export function mountPlates(host) {
         if (now === failedJson) return;
         if (savedLine.textContent === t('Gespeichert')) savedSay('');
         clearTimeout(autosaveTimer);
-        autosaveTimer = setTimeout(() => save(), AUTOSAVE_MS);
+        autosaveTimer = setTimeout(() => (pageHeld ? saveSync() : save()), AUTOSAVE_MS);
     }
+    /* NOTHING IS SAVED WHILE THE HAND IS ON THE PAGE (01.01.2027). The second
+       after a drag often falls into the next one: the save went out in the
+       middle of it, came back with the server's four digits, and the redraw
+       left the thing half way (measured that day with two drags in a row).
+       The clock starts again instead; whoever lets go outside the window is
+       noticed at the next move. */
+    let pageHeld = false;
+    pageEl.addEventListener('pointerdown', () => { pageHeld = true; }, true);
+    for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => { pageHeld = false; }, true);
+    window.addEventListener('pointermove', (e) => { if (e.buttons === 0) pageHeld = false; }, true);
 
     /* --- Pages ------------------------------------------------------------ */
     document.getElementById('plate-page-add').addEventListener('click', () => {
@@ -2689,8 +2716,10 @@ export function mountPlates(host) {
             const pulled = item.w > 0 ? item.w * W : null;
             // A keying way's long remark wraps where the cell ends, less the margin the bar keeps — or at its pulled width.
             if (item.kind === 'keying') node.style.maxWidth = (pulled ?? Math.max(40, (1 - item.x) * W - EDGE_MM * ctx.mm)) + 'px';
+            const rim = textFrame(ctx.layout, ctx.mm);
+            const [padX, padY] = itemPad(item, ctx.mm, rim);
             groundStyle(node, item.ground, ctx, item.groundOpacity);
-            const padX = item.ground === 'none' ? 0 : BOX_PAD_X * ctx.mm;
+            node.style.padding = padY + 'px ' + padX + 'px';
             node.own = node.offsetWidth;
             if (pulled !== null && pulled > node.own) {
                 const shift = (pulled - node.own) * (item.align === 'center' ? .5 : item.align === 'right' ? 1 : 0);
@@ -2705,7 +2734,6 @@ export function mountPlates(host) {
             node.ownH = node.offsetHeight;
             const pulledH = item.h > 0 ? item.h * H : null;
             if (pulledH !== null && pulledH > node.ownH) {
-                const padY = item.ground === 'none' ? 0 : BOX_PAD_Y * ctx.mm;
                 const drop = (pulledH - node.ownH) * (item.valign === 'middle' ? .5 : item.valign === 'bottom' ? 1 : 0);
                 node.style.height = pulledH + 'px';
                 node.style.paddingTop = padY + drop + 'px';
@@ -2719,29 +2747,42 @@ export function mountPlates(host) {
                    label, and before the node, so it blurs the picture and
                    not the words. */
                 if (item.ground === 'soft') {
-                    const padY = BOX_PAD_Y * ctx.mm;
                     box.insertBefore(softGround({ x: x + padX, y: y + padY, w: node.offsetWidth - 2 * padX, h: node.offsetHeight - 2 * padY },
                         ctx.mm, softStrength(item.softBlur), 'item'), node);
                 }
             }
+            /* ITS FRAME (01.01.2027: „einen eigenen Rahmen" for the values,
+               the find's details and a keying way), inside the box on every
+               side but the cell's edge (plateparts.js, frameSides). One
+               shadow per side, so a side can stay without. */
+            const size = item.frame ? sizeOf(node) : null;
+            const s = size ? frameSides(item.x * W, item.y * H, size.w, size.h, W, H, rim.w, ctx.mm) : null;
+            node.style.boxShadow = s
+                ? [[s.l, 0], [-s.r, 0], [0, s.t], [0, -s.b]].filter(([x, y]) => x || y).map(([x, y]) => `inset ${x}px ${y}px 0 ${rim.color}`).join(', ') || 'none'
+                : '';
         }
         // The insets: their boxes, their frame in the colour and width of
-        // the page's lines, and their own cells inside.
-        const frameW = (ctx.layout?.gutter ?? 0) * ctx.mm;
+        // the page's lines, and their own cells inside it.
+        const rimOf = insetFrame(ctx.layout, ctx.mm);
         for (const node of box.querySelectorAll(':scope > .plate-inset')) {
             const it = node.item;
-            Object.assign(node.style, {
-                left: it.x * W + 'px', top: it.y * H + 'px', width: it.w * W + 'px', height: it.h * H + 'px',
-                boxShadow: frameW > 0 && it.frame !== false ? `0 0 0 ${frameW}px ${ctx.layout.gutterColor ?? '#ffffff'}` : 'none',
-            });
+            Object.assign(node.style, { left: it.x * W + 'px', top: it.y * H + 'px', width: it.w * W + 'px', height: it.h * H + 'px' });
             const inner = node.querySelector(':scope > .plate-cell');
+            /* The frame is the content's shadow, so it lies in the box
+               (plateparts.js, insetContent); on the cell's edge the content
+               reaches the edge and the cell cuts the shadow off. */
+            const c = insetContent(it, W, H, rimOf, ctx.mm);
+            if (inner) Object.assign(inner.style, {
+                inset: 'auto', left: c.x - it.x * W + 'px', top: c.y - it.y * H + 'px', width: c.w + 'px', height: c.h + 'px',
+                boxShadow: c.frame > 0 ? `0 0 0 ${c.frame}px ${rimOf.color}` : 'none',
+            });
             /* A distribution on a soft ground (plateparts.js, plotSoft): the
                picture blurred under its box, its ink read off the picture —
                handed to its cell, which draws it (layoutBlock). */
             if (inner) {
                 inner.beneath = null;
                 if (it.cell?.block?.kind === 'plot' && it.cell.block.ground === 'soft') {
-                    const x = it.x * W, y = it.y * H, w = it.w * W, h = it.h * H;
+                    const { x, y, w, h } = c;
                     inner.beneath = g ? inkAt(e, ...toFile(x, y), ...toFile(x + w, y + h)) : '#000';
                     box.insertBefore(softGround({ x, y, w, h }, ctx.mm, softStrength(it.cell.block.softBlur), 'inset'), node);
                 }
@@ -2783,6 +2824,7 @@ export function mountPlates(host) {
             cred && { ...cred, key: 'credit', ink: inkOf('credit', cred.x, cred.y, cred.w, cred.h) },
         ];
         const barInk = b ? inkOf('bar', b.x, b.y, b.len, b.boxH) : null;
+        el.writing = [writtenBar(b), ...words.map(writtenWords)].filter(Boolean);
         for (const r of [b && { key: 'bar', x: b.x, y: b.y, w: b.len, h: b.boxH }, ...words]) {
             if (r && softWanted(cell, r.key)) box.append(softGround(r, ctx.mm, softStrength(cell.softBlur?.[r.key])));
         }
@@ -2835,8 +2877,8 @@ export function mountPlates(host) {
         node.style.background = ground === 'white' ? `rgba(255,255,255,${a})` : ground === 'black' ? `rgba(0,0,0,${a})` : 'transparent';
         /* A soft ground keeps the box of a white or black one (28.11.2026:
            „unscharf ändert den Rand außenrum" — the words jumped when the
-           ground changed); its ink is the picture's (layoutCell). */
-        node.style.padding = ground === 'none' ? '0' : BOX_PAD_Y * ctx.mm + 'px ' + BOX_PAD_X * ctx.mm + 'px';
+           ground changed; plateparts.js, itemPad); its ink is the picture's
+           (layoutCell). */
         if (ground === 'white' || ground === 'black') node.style.color = ground === 'black' ? '#fff' : '#000';
     }
 
@@ -2921,16 +2963,24 @@ export function mountPlates(host) {
         }, fills ? edge : null);
         const b = unscaled ? null : cell.barOver ? rowBarOver(cell, geo, rows.length, ctx.mm)
             : barGeometry(cell, W, H, ctx.mm, 1 / geo.pxPerUm);
-        rowWords(g, cell, rows, W, H, ctx.mm, b, look, strips);
+        el.writing = rowWords(g, cell, rows, W, H, ctx.mm, b, look, strips);
     }
 
     /** A row's bar, medium and label on its canvas, their ink read off what
      *  lies beneath — a frame's picture or the row's ground (inkOnCanvas) —
      *  unless the cell sets it, and a soft ground under each where it asks
      *  for one (plateparts.js, writeOnCanvas). The print draws the same. */
+    /** A row's bar and words, drawn; returns where they stand (el.writing). */
     function rowWords(g, cell, rows, W, H, mm, b, look, strips) {
-        writeOnCanvas(g, cell, mm, rowWriting(g, cell, b, rowTexts(cell, W, H, mm, rows, b, strips), look));
+        const words = rowTexts(cell, W, H, mm, rows, b, strips);
+        writeOnCanvas(g, cell, mm, rowWriting(g, cell, b, words, look));
+        return [writtenBar(b), ...[words.m, words.lab, words.cred].map(writtenWords)].filter(Boolean);
     }
+    /* What bar, medium, label and photographer show of themselves, as boxes
+       in the cell's pixels — things lying on the cell line up with them too
+       (othersIn): the capitals' top, the foot, the bar's line. */
+    const writtenBar = (b) => b && { l: b.x, t: b.y + LABEL_AIR.t * b.font, r: b.x + b.len, b: b.y + b.boxH };
+    const writtenWords = (w) => w && { l: w.x, t: w.y + LABEL_AIR.t * w.font, r: w.x + w.w, b: w.y + w.h - LABEL_AIR.b * w.font };
 
     /* --- Insets: a smaller window lying on a filled cell ---------------------
        07.10.2026: „wenn ich ein Bild in die Mitte einer Kachel
@@ -3039,12 +3089,15 @@ export function mountPlates(host) {
                pulled up or down — or a corner — on its height. */
             let caught = false;
             if (even && !keep) {
+                // The distribution's own size is the box less its frame.
+                const c = insetContent({ ...item, x: place(sx, start.bx, start.w, w), y: place(sy, start.by, start.h, h), w, h }, W, H, insetFrame(layout, pageMm), pageMm);
+                const rimW = w * W - c.w, rimH = h * H - c.h;
                 if (sy === 0) {
-                    const want = even({ height: h * H });
-                    if (want != null && Math.abs(want - w * W) < SNAP_PX) { [w, h] = fit(want / W, h, false); caught = true; }
+                    const want = even({ height: c.h });
+                    if (want != null && Math.abs(want - c.w) < SNAP_PX) { [w, h] = fit((want + rimW) / W, h, false); caught = true; }
                 } else {
-                    const want = even({ width: w * W });
-                    if (want != null && Math.abs(want - h * H) < SNAP_PX) { [w, h] = fit(w, want / H, false); caught = true; }
+                    const want = even({ width: c.w });
+                    if (want != null && Math.abs(want - c.h) < SNAP_PX) { [w, h] = fit(w, (want + rimH) / H, false); caught = true; }
                 }
             }
             if (even) evenMark(wrap, caught);
@@ -3065,7 +3118,7 @@ export function mountPlates(host) {
     }
     /** What a picture or a block dropped as an inset holds, and where it
      *  lands: centred on the drop, a good third of the cell wide, a picture
-     *  in its own proportions. */
+     *  in its own proportions — the picture, its frame around it. */
     function insetFrom(data, el, x, y) {
         let inner = null, aspect = 4 / 3;
         if (data.startsWith('pic:') && pics.has(data.slice(4))) {
@@ -3080,9 +3133,10 @@ export function mountPlates(host) {
         }
         if (inner === null) return null;
         const W = el.clientWidth || 1, H = el.clientHeight || 1;
-        let w = .36, h = (w * W / aspect) / H;
-        if (h > .8) { h = .8; w = h * H * aspect / W; }
-        return { kind: 'inset', x: clamp(x - w / 2, 0, 1 - w), y: clamp(y - h / 2, 0, 1 - h), w, h, cell: inner, ...handOf('inset') };
+        const hand = handOf('inset'), rim = hand.frame === false ? 0 : 2 * insetFrame(layout, pageMm).w;
+        let w = .36, h = ((w * W - rim) / aspect + rim) / H;
+        if (h > .8) { h = .8; w = ((h * H - rim) * aspect + rim) / W; }
+        return { kind: 'inset', x: clamp(x - w / 2, 0, 1 - w), y: clamp(y - h / 2, 0, 1 - h), w, h, cell: inner, ...hand };
     }
 
     /** A keying way on the page (plateparts.js, keyingRows): a row per
@@ -3202,8 +3256,9 @@ export function mountPlates(host) {
         }
     }
     /** Pull the sides a grip names; the opposite ones stay. Never smaller
-     *  than the words, never past the cell; a pulled side catches at the
-     *  cell's edges and at the margin the bar keeps from them. */
+     *  than the words, never past the cell. A pulled side catches where an
+     *  inset's does (snapResize) — until 01.01.2027 only at the cell's edges
+     *  and margin, so a text could not be pulled to a photo's width. */
     function itemResize(e, node, item, at) {
         e.preventDefault();
         e.stopPropagation();
@@ -3211,26 +3266,29 @@ export function mountPlates(host) {
         grip.setPointerCapture(e.pointerId);
         const host = node.closest('.plate-cell');
         const W = host.clientWidth, H = host.clientHeight;
-        const x0 = item.x * W, w0 = node.offsetWidth, y0 = item.y * H, h0 = node.offsetHeight;
+        const { w: w0, h: h0 } = sizeOf(node), x0 = item.x * W, y0 = item.y * H;
         const leastW = node.own ?? w0, leastH = node.ownH ?? h0;
         const sx = e.clientX, sy = e.clientY;
-        const edge = EDGE_MM * ctxNow().mm;
-        const catchAt = (v, points) => points.find(p => Math.abs(v - p) < SNAP_PX) ?? v;
+        const dirX = at.includes('e') ? 1 : at.includes('w') ? -1 : 0;
+        const dirY = at.includes('s') ? 1 : at.includes('n') ? -1 : 0;
+        const snap = snapResize(node, host, W, H);
         const move = (ev) => {
             const dx = ev.clientX - sx, dy = ev.clientY - sy;
-            if (at.includes('e')) {
-                const right = catchAt(clamp(x0 + w0 + dx, x0 + leastW, W), [W, W - edge]);
-                item.w = (right - x0) / W;
-            } else if (at.includes('w')) {
-                const left = catchAt(clamp(x0 + dx, 0, x0 + w0 - leastW), [0, edge]);
+            const now = snap({
+                l: dirX < 0 ? x0 + dx : x0, r: dirX > 0 ? x0 + w0 + dx : x0 + w0,
+                t: dirY < 0 ? y0 + dy : y0, b: dirY > 0 ? y0 + h0 + dy : y0 + h0,
+            }, dirX, dirY);
+            if (dirX > 0) {
+                item.w = (clamp(now.r, x0 + leastW, Math.max(W, x0 + leastW)) - x0) / W;
+            } else if (dirX < 0) {
+                const left = clamp(now.l, 0, x0 + w0 - leastW);
                 item.x = left / W;
                 item.w = (x0 + w0 - left) / W;
             }
-            if (at.includes('s')) {
-                const bottom = catchAt(clamp(y0 + h0 + dy, y0 + leastH, H), [H, H - edge]);
-                item.h = (bottom - y0) / H;
-            } else if (at.includes('n')) {
-                const top = catchAt(clamp(y0 + dy, 0, y0 + h0 - leastH), [0, edge]);
+            if (dirY > 0) {
+                item.h = (clamp(now.b, y0 + leastH, Math.max(H, y0 + leastH)) - y0) / H;
+            } else if (dirY < 0) {
+                const top = clamp(now.t, 0, y0 + h0 - leastH);
                 item.y = top / H;
                 item.h = (y0 + h0 - top) / H;
             }
@@ -3290,8 +3348,9 @@ export function mountPlates(host) {
                    snap would hold on and never let go. */
                 const at = snap(x0 * W + ev.clientX - sx, y0 * H + ev.clientY - sy);
                 // An inset stays wholly in its cell; words may reach the edge.
-                pos.x = clamp(at.x / W, 0, pos.w != null ? 1 - pos.w : .98);
-                pos.y = clamp(at.y / H, 0, pos.h != null ? 1 - pos.h : .97);
+                const most = farthest(pos, node, W, H);
+                pos.x = clamp(at.x / W, 0, most.x);
+                pos.y = clamp(at.y / H, 0, most.y);
                 layoutCell(box, ctxNow());
             };
             const up = () => {
@@ -3304,15 +3363,78 @@ export function mountPlates(host) {
         });
     }
 
-    /** What else lies in the cell, as boxes in its pixels (snapMove, snapResize). */
+    /**
+     * ONE SET OF LINES FOR EVERYTHING THAT LIES ON A CELL (01.01.2027:
+     * „Überprüfen mal alles, was sich so einsetzen lässt. Wo es einrastet,
+     * dass wir da überall die gleichen Einrastpunkte haben. Und das schön in
+     * Reihe und Glied … übereinander setzen können"). A photo, a
+     * distribution, a row, values, the find's details and a keying way
+     * catch on the same lines, moved (snapMove) or sized (snapResize), and
+     * each is measured by WHAT ONE SEES of it (seenIn). Before, a frame
+     * stood outside what was measured, words without a ground carried their
+     * line's air along, a pulled text knew only the cell's margin, and the
+     * bar and the labels nobody lined up with.
+     */
+    /** A thing's size to the fraction of a pixel, before any scaling of the
+     *  page: offsetWidth rounds, and a thing flush on the right stood up to
+     *  half a pixel off — at the cell's edge enough for a frame to show there. */
+    function sizeOf(node) {
+        const cs = getComputedStyle(node);
+        return { w: parseFloat(cs.width), h: parseFloat(cs.height) };
+    }
+    /** How far right and down a thing may go, as shares of its cell. Words
+     *  may hang over the edge, but a corner of them stays to be taken hold
+     *  of: at most 98 and 97 per cent. A SMALL TEXT GOES ON UNTIL ITS FOOT
+     *  MEETS THE EDGE (01.01.2027) — on a cell as high as the page, 97 per
+     *  cent end 9 mm above it, and a single line never came down to the
+     *  label's own. */
+    function farthest(pos, node, W, H) {
+        const { w, h } = sizeOf(node);
+        return { x: pos.w != null ? 1 - pos.w : Math.max(.98, 1 - w / W), y: pos.h != null ? 1 - pos.h : Math.max(.97, 1 - h / H) };
+    }
+    /** How far what one sees of a text lies inside its box, up and down:
+     *  its line's air, where neither ground nor frame shows the box — and
+     *  not once its height was pulled, for then the box is what was set. */
+    function seenIn(item, mm) {
+        const bare = item && item.kind !== 'inset' && item.x != null && item.ground === 'none' && !item.frame && !(item.h > 0);
+        const em = bare ? item.pt * PT_MM * mm : 0, air = typeAir(LINE_ITEM);
+        return { t: air.t * em, b: air.b * em };
+    }
+    /** What else the cell shows, as boxes in its pixels: the things lying on it, and its bar, medium, label and photographer. */
     function othersIn(node, box) {
-        const cellAt = box.getBoundingClientRect();
+        const cellAt = box.getBoundingClientRect(), mm = ctxNow().mm;
         return [...box.querySelectorAll('.plate-item, .plate-inset')]
             .filter(o => o !== node && !node.contains(o) && !o.contains(node) && o.closest('.plate-cell') === box)
             .map(o => {
-                const r = o.getBoundingClientRect();
-                return { l: r.left - cellAt.left, t: r.top - cellAt.top, r: r.right - cellAt.left, b: r.bottom - cellAt.top };
-            });
+                const r = o.getBoundingClientRect(), seen = seenIn(o.item, mm);
+                return { l: r.left - cellAt.left, t: r.top - cellAt.top + seen.t, r: r.right - cellAt.left, b: r.bottom - cellAt.top - seen.b };
+            })
+            .concat(box.writing ?? []);
+    }
+    /**
+     * The lines each side of the box `at` may catch on:
+     *
+     *   the cell's own edges, and the margin at EDGE_MM — the one the bar,
+     *   the medium and the label keep too, on all four sides;
+     *   the same distance from every other thing, beside or above one
+     *   another — only where they face each other, a text far below gives no
+     *   reason to stop;
+     *   FLUSH with the other things (09.11.2026: „bündig ausrichten auch
+     *   einbauen"): left on left, right on right, top on top, bottom on
+     *   bottom — wherever they stand, so two texts far apart still line up.
+     *   Bottom on bottom is foot on foot between words, whatever their size:
+     *   a value set behind the picture's label stands on its line.
+     */
+    function snapLines(at, others, W, H) {
+        const edge = EDGE_MM * ctxNow().mm;
+        const on = { l: [0, edge], r: [W, W - edge], t: [0, edge], b: [H, H - edge] };
+        for (const o of others) {
+            // Side by side where their heights overlap, one over the other where their widths do.
+            if (at.t < o.b && at.b > o.t) { on.l.push(o.r + edge); on.r.push(o.l - edge); }
+            if (at.l < o.r && at.r > o.l) { on.t.push(o.b + edge); on.b.push(o.t - edge); }
+            for (const side of ['l', 'r', 't', 'b']) on[side].push(o[side]);
+        }
+        return on;
     }
     /** The place nearest to v within SNAP_PX, or v itself. */
     function snapNearest(v, places) {
@@ -3328,17 +3450,7 @@ export function mountPlates(host) {
      * und beim Maßstabbalken feste Abstände vom Rand … und diesen Abstand
      * auch zueinander … Ich will aber trotzdem ein Bild auch ganz in die
      * Ecke schieben können … nur eine schwache Einrastung"). Whatever moves
-     * in a cell — a text, values, details, an inset — catches on:
-     *
-     *   the cell's edges at EDGE_MM, the distance the bar, the medium and
-     *   the label keep, so all of them line up on one margin;
-     *   the other things in the cell at the same distance, beside or
-     *   above one another — only where they face each other, a text far
-     *   below gives no reason to stop;
-     *   FLUSH with the other things (the same day: „bündig
-     *   ausrichten auch einbauen"): left on left, right on right, top on
-     *   top, bottom on bottom — wherever they stand in the cell, so two
-     *   texts far apart still line up.
+     * in a cell — a text, values, details, an inset — catches on snapLines.
      *
      * WEAK: it catches within SNAP_PX screen pixels of a place and lets go
      * beyond, whatever the zoom. The pointer is followed from where the
@@ -3347,21 +3459,15 @@ export function mountPlates(host) {
      * Returns (x, y) → {x, y}, the node's top left in the cell's pixels.
      */
     function snapMove(node, box, W, H) {
-        const edge = EDGE_MM * ctxNow().mm;
-        const w = node.offsetWidth, h = node.offsetHeight;
-        const others = othersIn(node, box);
-        const nearest = snapNearest;
+        const others = othersIn(node, box), seen = seenIn(node.item, ctxNow().mm);
         return (x, y) => {
-            const xs = [edge, W - edge - w], ys = [edge, H - edge - h];
-            for (const o of others) {
-                // Side by side where their heights overlap, one over the other where their widths do.
-                if (y < o.b && y + h > o.t) xs.push(o.r + edge, o.l - edge - w);
-                if (x < o.r && x + w > o.l) ys.push(o.b + edge, o.t - edge - h);
-                // Flush edges, everywhere.
-                xs.push(o.l, o.r - w);
-                ys.push(o.t, o.b - h);
-            }
-            return { x: nearest(x, xs), y: nearest(y, ys) };
+            // Asked each time: a keying way's width follows its place (layoutCell).
+            const { w, h: whole } = sizeOf(node), h = whole - seen.t - seen.b, top = y + seen.t;
+            const on = snapLines({ l: x, t: top, r: x + w, b: top + h }, others, W, H);
+            return {
+                x: snapNearest(x, [...on.l, ...on.r.map(r => r - w)]),
+                y: snapNearest(top, [...on.t, ...on.b.map(b => b - h)]) - seen.t,
+            };
         };
     }
     /**
@@ -3370,11 +3476,9 @@ export function mountPlates(host) {
      * mit gleicher Größe untereinander positionieren kann, man sie quasi in
      * der Länge dann verschiebt … oder vergrößert und sie dann kurz
      * einrasten dort, wo das andere Element auch die gleiche Breite hat").
-     * Only the sides the grip pulls catch, each on:
+     * Only the sides the grip pulls catch, each on its snapLines, on the
+     * others' opposite edges — and on
      *
-     *   the cell's margin at EDGE_MM, as when moving;
-     *   the other things' edges, flush, wherever they stand;
-     *   the margin's distance before a neighbour it faces;
      *   THE SAME SIZE as another thing — its width for a side pulled
      *   sideways, its height for one pulled up or down — so two insets
      *   one under the other come out equally wide.
@@ -3384,31 +3488,45 @@ export function mountPlates(host) {
      * in the cell's pixels.
      */
     function snapResize(node, box, W, H) {
-        const edge = EDGE_MM * ctxNow().mm;
         const others = othersIn(node, box);
         return (at, sx, sy) => {
-            const out = { ...at };
-            if (sx !== 0) {
-                const xs = sx > 0 ? [W - edge] : [edge];
-                for (const o of others) {
-                    xs.push(o.l, o.r);
-                    // The width of the other, from the side that stays.
-                    xs.push(sx > 0 ? at.l + (o.r - o.l) : at.r - (o.r - o.l));
-                    if (at.t < o.b && at.b > o.t) xs.push(sx > 0 ? o.l - edge : o.r + edge);
-                }
-                out[sx > 0 ? 'r' : 'l'] = snapNearest(sx > 0 ? at.r : at.l, xs);
-            }
-            if (sy !== 0) {
-                const ys = sy > 0 ? [H - edge] : [edge];
-                for (const o of others) {
-                    ys.push(o.t, o.b);
-                    ys.push(sy > 0 ? at.t + (o.b - o.t) : at.b - (o.b - o.t));
-                    if (at.l < o.r && at.r > o.l) ys.push(sy > 0 ? o.t - edge : o.b + edge);
-                }
-                out[sy > 0 ? 'b' : 't'] = snapNearest(sy > 0 ? at.b : at.t, ys);
+            const out = { ...at }, on = snapLines(at, others, W, H);
+            // [the pulled side, the one that stays]
+            for (const [side, held] of [sx > 0 ? ['r', 'l'] : sx < 0 ? ['l', 'r'] : null, sy > 0 ? ['b', 't'] : sy < 0 ? ['t', 'b'] : null].filter(Boolean)) {
+                const places = on[side];
+                for (const o of others) places.push(o[held], at[held] + (o[side] - o[held]));
+                out[side] = snapNearest(at[side], places);
             }
             return out;
         };
+    }
+    /**
+     * A GROUND OR A FRAME SWITCHED LEAVES A TEXT IN ITS LINE (01.01.2027:
+     * „dass dieses Einrasten mit und ohne Rahmen funktioniert an gleicher
+     * Stelle"). Both give bare words a box of paper, larger than the words —
+     * grown from its top left corner it stood above the line its words had
+     * caught on, and out over the margin where they stood flush on the right.
+     * So what one sees of it keeps its top and left; its right or its bottom
+     * instead, where that side is the one in line.
+     */
+    function keepInLine(item, change) {
+        const node = [...pageEl.querySelectorAll('.plate-item')].find(n => n.item === item);
+        const box = node?.closest('.plate-cell');
+        if (!box) return change();
+        const W = box.clientWidth, H = box.clientHeight;
+        const seenNow = () => {
+            const seen = seenIn(item, ctxNow().mm), l = item.x * W, t = item.y * H, { w, h } = sizeOf(node);
+            return { l, t: t + seen.t, r: l + w, b: t + h - seen.b };
+        };
+        const was = seenNow(), on = snapLines(was, othersIn(node, box), W, H);
+        const inLine = (side) => on[side].some(p => Math.abs(p - was[side]) < 1);
+        change();
+        layoutCell(box, ctxNow());
+        const now = seenNow();
+        const x = !inLine('l') && inLine('r') ? 'r' : 'l', y = !inLine('t') && inLine('b') ? 'b' : 't';
+        const most = farthest(item, node, W, H);
+        item.x = clamp(item.x + (was[x] - now[x]) / W, 0, most.x);
+        item.y = clamp(item.y + (was[y] - now[y]) / H, 0, most.y);
     }
     const SNAP_PX = 6;
 
@@ -5195,8 +5313,18 @@ export function mountPlates(host) {
             const grounds = free ? [['none', t('keiner'), 'none'], ['white', t('weiß'), 'white'], ['black', t('schwarz'), 'black'], ['soft', t('unscharf'), 'soft']]
                 : [['white', t('weiß'), 'white'], ['black', t('schwarz'), 'black']];
             selBox.append(choiceLine(t('Hintergrund'), grounds,
-                free ? d.ground : (d.ground === 'black' ? 'black' : 'white'), v => { d.ground = v; },
+                free ? d.ground : (d.ground === 'black' ? 'black' : 'white'), v => keepInLine(d, () => { d.ground = v; }),
                 !free || d.ground === 'none' ? null : d.ground === 'soft' ? strengthControl(cell, d) : opacityControl(cell, d)));
+            /* A FRAME OF ITS OWN (01.01.2027: „es gibt keinen eigenen Rahmen
+               für Werte oder der Auswertungen oder Textbereiche"), off until
+               ticked, as an inset's in width and colour. Not for details
+               filling a cell: that cell has the page's lines. Absent where it
+               is off, as the server keeps it. */
+            if (free) {
+                const set = switchQuestion(t('Rahmen'), d.frame === true, on => keepInLine(d, () => { if (on) d.frame = true; else delete d.frame; }));
+                set.title = t('Der Rahmen hat die Farbe und Stärke der Linien zwischen den Fotos.');
+                selBox.append(set);
+            }
             /* WHERE THE WORDS STAND IN A PULLED BOX (itemGrips,
                28.11.2026: „Wählbar", then „ähnlich wie bei den Labels der
                Bilder, also quasi mit Pfeilen … in der Ecke") — only once it
