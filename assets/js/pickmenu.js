@@ -86,11 +86,13 @@ export function pickMount(pick, { draw, choose, within = null }) {
         if (yes) pickFold(menu);
         /* A WIDE LIST STAYS IN THE WINDOW: from a button far right it moves
            left as far as it must, else its last column hung over the edge. */
-        menu.style.marginLeft = '';
+        menu.style.marginLeft = menu.style.marginRight = '';
         if (yes) {
             const box = menu.getBoundingClientRect();
             const over = Math.min(box.right - (document.documentElement.clientWidth - 8), box.left - 8);
             if (over > 0) menu.style.marginLeft = `${-over}px`;
+            // One that hangs from the button's right edge (the medium) runs out at the other side: back by as much.
+            else if (box.left < 8) menu.style.marginRight = `${box.left - 8}px`;
         }
         if (yes) menu.querySelector('.is-active')?.scrollIntoView({ block: 'nearest' });
     };
@@ -215,6 +217,25 @@ export function pickRow(menu, value, text, { disabled = false, danger = false } 
     }
     menu.append(el);
     return el;
+}
+
+/** The groups side by side, each on its own ground (pickColumn). */
+export function pickColumns(menu) {
+    const el = document.createElement('span');
+    el.className = 'photo-pick-columns is-titles';
+    menu.append(el);
+    return el;
+}
+/** A group: its head, and the box its rows go into — which pickFold may break into columns. */
+export function pickColumn(into, head) {
+    const box = document.createElement('span');
+    box.className = 'photo-pick-column';
+    into.append(box);
+    if (head) pickRow(box, null, head);
+    const rows = document.createElement('span');
+    rows.className = 'photo-pick-rows';
+    box.append(rows);
+    return rows;
 }
 
 /* The button's words, and the row of what stands chosen (data-chosen on

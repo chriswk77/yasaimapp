@@ -565,11 +565,17 @@
    the word „Medium" stands quiet; on a picture one may not change, the
    media stand as plain words — no frame, no arrow (a frame means
    writable). Ticked media in the accent, as a chosen row elsewhere. */
-.photo-medium-pick .photo-pick-menu { left: auto; right: 0; }
+/* From the right edge also because that one stays: ticked, the button grows to the left, and the list would move along under the pointer. */
+.photo-medium-pick .photo-pick-menu { left: auto; right: 0; width: max-content; max-width: calc(100vw - 16px); }
 .photo-medium-pick .photo-pick-button.is-empty .photo-pick-text { color: var(--text-quiet); }
 .photo-medium-pick.is-read .photo-pick-button { border-color: transparent; background: none; cursor: default; }
 .photo-medium-pick.is-read .photo-pick-arrow { display: none; }
-.photo-medium-pick .photo-pick-row.is-active::before { content: '✓ '; }
+/* The tick's place is kept beside every medium, or a tick would push its column wider. */
+.photo-medium-pick .photo-pick-rows .photo-pick-row::before { content: '✓'; visibility: hidden; margin-right: .35em; }
+.photo-medium-pick .photo-pick-rows .photo-pick-row.is-active::before { visibility: visible; }
+/* The further media in three columns from the start (mediamenu.js); the few common ones take their own width, they the rest. */
+.photo-pick-rows.is-wide { column-count: 3; }
+.photo-pick-columns.is-media { grid-auto-flow: row; grid-template-columns: max-content 1fr; }
 /* A PICK AS A FIELD IN A FORM (data-field; pickmenu.js says what it is) —
    the window for several photos (gallery_windows.php, 01.01.2027). As wide
    as the form and with the arrow at its end, on the phone as at the desk;
@@ -582,14 +588,6 @@
 .photo-pick[data-field].is-keep .photo-pick-text { color: var(--text-quiet); }
 /* max-content: left to itself it would take only the room right of the button, and the script moves it by that wrong width. */
 .photo-pick[data-field] .photo-pick-menu { position: fixed; right: auto; width: max-content; max-width: calc(100vw - 16px); }
-/* The further media in three columns from the start: forty of them in one were a list to scroll. */
-.photo-pick-rows.is-wide { column-count: 3; }
-/* The few common ones take their own width, the many the rest. */
-.photo-pick-columns.is-media { grid-auto-flow: row; grid-template-columns: max-content 1fr; }
-/* The tick's place is kept beside every medium, or a tick would push its column wider. */
-.photo-pick[data-field][data-multi] .photo-pick-rows .photo-pick-row::before { content: '✓'; visibility: hidden; margin-right: .35em; }
-.photo-pick[data-field][data-multi] .photo-pick-rows .photo-pick-row.is-active::before { visibility: visible; }
-.photo-pick[data-field][data-multi] .photo-pick-tile.is-active::before { content: none; }
 .photo-pick-pair.is-single { grid-template-columns: 1fr; margin-top: 0; }
 .photo-pick[data-field] .photo-pick-pair { margin-top: 0; }
 @media (max-width: 860px) {

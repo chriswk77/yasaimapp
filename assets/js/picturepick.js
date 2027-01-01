@@ -51,8 +51,9 @@ import { api, request } from './api.js';
 import { choose, confirm, report } from './dialogs.js';
 import { tickBox } from './tickbox.js';
 import { shortcutsProvide, typingIn } from './shortcuts.js';
-import { MEDIA, mediaAlphabetical, mediaLabel } from './media.js';
-import { pickMount, pickRow, pickSay } from './pickmenu.js';
+import { mediaLabel } from './media.js';
+import { mediaMenuDraw, mediaMenuMark, mediaToggle } from './mediamenu.js';
+import { pickColumn, pickColumns, pickMount, pickRow, pickSay } from './pickmenu.js';
 import { titleMenuDraw, titleOwnAsk } from './titlemenu.js';
 import { deleteQuestion } from './picturedelete.js';
 import { presetFit, presetFitKnown, presetScale } from './presetfit.js';
@@ -308,24 +309,6 @@ export function mountPicturePick(host) {
         menu.append(pair);
         for (const [value, label] of rows) pickRow(pair, value, label).classList.add('photo-pick-tile');
     }
-    /** A group on its own ground: its head and the box its rows go into. */
-    function column(into, head) {
-        const box = document.createElement('span');
-        box.className = 'photo-pick-column';
-        into.append(box);
-        if (head) pickRow(box, null, head);
-        const rows = document.createElement('span');
-        rows.className = 'photo-pick-rows';
-        box.append(rows);
-        return rows;
-    }
-    function columns(menu) {
-        const el = document.createElement('span');
-        el.className = 'photo-pick-columns is-titles';
-        menu.append(el);
-        return el;
-    }
-
     /** What the buttons say: what would be set, or quietly that nothing is. */
     function say() {
         const preset = presets().find((p) => String(p.id) === values.scale);
@@ -366,25 +349,14 @@ export function mountPicturePick(host) {
         within: win,
         draw(menu) {
             topRows(menu, [[KEEP, t('Nicht ändern')], [CLEAR, t('Ohne Medium')]]);
-            const groups = columns(menu);
-            groups.classList.add('is-media');
-            for (const [head, list] of [[t('Häufig'), MEDIA.filter((m) => m.common)], [t('Weitere'), MEDIA.filter((m) => !m.common)]]) {
-                const rows = column(groups, head);
-                rows.classList.toggle('is-wide', list.length > 12);
-                for (const m of [...list].sort(mediaAlphabetical)) pickRow(rows, m.key, m.short).title = m.name();
-            }
-            const on = new Set(Array.isArray(values.medium) ? values.medium : [values.medium]);
-            for (const row of menu.querySelectorAll('[data-value]')) {
-                row.classList.toggle('is-active', on.has(row.dataset.value));
-                row.setAttribute('aria-selected', String(on.has(row.dataset.value)));
-            }
+            mediaMenuDraw(menu);
+            // „Nicht ändern" and „Ohne Medium" are marked with the same ticks.
+            mediaMenuMark(menu, [values.medium].flat());
         },
         choose(key) {
             if (key === KEEP || key === CLEAR) return set('medium', key);
-            const now = new Set(Array.isArray(values.medium) ? values.medium : []);
-            if (!now.delete(key)) now.add(key);
-            // In the list's order, as the microscope stores them.
-            set('medium', now.size ? MEDIA.map((m) => m.key).filter((k) => now.has(k)) : KEEP);
+            const media = mediaToggle(Array.isArray(values.medium) ? values.medium : [], key);
+            set('medium', media.length ? media : KEEP);
         },
     });
     pickMount(picks.scale, {
@@ -401,9 +373,9 @@ export function mountPicturePick(host) {
                 pickRow(menu, 'none', t('Vorlagen legst du in der Verwaltung unter „Mikroskop“ an'), { disabled: true });
                 return;
             }
-            const groups = columns(menu);
+            const groups = pickColumns(menu);
             for (const [device, items] of devices) {
-                const rows = column(groups, devices.size > 1 ? device : '');
+                const rows = pickColumn(groups, devices.size > 1 ? device : '');
                 for (const p of items) pickRow(rows, String(p.id), p.name);
             }
         },

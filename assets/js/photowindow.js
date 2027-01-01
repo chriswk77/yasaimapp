@@ -57,7 +57,8 @@ import { ASIDE_GONE_ON, ASIDE_REACH, ASIDE_TOUCH, asideRun, runsNear, segmentDis
 import { ARROW_WEIGHTS, TEXT_LEADING, TEXT_SIZES, textStep, arrowWordsGrip, arrowWeightSet, arrowWeightOf, arrowTextAt, arrowTextLook, boxLabel, boxNumber } from './measuredraw.js';
 import { icon, iconHtml } from './icons.js';
 import { readableDate } from './dates.js';
-import { MEDIA, mediaLabel, mediaAlphabetical } from './media.js';
+import { mediaLabel } from './media.js';
+import { mediaMenuDraw, mediaToggle } from './mediamenu.js';
 import { DEVELOP_GROUPS, DEVELOP_TRACKS, MIX_COLOURS, MIX_KINDS, mixTrack, mixSet, GRADE_RANGES, HUE_TRACK, gradeSet,
     CURVE_CHANNELS, CURVE_POINTS_MAX, curvePoints, curveSet, curveFunction, RADIAL_SLIDERS, RADIALS_MAX, radialNew, developEmpty, developClean, developRenderer,
     castMeasure, castPickRead, castFromPicks, CAST_PICKS_MAX, geoView, geoSet, geoMirrorShown, wbFromPixels, wbToSliders, developWBFold, cropFit, cropWhole, linearNew, developThumb, developThumbsRefresh,
@@ -14046,8 +14047,9 @@ export function mountPhotoWindow(host) {
 
     /* „MEDIUM" IN THE HEAD (06.11.2026, instead of the label on
        the picture he had first asked for): closed it says the picture's
-       media by their short labels, open it ticks them — the common ones,
-       then „Weitere", as the microscope's sidebar lists them (media.js).
+       media by their short labels, open it ticks them — the common ones and
+       „Weitere" side by side (mediamenu.js, since 01.01.2027; one narrow
+       list of forty until then).
        Each tick is stored at once at the picture (cloud.php action=scale,
        photos.php PATCH — the same `media` the microscope writes), and only
        where one may calibrate it (scaleMayEdit): elsewhere the button says
@@ -14088,25 +14090,12 @@ export function mountPhotoWindow(host) {
                 draw(menu) {
                     const subject = measureSubject();
                     if (subject === null || !scaleMayEdit()) return;
-                    const on = new Set(subject.media ?? []);
-                    const row = (m) => {
-                        const r = pickRow(menu, m.key, m.short);
-                        r.title = m.name();
-                        r.classList.toggle('is-active', on.has(m.key));
-                        r.setAttribute('aria-selected', String(on.has(m.key)));
-                    };
-                    // Each group alphabetically by its label (media.js, mediaAlphabetical).
-                    for (const m of MEDIA.filter((x) => x.common).sort(mediaAlphabetical)) row(m);
-                    pickRow(menu, null, t('Weitere'));
-                    for (const m of MEDIA.filter((x) => !x.common).sort(mediaAlphabetical)) row(m);
+                    mediaMenuDraw(menu, subject.media ?? []);
                 },
                 choose(key) {
                     const subject = measureSubject();
                     if (subject === null || !scaleMayEdit()) return;
-                    const now = new Set(subject.media ?? []);
-                    if (now.has(key)) now.delete(key); else now.add(key);
-                    // In the list's order, as the microscope stores them.
-                    const media = MEDIA.map((m) => m.key).filter((k) => now.has(k));
+                    const media = mediaToggle(subject.media, key);
                     subject.media = media.length ? media : null;
                     mediumPickLabel();
                     (cloudInWindow !== null
