@@ -162,11 +162,15 @@ function find_book_comment_catch(string $name, string $text): ?string
     return null;
 }
 
-/** The caught ones past their 30 days go — asked on every write and every look at the list, so no cron job is needed. */
-function find_book_comments_sweep(PDO $pdo): void
+/** The caught ones past their 30 days go — asked on every write, on every look at the list and once a day (cronjobs/_jobs.php). Says how many. */
+function find_book_comments_sweep(PDO $pdo): int
 {
-    $pdo->prepare('DELETE FROM map_find_book_comments WHERE caught_at IS NOT NULL AND caught_at < NOW() - INTERVAL ? DAY')
-        ->execute([FIND_BOOK_COMMENT_CAUGHT_DAYS]);
+    if (!find_book_comments_ready($pdo)) {
+        return 0;
+    }
+    $stmt = $pdo->prepare('DELETE FROM map_find_book_comments WHERE caught_at IS NOT NULL AND caught_at < NOW() - INTERVAL ? DAY');
+    $stmt->execute([FIND_BOOK_COMMENT_CAUGHT_DAYS]);
+    return $stmt->rowCount();
 }
 
 /**

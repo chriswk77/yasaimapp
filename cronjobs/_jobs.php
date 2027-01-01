@@ -140,6 +140,7 @@ function cron_jobs(): array
         'growth'          => ['label' => 'Wuchschance', 'lock' => 'growth', 'run' => 'cron_job_growth'],
         'stations'        => ['label' => 'Wetterstationen', 'lock' => 'stations', 'run' => 'cron_job_stations'],
         'login_attempts'  => ['label' => 'Anmeldeversuche', 'lock' => 'login_attempts', 'run' => 'cron_job_login_attempts'],
+        'homepage_comments' => ['label' => 'Kommentare', 'lock' => 'homepage_comments', 'run' => 'cron_job_homepage_comments'],
         'cloud_names'     => ['label' => 'Bildnamen', 'lock' => 'cloud_names', 'run' => 'cron_job_cloud_names'],
         'cloud_names_all' => ['label' => 'Bildnamen prüfen', 'lock' => 'cloud_names_all', 'run' => 'cron_job_cloud_names_all'],
         'picture_stamps'  => ['label' => 'Bilddaten', 'lock' => 'picture_stamps', 'run' => 'cron_job_picture_stamps'],
@@ -294,6 +295,19 @@ function cron_job_login_attempts(PDO $pdo, float $deadline): array
 }
 
 /**
+ * THE HELD COMMENTS OF THE HOMEPAGES GO AFTER THEIR 30 DAYS
+ * (find_book_comments_sweep, 01.01.2027). The privacy statement promises the
+ * day; until then it came only when somebody wrote a comment or opened the
+ * Homepage tab. One statement, like the one above.
+ */
+function cron_job_homepage_comments(PDO $pdo, float $deadline): array
+{
+    require_once __DIR__ . '/../includes/find_book_comments.php';
+    $gone = find_book_comments_sweep($pdo);
+    return ['parts' => $gone > 0 ? ["$gone zurückgehaltene gelöscht"] : [], 'open' => 0];
+}
+
+/**
  * Named bundles — ONE PER CADENCE, each with a file of its own for manitu's
  * cron (which runs a script by its path, nothing after it):
  * every_5_minutes.php (until 01.10.2026 backfill.php),
@@ -333,7 +347,7 @@ function cron_job_login_attempts(PDO $pdo, float $deadline): array
 const CRON_GROUPS = [
     'every_5_minutes' => ['cloud_moves', 'photos_to_cloud', 'growth', 'stations', 'elevation', 'municipalities', 'protected_areas', 'place_names', 'cloud_names', 'picture_stamps', 'thumbs', 'sidecar_move'],
     'hourly'   => ['species', 'mykis', 'cloud_copies'],
-    'daily'    => ['login_attempts', 'cloud_names_all', 'rain', 'picture_archives', 'backup'],
+    'daily'    => ['login_attempts', 'homepage_comments', 'cloud_names_all', 'rain', 'picture_archives', 'backup'],
 ];
 
 /**
