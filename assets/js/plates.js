@@ -45,7 +45,7 @@ import { toast } from './toast.js';
 import { settings } from './settings.js';
 import { subjectGroups } from './gallerysort.js';
 import {
-    detailLabels, DETAIL_GAP, notePtOf, PT_MM, LINE_ITEM, LINE_TILE, insetFrame, textFrame, frameSides, insetContent, insetBoxOn, isBoxed, joinBoxes, paperPath, rimPath, itemPad,
+    detailLabels, DETAIL_GAP, notePtOf, PT_MM, LINE_ITEM, LINE_TILE, insetFrame, textFrame, frameSides, insetContent, insetBoxOn, isBoxed, joinBoxes, paperPath, rimPath, pageEdgeOf, itemPad,
     pageMargin, PAGE_EDGES, kidEdges, cellCorners, boxCorners, cornersInside, roundPath, typeAir, LABEL_AIR, TILE_PAD, clamp, esc,
     load, loadAnew, loadFor, picView, pictureOf, measureBack, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, creditOf, creditGeometry, pictureCredit, rowCredit, pictureMarks, rowMediaLabel, rowLabelSubs, rowLabel, rowWord, drawMedia, detailsHtml,
     ROW_AIR_MIN_CROP, labelShortens, seriesHeld, partsOf, cropsOf, countsOf, countKeysOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, keyingRows, blockPlotInner, plotEvenSize, paperOf, paperUnder, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, ROW_PAD_THIN, EDGE_MM, WORDS_EDGE, catchLine,
@@ -227,7 +227,7 @@ export function mountPlates(host) {
        text, details field or values text with its size — and whatever the
        editor sets there becomes the hand for the next. Sent a moment after
        the last change, a run of A+ clicks being one wish. */
-    const STYLE_DEFAULTS = { gutter: .6, gutter_color: '#ffffff', corner: 0, corner_edge: 'round', text_pt: 10, details_pt: 9, values_pt: 9 };
+    const STYLE_DEFAULTS = { gutter: .6, gutter_color: '#ffffff', corner: 0, corner_edge: 'margin', text_pt: 10, details_pt: 9, values_pt: 9 };
     const plateStyle = () => ({ ...STYLE_DEFAULTS, ...(host.style()?.plate ?? {}) });
     let styleWish = {};
     let styleTimer = null;
@@ -919,7 +919,7 @@ export function mountPlates(host) {
         const text = JSON.stringify([lay.pages[i], lay.pages.length, lay.gutter, lay.gutterColor, lay.notePt ?? null,
             pictures, from.values, from.style, ...(rowsOn(lay.pages[i].root) ? [ROW_DRAWING, filled === true] : []),
             ...(lay.gutter > 0 && framesOn(lay.pages[i].root) ? [FRAMES_INSIDE] : []),
-            ...(lay.corner > 0 ? [['corner', lay.corner, lay.cornerEdge]] : []),
+            ...(lay.corner > 0 ? [['corner 2', lay.corner, pageEdgeOf(lay)]] : []),
             ...(looks.length > 0 ? [looks] : [])]);
         // cyrb53 — enough to tell one drawing from the next, not a secret.
         let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
@@ -2351,7 +2351,7 @@ export function mountPlates(host) {
         cornerSay();
         cornerEdge.hidden = !(layout.corner > 0);
         for (const input of win.querySelectorAll('input[name="plate-corner-edge"]')) {
-            input.checked = input.value === layout.cornerEdge;
+            input.checked = input.value === pageEdgeOf(layout);
         }
     }
 

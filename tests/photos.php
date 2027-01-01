@@ -413,8 +413,8 @@ check(measure_style_read(null)['plate'] === PLATE_STYLE_DEFAULTS
 $plated = measure_style_read(measure_style_write([...$read, 'plate' => ['gutter' => 1.5, 'gutter_color' => '#000000', 'text_pt' => 14, 'values_pt' => 999]]));
 check($plated['plate'] === ['gutter' => 1.5, 'gutter_color' => '#000000', 'text_pt' => 14, 'details_pt' => 9, 'values_pt' => 9],
     'A plate style is stored and read back, a size out of range falls back');
-$plated = measure_style_read(measure_style_write([...$read, 'plate' => ['corner' => 1.5, 'corner_edge' => 'margin', 'hand' => ['pic' => ['notePt' => 12]]]]));
-check($plated['plate'] === [...PLATE_STYLE_DEFAULTS, 'corner' => 1.5, 'corner_edge' => 'margin', 'hand' => ['pic' => ['notePt' => 12]]]
+$plated = measure_style_read(measure_style_write([...$read, 'plate' => ['corner' => 1.5, 'corner_edge' => 'square', 'hand' => ['pic' => ['notePt' => 12]]]]));
+check($plated['plate'] === [...PLATE_STYLE_DEFAULTS, 'corner' => 1.5, 'corner_edge' => 'square', 'hand' => ['pic' => ['notePt' => 12]]]
       && plate_style_clean(['corner' => 0, 'corner_edge' => 'round']) === PLATE_STYLE_DEFAULTS
       && plate_hand_clean(['pic' => ['notePt' => 999]]) === [],
     'Round corners go to the next plate, the writing\'s size to the next picture, and back at square nothing is kept');

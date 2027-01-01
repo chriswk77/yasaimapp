@@ -190,9 +190,8 @@ function plate_window_render(): void
                     <fieldset class="field question plate-swatch-group plate-radio-line" id="plate-corner-edge" hidden>
                         <legend class="plate-question"><?= h(t('Am Blattrand')) ?></legend>
                         <span class="plate-choices">
-                            <label class="plate-ink plate-word"><input type="radio" name="plate-corner-edge" value="round"><?= h(t('rund')) ?></label>
-                            <label class="plate-ink plate-word"><input type="radio" name="plate-corner-edge" value="square"><?= h(t('eckig')) ?></label>
                             <label class="plate-ink plate-word" data-tip="<?= h(t('Um die ganze Tafel läuft dann eine Linie, so breit und in der Farbe wie die Linien zwischen den Fotos.')) ?>"><input type="radio" name="plate-corner-edge" value="margin"><?= h(t('mit Rand')) ?></label>
+                            <label class="plate-ink plate-word"><input type="radio" name="plate-corner-edge" value="square"><?= h(t('eckig')) ?></label>
                         </span>
                     </fieldset>
                 </div>

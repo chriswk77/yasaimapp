@@ -8186,8 +8186,6 @@ return [
         => '%s mm',
     'Am Blattrand'
         => 'At the page’s edge',
-    'rund'
-        => 'round',
     'eckig'
         => 'square',
     'mit Rand'

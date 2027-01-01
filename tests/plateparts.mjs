@@ -196,7 +196,7 @@ check(topLeft.l && topLeft.t && !topLeft.r && !topLeft.b && round({ corner: 2, c
 check(round({ corner: 2, cornerEdge: 'square' }, { l: false, t: false, r: false, b: false }) === '20,20,20,20', 'a tile in the middle is round on all four');
 check(round({ corner: 5 }, PAGE_EDGES, 900, 60) === '20,20,20,20', 'a flat footer takes a third of its height, no half circle');
 check(pageMargin({ corner: 2, cornerEdge: 'margin', gutter: 1.5 }) === 1.5 && pageMargin({ corner: 2, cornerEdge: 'margin', gutter: 0 }) === .6
-    && pageMargin({ corner: 2, cornerEdge: 'round', gutter: 1.5 }) === 0 && pageMargin({ cornerEdge: 'margin', gutter: 1.5 }) === 0, 'the margin is a line wide, and only where the corners are round');
+    && pageMargin({ corner: 2, cornerEdge: 'round', gutter: 1.5 }) === 1.5 && pageMargin({ corner: 2, cornerEdge: 'square', gutter: 1.5 }) === 0 && pageMargin({ cornerEdge: 'margin', gutter: 1.5 }) === 0, 'the margin is a line wide, and only where the corners are round');
 const turned = (boxes, layout = two2) => joinBoxes(boxes, MM).map(j => boxCorners(layout, j, 1000, 1000, MM).map(Number).join());
 check(turned([at4(100, 100, 300, 300)])[0] === '20,20,20,20' && turned([at4(0, 100, 200, 300)])[0] === '0,20,20,0', 'a thing alone is round, but not where it lies on the cell\'s edge');
 check(turned([at4(100, 100, 300, 300), at4(300, 100, 500, 300), at4(100, 300, 300, 500), at4(300, 300, 500, 500)]).join(' ') === '20,0,0,0 0,20,0,0 0,0,0,20 0,0,20,0', 'four in a square: the block\'s own four corners');

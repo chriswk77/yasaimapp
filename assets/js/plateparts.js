@@ -204,11 +204,14 @@ export function joinBoxes(boxes, mm) {
    as one block, and rounding each of them would tear four holes into it. The
    spores' cut-outs in a row stay square too: eight little round windows
    were restless in the draft.
-   `cornerEdge` says what happens at the paper's edge: 'round' as everywhere,
-   'square', or 'margin' — the cells stand off the edge by a line's width,
-   round all about. */
+   `cornerEdge` says what happens at the paper's edge: 'margin' — the cells
+   stand off the edge by a line's width, so the line runs around the page too
+   — or 'square'. ROUND WITHOUT THE LINE WENT THE SAME DAY: „Das hat außenrum
+   ja keinen Rahmen, bekommt aber jetzt runde schwarze Ecken" — four corners
+   of a frame that is not there. A plate stored with it takes the margin. */
+export const pageEdgeOf = (layout) => (layout?.cornerEdge === 'square' ? 'square' : 'margin');
 /** How far the page's cells stand off the paper's edge, in mm. A page without lines takes the fine one. */
-export const pageMargin = (layout) => (layout?.corner > 0 && layout.cornerEdge === 'margin' ? Math.max(layout.gutter ?? 0, FRAME_FINE) : 0);
+export const pageMargin = (layout) => (layout?.corner > 0 && pageEdgeOf(layout) === 'margin' ? Math.max(layout.gutter ?? 0, FRAME_FINE) : 0);
 /** The radius in a box w × h: no more than a third of its short side, or a flat footer would end in a half circle. */
 const cornerIn = (layout, w, h, mm) => Math.max(0, Math.min((layout?.corner ?? 0) * mm, w / 3, h / 3));
 /** Which of the paper's edges the page's tree lies on, and the i-th of a split's n parts of those the split lies on. */
@@ -217,7 +220,7 @@ export const kidEdges = (edges, dir, i, n) => (dir === 'row' ? { ...edges, l: ed
     : { ...edges, t: edges.t && i === 0, b: edges.b && i === n - 1 });
 /** A page's cell: its four radii, from the top left clockwise. */
 export function cellCorners(layout, edges, w, h, mm) {
-    const r = cornerIn(layout, w, h, mm), flat = layout?.cornerEdge === 'square';
+    const r = cornerIn(layout, w, h, mm), flat = pageEdgeOf(layout) === 'square';
     const at = (a, b) => (flat && (edges[a] || edges[b]) ? 0 : r);
     return [at('l', 't'), at('r', 't'), at('r', 'b'), at('l', 'b')];
 }
