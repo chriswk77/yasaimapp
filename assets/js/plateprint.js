@@ -66,7 +66,7 @@ import { t } from './i18n.js';
 import {
     notePtOf, PT_MM, LINE_ITEM, LINE_TILE, insetFrame, textFrame, frameSides, insetContent, insetBoxOn, isBoxed, joinBoxes, frameOut, itemPad, PAGE_FONT,
     loadForDone, developImage, lacksPatch, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, creditGeometry, pictureCredit, rowMediaLabel, rowLabel, drawMedia, detailsRows,
-    rowsFor, valuesRows, keyingRows, blockPlotInner, plotGroundRect, plotGroundOpacity, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, writeOnCanvas, rowWriting,
+    rowsFor, valuesRows, keyingRows, blockPlotInner, paperOf, paperUnder, plotGroundRect, plotGroundOpacity, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, writeOnCanvas, rowWriting,
     DETAIL_ICONS, EDGE_MM, softRect, softOnCanvas, plotSoft, softStrength,
 } from './plateparts.js';
 import { icon } from './icons.js';
@@ -828,8 +828,9 @@ function drawItem(g, item, at, box, inkFor, pass = 'all', joined = null) {
     if (!m) return;
     const { mm, textRim } = at, { rows, tops, px, lh, padX, padY, leadW, shift, drop } = m;
     const { x, y, w, h } = joined ? { x: box.x + joined.l, y: box.y + joined.t, w: joined.r - joined.l, h: joined.b - joined.t } : m;
+    const paper = paperOf(item);
     let ink;
-    if (item.ground === 'none' || item.ground === 'soft') {
+    if (!paper) {
         /* The ink read off the bare picture, then a soft ground blurs it —
            as under a label (writeOnCanvas): around the box's inside, so it
            reaches as far past the words as under a label, and across the
@@ -844,10 +845,10 @@ function drawItem(g, item, at, box, inkFor, pass = 'all', joined = null) {
         // The ground may let the picture through (plates.js, opacityControl); the words keep their ink.
         g.save();
         g.globalAlpha = Math.min(100, Math.max(10, item.groundOpacity ?? 100)) / 100;
-        g.fillStyle = item.ground === 'black' ? '#000' : '#fff';
+        g.fillStyle = paper.fill;
         g.fillRect(x, y, w, h);
         g.restore();
-        ink = item.ground === 'black' ? '#fff' : '#000';
+        ink = paper.ink;
     }
     // Its frame, inside the box and under the words (plateparts.js, frameSides).
     if (item.frame) {
@@ -868,8 +869,8 @@ function drawItem(g, item, at, box, inkFor, pass = 'all', joined = null) {
 
 /** A cell of details: its ground, its rows wrapped at the cell's width. */
 function detailsTile(g, d, values, box, mm) {
-    const dark = d.ground === 'black';
-    g.fillStyle = dark ? '#000' : '#fff';
+    const paper = paperUnder(d);
+    g.fillStyle = paper.fill;
     g.fillRect(box.x, box.y, box.w, box.h);
     const px = d.pt * PT_MM * mm;
     const lh = px * LINE_TILE;
@@ -877,7 +878,7 @@ function detailsTile(g, d, values, box, mm) {
     // A row's air (detailsRows, GAP_LINES) goes before the first of its wrapped lines.
     const lines = detailsRows(d, values).flatMap(row => wrap(g, row, px, at.width)
         .map((line, i) => (i === 0 && row.gap ? Object.assign(line, { gap: row.gap }) : line)));
-    g.fillStyle = dark ? '#fff' : '#000';
+    g.fillStyle = paper.ink;
     let top = 0;
     for (const row of lines) {
         top += (row.gap ?? 0) * lh;

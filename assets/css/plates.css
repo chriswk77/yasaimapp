@@ -1225,9 +1225,18 @@
 .plate-ink.is-none {
     background: linear-gradient(to top right, transparent calc(50% - .75px), var(--text-quiet) 50%, transparent calc(50% + .75px));
 }
+/* The paper's own grey (plates.js, groundQuestion) — set on the square itself. Its slider's line runs through
+   all of them, written out because it depicts them; the hairline keeps its black end in sight on a dark theme
+   and its white one on a light. */
+.plate-slider.is-grey { --track: linear-gradient(to right, #fff, #000); }
+.plate-slider.is-grey input[type="range"]::-webkit-slider-runnable-track { box-shadow: 0 0 0 1px var(--border); }
+.plate-slider.is-grey input[type="range"]::-moz-range-track { box-shadow: 0 0 0 1px var(--border); }
 /* The opacity inside the background's group, right under its squares:
    a quiet caption in the slider's own line. */
 .plate-swatch-group > .plate-opacity { margin: .4rem 0 0 1.6rem; }
+/* Grauton over Deckkraft: both sliders begin and end on one line, and „schwarz" does not push the knob away while one pulls. */
+.plate-swatch-group > .plate-opacity > span:first-child { min-width: 3.9rem; margin-right: 0; }
+.plate-swatch-group > .plate-opacity output { min-width: 3.1rem; font-size: .85rem; }
 /* The strength of a piece of writing's soft ground, under its tick (plates.js, writingControls). */
 .plate-writing > .plate-opacity { margin: .2rem 0 0 1.6rem; }
 .plate-opacity > span:first-child { color: var(--text-quiet); font-size: .85rem; }

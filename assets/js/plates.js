@@ -47,7 +47,7 @@ import { subjectGroups } from './gallerysort.js';
 import {
     detailLabels, DETAIL_GAP, notePtOf, PT_MM, LINE_ITEM, LINE_TILE, insetFrame, textFrame, frameSides, frameOut, insetContent, insetBoxOn, isBoxed, joinBoxes, itemPad, typeAir, LABEL_AIR, TILE_PAD, clamp, esc,
     load, loadAnew, loadFor, picView, pictureOf, measureBack, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, creditOf, creditGeometry, pictureCredit, rowCredit, pictureMarks, rowMediaLabel, rowLabelSubs, rowLabel, rowWord, drawMedia, detailsHtml,
-    ROW_AIR_MIN_CROP, labelShortens, seriesHeld, partsOf, cropsOf, countsOf, countKeysOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, keyingRows, blockPlotInner, plotEvenSize, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, ROW_PAD_THIN, EDGE_MM, WORDS_EDGE, catchLine,
+    ROW_AIR_MIN_CROP, labelShortens, seriesHeld, partsOf, cropsOf, countsOf, countKeysOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, keyingRows, blockPlotInner, plotEvenSize, paperOf, paperUnder, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, ROW_PAD_THIN, EDGE_MM, WORDS_EDGE, catchLine,
     inkFor, softRect, softWanted, softStrength, writeOnCanvas, rowWriting, SOFT_FEATHER, SOFT_FEATHER_Y, SOFT_BLUR,
 } from './plateparts.js';
 import { valueLines, CROP_LAYER, cropBlock } from './measurestats.js';
@@ -265,13 +265,13 @@ export function mountPlates(host) {
        HAND_KEYS names what each kind keeps. Untouched, nothing changes:
        the defaults stand until the first setting is made. */
     const HAND_KEYS = {
-        info: ['fields', 'labels', 'flow', 'frame', 'ground', 'groundOpacity', 'softBlur', 'align', 'valign'],
-        values: ['lines', 'name', 'frame', 'ground', 'groundOpacity', 'softBlur', 'align', 'valign'],
-        keying: ['show', 'label', 'frame', 'ground', 'groundOpacity', 'softBlur', 'align', 'valign'],
+        info: ['fields', 'labels', 'flow', 'frame', 'ground', 'shade', 'shadeInk', 'groundOpacity', 'softBlur', 'align', 'valign'],
+        values: ['lines', 'name', 'frame', 'ground', 'shade', 'shadeInk', 'groundOpacity', 'softBlur', 'align', 'valign'],
+        keying: ['show', 'label', 'frame', 'ground', 'shade', 'shadeInk', 'groundOpacity', 'softBlur', 'align', 'valign'],
         row: ['gap', 'gapColor', 'pad'],
         // The cell around a row, and a picture's cell: where its bar, medium and label stand.
         rowCell: ['bar', 'barOver', 'med', 'medFull', 'medLine', 'label', 'labelLine', 'labelShort', 'labelSub', 'credit', 'creditLine', 'ink', 'soft', 'softBlur'],
-        plot: ['ground', 'groundOpacity', 'spread', 'softBlur'],
+        plot: ['ground', 'shade', 'shadeInk', 'groundOpacity', 'spread', 'softBlur'],
         inset: ['frame'],
         pic: ['med', 'medFull', 'label', 'labelShort', 'credit', 'ink', 'soft', 'softBlur'],
     };
@@ -2718,7 +2718,7 @@ export function mountPlates(host) {
             if (item.kind === 'keying') node.style.maxWidth = (pulled ?? Math.max(40, (1 - item.x) * W - EDGE_MM * ctx.mm)) + 'px';
             const rim = textFrame(ctx.layout, ctx.mm);
             const [padX, padY] = itemPad(item, ctx.mm, rim);
-            groundStyle(node, item.ground, ctx, item.groundOpacity);
+            groundStyle(node, item);
             node.style.padding = padY + 'px ' + padX + 'px';
             node.own = node.offsetWidth;
             if (pulled !== null && pulled > node.own) {
@@ -2739,7 +2739,7 @@ export function mountPlates(host) {
                 node.style.paddingTop = padY + drop + 'px';
                 node.style.paddingBottom = padY + (pulledH - node.ownH - drop) + 'px';
             }
-            if (item.ground === 'none' || item.ground === 'soft') {
+            if (!paperOf(item)) {
                 const x = item.x * W, y = item.y * H;
                 node.style.color = g ? inkAt(e, ...toFile(x, y), ...toFile(x + node.offsetWidth, y + node.offsetHeight)) : '#000';
                 /* The soft ground under it, as under a label (softGround):
@@ -2807,9 +2807,9 @@ export function mountPlates(host) {
         if (block) layoutBlock(el, block, cell, W, H, ctx);
         const tile = box.querySelector(':scope > .plate-details-tile');
         if (tile) {
-            const dark = cell.info.ground === 'black';
-            tile.style.background = dark ? '#000' : '#fff';
-            tile.style.color = dark ? '#fff' : '#000';
+            const paper = paperUnder(cell.info);
+            tile.style.background = paper.fill;
+            tile.style.color = paper.ink;
             const words = tile.firstElementChild;
             const at = tileTextAt(cell.info, W, H, ctx.mm);
             Object.assign(words.style, {
@@ -2883,15 +2883,15 @@ export function mountPlates(host) {
         return node;
     }
 
-    function groundStyle(node, ground, ctx, opacity = 100) {
+    function groundStyle(node, item) {
         // The ground may let the picture through (opacityControl); the words keep their ink.
-        const a = Math.min(100, Math.max(10, opacity ?? 100)) / 100;
-        node.style.background = ground === 'white' ? `rgba(255,255,255,${a})` : ground === 'black' ? `rgba(0,0,0,${a})` : 'transparent';
+        const a = Math.min(100, Math.max(10, item.groundOpacity ?? 100)), paper = paperOf(item);
+        node.style.background = paper ? paper.fill + Math.round(a * 2.55).toString(16).padStart(2, '0') : 'transparent';
         /* A soft ground keeps the box of a white or black one (28.11.2026:
            „unscharf ändert den Rand außenrum" — the words jumped when the
            ground changed; plateparts.js, itemPad); its ink is the picture's
            (layoutCell). */
-        if (ground === 'white' || ground === 'black') node.style.color = ground === 'black' ? '#fff' : '#000';
+        if (paper) node.style.color = paper.ink;
     }
 
     /* --- The measures' blocks ----------------------------------------------
@@ -5201,6 +5201,12 @@ export function mountPlates(host) {
         }
         if (kind === 'values') {
             hint(t('Die Zahlen kommen aus allen Fotos dieses Fundes, wie im Bildbetrachter. Misst du später nach, stehen hier die neuen.'));
+            /* FIRST, AND „BEZEICHNUNG" (01.01.2027: „den würde ich ganz nach
+               oben setzen … mit dem Namen davor klingt einfach dumm") — the
+               word the details have for the same thing in front of theirs. */
+            const named = switchQuestion(t('Mit Bezeichnung'), !!d.name, on => { d.name = on; });
+            named.title = t('Was gemessen wurde, steht vor den Zahlen: „%s: 10–12 µm“', blockName(d));
+            selBox.append(named);
             // The structure's three lines, then one per part measure of the layer.
             const partKeys = [...new Set([...partsOf(pics, d.layer, d.mark).map(p => 'part:' + p), ...d.lines.filter(k => k.startsWith('part:'))])];
             const order = [...VALUE_KEYS, ...partKeys];
@@ -5229,25 +5235,20 @@ export function mountPlates(host) {
             if (rowsFor(pics, d, styleNow()).some(r => r.Q != null)) {
                 selBox.append(switchQuestion(t('Mit Q-Wert'), !gone('q'), on => leave('q', !on)));
             }
-            selBox.append(switchQuestion(t('Mit dem Namen davor'), !!d.name, on => { d.name = on; }));
         }
         if (kind === 'plot') {
             /* See-through only as an inset: there a picture lies behind it.
                A distribution filling its cell has nothing behind but paper.
                SO IS THE SOFT GROUND (28.11.2026, plateparts.js, plotSoft) —
                a blur of the picture beneath, no colour, so no opacity. */
-            const grounds = [['white', t('weiß'), 'white'], ['black', t('schwarz'), 'black']];
-            if (inset) grounds.push(['soft', t('unscharf'), 'soft']);
-            const ground = d.ground === 'black' || (inset && d.ground === 'soft') ? d.ground : 'white';
-            selBox.append(choiceLine(t('Hintergrund'), grounds, ground, v => { d.ground = v; },
-                !inset ? null : ground === 'soft' ? strengthControl(cell, d) : opacityControl(cell, d)));
+            selBox.append(groundQuestion(cell, d, { soft: !!inset }));
             // The line under the cloud (plateparts.js, blockPlotInner) — a part's curve has none.
             if (!d.part) {
                 selBox.append(switchQuestion(t('Anzahl, Streuung und Ausreißer darunter'), d.spread !== false, on => { d.spread = on; }));
             }
             hint(d.part
                 ? t('Jeder Punkt ist eine Messung. Die Kurve zeigt, wo die meisten liegen; die gestrichelte Linie ist der Durchschnitt.')
-                : t('Jeder Punkt ist eine Messung. Die grüne Ellipse umschließt den dichten Kern, etwa 68 % der Messungen. Die gestrichelte zeigt, wie weit die Messungen gewöhnlich reichen. Ab zehn Messungen verschieben einzelne Ausreißer die Ellipsen nicht.'));
+                : t('Jeder Punkt ist eine Messung. Die farbige Ellipse umschließt den dichten Kern, etwa 68 % der Messungen. Die gestrichelte zeigt, wie weit die Messungen gewöhnlich reichen. Ab zehn Messungen verschieben einzelne Ausreißer die Ellipsen nicht.'));
         }
         // A part measure is one length: no bend to read, no mark, one order;
         // a row of picture cutouts measures nothing at all.
@@ -5336,15 +5337,11 @@ export function mountPlates(host) {
                mal bezeichnen, dass wir einheitliche Titel haben. Und dann …
                auch einen Einzeiler"): it was „Grund" with three radios.
                „keiner" is a square crossed out, and the opacity stands in
-               the same group, under it. */
+               the same group, under it (groundQuestion). */
             /* „UNSCHARF" (28.11.2026): no colour, the picture beneath
                blurred exactly as under a picture's label (softOnCanvas) —
                only where words lie on a picture, and without opacity. */
-            const grounds = free ? [['none', t('keiner'), 'none'], ['white', t('weiß'), 'white'], ['black', t('schwarz'), 'black'], ['soft', t('unscharf'), 'soft']]
-                : [['white', t('weiß'), 'white'], ['black', t('schwarz'), 'black']];
-            selBox.append(choiceLine(t('Hintergrund'), grounds,
-                free ? d.ground : (d.ground === 'black' ? 'black' : 'white'), v => keepInLine(d, () => { d.ground = v; }),
-                !free || d.ground === 'none' ? null : d.ground === 'soft' ? strengthControl(cell, d) : opacityControl(cell, d)));
+            selBox.append(groundQuestion(cell, d, { none: !!free, soft: !!free, change: fn => keepInLine(d, fn) }));
             /* A FRAME OF ITS OWN (01.01.2027: „es gibt keinen eigenen Rahmen
                für Werte oder der Auswertungen oder Textbereiche"), off until
                ticked, as an inset's in width and colour. Not for details
@@ -6020,6 +6017,120 @@ export function mountPlates(host) {
         return line;
     }
 
+    /**
+     * „HINTERGRUND" OF WORDS AND DISTRIBUTIONS (01.01.2027): one square for
+     * the paper from white to black, a slider for its grey under it — in place
+     * of a white and a black square („fände ich auch eigentlich einen Regler
+     * besser, der so zwischen weiß zu schwarz … den Hintergrund einstellt") —,
+     * beside it „keiner" and „unscharf" where the thing lies on a picture.
+     * The writing's line offers what reads: black and white on the greys on
+     * which both do, elsewhere the one („dann würde ich einfach die Textfarbe
+     * nur noch als schwarz anbieten"; plateparts.js, paperOf). The line itself
+     * always stands there. Coming and going with the slider it made the panel
+     * longer, a scrollbar took its width, and the slider jumped in the hand.
+     * For the same reason the panel is not drawn anew while it moves.
+     *
+     * The square wears the paper's own grey, and on a thing without paper the
+     * one it would get: the last one worked with, so a look at „unscharf" and
+     * back loses nothing, and a second text takes over the first one's grey.
+     */
+    let paperLast = { ground: 'white' };
+    const paperKeep = (d) => { paperLast = { ground: d.ground, ...(d.ground === 'grey' ? { shade: d.shade, ...(d.shadeInk ? { shadeInk: d.shadeInk } : {}) } : {}) }; };
+    /** `d`'s ground. Its grey goes last, as the server writes it: the autosave compares the two as text (bare). */
+    function paperSet(d, { ground, shade, shadeInk }) {
+        delete d.shade;
+        delete d.shadeInk;
+        d.ground = ground;
+        if (ground !== 'grey') return;
+        d.shade = shade;
+        if (shadeInk && paperOf(d).both) d.shadeInk = shadeInk;
+    }
+    function groundQuestion(cell, d, { none = false, soft = false, change = (fn) => fn() }) {
+        // What fills a cell has no picture beneath: what it says of „keiner" or „unscharf" reads white (paperUnder).
+        const paper = (none && d.ground === 'none') || (soft && d.ground === 'soft') ? null : paperUnder(d);
+        if (paperOf(d)) paperKeep(d);
+        const answers = [...(none ? [['none', t('keiner'), 'none']] : []), ['paper', t('weiß bis schwarz'), 'paper'], ...(soft ? [['soft', t('unscharf'), 'soft']] : [])];
+        const box = choiceLine(t('Hintergrund'), answers.length > 1 ? answers : [], paper ? 'paper' : d.ground,
+            v => change(() => paperSet(d, v === 'paper' ? paperLast : { ground: v })));
+        const square = box.querySelector('.is-paper');
+        if (square) square.style.background = paperOf(paperLast).fill;
+        if (!paper) {
+            if (d.ground === 'soft') box.append(strengthControl(cell, d));
+            return box;
+        }
+
+        const ink = document.createElement('div');
+        ink.className = 'plate-ink-row plate-opacity';
+        const lead = document.createElement('span');
+        lead.textContent = t('Schriftfarbe');
+        ink.append(lead);
+        const inks = new Map();
+        for (const [color, words] of [['black', t('schwarz')], ['white', t('weiß')]]) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'plate-ink is-' + color;
+            b.title = words;
+            b.setAttribute('aria-label', words);
+            b.addEventListener('click', () => {
+                if (paperUnder(d).both) paperSet(d, { ...d, shadeInk: color });
+                render();
+            });
+            inks.set(color, b);
+            ink.append(b);
+        }
+        const inkFit = () => {
+            const now = paperUnder(d);
+            for (const [color, b] of inks) {
+                b.hidden = !now.both && color !== now.ink;
+                b.classList.toggle('is-active', color === now.ink);
+                b.setAttribute('aria-pressed', String(color === now.ink));
+            }
+        };
+        inkFit();
+        box.append(greyControl(cell, d, () => {
+            paperKeep(d);
+            if (square) square.style.background = paperOf(d).fill;
+            inkFit();
+        }));
+        // See-through only where a picture lies beneath: a tile and a distribution of its own stand on the page.
+        if (none || soft) box.append(opacityControl(cell, d));
+        box.append(ink);
+        return box;
+    }
+
+    function greyControl(cell, d, moved) {
+        const line = document.createElement('div');
+        line.className = 'plate-slider plate-opacity has-track is-grey';
+        const caption = document.createElement('span');
+        caption.textContent = t('Grauton');
+        const slider = document.createElement('input');
+        slider.type = 'range';
+        slider.min = '0';
+        slider.max = '100';
+        slider.step = '5';
+        slider.value = String(paperUnder(d).shade);
+        slider.setAttribute('aria-label', t('Hintergrund, von weiß bis schwarz'));
+        const shown = document.createElement('output');
+        const say = () => {
+            const { shade } = paperUnder(d);
+            shown.textContent = shade === 0 ? t('weiß') : shade === 100 ? t('schwarz') : `${shade} %`;
+            slider.setAttribute('aria-valuetext', shown.textContent);
+        };
+        say();
+        line.append(caption, slider, shown);
+        slider.addEventListener('input', () => {
+            const shade = Number(slider.value);
+            paperSet(d, { ground: shade === 0 ? 'white' : shade === 100 ? 'black' : 'grey', shade, shadeInk: d.shadeInk });
+            say();
+            moved();
+            const el = cell && [...pageEl.querySelectorAll('.plate-cell')].find(e => e.cell === cell);
+            if (el) relayoutSoon(el, ctxNow());
+            if (!cell && chosenDraft !== null) stripTileSync(chosenDraft);
+            saveSync();
+        });
+        return line;
+    }
+
     function opacityControl(cell, d) {
         // In the background's group (choiceLine): a quiet caption in the slider's line, no heading of its own.
         const line = document.createElement('div');
@@ -6055,7 +6166,7 @@ export function mountPlates(host) {
      * heading in its own weight, then a square per answer — the squares of
      * the ink (.plate-ink, writingControls), the colour itself the answer,
      * its word in the title. `answers` are [value, words, swatch], the
-     * swatch 'white', 'black' or 'none' (crossed out).
+     * swatch 'white', 'black', 'paper' (the grey it stands for) or 'none' (crossed out).
      *
      * WORDS TOO (the same day: „Sortiere nach Länge, Breite, Q,
      * ein Einzeiler daraus. Linien zwischen den Ausschnitten … Rand außen

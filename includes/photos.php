@@ -2249,9 +2249,13 @@ function plate_hand_clean(mixed $h): array
     if (!is_array($h)) {
         return [];
     }
-    $grounds = ['none', 'white', 'black', 'soft'];
+    $grounds = ['none', 'white', 'black', 'grey', 'soft'];
+    // A grey ground's darkness and the writing chosen on it (01.01.2027; plates.php, plate_shade).
+    $shade = static fn(array $k): array => ($k['ground'] ?? null) !== 'grey' || !is_numeric($k['shade'] ?? null) ? []
+        : ['shade' => (int) (round(min(95, max(5, (float) $k['shade'])) / 5) * 5)]
+            + (in_array($k['shadeInk'] ?? null, ['black', 'white'], true) ? ['shadeInk' => $k['shadeInk']] : []);
     $corners = ['br', 'bl', 'tr', 'tl', 'off'];
-    $words = static function (array $k) use ($grounds): array {
+    $words = static function (array $k) use ($grounds, $shade): array {
         $o = [];
         if (in_array($k['ground'] ?? null, $grounds, true)) {
             $o['ground'] = $k['ground'];
@@ -2273,7 +2277,7 @@ function plate_hand_clean(mixed $h): array
         if (($k['frame'] ?? null) === true) {
             $o['frame'] = true;
         }
-        return $o;
+        return $o + $shade($k);
     };
     $out = [];
     if (is_array($h['info'] ?? null)) {
@@ -2375,8 +2379,8 @@ function plate_hand_clean(mixed $h): array
     }
     // A distribution's ground and an inset's frame (09.11.2026).
     $o = [];
-    if (in_array($h['plot']['ground'] ?? null, ['white', 'black', 'soft'], true)) {
-        $o['ground'] = $h['plot']['ground'];
+    if (in_array($h['plot']['ground'] ?? null, ['white', 'black', 'grey', 'soft'], true)) {
+        $o = ['ground' => $h['plot']['ground']] + $shade($h['plot']);
     }
     if (is_bool($h['plot']['spread'] ?? null)) {
         $o['spread'] = $h['plot']['spread'];

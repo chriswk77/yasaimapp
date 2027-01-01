@@ -70,6 +70,8 @@
  *         each of them also frame: true where it wears a frame in the page's lines (plate_item_box)
  *   details {fields: [key…], labels, flow: 'lines'|'one', pt, ground, groundOpacity}
  *           groundOpacity: how much the ground covers a picture, 10–100 %, 100 unset
+ *           on a 'grey' ground alone also shade, 5–95 % of black, and shadeInk 'black'|'white' where the
+ *           writing's colour was chosen (plate_shade)
  *           as a tile also x, y — where its words stand, null at the padding
  *   stacked   true where the items stack as they stand in the list, the
  *             last on top (the „Nach vorne" of plates.js); absent, soft
@@ -78,7 +80,7 @@
  *         filled cell, its own cell inside (a picture or a block, no words);
  *         frame false where it goes without the frame in the page's lines
  *   block {kind: 'plot'|'row', layer, sort: 'L'|'B'|'Q'}
- *         a plot also: straight, ground 'white'|'black', groundOpacity, spread (the line under it); a row: air (% or null), gap (mm), gapColor, pad (mm),
+ *         a plot also: straight, ground 'white'|'black'|'grey'|'soft', groundOpacity, spread (the line under it); a row: air (% or null), gap (mm), gapColor, pad (mm),
  *         crop (a cutout name: its picture cutouts instead of measures, or null)
  *         count (true: its counting frames and sectors instead of measures)
  *   part      on a block: one part measure's curve or row („Keimporus"),
@@ -133,7 +135,7 @@ const PLATE_BYTES_MAX = 400000;
 const PLATE_CORNERS   = ['br', 'bl', 'tr', 'tl', 'off'];
 /* 'soft' (28.11.2026): no colour, the picture beneath blurred as under a
    picture's bar, medium and label (plateparts.js, softOnCanvas). */
-const PLATE_GROUNDS   = ['none', 'white', 'black', 'soft'];
+const PLATE_GROUNDS   = ['none', 'white', 'black', 'grey', 'soft'];
 const PLATE_BLOCKS    = ['plot', 'row'];
 const PLATE_LINES     = ['range', 'qn', 'mean', 'spread'];
 // What a values text may leave out: Q from every line, a cap's counts, their ratio (01.01.2027; plateparts.js, valuesRows).
@@ -212,6 +214,20 @@ function plate_ground_opacity(array $item): int
     return (int) (round(plate_number($item['groundOpacity'] ?? 100, 10, 100, 100, 0) / 5) * 5);
 }
 
+/** A grey ground's own two (plateparts.js, paperOf; 01.01.2027): how dark it
+ *  is, and the writing's colour where one was chosen. Nothing on any other
+ *  ground, and last of a thing's fields — the editor writes it there, and the
+ *  autosave compares the two as text. photos.php, plate_hand_clean, keeps the
+ *  same for the next text. */
+function plate_shade(array $item): array
+{
+    if (($item['ground'] ?? '') !== 'grey') {
+        return [];
+    }
+    return ['shade' => (int) (round(plate_number($item['shade'] ?? 50, 5, 95, 50, 0) / 5) * 5)]
+        + (in_array($item['shadeInk'] ?? '', ['black', 'white'], true) ? ['shadeInk' => $item['shadeInk']] : []);
+}
+
 /** How strongly a soft ground blurs, in per cent of the plain one
  *  (plateparts.js, softStrength): 5 to 100 in whole per cent, 100 unset —
  *  until 05.12.2026 it was 10 to 300 in fives; a stronger one stored now
@@ -278,7 +294,7 @@ function plate_details(mixed $d, bool $placed): array
         $out['x'] = is_numeric($d['x'] ?? null) ? plate_number($d['x'], 0, 1, 0) : null;
         $out['y'] = is_numeric($d['y'] ?? null) ? plate_number($d['y'], 0, 1, 0) : null;
     }
-    return $out;
+    return $out + plate_shade($d);
 }
 
 /** One node of a page's tree, cleaned; counts the cells into $cells. */
@@ -350,7 +366,7 @@ function plate_node(mixed $n, int $depth, array $pictures, int &$cells): array
                 'pt'     => (int) plate_number($item['pt'] ?? 9, 4, 72, 9, 0),
                 'ground' => in_array($item['ground'] ?? '', PLATE_GROUNDS, true) ? $item['ground'] : 'none',
                 'groundOpacity' => plate_ground_opacity($item),
-            ] + plate_item_box($item);
+            ] + plate_item_box($item) + plate_shade($item);
             continue;
         }
         if (($item['kind'] ?? '') === 'values') {
@@ -372,7 +388,7 @@ function plate_node(mixed $n, int $depth, array $pictures, int &$cells): array
                 'groundOpacity' => plate_ground_opacity($item),
                 'straight' => is_bool($item['straight'] ?? null) ? $item['straight'] : null,
                 'mark'   => plate_mark($item['mark'] ?? null),
-            ] + plate_item_box($item) + ($without === [] ? [] : ['without' => $without]);
+            ] + plate_item_box($item) + ($without === [] ? [] : ['without' => $without]) + plate_shade($item);
             continue;
         }
         /* NOTHING ELSE LIES ON A CELL — the free text went on 09.11.2026
@@ -562,14 +578,15 @@ function plate_block(mixed $b): ?array
     if ($b['kind'] === 'plot') {
         // Its lengths along the bend or straight — the plate's own choice, or none.
         $out['straight'] = is_bool($b['straight'] ?? null) ? $b['straight'] : null;
-        // Its ground, white or black (plateparts.js, plotGround, 09.11.2026) — or soft, as an inset (28.11.2026).
-        $out['ground'] = in_array($b['ground'] ?? '', ['black', 'soft'], true) ? $b['ground'] : 'white';
+        // Its ground, white to black (plateparts.js, paperUnder) — or soft, as an inset (28.11.2026).
+        $out['ground'] = in_array($b['ground'] ?? '', ['black', 'grey', 'soft'], true) ? $b['ground'] : 'white';
         // The line of count, spread and outliers under it — on unless switched off.
         $out['spread'] = ($b['spread'] ?? true) !== false;
         // How much its ground covers a picture beneath it, as an inset (plotGroundOpacity).
         $out['groundOpacity'] = plate_ground_opacity($b);
         // How strongly its soft ground blurs (plateparts.js, softStrength; 28.11.2026).
         $out['softBlur'] = plate_soft_blur($b);
+        $out += plate_shade($b);
     }
     if ($b['kind'] === 'row') {
         /* The row's look (plateparts.js, rowLook): its own air or none —

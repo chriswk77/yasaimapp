@@ -8166,6 +8166,12 @@ return [
         => 'in one line',
     'keiner'
         => 'none',
+    'weiß bis schwarz'
+        => 'white to black',
+    'Grauton'
+        => 'Grey tone',
+    'Hintergrund, von weiß bis schwarz'
+        => 'Background, from white to black',
     'nein'
         => 'no',
     'schwarz'
@@ -8292,10 +8298,12 @@ return [
         => 'Count, spread and outliers beneath',
     'Durchschnitt'
         => 'Average',
-    'Mit dem Namen davor'
-        => 'With the name in front',
-    'Jeder Punkt ist eine Messung. Die grüne Ellipse umschließt den dichten Kern, etwa 68 % der Messungen. Die gestrichelte zeigt, wie weit die Messungen gewöhnlich reichen. Ab zehn Messungen verschieben einzelne Ausreißer die Ellipsen nicht.'
-        => 'Each dot is one measure. The green ellipse encloses the dense core, about 68 % of the measures. The dashed one shows how far the measures usually reach. From ten measures on, single outliers do not shift the ellipses.',
+    'Mit Bezeichnung'
+        => 'With label',
+    'Was gemessen wurde, steht vor den Zahlen: „%s: 10–12 µm“'
+        => 'What was measured stands before the numbers: “%s: 10–12 µm”',
+    'Jeder Punkt ist eine Messung. Die farbige Ellipse umschließt den dichten Kern, etwa 68 % der Messungen. Die gestrichelte zeigt, wie weit die Messungen gewöhnlich reichen. Ab zehn Messungen verschieben einzelne Ausreißer die Ellipsen nicht.'
+        => 'Each dot is one measure. The coloured ellipse encloses the dense core, about 68 % of the measures. The dashed one shows how far the measures usually reach. From ten measures on, single outliers do not shift the ellipses.',
     'Alle in einem Maßstab, mit einem Balken für die ganze Kachel. Spiegeln geht im Bildbetrachter, an der einzelnen Messung.'
         => 'All at one scale, with one bar for the whole cell. Mirroring is done in the picture viewer, on the single measure.',
     'Sortiert nach'

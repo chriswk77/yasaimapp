@@ -1147,9 +1147,36 @@ const PLOT_INK = { axis: '#666', quiet: '#555', accent: '#2a7a4b', dot: '#2a7a4b
    in the browser — the lifted green, white, mint, yellow, light blue,
    orange — he chose the light blue the same day. */
 const PLOT_INK_DARK = { axis: '#a8a8a8', quiet: '#b8b8b8', accent: '#8cc8ff', dot: '#8cc8ff' };
-/** A distribution's ground, white unless it asks for black — a soft one
- *  where nothing lies beneath it (a cell of its own) is white too. */
-export const plotGround = (block) => (block?.ground === 'black' ? '#000' : '#fff');
+/* --- The paper under words and distributions ------------------------------ */
+/* FROM WHITE TO BLACK, ANY GREY (01.01.2027: „einen Regler besser, der so
+   zwischen weiß zu schwarz, also über grau, mir den Hintergrund einstellt.
+   Weil einen schwarzen Text transparent machen wird halt nicht grau"). A
+   ground is 'white', 'black' or 'grey', and a grey one says with `shade` how
+   dark: 5–95, in per cent of black. White and black stay words of their own,
+   so every plate from before reads as it did and keeps its page.
+
+   THE WRITING STAYS BLACK OR WHITE („ich weiß nicht, ob der Text in Grau …
+   da sollten wir eine Einheit lassen"), whichever reads better. On a middle
+   grey both do, and there one may choose (`shadeInk`; „im mittleren
+   Graubereich könnte man vermutlich beides wählen"); outside it only the one
+   that reads is offered. GREY_BOTH is where black and white both stand at
+   least 3 : 1 off the ground. */
+export const GREY_BOTH = [45, 65];
+/** The paper of a text, a details tile or a distribution: {shade, fill, ink:
+ *  'black'|'white', both: whether the ink is free} — null on no ground or a soft one. */
+export function paperOf(d) {
+    const shade = d?.ground === 'white' ? 0 : d?.ground === 'black' ? 100
+        : d?.ground === 'grey' ? Math.min(95, Math.max(5, Number(d.shade) || 50)) : null;
+    if (shade === null) return null;
+    const both = shade >= GREY_BOTH[0] && shade <= GREY_BOTH[1];
+    const own = both && ['black', 'white'].includes(d.shadeInk) ? d.shadeInk : null;
+    const v = Math.round(255 * (1 - shade / 100)).toString(16).padStart(2, '0');
+    return { shade, both, fill: '#' + v + v + v, ink: own ?? (shade < 55 ? 'black' : 'white') };
+}
+const PAPER_WHITE = paperOf({ ground: 'white' });
+/** A distribution's or a details tile's paper: white where it says none — a
+ *  soft one where nothing lies beneath it (a cell of its own) too. */
+export const paperUnder = (d) => paperOf(d) ?? PAPER_WHITE;
 /* HOW MUCH THE GROUND COVERS, 10–100 % (09.11.2026: „von der
    Verteilungsstatistik die Hintergründe transparent machen … einen Regler
    für Transparenz") — offered where the distribution lies on a picture as
@@ -1167,7 +1194,7 @@ export const plotGroundOpacity = (block) => Math.min(100, Math.max(10, Number(bl
 export const plotSoft = (block, beneath) => block?.ground === 'soft' && beneath != null;
 /** The ground as an SVG rect W × H — none where it is soft. */
 export const plotGroundRect = (block, W, H, beneath = null) => (plotSoft(block, beneath) ? ''
-    : `<rect width="${W}" height="${H}" fill="${plotGround(block)}" fill-opacity="${plotGroundOpacity(block)}"/>`);
+    : `<rect width="${W}" height="${H}" fill="${paperUnder(block).fill}" fill-opacity="${plotGroundOpacity(block)}"/>`);
 
 /** A block's distribution for a cell W × H — a part's curve along one
  *  axis, a structure's length-against-breadth cloud; '' while there are
@@ -1194,9 +1221,35 @@ export function blockPlotInner(block, rows, W, H, mm, beneath = null) {
         + `<text x="${W / 2}" y="${H - lineH * .45}" font-size="${font}" fill="${ink.quiet}" text-anchor="middle"`
         + ` font-family="${PAGE_FONT}" dominant-baseline="middle">${esc(line)}</text>`;
 }
+const rgbOf = (hex) => (hex.length === 4 ? [...hex.slice(1)].map(c => c + c) : hex.slice(1).match(/../g)).map(c => parseInt(c, 16));
+const lightOf = (rgb) => rgb.reduce((sum, v, i) => sum + [.2126, .7152, .0722][i] * (v / 255 <= .04045 ? v / 255 / 12.92 : ((v / 255 + .055) / 1.055) ** 2.4), 0);
+/** How far two colours stand apart: 1 alike … 21 black on white (the luminance contrast of WCAG). */
+export function contrastOf(a, b) {
+    const [x, y] = [lightOf(rgbOf(a)), lightOf(rgbOf(b))];
+    return (Math.max(x, y) + .05) / (Math.min(x, y) + .05);
+}
+/* A DISTRIBUTION'S INKS ON GREY: its greys and its green were chosen for
+   white, the light ones for black, and on a middle grey the green was all but
+   gone (1.3 : 1). So each goes towards the writing's own black or white until
+   it reads — no further, and never beyond four fifths of what black or white
+   itself reaches there. On white and on black nothing moves. */
+function inkOnPaper(color, paper) {
+    const pure = paper.ink === 'white' ? 255 : 0;
+    return (reads) => {
+        const want = Math.min(reads, .8 * contrastOf(pure ? '#ffffff' : '#000000', paper.fill));
+        let out = color;
+        for (let k = .05; contrastOf(out, paper.fill) < want && k < 1.01; k += .05) {
+            out = '#' + rgbOf(color).map(v => Math.round(v + (pure - v) * Math.min(1, k)).toString(16).padStart(2, '0')).join('');
+        }
+        return out;
+    };
+}
 // On a soft ground the ink the picture beneath asks for: light over a dark one.
-const plotInk = (block, beneath = null) => ((plotSoft(block, beneath) ? beneath === '#fff' : block?.ground === 'black')
-    ? PLOT_INK_DARK : PLOT_INK);
+function plotInk(block, beneath = null) {
+    if (plotSoft(block, beneath)) return beneath === '#fff' ? PLOT_INK_DARK : PLOT_INK;
+    const paper = paperUnder(block), inks = paper.ink === 'white' ? PLOT_INK_DARK : PLOT_INK;
+    return Object.fromEntries(Object.entries(inks).map(([key, color]) => [key, inkOnPaper(color, paper)(key === 'axis' || key === 'quiet' ? 4.5 : 3)]));
+}
 
 /**
  * THE SIZE AT WHICH BOTH AXES SHARE ONE SCALE (22.11.2026: „einen kurzen

@@ -16,7 +16,7 @@
 // What the geometry measures its words with — half the size per letter, as good as any here.
 globalThis.document ??= { createElement: () => ({ getContext: () => ({ font: '', measureText: (s) => ({ width: 50 * String(s).length }) }) }) };
 
-import { commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName, valuesRows, countKeysOf, insetFrame, textFrame, frameSides, insetContent, insetBoxOn, isBoxed, joinBoxes, frameOut, itemPad, typeAir, LABEL_AIR, WORDS_EDGE, catchLine, barGeometry, mediaGeometry, labelGeometry, BOX_PAD_X, BOX_PAD_Y } from '../assets/js/plateparts.js';
+import { commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName, valuesRows, countKeysOf, insetFrame, textFrame, frameSides, insetContent, paperOf, paperUnder, contrastOf, GREY_BOTH, blockPlotInner, insetBoxOn, isBoxed, joinBoxes, frameOut, itemPad, typeAir, LABEL_AIR, WORDS_EDGE, catchLine, barGeometry, mediaGeometry, labelGeometry, BOX_PAD_X, BOX_PAD_Y } from '../assets/js/plateparts.js';
 
 let failed = 0;
 function check(b, what) {
@@ -187,6 +187,20 @@ check(loose[1].l === loose[0].r, 'a rounding between them is closed: both edges 
 const words = joinBoxes([at4(100, 100, 300, 300), at4(100, 303, 300, 380, 6, true)], MM);
 check(words[1].share.t === .5 && words[1].t === 300 && frameOut({ l: 6, t: 3, r: 6, b: 6 }, words[1].share).t === 3, 'a framed text under a photo joins it too');
 check(isBoxed({ kind: 'inset' }) && isBoxed({ kind: 'info', ground: 'white' }) && isBoxed({ kind: 'info', ground: 'none', frame: true }) && !isBoxed({ kind: 'info', ground: 'none' }) && !isBoxed(undefined), 'bare words have no edge to join');
+
+console.log('\nThe paper from white to black (paperOf)');
+const paper = (ground, shade, shadeInk) => paperOf({ ground, shade, shadeInk });
+check(paper('white').fill === '#ffffff' && paper('white').ink === 'black' && paper('black').fill === '#000000' && paper('black').ink === 'white', 'white and black as ever, the writing the other one');
+check(paperOf({ ground: 'none' }) === null && paperOf({ ground: 'soft' }) === null && paperUnder({ ground: 'soft' }).fill === '#ffffff', 'no ground and a soft one are no paper; where nothing lies beneath they are white');
+check(paper('white', 50, 'white').ink === 'black' && paper('grey', 20, 'white').ink === 'black' && paper('grey', 90, 'black').ink === 'white', 'only the ink that reads, whatever was chosen');
+check(paper('grey', 50).ink === 'black' && paper('grey', 50, 'white').ink === 'white' && paper('grey', 55).ink === 'white' && paper('grey', 55, 'black').ink === 'black', 'on a middle grey the better one, or the one chosen');
+const against = (shade, ink) => contrastOf(ink, paper('grey', shade).fill);
+check([...Array(19)].every((_, i) => { const p = paper('grey', 5 + 5 * i); return against(p.shade, p.ink === 'white' ? '#ffffff' : '#000000') >= 4.4; }), 'the chosen-by-itself ink reads on every grey');
+check([45, 50, 55, 60, 65].every(s => against(s, '#ffffff') >= 3 && against(s, '#000000') >= 2.99) && GREY_BOTH.join() === '45,65' && against(40, '#ffffff') < 3 && against(70, '#000000') < 3, 'both are offered exactly where both read');
+const cloud = [...Array(8)].map((_, i) => ({ L: 10 + i % 4, B: 5 + i % 3, Q: 2 }));
+const inksOn = (ground, shade) => [...new Set(blockPlotInner({ kind: 'plot', spread: false, ground, shade }, cloud, 400, 300, 5).match(/#[0-9a-f]{3,6}\b/g))];
+check(inksOn('white').sort().join() === '#2a7a4b,#555,#666' && inksOn('black').sort().join() === '#8cc8ff,#a8a8a8,#b8b8b8', 'a distribution on white and on black keeps its colours');
+check([...Array(19)].every((_, i) => inksOn('grey', 5 + 5 * i).every(c => against(5 + 5 * i, c) >= 2.9)), 'on every grey its axes, dots and words read');
 
 console.log(failed === 0 ? '\nAll good.' : `\n${failed} check(s) failed.`);
 process.exit(failed === 0 ? 0 : 1);

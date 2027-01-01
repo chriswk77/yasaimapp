@@ -3019,10 +3019,14 @@
    colours read; its knob ringed in the ground's colour, so it stands off
    the paint on every theme. The track is 5 px, the knob's top moves to
    keep it centred: (14 − 5) / 2. */
-.photo-develop-row.has-track input[type="range"]::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; }
-.photo-develop-row.has-track input[type="range"]::-moz-range-track { height: 5px; border-radius: 3px; }
-.photo-develop-row.has-track input[type="range"]::-webkit-slider-thumb { margin-top: -4.5px; box-shadow: 0 0 0 2px var(--ground-2); }
-.photo-develop-row.has-track input[type="range"]::-moz-range-thumb { box-shadow: 0 0 0 2px var(--ground-2); }
+.photo-develop-row.has-track input[type="range"]::-webkit-slider-runnable-track,
+.plate-slider.has-track input[type="range"]::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; }
+.photo-develop-row.has-track input[type="range"]::-moz-range-track,
+.plate-slider.has-track input[type="range"]::-moz-range-track { height: 5px; border-radius: 3px; }
+.photo-develop-row.has-track input[type="range"]::-webkit-slider-thumb,
+.plate-slider.has-track input[type="range"]::-webkit-slider-thumb { margin-top: -4.5px; box-shadow: 0 0 0 2px var(--ground-2); }
+.photo-develop-row.has-track input[type="range"]::-moz-range-thumb,
+.plate-slider.has-track input[type="range"]::-moz-range-thumb { box-shadow: 0 0 0 2px var(--ground-2); }
 /* NO FRAME WHILE IT MOVES (08.11.2026: „wird er aktiv und damit
    bekommt er einen Rahmen in der Akzentfarbe. Kann man diesen Rahmen
    unterdrücken"): the fields' focus outline (app.css) put an accent box
