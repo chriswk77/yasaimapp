@@ -5,12 +5,12 @@
  * interface: docs/fundbuch-schnittstelle.md).
  *
  * SORTED BY WEIGHT (CLAUDE.md): what a find book is and what goes out
- * first; then a tab per find book — where it stands, then what it shows as
- * tiles in the order one decides it (licence, which finds, how exact the
- * place, which fields, comments, the look, the address), its save at the
- * foot, the visitors' comments, and last the two steps one takes rarely, a
- * new key and ending it; a last tab for one more find book; below the
- * tabs the Impressum, one for all of them.
+ * first; then the tabs: „Allgemein" with what holds for all of them (the
+ * Impressum), then one per find book — where it stands, then what it shows
+ * as tiles in the order one decides it (licence, which finds, how exact the
+ * place, which fields, comments, the look, the address), the visitors'
+ * comments, and last the two steps one takes rarely, a new key and ending
+ * it; a last tab for one more find book. The settings save themselves.
  *
  * ONLY WHAT THE PACKAGE CAN DO stands under a find book: a package says
  * what it understands (find_book_supports). One that has not spoken yet
@@ -81,11 +81,14 @@ function publication_process(PDO $pdo, int $userId): array
                     $book = find_book_get($pdo, $userId, $bookId);
                     $before = $book !== null ? find_book_licence($pdo, $book)['code'] : '';
                     find_book_settings_save($pdo, $userId, $bookId, $_POST);
-                    $after = (string) ($_POST['licence_plates'] ?? $before);
                     /* A STRICTER LICENCE PROTECTS ONLY WHAT GOES OUT FROM NOW
-                       ON — said after the save, as a state: a CC licence
-                       cannot be taken back for copies already out. */
-                    if ($before !== '' && isset(FIND_BOOK_LICENCES[$after]) && find_book_licence_tighter($before, $after)) {
+                       ON — said after the save: a CC licence cannot be taken
+                       back for copies already out. Compared with the one a
+                       homepage really fetched (find_book_licence_set), so
+                       trying two licences warns of nothing. */
+                    $history = $book !== null ? find_book_licence_history($pdo, $book) : [];
+                    if (isset($history[1]) && $history[0]['licence'] !== $before
+                        && find_book_licence_tighter($history[1]['licence'], $history[0]['licence'])) {
                         $state['warning'] = t('Die neue Lizenz gilt nur für neue Kopien. Was schon heruntergeladen wurde, bleibt unter der alten Lizenz nutzbar.');
                     }
                 } else {
@@ -96,7 +99,7 @@ function publication_process(PDO $pdo, int $userId): array
             case 'fundbuch_operator':
                 if ($new) {
                     find_book_operator_save($pdo, $userId, $_POST);
-                    $state['message'] = t('Gespeichert. Deine Homepages zeigen es nach dem nächsten Abholen.');
+                    $state['message'] = t('Gespeichert.');
                 }
                 break;
             case 'fundbuch_new_key':
@@ -135,6 +138,20 @@ function publication_process(PDO $pdo, int $userId): array
     } catch (InvalidArgumentException $e) {
         $state['error'][] = $e->getMessage();
     }
+    /* THE FORMS SAVE THEMSELVES (data-autosave="all", administration.js;
+       01.01.2027: „Gar kein Speichern-Button. Wenn ich was ändere, wird es
+       sofort angewendet"). The answer is a word and not the page, and it
+       names the homepages to knock at, so they show the change right away. */
+    if (isset($_POST['autosave'])) {
+        $touched = array_filter(find_books_of($pdo, $userId), static fn(array $b): bool =>
+            !$b['legacy'] && ($action === 'fundbuch_operator' || $b['id'] === $bookId));
+        json_response([
+            'ok'      => $state['error'] === [],
+            'message' => $state['error'] !== [] ? implode(' ', $state['error']) : (string) $state['message'],
+            'warning' => $state['warning'],
+            'refresh' => array_values(array_filter(array_map('find_book_refresh_url', $touched))),
+        ]);
+    }
     $state['book'] = $bookId;
     return publication_state($state);
 }
@@ -162,8 +179,12 @@ function publication_state(?array $set = null): array
  * Kacheln"). A find book is a homepage of its own, so it gets a tab the
  * way a picture archive does (archives_content.php); its questions stand
  * side by side, each in a tile, and fall into one column only where the
- * window is narrow. The last tab sets up one more find book. Who runs the
- * homepages is one answer for all of them and stands below the tabs.
+ * window is narrow. The last tab sets up one more find book.
+ *
+ * WHAT HOLDS FOR ALL STANDS IN A TAB OF ITS OWN, THE FIRST (01.01.2027:
+ * „Dann hat die nicht unten in der Verwaltung bei einem Fundbuch zu
+ * stehen, sondern oben, wo die Fundbücher sind"). Below the tabs the
+ * Impressum read as a part of whichever find book was open.
  */
 function publication_render(PDO $pdo, int $userId): void
 {
@@ -184,6 +205,9 @@ function publication_render(PDO $pdo, int $userId): void
         <p><?= h(t('Mit einem Fundbuch zeigst du Funde auf deiner eigenen Homepage.')) ?>
            <?= h(t('Dort erscheint nur, was du freigibst: Öffne einen Fund im Fundbrowser und klicke oben auf den Knopf mit der Weltkugel.')) ?></p>
         <p><?= h(t('Deine Homepage holt sich jede Tafel einmal ab und zeigt sie dann selbst. Was sie außer der Tafel bekommt, stellst du hier für jedes Fundbuch ein. Was du ausschaltest, verlässt YASAIMAPP nicht.')) ?></p>
+        <?php if ($new && $books !== []): ?>
+        <p><?= h(t('Jede Änderung wird sofort gespeichert.')) ?></p>
+        <?php endif; ?>
         <?php if (!$new && $books !== []): ?>
         <p class="hint-text"><?= h(t('Mehrere Fundbücher und ihre Einstellungen gibt es, sobald die Migration 0210 eingespielt ist.')) ?></p>
         <?php endif; ?>
@@ -191,8 +215,15 @@ function publication_render(PDO $pdo, int $userId): void
 
     <?php if ($books === []): ?>
     <?php publication_render_create($base . '#fundbuch', true); ?>
-    <?php else: ?>
+    <?php else:
+        // Only where some package asks who runs it — the one thing common to all so far.
+        $general = array_filter($books, static fn(array $b): bool => !$b['legacy'] && find_book_supports($b, 'operator')) !== [];
+    ?>
     <div class="tab" role="tablist" aria-label="<?= h(t('Fundbücher')) ?>">
+        <?php if ($general): ?>
+        <button type="button" role="tab" id="tab-fundbuch-general" aria-controls="section-fundbuch-general"
+                data-anchor="fundbuch-general"><?= icon('sliders') ?><?= h(t('Allgemein')) ?></button>
+        <?php endif; ?>
         <?php foreach ($books as $book): ?>
         <button type="button" role="tab" id="tab-fundbuch-<?= $book['id'] ?>" aria-controls="section-fundbuch-<?= $book['id'] ?>"
                 data-anchor="fundbuch-<?= $book['id'] ?>"><?= icon('globe') ?><?= h(publication_host($book['site_url'])) ?></button>
@@ -202,8 +233,13 @@ function publication_render(PDO $pdo, int $userId): void
                 data-anchor="fundbuch-new"><?= icon('plus') ?><?= h(t('Weiteres Fundbuch')) ?></button>
         <?php endif; ?>
     </div>
+    <?php if ($general): ?>
+    <section id="section-fundbuch-general" role="tabpanel" aria-labelledby="tab-fundbuch-general">
+        <?php publication_render_operator($pdo, $userId, $base . '#fundbuch-general'); ?>
+    </section>
+    <?php endif; ?>
     <?php foreach ($books as $i => $book): ?>
-    <section id="section-fundbuch-<?= $book['id'] ?>" role="tabpanel" aria-labelledby="tab-fundbuch-<?= $book['id'] ?>"<?= $i > 0 ? ' hidden' : '' ?>>
+    <section id="section-fundbuch-<?= $book['id'] ?>" role="tabpanel" aria-labelledby="tab-fundbuch-<?= $book['id'] ?>"<?= $general || $i > 0 ? ' hidden' : '' ?>>
         <?php publication_render_book($pdo, $userId, $book, $base . '#fundbuch-' . $book['id']); ?>
     </section>
     <?php endforeach; ?>
@@ -211,7 +247,6 @@ function publication_render(PDO $pdo, int $userId): void
     <section id="section-fundbuch-new" role="tabpanel" aria-labelledby="tab-fundbuch-new" hidden>
         <?php publication_render_create($base . '#fundbuch', false); ?>
     </section>
-    <?php publication_render_operator($pdo, $userId, $books, $base . '#fundbuch'); ?>
     <?php endif; ?>
     <?php endif; ?>
 
@@ -270,20 +305,17 @@ function publication_render_create(string $target, bool $first): void
 
 /**
  * Who runs the homepages — one answer for every find book (find_books.php,
- * find_book_operator_of). Only where some package asks for it.
+ * find_book_operator_of). A homepage that knows its owner fills the fields
+ * by itself (find_book_operator_adopt).
  */
-function publication_render_operator(PDO $pdo, int $userId, array $books, string $target): void
+function publication_render_operator(PDO $pdo, int $userId, string $target): void
 {
-    $asks = array_filter($books, static fn(array $b): bool => !$b['legacy'] && find_book_supports($b, 'operator'));
-    if ($asks === []) {
-        return;
-    }
     $op = find_book_operator_of($pdo, $userId) ?? [];
     ?>
     <div class="settings-group find-book-operator">
-        <h3 class="list-label"><?= h(t('Impressum und Datenschutz – für alle Fundbücher')) ?></h3>
-        <p><?= h(t('Name, Anschrift, Telefon und E-Mail stehen im Impressum und in der Datenschutzerklärung jeder deiner Homepages. Leer lassen, wenn das Fundbuch sie schon selbst kennt.')) ?></p>
-        <form method="post" action="<?= h($target) ?>">
+        <h3 class="list-label"><?= h(t('Impressum und Datenschutz')) ?></h3>
+        <p><?= h(t('Diese Angaben gelten für alle deine Fundbücher. Jeder Besucher kann sie dort im Impressum und in der Datenschutzerklärung lesen.')) ?></p>
+        <form method="post" action="<?= h($target) ?>" data-autosave="all">
             <?= csrf_field() ?>
             <input type="hidden" name="section" value="settings">
             <input type="hidden" name="action" value="fundbuch_operator">
@@ -305,18 +337,15 @@ function publication_render_operator(PDO $pdo, int $userId, array $books, string
                     <input type="email" id="fundbuch-op-mail" name="operator_mail" maxlength="160" value="<?= h((string) ($op['mail'] ?? '')) ?>">
                 </div>
             </div>
-            <div class="button-row right">
-                <button type="submit" class="button subtle" data-quiet-until-changed><?= h(t('Speichern')) ?></button>
-            </div>
         </form>
     </div>
     <?php
 }
 
 /**
- * One find book's tab: where it stands, its settings as tiles with the
- * save at their foot, the visitors' comments, and last the two rare steps
- * — a new key, ending it.
+ * One find book's tab: where it stands, its settings as tiles that save
+ * themselves, the visitors' comments, and last the two rare steps — a new
+ * key, ending it.
  */
 function publication_render_book(PDO $pdo, int $userId, array $book, string $target): void
 {
@@ -343,13 +372,13 @@ function publication_render_book(PDO $pdo, int $userId, array $book, string $tar
         <?php endif; ?>
     </p>
 
-    <form method="post" action="<?= h($target) ?>" id="<?= h($prefix) ?>form">
+    <form method="post" action="<?= h($target) ?>" id="<?= h($prefix) ?>form" data-autosave="all">
         <?= $hidden('fundbuch_settings') ?>
         <div class="find-book-tiles">
             <?php if (!$book['legacy']): ?>
             <div class="find-book-tile">
                 <fieldset class="field question">
-                    <legend><?= h(t('Unter welcher Lizenz stehen die Tafeln hier?')) ?></legend>
+                    <legend><?= h(t('Unter welcher Lizenz stehen die Tafeln?')) ?></legend>
                     <?php foreach (FIND_BOOK_LICENCES as $code => [$name, $url]): ?>
                     <label class="choice-row"><input type="radio" name="licence_plates" value="<?= h($code) ?>"<?= $code === $licence['code'] ? ' checked' : '' ?>>
                         <span><?= h($name) ?> <span class="choice-note"><?= h(t(FIND_BOOK_LICENCE_WORDS[$code])) ?></span></span></label>
@@ -365,7 +394,7 @@ function publication_render_book(PDO $pdo, int $userId, array $book, string $tar
 
             <div class="find-book-tile">
                 <fieldset class="field question">
-                    <legend><?= h(t('Welche Funde zeigt es?')) ?></legend>
+                    <legend><?= h(t('Welche Funde werden gezeigt?')) ?></legend>
                     <p class="hint-text small"><?= h(t('Nur Funde, die du an der Weltkugel freigegeben hast — und davon nur die mit dieser Bestimmungssicherheit:')) ?></p>
                     <?php foreach (find_book_certainty_levels() as $level): ?>
                     <label class="choice-row"><input type="checkbox" name="certainty[]" value="<?= h($level) ?>"<?= in_array($level, $s['certainty'], true) ? ' checked' : '' ?>>
@@ -379,7 +408,7 @@ function publication_render_book(PDO $pdo, int $userId, array $book, string $tar
             <?php if (find_book_supports($book, 'place')): ?>
             <div class="find-book-tile">
                 <fieldset class="field question">
-                    <legend><?= h(t('Wie genau zeigt es den Fundort?')) ?></legend>
+                    <legend><?= h(t('Wie genau wird der Fundort angezeigt?')) ?></legend>
                     <?php /* THREE PARTS, EACH A TICK WITH ITS OWN PRECISION UNDER IT
                          (01.01.2027, find_books.php FIND_BOOK_AREAS). The radios
                          show only while the tick is set (app.css, .place-part):
@@ -412,7 +441,7 @@ function publication_render_book(PDO $pdo, int $userId, array $book, string $tar
             <?php if (find_book_supports($book, 'facts')): ?>
             <div class="find-book-tile is-wide">
                 <fieldset class="field question">
-                    <legend><?= h(t('Welche Angaben zum Fund zeigt es?')) ?></legend>
+                    <legend><?= h(t('Welche Angaben zum Fund werden angezeigt?')) ?></legend>
                     <div class="find-book-ticks">
                     <?php foreach (find_book_fixed_fields() as $field): ?>
                     <label class="choice-row"><input type="checkbox" name="fields[<?= h($field) ?>]" value="1"<?= find_book_field_on($s, $field) ? ' checked' : '' ?>>
@@ -481,10 +510,6 @@ function publication_render_book(PDO $pdo, int $userId, array $book, string $tar
                 </fieldset>
             </div>
         </div>
-
-        <div class="button-row right">
-            <button type="submit" class="button subtle" data-quiet-until-changed><?= h(t('Speichern')) ?></button>
-        </div>
     </form>
 
     <?php publication_render_comments($pdo, $userId, $book, $target); ?>
@@ -544,14 +569,14 @@ function publication_render_comments(PDO $pdo, int $userId, array $book, string 
     ?>
     <div class="settings-group find-book-comments">
         <h3 class="list-label"><?= h(t('Kommentare')) ?></h3>
-        <?php if (!$book['settings']['comments']): ?>
-        <p><?= h(t('Kommentare sind ausgeschaltet. Du schaltest sie oben bei diesem Fundbuch ein.')) ?></p>
-        <?php else: ?>
+        <?php /* Both states stand here and the tick above chooses (app.css): it saves without a reload. */ ?>
+        <p class="if-comments-off"><?= h(t('Kommentare sind ausgeschaltet. Du schaltest sie oben bei diesem Fundbuch ein.')) ?></p>
+        <div class="if-comments-on">
         <p><?= h(t('Ein Kommentar erscheint sofort auf deiner Homepage. Hier kannst du ihn ändern oder löschen; auf der Homepage siehst du das nach dem nächsten Abholen.')) ?></p>
         <?php if (find_book_chat_ready($pdo)): ?>
         <p><?= h(t('Antworten schreibst du im Chat: Jeder kommentierte Fund steht dort als eigene Unterhaltung, zum Beispiel „Fundbuch · Fliegenpilz“.')) ?></p>
         <?php endif; ?>
-        <?php endif; ?>
+        </div>
 
         <?php if ($shown === []): ?>
         <p class="hint-text"><?= h(t('Noch keine Kommentare.')) ?></p>

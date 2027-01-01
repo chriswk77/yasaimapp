@@ -669,8 +669,8 @@ function publication_find_verdict(PDO $pdo, array $book, array $plate): ?string
     }
     $basis = publication_find_basis($p);
     return match (publication_find_refusal($basis, $book['settings'])) {
-        'open' => t('Noch nicht zu sehen: Der Name geht nicht bis zur Art. Dieses Fundbuch zeigt nur Arten. Das kannst du in den Einstellungen des Fundbuchs unter „Welche Funde zeigt es?“ ändern.'),
-        'certainty' => t('Noch nicht zu sehen: Die Bestimmungssicherheit ist „%s“. Dieses Fundbuch zeigt nur: %s. Das kannst du in den Einstellungen des Fundbuchs unter „Welche Funde zeigt es?“ ändern.',
+        'open' => t('Noch nicht zu sehen: Der Name geht nicht bis zur Art. Dieses Fundbuch zeigt nur Arten. Das kannst du in den Einstellungen des Fundbuchs unter „Welche Funde werden gezeigt?“ ändern.'),
+        'certainty' => t('Noch nicht zu sehen: Die Bestimmungssicherheit ist „%s“. Dieses Fundbuch zeigt nur: %s. Das kannst du in den Einstellungen des Fundbuchs unter „Welche Funde werden gezeigt?“ ändern.',
             $basis['certainty'] === '' ? t('leer') : $basis['certainty'], implode(', ', $book['settings']['certainty'])),
         default => null,
     };

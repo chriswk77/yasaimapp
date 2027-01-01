@@ -42,6 +42,7 @@ import { api } from './api.js';
 import { t } from './i18n.js';
 import { confirm, report } from './dialogs.js';
 import { icon } from './icons.js';
+import { knockAt } from './knock.js';
 import { shortName, shortNames } from './names.js';
 import { settings } from './settings.js';
 import { toast } from './toast.js';
@@ -463,28 +464,6 @@ async function bookDeed(w, el, deed, button) {
         sayFailed(w, err?.message ?? t('Das hat nicht geklappt.'));
         button.disabled = false;
     }
-}
-
-/* THE HOMEPAGE FETCHES AT ONCE (find_book_refresh_url in
-   find_book_comments.php says why the browser knocks and not the server).
-   It answers in slices while a plate is missing, and with `idle` while its
-   last round is younger than a minute — then once more after that minute.
-   Silent in every failure: the hourly round brings the answer anyway. */
-let knocking = null;
-async function knockAt(url, again = true) {
-    if (!url) return;
-    clearTimeout(knocking);
-    try {
-        for (let round = 0; round < 40; round++) {
-            const r = await (await fetch(url, { cache: 'no-store', credentials: 'omit' })).json();
-            if (r.idle) {
-                if (again) knocking = setTimeout(() => knockAt(url, false), 65_000);
-                return;
-            }
-            if (r.done || r.failed) return;
-            await new Promise(ok => setTimeout(ok, 1000));
-        }
-    } catch { /* unreachable, or a package without that door */ }
 }
 
 /* ---- Quoting -----------------------------------------------------------------

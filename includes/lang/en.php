@@ -11008,10 +11008,10 @@ return [
         => 'Not visible yet: the find is in the trash.',
     'Noch nicht zu sehen: Ein Fundbuch zeigt nur Funde, die in deiner eigenen Liste liegen. Dieser Fund gehört jemand anderem.'
         => 'Not visible yet: a find book shows only finds in your own list. This find belongs to somebody else.',
-    'Noch nicht zu sehen: Der Name geht nicht bis zur Art. Dieses Fundbuch zeigt nur Arten. Das kannst du in den Einstellungen des Fundbuchs unter „Welche Funde zeigt es?“ ändern.'
-        => 'Not visible yet: the name does not go down to the species. This find book shows species only. You can change that in the find book\'s settings under “Which finds does it show?”.',
-    'Noch nicht zu sehen: Die Bestimmungssicherheit ist „%s“. Dieses Fundbuch zeigt nur: %s. Das kannst du in den Einstellungen des Fundbuchs unter „Welche Funde zeigt es?“ ändern.'
-        => 'Not visible yet: the certainty is “%s”. This find book shows only: %s. You can change that in the find book\'s settings under “Which finds does it show?”.',
+    'Noch nicht zu sehen: Der Name geht nicht bis zur Art. Dieses Fundbuch zeigt nur Arten. Das kannst du in den Einstellungen des Fundbuchs unter „Welche Funde werden gezeigt?“ ändern.'
+        => 'Not visible yet: the name does not go down to the species. This find book shows species only. You can change that in the find book\'s settings under “Which finds are shown?”.',
+    'Noch nicht zu sehen: Die Bestimmungssicherheit ist „%s“. Dieses Fundbuch zeigt nur: %s. Das kannst du in den Einstellungen des Fundbuchs unter „Welche Funde werden gezeigt?“ ändern.'
+        => 'Not visible yet: the certainty is “%s”. This find book shows only: %s. You can change that in the find book\'s settings under “Which finds are shown?”.',
     'Veröffentlicht. Änderungen erscheinen innerhalb einer Stunde.'
         => 'Published. Changes appear within an hour.',
     'Die Tafel wird veröffentlicht. Sie erscheint innerhalb einer Stunde.'
@@ -11106,28 +11106,28 @@ return [
         => 'The find book has not introduced itself yet, so every setting is shown here.',
     'Sie steht auch in jeder Tafel, als Stelle für Nachfragen zur Lizenz.'
         => 'It is also written into every plate, as the place to ask about the licence.',
-    'Unter welcher Lizenz stehen die Tafeln hier?'
-        => 'Under which licence are the plates here?',
+    'Unter welcher Lizenz stehen die Tafeln?'
+        => 'Under which licence are the plates?',
     'Eine Lizenz lässt sich nicht zurücknehmen: Was jemand schon heruntergeladen hat, darf er weiter so nutzen. Eine neue Lizenz gilt nur für neue Kopien.'
         => 'A licence cannot be taken back: whoever has downloaded something may keep using it that way. A new licence holds only for new copies.',
     'Bisher: %s'
         => 'So far: %s',
-    'Welche Funde zeigt es?'
-        => 'Which finds does it show?',
+    'Welche Funde werden gezeigt?'
+        => 'Which finds are shown?',
     'Nur Funde, die du an der Weltkugel freigegeben hast — und davon nur die mit dieser Bestimmungssicherheit:'
         => 'Only finds you released at the globe — and of those only the ones with this certainty of identification:',
     'auch Funde ohne Namen bis zur Art, zum Beispiel nur die Gattung oder „cf."'
         => 'also finds without a name down to the species, for example only the genus or “cf.”',
-    'Welche Angaben zum Fund zeigt es?'
-        => 'Which details of the find does it show?',
+    'Welche Angaben zum Fund werden angezeigt?'
+        => 'Which details of the find are shown?',
     'Notiz (eigentlich nur für dich)'
         => 'Note (really just for you)',
     'Eigene Felder deiner Listen — ein neues bleibt aus, bis du es hier anhakst:'
         => 'Your lists\' own fields — a new one stays off until you tick it here:',
     'Schlüsselwege'
         => 'Key paths',
-    'Wie genau zeigt es den Fundort?'
-        => 'How exactly does it show the find spot?',
+    'Wie genau wird der Fundort angezeigt?'
+        => 'How exactly is the find spot shown?',
     'Mit der genauen Koordinate findet jeder die Stelle wieder — auch die von seltenen und geschützten Arten.'
         => 'With the exact coordinate anybody can find the spot again — also that of rare and protected species.',
     'eigene Farben statt der des Fundbuchs'
@@ -11136,10 +11136,6 @@ return [
         => 'Background',
     'Akzent'
         => 'Accent',
-    'Wer betreibt die Homepage?'
-        => 'Who runs the homepage?',
-    'Für Impressum und Datenschutz. Leer lassen, wenn das Fundbuch sie schon selbst kennt.'
-        => 'For the legal notice and the privacy statement. Leave empty if the find book knows them already.',
     'Anschrift'
         => 'Address',
     'Kommentare'
@@ -11232,12 +11228,14 @@ return [
     // Find book tabs, shared legal notice, licence words (02.12.2026)
     'Fundbücher'
         => 'Find books',
-    'Impressum und Datenschutz – für alle Fundbücher'
-        => 'Legal notice and privacy – for all find books',
-    'Name, Anschrift, Telefon und E-Mail stehen im Impressum und in der Datenschutzerklärung jeder deiner Homepages. Leer lassen, wenn das Fundbuch sie schon selbst kennt.'
-        => 'Name, address, phone and mail appear in the legal notice and the privacy statement of each of your homepages. Leave them empty if the find book already knows them itself.',
-    'Gespeichert. Deine Homepages zeigen es nach dem nächsten Abholen.'
-        => 'Saved. Your homepages show it after the next fetch.',
+    'Impressum und Datenschutz'
+        => 'Legal notice and privacy',
+    'Diese Angaben gelten für alle deine Fundbücher. Jeder Besucher kann sie dort im Impressum und in der Datenschutzerklärung lesen.'
+        => 'These details hold for all your find books. Every visitor can read them there in the legal notice and the privacy statement.',
+    'Nicht gespeichert: Name und Anschrift müssen im Impressum stehen.'
+        => 'Not saved: the legal notice needs a name and an address.',
+    'Jede Änderung wird sofort gespeichert.'
+        => 'Every change is saved at once.',
     'Jeder darf die Tafel nutzen und verändern, auch für Geld – wenn er dich als Urheber nennt.'
         => 'Anyone may use and change the plate, also for money – if they name you as the author.',
     'Wie CC BY. Wer die Tafel verändert, muss das Ergebnis aber unter dieselbe Lizenz stellen.'

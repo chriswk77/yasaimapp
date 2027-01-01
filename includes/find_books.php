@@ -318,6 +318,44 @@ function find_book_operator_of(PDO $pdo, int $userId): ?array
     return null;
 }
 
+/**
+ * Whether it is enough for an Impressum: name and address. An operator
+ * typed halfway must not replace what the homepage shows — the form saves
+ * field by field (01.01.2027) —, so until both are there nothing goes out.
+ */
+function find_book_operator_complete(?array $op): bool
+{
+    return trim((string) ($op['name'] ?? '')) !== '' && trim((string) ($op['address'] ?? '')) !== '';
+}
+
+/**
+ * THE HOMEPAGE HANDS OVER WHAT IT KNOWS (01.01.2027: „sollte man nicht
+ * einfach die Felder ausfüllen in dem, was da gerade schon drin steht?").
+ * A package may carry its owner's name and address in its own files; the
+ * form said „leave empty if it knows them" and could not show them. Now it
+ * sends them along (fundbuch.json's `operator`), and they fill the fields
+ * ONCE, while nothing stands here — what the owner typed is never touched.
+ */
+function find_book_operator_adopt(PDO $pdo, array $book, mixed $said): ?array
+{
+    if (!is_array($said) || $book['legacy'] || find_book_operator_of($pdo, (int) $book['user_id']) !== null) {
+        return null;
+    }
+    $in = [];
+    foreach (['name', 'address', 'phone', 'mail'] as $k) {
+        $in['operator_' . $k] = is_string($said[$k] ?? null) ? $said[$k] : '';
+    }
+    if (!find_book_operator_complete(['name' => $in['operator_name'], 'address' => $in['operator_address']])) {
+        return null;
+    }
+    try {
+        find_book_operator_save($pdo, (int) $book['user_id'], $in);
+    } catch (InvalidArgumentException) {
+        return null;    // too long or no mail address: then the package keeps its own
+    }
+    return find_book_operator_of($pdo, (int) $book['user_id']);
+}
+
 /** Stores who runs the homepages, for every find book of the account. Throws InvalidArgumentException for the user. */
 function find_book_operator_save(PDO $pdo, int $userId, array $in): void
 {
@@ -331,6 +369,10 @@ function find_book_operator_save(PDO $pdo, int $userId, array $in): void
     }
     if ($op['mail'] !== '' && filter_var($op['mail'], FILTER_VALIDATE_EMAIL) === false) {
         throw new InvalidArgumentException(t('Die E-Mail-Adresse für das Impressum stimmt so nicht.'));
+    }
+    // An Impressum is never emptied by a field cleared in passing.
+    if (!find_book_operator_complete($op) && find_book_operator_complete(find_book_operator_of($pdo, $userId))) {
+        throw new InvalidArgumentException(t('Nicht gespeichert: Name und Anschrift müssen im Impressum stehen.'));
     }
     $pdo->prepare('UPDATE map_find_books SET operator = ? WHERE user_id = ?')
         ->execute([implode('', $op) !== '' ? json_encode($op, JSON_UNESCAPED_UNICODE) : null, $userId]);
@@ -452,6 +494,8 @@ function find_book_settings_save(PDO $pdo, int $userId, int $bookId, array $in):
     if ($book === null || $book['legacy']) {
         throw new InvalidArgumentException(t('Dieses Fundbuch gibt es nicht mehr.'));
     }
+    // First of all: an address that is none refuses the whole save, or „nicht gespeichert" would be half true.
+    $url = publication_url((string) ($in['site_url'] ?? $book['site_url']));
     $s = $book['settings'];
     if (find_book_supports($book, 'facts')) {
         $ticked = is_array($in['fields'] ?? null) ? $in['fields'] : [];
@@ -488,8 +532,6 @@ function find_book_settings_save(PDO $pdo, int $userId, int $bookId, array $in):
     $pdo->prepare('UPDATE map_find_books SET settings = ? WHERE id = ? AND user_id = ?')
         ->execute([json_encode($s, JSON_UNESCAPED_UNICODE), $bookId, $userId]);
 
-
-    $url = publication_url((string) ($in['site_url'] ?? $book['site_url']));
     $pdo->prepare('UPDATE map_find_books SET site_url = ? WHERE id = ? AND user_id = ?')->execute([$url, $bookId, $userId]);
 
     $licence = (string) ($in['licence_plates'] ?? '');
@@ -533,12 +575,25 @@ function find_book_licence_history(PDO $pdo, array $book, string $kind = 'plates
 /** A new licence from now on — a new row of the history, never an overwrite. Nothing when it is the one that holds. */
 function find_book_licence_set(PDO $pdo, int $bookId, string $kind, string $code): void
 {
-    $stmt = $pdo->prepare('SELECT licence FROM map_find_book_licences WHERE book_id = ? AND kind = ? ORDER BY valid_from DESC LIMIT 1');
-    $stmt->execute([$bookId, $kind]);
-    if ($stmt->fetchColumn() === $code) {
+    $newest = static function () use ($pdo, $bookId, $kind): string {
+        $stmt = $pdo->prepare('SELECT licence FROM map_find_book_licences WHERE book_id = ? AND kind = ? ORDER BY valid_from DESC LIMIT 1');
+        $stmt->execute([$bookId, $kind]);
+        return (string) $stmt->fetchColumn();
+    };
+    if ($newest() === $code) {
         return;
     }
-    $pdo->prepare('INSERT INTO map_find_book_licences (book_id, kind, licence, valid_from) VALUES (?, ?, ?, NOW())')
+    /* A LICENCE NO HOMEPAGE EVER FETCHED WAS NEVER GIVEN. Every click saves
+       since 01.01.2027, so trying two would leave both in the history as if
+       they had held; what was not picked up yet is simply replaced. */
+    $pdo->prepare('DELETE l FROM map_find_book_licences l JOIN map_find_books b ON b.id = l.book_id
+                    WHERE l.book_id = ? AND l.kind = ? AND (b.last_fetch_at IS NULL OR l.valid_from > b.last_fetch_at)')
+        ->execute([$bookId, $kind]);
+    if ($newest() === $code) {
+        return;
+    }
+    $pdo->prepare('INSERT INTO map_find_book_licences (book_id, kind, licence, valid_from) VALUES (?, ?, ?, NOW())
+                   ON DUPLICATE KEY UPDATE licence = VALUES(licence)')
         ->execute([$bookId, $kind, $code]);
 }
 

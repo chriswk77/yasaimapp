@@ -37,6 +37,7 @@ import { mountArchiveViewers } from './archiveviewers.js';
 import { mountWorkingNames } from './workingnames.js';
 import { mountTabs } from './tabs.js';
 import { icon } from './icons.js';
+import { knockSoon } from './knock.js';
 import { renderFindNumber, normalizePattern, periodUnit, periodKey, findNumberReserved } from './findnumber.js';
 import { mountImportRows } from './importrows.js';
 
@@ -595,9 +596,56 @@ onTabContent(mountWorkingNames);
    says how it went; the page is not reloaded, so the eye stays on the row
    just changed. The fields for a NEW name are left out: whoever is halfway
    through typing a genus has not asked for it yet — „Hinzufügen" and
-   Enter still send them the old way, with the page answering. */
+   Enter still send them the old way, with the page answering.
+
+   data-autosave="all" IS THE WHOLE FORM (01.01.2027, the Fundbuch: „Gar
+   kein Speichern-Button. Wenn ich was ändere, wird es sofort angewendet"):
+   every tick, radio, colour and field sends it — a text field when one
+   leaves it or presses Enter. It posts autosave=1 and gets JSON back,
+   {ok, message, warning, refresh} (publication_content.php), so a refused
+   value says why instead of passing for saved. */
+onTabContent(function bindAutosaveAll(root) {
+    for (const form of root.querySelectorAll('form[data-autosave="all"]')) {
+        if (form.dataset.autosaveBound) continue;
+        form.dataset.autosaveBound = '1';
+        let timer = null;
+        let running = Promise.resolve();
+        // What the server holds; Enter and then leaving the field is one change, not two.
+        let sent = new URLSearchParams(new FormData(form)).toString();
+        const save = async () => {
+            const body = new FormData(form);
+            const now = new URLSearchParams(body).toString();
+            if (now === sent) return;
+            sent = now;
+            body.set('autosave', '1');
+            try {
+                const r = await fetch(form.getAttribute('action'), { method: 'POST', body, credentials: 'same-origin' });
+                const answer = r.ok ? await r.json() : null;
+                if (!answer) throw new Error('HTTP ' + r.status);
+                if (!answer.ok) {
+                    sent = null;
+                    toast(answer.message, 'error');
+                    return;
+                }
+                toast(answer.message);
+                if (answer.warning) toast(answer.warning, 'hint');
+                knockSoon(answer.refresh);
+            } catch {
+                sent = null;
+                toast(t('Nicht gespeichert. Bitte lade die Seite neu und versuch es noch einmal.'), 'error');
+            }
+        };
+        const queue = (wait) => {
+            clearTimeout(timer);
+            timer = setTimeout(() => { running = running.then(save); }, wait);
+        };
+        form.addEventListener('change', () => queue(250));
+        form.addEventListener('submit', e => { e.preventDefault(); queue(0); });
+    }
+});
+
 onTabContent(function bindAutosave(root) {
-    for (const form of root.querySelectorAll('form[data-autosave]')) {
+    for (const form of root.querySelectorAll('form[data-autosave]:not([data-autosave="all"])')) {
         if (form.dataset.autosaveBound) continue;
         form.dataset.autosaveBound = '1';
         let timer = null;

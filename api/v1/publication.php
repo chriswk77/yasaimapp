@@ -134,9 +134,14 @@ if (isset($_GET['comment'])) {
 $package = null;
 if ($method === 'POST') {
     $raw = (string) file_get_contents('php://input', false, null, 0, 20_000);
-    $package = find_book_package_clean(json_decode($raw, true));
+    $said = json_decode($raw, true);
+    $package = find_book_package_clean($said);
 }
 find_book_touch($pdo, $book, $package);
+// Who runs it, as the homepage knows it — taken over once, while nothing stands here.
+if ($package !== null && in_array('operator', $package['supports'], true)) {
+    $book['operator'] = find_book_operator_adopt($pdo, $book, $said['operator'] ?? null) ?? $book['operator'];
+}
 if ($package !== null) {
     $book['package'] = $package;    // what it said just now, not what it said last time
 }
@@ -159,8 +164,8 @@ json_response([
             'colours'  => find_book_supports($book, 'colours') ? $book['settings']['colours'] : null,
             'comments' => find_book_supports($book, 'comments') ? $book['settings']['comments'] : null,
         ], static fn($v): bool => $v !== null),
-        // Only what the owner filled in; without it the package keeps its own.
-        'operator' => $book['operator'],
+        // Only what the owner filled in, and only once it is enough; without it the package keeps its own.
+        'operator' => find_book_operator_complete($book['operator']) ? $book['operator'] : null,
         'licences' => ['plates' => $licence],
     ],
     'finds' => $plan['finds'],

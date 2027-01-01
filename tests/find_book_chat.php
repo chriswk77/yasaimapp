@@ -150,6 +150,28 @@ try {
     check($clean('pull.php?now=1') === 'pull.php?now=1' && $clean('a/b.php') === 'a/b.php', 'a path of its own is taken');
     check($clean('//evil.example/x') . $clean('https://evil.example') . $clean('../x') . $clean('@evil.example') . $clean("x\ny") === '', 'another host or a way up is not');
     check(find_book_refresh_url(find_book_get($pdo, $users['a'], $bookId)) === 'https://probe.example/pull.php?now=1', 'put behind the book\'s own address');
+
+    echo "Every click saves — the licence history stays true:\n";
+    $licences = static fn(): array => array_column(find_book_licence_history($pdo, find_book_get($pdo, $users['a'], $bookId)), 'licence');
+    $at = static fn(string $sql) => $pdo->exec("UPDATE map_find_books SET last_fetch_at = $sql WHERE id = $bookId");
+    $pdo->exec("DELETE FROM map_find_book_licences WHERE book_id = $bookId");
+    $pdo->exec("INSERT INTO map_find_book_licences (book_id, kind, licence, valid_from) VALUES ($bookId, 'plates', 'CC BY 4.0', NOW() - INTERVAL 1 DAY)");
+    $at('NOW() - INTERVAL 1 HOUR');
+    find_book_licence_set($pdo, $bookId, 'plates', 'CC BY-SA 4.0');
+    find_book_licence_set($pdo, $bookId, 'plates', 'ARR');
+    check($licences() === ['ARR', 'CC BY 4.0'], 'one tried and never fetched leaves no trace');
+    find_book_licence_set($pdo, $bookId, 'plates', 'CC BY 4.0');
+    check($licences() === ['CC BY 4.0'], 'back to the fetched one: as if nothing had been');
+
+    echo "Who runs the homepage:\n";
+    $fresh = static fn(): array => find_book_get($pdo, $users['a'], $bookId);
+    $said = ['name' => 'Anna Beispiel', 'address' => "Weg 1\n12345 Dorf", 'phone' => '', 'mail' => 'anna@probe.example'];
+    check(find_book_operator_adopt($pdo, $fresh(), ['name' => 'Anna Beispiel']) === null && find_book_operator_adopt($pdo, $fresh(), 'x') === null, 'half an answer is not taken over');
+    check(find_book_operator_adopt($pdo, $fresh(), $said) === $said, 'what the homepage knows fills the empty fields');
+    check(find_book_operator_adopt($pdo, $fresh(), ['name' => 'Eva'] + $said) === null && $fresh()['operator'] === $said, 'and never again');
+    $emptied = null;
+    try { find_book_operator_save($pdo, $users['a'], ['operator_address' => 'Weg 1']); } catch (InvalidArgumentException $e) { $emptied = $e->getMessage(); }
+    check($emptied !== null && $fresh()['operator'] === $said, 'a name cleared in passing does not empty the Impressum');
 } finally {
     $pdo->rollBack();
 }

@@ -76,6 +76,7 @@ beim Einrichten genau die Einstellungen, die das Paket kann.
 | `api` | Welche Versionen dieser Schnittstelle das Paket spricht. YASAIMAPP antwortet in der höchsten gemeinsamen. |
 | `shows` | Was das Paket zeigt: `plates` (Tafeln), später `pictures` (Bilder). |
 | `refresh` | Freiwillig: ein Pfad unterhalb der eigenen Adresse, an dem das Paket sofort neu abholt, zum Beispiel `"pull.php?now=1"`. Siehe Abschnitt 9. |
+| `operator` | Freiwillig: `{name, address, phone, mail}`, wie das Paket seinen Betreiber kennt. YASAIMAPP füllt damit einmal seine leeren Felder; was der Besitzer dort eingetragen hat, bleibt. Danach braucht das Paket eigene Angaben nicht mehr. |
 | `supports` | Welche Einstellungen es umsetzt — nur Namen aus der Liste in Abschnitt 4. Unbekannte Namen werden übergangen. |
 
 **Die Liste der Einstellungen legt YASAIMAPP fest, nicht das Paket.** Ein
@@ -100,7 +101,7 @@ was das Paket unter `supports` nennt.
 | Schlüsselwege | `keyings` | an/aus | an |
 | Ort | `place` | drei Bereiche, siehe unten | Gemeinde und Quadrant |
 | Farben | `colours` | Grund, Akzent, Schrift | die des Pakets |
-| Betreiber | `operator` | Name, Anschrift, Telefon, E-Mail für Impressum und Datenschutz — **einmal für alle Fundbücher des Kontos** | leer — dann nimmt das Paket seine eigenen Angaben |
+| Betreiber | `operator` | Name, Anschrift, Telefon, E-Mail für Impressum und Datenschutz — **einmal für alle Fundbücher des Kontos** | was das Paket mitschickt (Abschnitt 3), sonst leer — dann nimmt das Paket seine eigenen Angaben |
 | Kommentare | `comments` | an/aus — Abschnitt 9; erscheint nur, wenn das Paket es ausdrücklich kann | aus |
 | Lizenz Tafeln | — (wenn `shows` `plates` enthält) | Liste unten | CC BY-NC 4.0 |
 | Lizenz Bilder | — (wenn `shows` `pictures` enthält) | Liste unten | CC BY-NC 4.0 |
@@ -252,7 +253,7 @@ Antwort:
 - `quarter` hat eine bis drei Ziffern (`"3"`, `"32"`, `"321"`); ein Paket
   schreibt sie hinter das Blatt, wie sie kommen: `5617/321`.
 - `book.settings` enthält nur, was das Paket unter `supports` nennt;
-  `book.operator` ist `null`, solange der Besitzer nichts eingetragen hat.
+  `book.operator` ist `null`, solange Name oder Anschrift fehlen.
 - `facts` sind die eingeschalteten Angaben, je `[Etikett, Wert]` (bei der
   Sporenpulverfarbe dazu die Farbe als `#rrggbb`), in der Reihenfolge
   des Punktfensters. Ein Paket zeigt sie, wie sie kommen; es muss kein

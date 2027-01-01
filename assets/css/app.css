@@ -8593,6 +8593,8 @@ kbd {
 .place-steps { margin-left: 1.6rem; }
 .place-steps .hint-text { margin: .1rem 0 0 1.6rem; }
 .place-part:not(:has(input[type="checkbox"]:checked)) > .place-steps { display: none; }
+/* The colours likewise: one picked while the tick is off would save and change nothing. */
+.find-book-tile:has([name="own_colours"]:not(:checked)) .find-book-colours { display: none; }
 .find-book-ticks > .choice-row { break-inside: avoid; }
 /* The licence's plain sentence behind its name — quieter, so the names stay a column one can scan. */
 .choice-note { display: block; font-size: .85rem; color: var(--text-quiet); }
@@ -8601,7 +8603,10 @@ kbd {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
     gap: 0 1rem;
 }
-.find-book-operator { margin-top: 2rem; }
+/* The visitors' comments are another subject than the tiles above: air between the two. */
+.find-book-comments { margin-top: 2.5rem; }
+[id^="section-fundbuch-"]:has([name="comments"]:checked) .if-comments-off,
+[id^="section-fundbuch-"]:not(:has([name="comments"]:checked)) .if-comments-on { display: none; }
 .find-book-operator-fields > .field { margin-top: 0; }
 /* With a sentence under its name the radio stands at the name, not halfway down the sentence. */
 .choice-row:has(.choice-note) { align-items: flex-start; }
