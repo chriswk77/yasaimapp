@@ -58,7 +58,7 @@ help_p(t('Die Statistik steht rechts am Rand. Sie zählt **alle Fotos des Funds*
 help_shot('statistik', t('Die Statistik mit Werten, Verteilung und den einzelnen Sporen'));
 help_legend([
     t('**Die Werte**, wie man sie in einer Beschreibung angibt. Die Tabelle darunter erklärt sie.'),
-    t('**Die Verteilung:** Jede Messung ist ein Punkt, quer die Länge, hoch die Breite. Innerhalb der durchgezogenen Ellipse liegen etwa zwei Drittel aller Werte. Was außerhalb der gestrichelten liegt, ist ein Ausreißer; er zählt trotzdem mit.'),
+    t('**Die Verteilung:** Jede Messung ist ein Punkt, quer die Länge, hoch die Breite. Innerhalb der durchgezogenen Ellipse liegen etwa zwei Drittel aller Werte. Was außerhalb der gestrichelten liegt, ist ein Ausreißer; er zählt trotzdem mit. Ein Klick auf einen Punkt öffnet das Foto dazu und markiert dort die Messung.'),
     t('**Die einzelnen Sporen**, ausgeschnitten und im gleichen Maßstab. Ein Klick springt zum Foto. „Reihenfolge“ sortiert nach Länge, Breite oder Q.'),
 ]);
 help_table([

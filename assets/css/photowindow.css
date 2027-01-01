@@ -1456,6 +1456,17 @@
 }
 .photo-stats-plot-grip:focus-visible { outline: none; }
 #photo-stats-plot[hidden] ~ .photo-stats-plot-grip { display: none; }
+/* The dot a click would take (photowindow.js, plotDotAt). */
+#photo-stats-plot .is-aimed { stroke: var(--text); stroke-width: 1.5; fill-opacity: 1; }
+/* Held at the top while one goes through the dots (plotHold) — opaque, the tiles roll away under it. */
+.photo-stats-plot-group.is-held {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: color-mix(in srgb, var(--text) 5%, var(--ground-2));
+    /* The first shadow closes the pane's own padding above: a held group stands below it, and the tiles showed there. */
+    box-shadow: 0 -.7rem 0 var(--ground-2), 0 .4rem .7rem rgb(0 0 0 / .3);
+}
 /* Sized by the grip: as wide as its height allows, centred. */
 #photo-stats-plot.is-sized { width: auto; max-width: 100%; align-self: center; }
 /* Count, spread and outliers under the cloud — read with the picture, in the values' voice. */

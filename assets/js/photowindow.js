@@ -10574,8 +10574,9 @@ export function mountPhotoWindow(host) {
        measure can say so (thumbsFocusSync). A WeakMap: tiles are rebuilt
        with every refresh, and nothing has to tidy up after them. */
     const thumbMeasures = new WeakMap();
-    /* The same for the dots of the distribution plot (plotFocusSync). */
-    const plotMeasures  = new WeakMap();
+    /* The same for the dots of the distribution plot (plotFocusSync) — the
+       whole row here, because a dot leads to its picture (plotDotAt). */
+    const plotRows      = new WeakMap();
 
     /** Focus a measure (or none) and let its tile wear it: framed in the
      *  accent, and without hover its × and mirror buttons shown. ONE truth
@@ -10599,6 +10600,7 @@ export function mountPhotoWindow(host) {
     }
     function thumbsFocusSync() {
         const chosen = thumbChoice();
+        if (chosen === null) plotHold(false);
         let tile = null;
         for (const t of document.querySelectorAll('#photo-stats-thumbs .photo-stats-thumb')) {
             const on = chosen !== null && thumbMeasures.get(t) === chosen;
@@ -10626,7 +10628,7 @@ export function mountPhotoWindow(host) {
         const chosen = thumbChoice();
         const dots = [...plot.querySelectorAll('circle.photo-stats-dot')];
         const hit = chosen === null ? null
-            : dots.find(d => plotMeasures.get(d) === chosen) ?? null;
+            : dots.find(d => plotRows.get(d)?.m === chosen) ?? null;
         for (const d of dots) {
             const on = d === hit;
             d.setAttribute('r', on ? '5' : '3');
@@ -10640,6 +10642,36 @@ export function mountPhotoWindow(host) {
             }
         }
         if (hit) plot.append(hit);
+    }
+    /* AND FROM THE DOT TO ITS PICTURE (01.01.2027: „dass ich gerade die
+       Ausreißerpunkte in der Ellipse anklicken kann und mir dann … das Bild
+       angezeigt und der Ausschnitt markiert wird"). The same jump a tile
+       makes (measureJump): the picture opens, the measure stands out in it,
+       its tile is framed. THE NEAREST DOT within reach counts and not the
+       one hit exactly — a dot is a few pixels wide, and in a cloud of thirty
+       they overlap; a finger gets twice the reach. */
+    function plotDotAt(e) {
+        const reach = e.pointerType === 'touch' ? 24 : 12;
+        let best = null, near = reach;
+        for (const d of document.querySelectorAll('#photo-stats-plot circle.photo-stats-dot')) {
+            const b = d.getBoundingClientRect();
+            const away = Math.hypot(b.left + b.width / 2 - e.clientX, b.top + b.height / 2 - e.clientY);
+            if (away < near) { near = away; best = d; }
+        }
+        return best;
+    }
+    /* THE DISTRIBUTION STAYS IN SIGHT while one goes through its dots: the
+       pane rolls to the chosen tile, and with thirty spores that carried the
+       cloud off the top — every further dot would have meant rolling back.
+       Held until a tile is chosen instead or nothing is. Not where the pane
+       is too low to show both (a phone lying on its side). */
+    function plotHold(on) {
+        const group = document.querySelector('.photo-stats-plot-group');
+        const body = group?.closest('.photo-stats-body');
+        if (!body) return;
+        const held = on && group.offsetHeight < body.clientHeight * .6;
+        group.classList.toggle('is-held', held);
+        body.style.scrollPaddingTop = held ? group.offsetHeight + 20 + 'px' : '';
     }
     let removeAnchor    = null;   // the ×'s centre in CURRENT natural pixels
     let rotateHandles   = null;   // the corner squares' centres, natural pixels
@@ -15389,7 +15421,7 @@ export function mountPhotoWindow(host) {
         if (!show) return;
         plot.setAttribute('viewBox', '0 0 220 110');
         plot.innerHTML = curveSvg(rows, { axis: 'var(--border)', quiet: 'var(--text-quiet)', accent: 'var(--accent)' });
-        plot.querySelectorAll('circle.photo-stats-dot').forEach((d, i) => plotMeasures.set(d, rows[i].m));
+        plot.querySelectorAll('circle.photo-stats-dot').forEach((d, i) => plotRows.set(d, rows[i]));
         plotFocusSync();
     }
 
@@ -15506,18 +15538,20 @@ export function mountPhotoWindow(host) {
         request('measure_style.php', { method: 'POST', body }).catch(() => {});
     });
 
-    /** From a tile to its measure: its picture, and the measure in the
+    /** From a tile — or its dot in the distribution — to its measure: its picture, and the measure in the
      *  accent there (measureFocus) — the focus set AFTER the switch, which
      *  forgets any focus of the picture before. */
-    function measureJump(r) {
+    function measureJump(r, fromPlot = false) {
         if (r.obj !== measureSubject()) {
             if (r.kind === 'cloud') showCloudPhoto(r.obj);
             else showPhoto(r.obj);
+            plotHold(fromPlot);
             // The new picture's load draws the overlay — drawn now, its
             // measures would stand over the old one.
             setMeasureFocus(r.m);
             return;
         }
+        plotHold(fromPlot);
         setMeasureFocus(r.m);
         drawOverlay();
     }
@@ -15852,7 +15886,7 @@ export function mountPhotoWindow(host) {
         plot.innerHTML = inner;
         // The dots in the order of the rows — that is how they were written.
         plot.querySelectorAll('circle.photo-stats-dot')
-            .forEach((d, i) => plotMeasures.set(d, rows[i].m));
+            .forEach((d, i) => plotRows.set(d, rows[i]));
         plotFocusSync();
     }
 
@@ -15980,6 +16014,18 @@ export function mountPhotoWindow(host) {
        below 60 px. Per device, like the pane's width; a double click gives
        the full size back, and the arrow keys move it in steps of 10 px. */
     const plotEl = document.getElementById('photo-stats-plot');
+    // A dot leads to its measure (plotDotAt says why the nearest); the one meant is ringed under the mouse.
+    plotEl.addEventListener('click', (e) => {
+        const row = plotRows.get(plotDotAt(e));
+        if (row) measureJump(row, true);
+    });
+    const plotAim = (dot) => {
+        for (const d of plotEl.querySelectorAll('.is-aimed')) if (d !== dot) d.classList.remove('is-aimed');
+        dot?.classList.add('is-aimed');
+        plotEl.style.cursor = dot ? 'pointer' : '';
+    };
+    plotEl.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') plotAim(plotDotAt(e)); });
+    plotEl.addEventListener('pointerleave', () => plotAim(null));
     const plotGrip = document.getElementById('photo-stats-plot-grip');
     const PLOT_MIN = 60;
     // The full height is the one the pane's width gives — the parent's, since a sized plot is narrower itself.
