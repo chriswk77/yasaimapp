@@ -993,6 +993,9 @@
         background: color-mix(in srgb, var(--accent) 55%, transparent);
     }
 }
+/* While it holds at the margin of what lies on a cell beside it (plates.js, thingsBeside): narrow, for the
+   margin itself is to be seen. */
+.plate-window:not(.is-reading) .plate-divider.is-caught::after { background: var(--ok); inset: -1px; }
 @media (hover: hover) {
     .plate-window .plate-item:hover { outline: 1px dashed currentColor; }
 }

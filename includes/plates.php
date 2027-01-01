@@ -477,8 +477,9 @@ function plate_inset(array $item, array $pictures): ?array
         return null;
     }
     $named = $pic !== null || ($block['kind'] ?? '') === 'row';
-    $w = plate_number($item['w'] ?? .36, .05, 1, .36);
-    $h = plate_number($item['h'] ?? .3, .05, 1, .3);
+    // A hundredth: it keeps its size while its cell grows around it (plates.js, stayPut; 02.01.2027).
+    $w = plate_number($item['w'] ?? .36, .01, 1, .36);
+    $h = plate_number($item['h'] ?? .3, .01, 1, .3);
     return [
         'kind' => 'inset',
         // Its frame in the page's lines, unless switched off (09.11.2026).

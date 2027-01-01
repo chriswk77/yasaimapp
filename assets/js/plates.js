@@ -48,7 +48,7 @@ import {
     detailLabels, DETAIL_GAP, notePtOf, PT_MM, LINE_ITEM, LINE_TILE, insetFrame, textFrame, frameSides, insetContent, insetBoxOn, isBoxed, joinBoxes, paperPath, rimPath, pageEdgeOf, itemPad,
     pageMargin, PAGE_EDGES, kidEdges, cellCorners, boxCorners, cornersInside, roundPath, typeAir, LABEL_AIR, TILE_PAD, clamp, esc,
     load, loadAnew, loadFor, picView, pictureOf, measureBack, aspectOf, inkAt, umPerShownPx, cutout, barGeometry, mediaGeometry, labelGeometry, pictureLabel, creditOf, creditGeometry, pictureCredit, rowCredit, pictureMarks, rowMediaLabel, rowLabelSubs, rowLabel, rowWord, drawMedia, detailsHtml,
-    ROW_AIR_MIN_CROP, labelShortens, seriesHeld, partsOf, cropsOf, countsOf, countKeysOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, cystidShown, keyingRows, blockPlotInner, plotEvenSize, plotIsEven, paperOf, paperUnder, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, tileWidth, tileMiddle, ROW_PAD_THIN, EDGE_MM, WORDS_EDGE, catchLine, catchHeld, besideMiddle,
+    ROW_AIR_MIN_CROP, labelShortens, seriesHeld, partsOf, cropsOf, countsOf, countKeysOf, blockName, rowsOf, rowsFor, marksOf, straightOf, valuesRows, cystidShown, keyingRows, blockPlotInner, plotEvenSize, plotIsEven, paperOf, paperUnder, plotGroundRect, rowGeometry, rowStripsOf, rowTexts, drawSporeRow, drawBar, rowLook, rowInk, rowBarOver, inkOnCanvas, tileTextAt, tileWidth, tileMiddle, ROW_PAD_THIN, EDGE_MM, WORDS_EDGE, catchLine, catchHeld, besideMiddle, stayPut,
     inkFor, softRect, softWanted, softStrength, writeOnCanvas, rowWriting, SOFT_FEATHER, SOFT_FEATHER_Y, SOFT_BLUR,
 } from './plateparts.js';
 import { valueLines, CROP_LAYER, cropBlock, cystidStacked, CYSTID_SHOWS } from './measurestats.js';
@@ -2506,31 +2506,89 @@ export function mountPlates(host) {
                 const share = size == null ? null : slotSize(el, size, slots[j]) / unit;
                 return [{ el, a: share == null ? NaN : j === i - 1 ? share : sum - share }];
             }));
-            const evenAt = plots.map(p => p.a).filter(a => a > .03 && a < sum - .03);
+            /* AND ON THE MARGIN OF WHAT LIES ON THE CELLS BESIDE IT
+               (02.01.2027: „so das ich die Grenze der Mutterkachel ändere und
+               sie kurz einrastet, wenn die 2,5 mm zur Kindkachel erreicht
+               sind"): photos, values, texts. They stand still meanwhile
+               (stayPut, in every cell the pull changes), so the edge comes
+               to them; pulled on, it takes them along at that distance. */
+            const things = [i - 1, i].flatMap(j => thingsBeside(slots[j], across, j === i - 1, ctx.mm));
+            const places = [...plots.map(p => ({ a: p.a })), ...things.flatMap(t => (t.comes == null ? [] : [{ a: a0 + t.comes / unit, t }]))]
+                .filter(p => p.a > .03 && p.a < sum - .03);
+            let caught = null;
             const move = (ev) => {
                 const hand = clamp(a0 + ((across ? ev.clientX : ev.clientY) - start) / total, .03, sum - .03);
                 // Two neighbours alike is what one usually wants — it snaps.
                 let a = Math.abs(hand - sum / 2) < .012 ? sum / 2 : hand;
                 // Asked of the hand, not of what has caught already: a middle close by took the even size away.
-                const near = evenAt.filter(v => Math.abs(hand - v) * unit < SNAP_PX).sort((u, v) => Math.abs(hand - u) - Math.abs(hand - v));
-                if (near.length) a = near[0];
+                const near = places.filter(p => Math.abs(hand - p.a) * unit < SNAP_PX).sort((u, v) => Math.abs(hand - u.a) - Math.abs(hand - v.a));
+                if (near.length) a = near[0].a;
                 node.sizes[i - 1] = a;
                 node.sizes[i] = sum - a;
                 slots[i - 1].style.flexGrow = a;
                 slots[i].style.flexGrow = sum - a;
+                for (const t of things) t.stay();
                 layoutAll(pageEl, ctx);
+                if (caught) guidesDraw(caught.node, []);
+                caught = near[0]?.t ?? null;
+                if (caught) guidesDraw(caught.node, [caught.guide()]);
+                d.classList.toggle('is-caught', caught !== null);
                 for (const { el } of plots) evenMark(el, el.classList.contains('is-even'));
             };
             const up = () => {
                 d.removeEventListener('pointermove', move);
                 d.removeEventListener('pointerup', up);
                 for (const { el } of plots) evenMark(el, false);
+                if (caught) guidesDraw(caught.node, []);
+                d.classList.remove('is-caught');
                 saveSync();
             };
             d.addEventListener('pointermove', move);
             d.addEventListener('pointerup', up);
         });
         return d;
+    }
+
+    /**
+     * What lies on the cells of a slot whose line is pulled, `across` or up
+     * and down; `ahead`: the line is at the slot's end. Measured once, when
+     * the pull begins. Each:
+     *   stay()   gives it its place and size again in the cell as it is now;
+     *   comes    how far the line has to go until the cell's edge stands at
+     *            the thing's margin (snapLines: EDGE_MM, words up and down
+     *            WORDS_EDGE) — null in a cell that does not lie at the line;
+     *   guide()  its edge facing the line (guidesDraw).
+     */
+    function thingsBeside(slot, across, ahead, mm) {
+        const [from, long, place, size] = across ? ['left', 'width', 'x', 'w'] : ['top', 'height', 'y', 'h'];
+        const box = (el) => { const r = el.getBoundingClientRect(); return { at: r[from], long: r[long], end: r[from] + r[long] }; };
+        const whole = box(slot);
+        return [...slot.querySelectorAll('.plate-slot > .plate-cell')].flatMap((el) => {
+            const cell = box(el), atLine = Math.abs(ahead ? cell.end - whole.end : cell.at - whole.at) < 1.5;
+            return [...el.querySelectorAll('.plate-item, .plate-inset')].filter(n => n.closest('.plate-cell') === el).map((node) => {
+                const item = node.item, photo = item.kind === 'inset', was = box(node);
+                const air = across || photo ? { t: 0, b: 0 } : seenIn(item, mm);
+                const margin = across || photo ? [EDGE_MM * mm, EDGE_MM * mm] : [WORDS_EDGE.t * mm, WORDS_EDGE.b * mm];
+                // A keying way takes the width its place leaves it: it has none of its own to keep, and no side to come to.
+                const flows = across && item.kind === 'keying' && !(item.w > 0);
+                const seen = { at: was.at + air.t, size: flows ? 0 : was.long - air.t - air.b };
+                const thing = { ...seen, least: photo ? 0 : flows ? 0 : item[size] > 0 ? (across ? node.own : node.ownH) : seen.size,
+                    gaps: [Math.min(margin[0], seen.at - cell.at), Math.min(margin[1], cell.end - seen.at - seen.size)] };
+                return {
+                    node,
+                    stay() {
+                        const now = box(el), to = stayPut(thing, now.at, now.long);
+                        item[place] = clamp((to.at - air.t) / now.long, 0, 1);
+                        if (item[size] > 0) item[size] = Math.min(1, to.size / now.long);
+                    },
+                    comes: !atLine || flows ? null : ahead ? seen.at + seen.size + margin[1] - cell.end : seen.at - margin[0] - cell.at,
+                    guide() {
+                        const now = box(node), edge = (ahead ? now.end - air.b : now.at + air.t) - box(el).at;
+                        return { [from]: edge, before: !ahead };
+                    },
+                };
+            });
+        });
     }
 
     /* A CELL IS TWO LAYERS: the clip, which cuts picture, words and bar to
@@ -3200,15 +3258,17 @@ export function mountPlates(host) {
         // How far a side may go with its opposite side (or, without a pull on that axis, its middle) held.
         const room = (s, pos, size) => (s < 0 ? pos + size : s > 0 ? 1 - pos : 2 * Math.min(pos + size / 2, 1 - pos - size / 2));
         const maxW = room(sx, start.bx, start.w), maxH = room(sy, start.by, start.h);
+        // In a cell that grew around it (stayPut) it may be less than that already, and must not leap.
+        const leastW = Math.min(.08, start.w), leastH = Math.min(.05, start.h);
         const place = (s, pos, size, now) => (s < 0 ? pos + size - now : s > 0 ? pos : pos + (size - now) / 2);
         // Within its room and its least size; with Shift in the proportions it began with, the sideways pull deciding.
         const fit = (w, h, keep) => {
             if (keep) {
                 if (sx === 0) w = h * H / ratio / W;
-                w = clamp(w, .08, Math.min(maxW, maxH * H / ratio / W));
+                w = clamp(w, leastW, Math.min(maxW, maxH * H / ratio / W));
                 return [w, w * W * ratio / H];
             }
-            return [sx === 0 ? start.w : clamp(w, .08, maxW), sy === 0 ? start.h : clamp(h, .05, maxH)];
+            return [sx === 0 ? start.w : clamp(w, leastW, maxW), sy === 0 ? start.h : clamp(h, leastH, maxH)];
         };
         const snap = snapResize(wrap, host, W, H);
         const even = plotEvenSnap(item.cell);

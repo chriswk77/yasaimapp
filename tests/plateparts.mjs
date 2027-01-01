@@ -17,7 +17,7 @@
 globalThis.document ??= { createElement: () => ({ getContext: () => ({ font: '', measureText: (s) => ({ width: 50 * String(s).length }) }) }) };
 
 import { CYSTID_SHOWS } from '../assets/js/measurestats.js';
-import { tileMiddle, tileTextAt, tileWidth, besideMiddle, catchHeld, commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName, valuesRows, countKeysOf, insetFrame, textFrame, pageMargin, PAGE_EDGES, kidEdges, cellCorners, boxCorners, cornersInside, roundPath, rimPath, paperPath, frameSides, insetContent, paperOf, paperUnder, contrastOf, blockPlotInner, plotEvenSize, plotIsEven, insetBoxOn, isBoxed, joinBoxes, frameOut, itemPad, typeAir, LABEL_AIR, WORDS_EDGE, catchLine, barGeometry, mediaGeometry, labelGeometry, BOX_PAD_X, BOX_PAD_Y } from '../assets/js/plateparts.js';
+import { tileMiddle, tileTextAt, tileWidth, besideMiddle, catchHeld, stayPut, commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName, valuesRows, countKeysOf, insetFrame, textFrame, pageMargin, PAGE_EDGES, kidEdges, cellCorners, boxCorners, cornersInside, roundPath, rimPath, paperPath, frameSides, insetContent, paperOf, paperUnder, contrastOf, blockPlotInner, plotEvenSize, plotIsEven, insetBoxOn, isBoxed, joinBoxes, frameOut, itemPad, typeAir, LABEL_AIR, WORDS_EDGE, catchLine, barGeometry, mediaGeometry, labelGeometry, BOX_PAD_X, BOX_PAD_Y } from '../assets/js/plateparts.js';
 
 let failed = 0;
 function check(b, what) {
@@ -191,6 +191,18 @@ console.log('\nThe middle of a details tile (01.01.2027)');
     check(tileWidth(at, 60 * mm) >= 60 * mm && tileWidth(at, 61 * mm) >= 61 * mm && tileWidth(at, 70 * mm) === at.width, 'words that reach the margin do not break, nor in the print that measures them wider; longer ones do as before');
     const fresh = tileTextAt({ x: null, y: null }, 200 * mm, H, mm);
     check(fresh.room === fresh.width, 'and nothing changes for words nobody moved');
+}
+
+console.log('\nWhat lies on a cell while its edge is pulled (02.01.2027)');
+{
+    // A photo 100 px wide, 60 px into a cell that began at 1000 and was 300 wide; the margin 8.
+    const photo = { at: 1060, size: 100, gaps: [8, 8] }, at = (start, room, t = photo) => Object.values(stayPut(t, start, room)).map(v => Math.round(v * 10) / 10).join();
+    check(at(1000, 300) === '60,100' && at(1000, 500) === '60,100' && at(1000, 200) === '60,100', 'it stays where it is and as large as it is, whether the cell grows or shrinks');
+    check(at(960, 340) === '100,100' && at(1030, 270) === '30,100', 'on the page: where the cell begins elsewhere, its place in it changes instead');
+    check(at(1000, 168) === '60,100' && at(1000, 150) === '42,100' && at(1060, 240) === '8,100', 'an edge that comes closer than the margin takes it along, from either side');
+    check(at(1000, 100) === '8,84', 'and it grows narrower only where there is no room left');
+    check(at(1000, 150, { ...photo, gaps: [8, 2] }) === '48,100', 'what stood closer to the edge than the margin keeps that');
+    check(at(1000, 80, { ...photo, least: 100 }) === '0,100', 'words keep their width');
 }
 
 console.log('\nThe frame inside its box (01.01.2027)');

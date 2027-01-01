@@ -345,6 +345,25 @@ export function catchHeld(held, v, lines, reach, twin, hold) {
     const same = held && lines.find(l => Math.abs(l.at - held.at) < .5 && !!l.mid === !!held.mid);
     return same && Math.abs(same.at - v) < hold ? same : catchLine(v, lines, reach, twin);
 }
+/**
+ * WHAT LIES ON A CELL STAYS WHERE IT IS WHILE THE CELL'S EDGE IS PULLED
+ * (02.01.2027: „beim Ändern der Größe der Mutterkachel passt sich momentan
+ * sogar das Inlet an die neue Größe an, das ist oft hinderlich"). Place and
+ * size are kept as shares of the cell, so without this a photo set into it
+ * grew, shrank and wandered with every pull at the line between two cells.
+ * Along one axis, in the page's pixels: the thing at `at`, `size` long and
+ * never less than `least`, in a cell that now runs from `start` for `room`.
+ * It gives way only to an edge that comes closer than its `gaps` [before,
+ * after] — the margin, or less where it stood closer — and grows narrower
+ * only where the cell has no room for it any more.
+ * Returns {at, size}, at counted from the cell's start.
+ */
+export function stayPut({ at, size, least = 0, gaps: [before, after] }, start, room) {
+    const long = Math.max(least, Math.min(size, Math.max(room * .2, room - before - after)));
+    const slack = Math.max(0, room - long), both = before + after, k = both > slack && both > 0 ? slack / both : 1;
+    const from = before * k;
+    return { at: clamp(at - start, from, Math.max(from, slack - after * k)), size: long };
+}
 export const PAGE_FONT = 'Arial, Helvetica, sans-serif';
 
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
