@@ -1335,12 +1335,22 @@ export function mountPhotoWindow(host) {
     let expandRun = null;               // the strong model's run: { subject, sig, level, strength, seed, stopped, live, mask, maskOf }
     let expandBusy = null;              // what is computed now, for the picture: { sig, quick, words, pending, w, h }
     let expandTimer = 0, expandToken = 0, expandRev = 0;
+    let expandQuickJob = null;          // the quick model's run for the picture in the window (expandQuick)
+    const expandAways = new Set();      // such runs whose picture the window has left (expandGoesOn)
     let expandFailed = '';              // the cut the quick model failed at — not tried again by itself
     let expandPlate = null;             // the ring and the words in the middle of the picture while a border is computed
     let expandGuess = null;             // { key, areas }: the strong model's squares per area and stage, for the cut as it stands (expandGuessAsk)
     let expandGuessWanted = '';         // the cut and fineness that count is under way for (expandGuessAsk)
     let expandAreasAsked = '';          // the border whose patches were asked for, to count its areas (expandPicksDraw)
     let expandQuickMissing = false;     // the quick model's files are not on this device: the bar offers „Grob füllen" (cropBarExpandRow)
+    /* WHETHER THE QUICK MODEL LIES ON THIS DEVICE — known before „Zuschneiden,
+       Drehen" opens, because „Erweitern" starts on only where it does
+       (cropExpandStart). Asked once, when „Bearbeiten" opens; null: not
+       answered yet, or the files came or went since. */
+    let quickHere = null;
+    inpaint.onArrive(() => { quickHere = true; });
+    inpaint.onRemove(() => { quickHere = null; });
+    const quickHereAsk = () => inpaint.stored().then((s) => (quickHere = s.complete), () => (quickHere = false));
     /** What the view shows of the whole turned picture: not it (false), it (true), or it with air round it. */
     const wholeNow = () => (!cropEditing ? false : cropExpand && geoTool === 'crop' ? cropRoom : true);
 
@@ -1430,6 +1440,7 @@ export function mountPhotoWindow(host) {
             b.setAttribute('aria-pressed', String(on));
         }
         if (developMode) {
+            if (quickHere === null) quickHereAsk();
             /* A „NO" IS NOT REMEMBERED over the switch: whoever had the
                picture open while the photographer allowed it kept reading
                „darfst du nicht bearbeiten" until he took another picture and
@@ -1600,7 +1611,7 @@ export function mountPhotoWindow(host) {
         // The first edit of a picture counts at once, as it always did; a further one stands beside the valid.
         versionsSet(subject, slot === 0 ? 0 : versionValid(subject), all);
         versionOpen = slot;
-        for (const job of aiJobs) if (job.subject === subject && job.edit === null && job.slot === -1) job.slot = slot;
+        for (const job of editJobs()) if (job.subject === subject && job.edit === null && job.slot === -1) job.slot = slot;
         if (slot > 0) host.status(t('Bearbeitung %d angelegt — sie beginnt beim Original.', slot + 1));
         versionsDraw();
         return true;
@@ -1704,7 +1715,7 @@ export function mountPhotoWindow(host) {
         clearTimeout(developSave?.timer);
         developSave = null;
         // Places the AI still fills for it are not wanted; those of later edits move one number down.
-        for (const job of aiJobs) {
+        for (const job of editJobs()) {
             if (job.subject !== subject) continue;
             if (job.slot === gone) job.dropped = true;
             else if (job.slot > gone) job.slot--;
@@ -1769,7 +1780,7 @@ export function mountPhotoWindow(host) {
         const old = Number(was.slice(5));
         editBorn.set(was, id);
         editRoots.set('edit:' + id, was);
-        for (const job of aiJobs) if (job.edit === old) job.edit = id;
+        for (const job of editJobs()) if (job.edit === old) job.edit = id;
         if (foreignOpen === old) foreignOpen = id;
         const begun = foreignBegun.get(was);
         if (begun) begun.e.id = id;
@@ -1780,7 +1791,7 @@ export function mountPhotoWindow(host) {
         const begun = foreignBegun.get(was);
         foreignBegun.delete(was);
         if (!begun) return;
-        for (const job of aiJobs) if (job.fe === begun.e) job.dropped = true;
+        for (const job of editJobs()) if (job.fe === begun.e) job.dropped = true;
         if (foreign?.key !== begun.key || !developOf) return;
         const open = foreignOpen === begun.e.id;
         foreign = null;
@@ -1960,7 +1971,7 @@ export function mountPhotoWindow(host) {
         for (const [was, begun] of foreignBegun) if (begun.e === e) foreignBegun.delete(was);
         if (developOf !== subject || !foreign) return;
         // Places the AI still fills for it are not wanted any more.
-        for (const job of aiJobs) if (job.edit === e.id) job.dropped = true;
+        for (const job of editJobs()) if (job.edit === e.id) job.dropped = true;
         foreign.edits = foreign.edits.filter((x) => x.id !== e.id);
         versionLoad(versionValid(subject));
         host.status(t('Deine Bearbeitung %d gelöscht.', n));
@@ -3034,13 +3045,13 @@ export function mountPhotoWindow(host) {
             if (name === 'crop' && !(cropEditing && geoTool === 'crop')) cropRatio = cropRatioStart();
             cropEditing = true;
             geoTool = name;
-            // „Erweitern" starts as the picture stands: on where its crop reaches past it already.
-            cropExpand = name === 'crop' && cropOutside(develop.geo, ...naturalSize());
+            cropExpandStart();
         }
         cropRoomFit();
         if (fit) photoZoom.reset();
         developPanelDraw();
         viewUpdate();
+        if (!cropEditing) expandNow();
     }
 
     /* R — „ZUSCHNEIDEN, DREHEN" FROM ANY TAB (14.11.2026, as
@@ -5627,6 +5638,8 @@ export function mountPhotoWindow(host) {
     let aiRan = false;              // has the engine answered once on this visit
     let aiStarting = false;         // the first place waits for the engine to start (about 14 s)
     const aiJobs = new Set();       // {spot, subject, cloud, pointId, key, dropped?} — queued or computing
+    /** Every run that will write into an edit when it is done — these places, and the quick model's borders (expandQuick): an edit deleted, moved or given its number takes them all along. */
+    const editJobs = () => new Set([...aiJobs, ...expandAways, ...(expandQuickJob ? [expandQuickJob] : [])]);
 
     // The bar in „Ausbessern" comes and goes with the engine's start (spotsPanel).
     inpaint.onEngine(() => { if (developMode && developTab === 'spots') developPanelDraw(); });
@@ -5688,7 +5701,7 @@ export function mountPhotoWindow(host) {
            point 3): it is kept on the device (editsaves.js) — but a browser
            without that store keeps it only as long as the page, and a save
            still waiting its moment (developSave) is in no store at all. */
-        if (aiBusy > 0 || editSavesWaiting() || developSave) { e.preventDefault(); e.returnValue = ''; }
+        if (aiBusy > 0 || expandUnfinished() || editSavesWaiting() || developSave) { e.preventDefault(); e.returnValue = ''; }
     });
 
     /* POINT 4 — WHAT THE LAST VISIT LEFT comes back: its patches into the
@@ -5752,6 +5765,7 @@ export function mountPhotoWindow(host) {
     /** The window leaves the picture: a place taken out while it was shown is not wanted any more. */
     function aiJobsLeave() {
         for (const job of aiJobs) if (job.subject === developOf && aiJobOpen(job) && !spotsList().includes(job.spot)) job.dropped = true;
+        expandGoesOn();
     }
     /** The window shows a picture: its places still computing stand there again, with their ring. */
     function aiJobsEnter(subject) {
@@ -6008,6 +6022,24 @@ export function mountPhotoWindow(host) {
     }
 
     /** A fill finished while its picture is not in the window: into the place in its stored settings, and saved. */
+    /**
+     * Change the stored settings of the edit a job belongs to, after the
+     * window moved on, and send them: `put` gets them as they stand and
+     * gives back the new ones, or null where there is nothing left to do.
+     */
+    function editAwayPut(job, put) {
+        const d = put((job.fe ? job.fe.develop : versionEdit(job.subject, job.slot)) ?? {});
+        if (!d) return false;
+        if (job.fe) {
+            job.fe.develop = d;
+            foreignSend(job.key, job.fe);
+        } else {
+            versionPut(job.subject, job.slot, d);
+            developSend(job, job.subject.develop, 'develop_versions' in job.subject ? versionsWire(job.subject) : undefined);
+        }
+        return true;
+    }
+
     function aiFillAway(job) {
         const put = (d) => {
             const spots = [...(d?.spots ?? [])];
@@ -6017,17 +6049,7 @@ export function mountPhotoWindow(host) {
             spots[i] = filled;
             return developClean({ ...d, spots });
         };
-        if (job.fe) {
-            const d = put(job.fe.develop ?? {});
-            if (!d) return;
-            job.fe.develop = d;
-            foreignSend(job.key, job.fe);
-        } else {
-            const d = put(versionEdit(job.subject, job.slot) ?? {});
-            if (!d) return;
-            versionPut(job.subject, job.slot, d);
-            developSend(job, job.subject.develop, 'develop_versions' in job.subject ? versionsWire(job.subject) : undefined);
-        }
+        if (!editAwayPut(job, put)) return;
         host.status(job.strong ? t('Eine Stelle ist mit dem starken Modell fertig.') : t('Eine entfernte Stelle ist fertig.'));
     }
 
@@ -7240,6 +7262,13 @@ export function mountPhotoWindow(host) {
         const g = geoOfNow();
         if (fresh) delete g.crop;
         else if (g.crop) g.crop = cropHeld(g.crop);
+        /* THE WHOLE UPRIGHT PICTURE IS NO CUT: a turn with „Erweitern" writes
+           the frame down (the pointerdown of the turn), and turned back to 0°
+           — by hand or by the bin — it would go on counting as cropped. */
+        if (g.crop && !g.angle) {
+            const all = cropFit(g.turn ?? 0, 0, ...naturalSize());
+            if (['x', 'y', 'w', 'h'].every((k) => Math.abs(g.crop[k] - all[k]) < .001)) delete g.crop;
+        }
         if (!g.turn && !g.angle && !g.crop && !g.flip) delete develop.geo;
         cropRoomFit();
         const draw = () => {
@@ -7581,6 +7610,7 @@ export function mountPhotoWindow(host) {
         photoZoom.reset();
         developPanelDraw();
         viewUpdate();
+        expandNow();
     }
 
     /* The crop over the whole turned picture: the outside darkened, the edges
@@ -7676,6 +7706,29 @@ export function mountPhotoWindow(host) {
         }
         // „1" and „2" at every area of the border, over everything else of the frame (expandPicksDraw).
         if (cropExpand) expandPicksDraw(el, { x: x0, y: y0, w, h });
+    }
+
+    /* THE FRAME CATCHES AT THE PHOTO'S EDGE (02.01.2027, with „Erweitern" on
+       from the start). Without „Erweitern" the edge was where a drag ended
+       by itself. With it the frame goes past, and whoever only wanted it
+       back at the edge, or moved a frame of the full width up and down, got
+       a sliver a few pixels wide to be filled. So ten screen pixels around
+       the edge the frame lies ON it. Only where the picture stands upright
+       in its frame: a tilted one has no edge a frame could lie on.
+       Null there, and while „Erweitern" is off. */
+    function cropCatcher() {
+        if (!cropExpand || Number(develop.geo?.angle)) return null;
+        const [W, H] = naturalSize();
+        const a = pictureView.toView([0, 0]), b = pictureView.toView([W, H]);
+        const near = screenUnits(10);
+        const lines = [[Math.min(a[0], b[0]), Math.max(a[0], b[0])], [Math.min(a[1], b[1]), Math.max(a[1], b[1])]];
+        /** How far a side at `v` is from the edge it catches at (axis 0: left and right, 1: top and bottom), 0 for none. */
+        const off = (axis, v) => lines[axis].map((l) => l - v).filter((d) => Math.abs(d) <= near).sort((p, q) => Math.abs(p) - Math.abs(q))[0] ?? 0;
+        return {
+            side: (axis, v) => v + off(axis, v),
+            /** The same for a frame that is moved whole: the nearer of its two sides decides. */
+            shift: (axis, v0, v1) => [off(axis, v0), off(axis, v1)].filter((d) => d !== 0).sort((p, q) => Math.abs(p) - Math.abs(q))[0] ?? 0,
+        };
     }
 
     let cropDrag = null;
@@ -7798,8 +7851,13 @@ export function mountPhotoWindow(host) {
         const vw = viewW(), vh = viewH(), least = W * .02;
         let { x0, y0, x1, y1 } = cropDrag.box;
         const k = cropDrag.kind;
+        const caught = cropCatcher();
         if (k === 'move') {
-            const mx = Math.max(-x0, Math.min(vw - x1, dx)), my = Math.max(-y0, Math.min(vh - y1, dy));
+            let mx = Math.max(-x0, Math.min(vw - x1, dx)), my = Math.max(-y0, Math.min(vh - y1, dy));
+            if (caught) {
+                mx += caught.shift(0, x0 + mx, x1 + mx);
+                my += caught.shift(1, y0 + my, y1 + my);
+            }
             x0 += mx; x1 += mx; y0 += my; y1 += my;
         } else if (e.shiftKey) {
             /* SHIFT GROWS AND SHRINKS FROM THE MIDDLE (11.11.2026:
@@ -7820,6 +7878,12 @@ export function mountPhotoWindow(host) {
             if (k.includes('w')) hw -= dx;
             if (k.includes('s')) hh += dy;
             if (k.includes('n')) hh -= dy;
+            if (caught) {
+                if (k.includes('e')) hw = caught.side(0, mx + hw) - mx;
+                if (k.includes('w')) hw = mx - caught.side(0, mx - hw);
+                if (k.includes('s')) hh = caught.side(1, my + hh) - my;
+                if (k.includes('n')) hh = my - caught.side(1, my - hh);
+            }
             if (k === 'n' || k === 's') hw = hh * r; else hh = hw / r;
             // Not smaller than the least frame, not past the picture — the shape kept by shrinking both alike.
             const grow = Math.max(least / 2 / Math.max(1e-6, Math.min(hw, hh)), 1);
@@ -7832,6 +7896,12 @@ export function mountPhotoWindow(host) {
             if (k.includes('e')) x1 = Math.min(vw, Math.max(x0 + least, x1 + dx));
             if (k.includes('n')) y0 = Math.max(0, Math.min(y1 - least, y0 + dy));
             if (k.includes('s')) y1 = Math.min(vh, Math.max(y0 + least, y1 + dy));
+            if (caught) {
+                if (k.includes('w')) x0 = caught.side(0, x0);
+                if (k.includes('e')) x1 = caught.side(0, x1);
+                if (k.includes('n')) y0 = caught.side(1, y0);
+                if (k.includes('s')) y1 = caught.side(1, y1);
+            }
             /* A fixed shape: the dragged side leads, the other follows from
                the opposite edge or corner. SHIFT KEEPS THE SHAPE THE FRAME
                HAS, also under „Frei" (09.11.2026: „selbst wenn
@@ -7913,7 +7983,7 @@ export function mountPhotoWindow(host) {
        THE WAY THROUGH IT:
          1. „Erweitern" in the crop's bar lets the frame reach past the
             picture (cropHeld, cropRoomFit).
-         2. Half a second after the frame rests, the QUICK model fills what
+         2. As soon as the hand lets go, the QUICK model fills what
             it shows beyond the picture — a few seconds, coarse: enough to
             judge angle and cut (his words on the test page, 14.11.2026:
             „eine ganz grobe Vorschau … dann kann ich dort schon schauen,
@@ -7969,8 +8039,9 @@ export function mountPhotoWindow(host) {
        variants side by side as on the test page — an area is filled anew
        with „↻" instead, and „1" / „2" choose; the generated border
        cannot be retouched in „Ausbessern" (the places live in the
-       original's pixels); a run does not go on when the window leaves the
-       picture — it stops, and the coarse border stays. */
+       original's pixels); a run of the STRONG model does not go on when
+       the window leaves the picture — it stops, and the coarse border
+       stays (the quick model's run does go on, expandGoesOn). */
 
     /** The settings as they are DRAWN: with the border under way laid in — a run's stage, or the preview while one crops. */
     function developShown() {
@@ -8009,12 +8080,38 @@ export function mountPhotoWindow(host) {
         if (expandGuess && expandGuess.key !== sig) expandGuess = null;
         // The panel was drawn before this ran: the mark on its crop button follows.
         if (changed) queueMicrotask(() => { if (developTab === 'tools') developPanelDraw(); });
-        if (expandWanted()) expandTimer = setTimeout(expandQuick, 500);
+        // Back on a picture whose border is still being filled: its run is this window's again.
+        const going = [...expandAways].find((j) => expandJobOpen(j) && j.sig === sig);
+        if (going) {
+            if (going.busy && expandBusy !== going.busy && !(expandRun && !expandRun.stopped)) {
+                expandBusy = going.busy;
+                queueMicrotask(expandShow);
+            }
+            return;
+        }
+        /* AT ONCE WHEN THE HAND LETS GO, NEVER BEFORE (02.01.2027: „das Ecken
+           generieren startet vielleicht etwas zu früh. Also während ich noch am
+           Drehen und Feinjustieren bin", then: „du kannst eigentlich gleich
+           starten, sobald ich die Maustaste loslasse"). It was half a second
+           counted from the last movement, and that began under a hand that
+           held the picture still for a moment to judge the angle. Now a hand
+           at the frame keeps it from starting (expandWanted), and letting go
+           starts it without a wait. Outside „Zuschneiden, Drehen" — a mirror,
+           a quarter turn, often pressed twice — the half second stays. */
+        if (expandWanted()) expandTimer = setTimeout(expandQuick, cropEditing ? 0 : 500);
+    }
+    /** „Fertig": the cut is decided, so the border waits for nothing — the next picture may be a click away. */
+    function expandNow() {
+        if (!expandWanted() || [...expandAways].some((j) => expandJobOpen(j) && j.sig === geoSig(develop.geo))) return;
+        clearTimeout(expandTimer);
+        expandQuick();
     }
 
     /** Should the quick model fill the border now? Only where nothing stands in it and nothing is on its way. */
     function expandWanted() {
         if (!expandOpen() || (cropEditing && !(cropExpand && geoTool === 'crop'))) return false;
+        // Not under a hand that turns or cuts: letting go asks again (cropEnd).
+        if (cropDrag) return false;
         const sig = geoSig(develop.geo);
         if (geoFill(develop) || expandPreview?.at === sig || expandFailed === sig) return false;
         if (expandRun && !expandRun.stopped) return false;
@@ -8050,7 +8147,10 @@ export function mountPhotoWindow(host) {
     async function expandQuick() {
         if (!expandWanted()) return;
         const subject = developOf, sig = geoSig(develop.geo), token = ++expandToken;
-        const fits = () => token === expandToken && developOf === subject && geoSig(develop.geo) === sig;
+        const job = { subject, sig, slot: versionOpen, edit: foreignOpen, fe: foreignEdit(), cloud: cloudInWindow !== null,
+            pointId: host.pointId(), key: developKey(subject), busy: null, away: false };
+        expandQuickJob = job;
+        const fits = () => !job.dropped && (expandJobOpen(job) ? (job.away || token === expandToken) && geoSig(develop.geo) === sig : job.away);
         let source = null, busy = null;
         try {
             /* NEVER ASKED FOR FROM HERE: the files' question belongs to a
@@ -8065,27 +8165,30 @@ export function mountPhotoWindow(host) {
             if (!here) return;
             source = expandSource();
             if (!source) return;
-            busy = expandBusy = { sig, quick: true, words: t('Der Rand wird grob gefüllt …'), pending: null, w: 1, h: 1 };
+            busy = job.busy = expandBusy = { sig, quick: true, words: t('Der Rand wird grob gefüllt …'), pending: null, w: 1, h: 1 };
             expandShow();
             if (developTab === 'tools' && !cropEditing) developPanelDraw();
             const made = await expandFill(source.job, { quick: true, halted: () => !fits(), report: (p) => {
-                if (expandBusy !== busy) return;
                 Object.assign(busy, { pending: p.pending, w: p.w, h: p.h });
-                developHandles();
+                if (expandBusy === busy) developHandles();
             } });
             if (!made || !fits()) return;
             const mask = expandMask(made.hole, made.w, made.h);
             const fill = { w: made.w, h: made.h, image: expandImage(made.canvas, mask), at: sig, rev: ++expandRev };
             mask.width = made.canvas.width = 0;
-            if (cropEditing) expandPreview = fill;
+            if (!expandJobOpen(job)) expandKeepAway(job, fill);
+            else if (cropEditing) expandPreview = fill;
             else expandKeep(fill);
         } catch (error) {
             if (error instanceof ExpandHalted) return;
-            expandFailed = sig;
             console.warn('Erweitern:', error);
+            if (!expandJobOpen(job)) return;
+            expandFailed = sig;
             if (fits()) host.status(error instanceof inpaint.Problem ? error.message : t('Der Rand ließ sich nicht füllen.'), true);
         } finally {
             source?.free();
+            expandAways.delete(job);
+            if (expandQuickJob === job) expandQuickJob = null;
             if (busy && expandBusy === busy) expandBusy = null;
             if (developOf === subject) {
                 expandShow();
@@ -8094,24 +8197,70 @@ export function mountPhotoWindow(host) {
         }
     }
 
+    /* THE FILLING GOES ON WHEN THE WINDOW LEAVES THE PICTURE (02.01.2027,
+       with „Erweitern" on from the start). The quick model needs about a
+       quarter of a minute the first time — it has to start —, and whoever
+       turned a picture, pressed „Fertig" and took the next one left it with
+       black corners: on its tile, in a plate, everywhere, until it was
+       opened in „Bearbeiten" again. As long as „Erweitern" was a click of
+       its own, one waited for what one had asked for. Now the run goes on
+       as a place of „Entfernen" does (aiFillAway): it has its own copy of
+       the picture, and what it made goes into the stored settings of the
+       edit it was made for — if that still has this cut. Coming back while
+       it runs, the window takes it up again (expandSync). Only the quick
+       model: the strong one is asked for by a press, takes minutes, and
+       the quick one's border stands meanwhile. */
+    const expandJobOpen = (job) => job.subject === developOf && aiJobOpen(job);
+    /** The window leaves the picture or the edit (aiJobsLeave): called while both are still the old ones. */
+    function expandGoesOn() {
+        const sig = geoSig(develop.geo);
+        // Left with the crop still open: the cut stays as it stands, so its border does too.
+        if (cropEditing && expandPreview?.at === sig && !develop.geo?.fill) {
+            const kept = expandPreview;
+            expandPreview = null;
+            expandKeep(kept);
+        }
+        const job = expandQuickJob;
+        if (!job?.busy || job.away || job.sig !== sig || !expandJobOpen(job)) return;
+        job.away = true;
+        expandAways.add(job);
+    }
+    /** A border of a stored cut is still missing — leaving the PAGE now would leave it empty. */
+    const expandUnfinished = () => expandAways.size > 0 || (!cropEditing && !!expandQuickJob?.busy);
+
+    /** A computed border as the settings name it, its patches kept. Null where it would be more than a picture may carry. */
+    function expandCut(fill, spots) {
+        const cut = expandPieces(fill.image, aiId);
+        fill.image.width = 0;
+        const used = (spots ?? []).reduce((n, x) => n + (x?.pieces?.length ?? 0) + (x?.other?.length ?? 0), 0);
+        if (cut.pieces.length > FILL_PIECES_MAX || used + cut.pieces.length > AI_PIECES_MAX) {
+            host.status(t('Der Rand ist für diese Feinheit zu groß.'), true);
+            return null;
+        }
+        for (const [id, patch] of cut.patches) aiPatchKeep(id, patch);
+        return { w: cut.w, h: cut.h, pieces: cut.pieces, at: fill.at };
+    }
+
     /**
      * A computed border becomes the picture's: cut into its patches, named
      * in the settings, stored with the next save. False where it would be
      * more patches than a picture may carry.
      */
     function expandKeep(fill) {
-        const cut = expandPieces(fill.image, aiId);
-        fill.image.width = 0;
-        const used = spotsList().reduce((n, x) => n + (x.pieces?.length ?? 0) + (x.other?.length ?? 0), 0);
-        if (cut.pieces.length > FILL_PIECES_MAX || used + cut.pieces.length > AI_PIECES_MAX) {
-            host.status(t('Der Rand ist für diese Feinheit zu groß.'), true);
-            return false;
-        }
-        for (const [id, patch] of cut.patches) aiPatchKeep(id, patch);
-        const g = geoOfNow();
-        g.fill = { w: cut.w, h: cut.h, pieces: cut.pieces, at: fill.at };
+        const kept = expandCut(fill, spotsList());
+        if (!kept) return false;
+        geoOfNow().fill = kept;
         developQueue();
         return true;
+    }
+
+    /** The same after the window moved on: into the stored settings of the edit it was made for, if that still has this cut. */
+    function expandKeepAway(job, fill) {
+        editAwayPut(job, (d) => {
+            if (geoSig(d.geo) !== job.sig || geoFill(d)) return null;
+            const kept = expandCut(fill, d.spots);
+            return kept && developClean({ ...d, geo: { ...d.geo, fill: kept } });
+        });
     }
 
     /** Every patch the border names — the quick model's image and what the strong model made of single areas. */
@@ -8167,6 +8316,36 @@ export function mountPhotoWindow(host) {
         developQueue();
         developPanelDraw();
         developHandles();
+    }
+
+    /* „ERWEITERN" IS ON WHEN „ZUSCHNEIDEN, DREHEN" OPENS (02.01.2027: „Kannst
+       du … beim Ausschneiden und Drehen automatisch das Erweitern
+       anschalten, wenn ich drehe?", and in the same breath: „nicht immer
+       aktiviert, aber am Anfang aktiviert"). Until then it was on only for
+       a picture whose crop already reached past it, and every turn first
+       cost a click. Switched off it stays off until the tool is opened
+       again. Nothing is filled by opening: that takes a frame that reaches
+       out (expandWanted).
+
+       ONLY WHERE THE QUICK MODEL LIES ON THE DEVICE. Without it a turned
+       picture would keep its empty corners, and whoever never asked for a
+       model would get those instead of the clean cut there was before.
+       There the switch starts off as before, and a click on it asks for
+       the files (cropExpandSet).
+
+       „Ausrichten" is not meant: it closes itself after one line, and its
+       frame stays inside the picture. */
+    function cropExpandStart() {
+        cropExpand = geoTool === 'crop' && (quickHere === true || cropOutside(develop.geo, ...naturalSize()));
+        if (geoTool !== 'crop' || cropExpand || quickHere !== null) return;
+        // Opened before the answer was there (R pressed at once): it follows, unless a hand is at the frame already.
+        const before = cropBefore;
+        quickHereAsk().then((yes) => {
+            if (!yes || cropExpand || cropDrag || !cropEditing || geoTool !== 'crop' || cropBefore !== before) return;
+            cropExpand = true;
+            cropRoomFit();
+            viewUpdate();
+        });
     }
 
     /** „Erweitern" switched in the crop's bar. Off pulls the frame back inside, as cropping always did. */
