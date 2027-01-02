@@ -16,8 +16,8 @@
 // What the geometry measures its words with — half the size per letter, as good as any here.
 globalThis.document ??= { createElement: () => ({ getContext: () => ({ font: '', measureText: (s) => ({ width: 50 * String(s).length }) }) }) };
 
-import { CYSTID_SHOWS } from '../assets/js/measurestats.js';
-import { tileMiddle, tileTextAt, tileWidth, besideMiddle, catchHeld, stayPut, styleShown, commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName, valuesRows, countKeysOf, insetFrame, textFrame, pageMargin, PAGE_EDGES, kidEdges, cellCorners, boxCorners, cornersInside, roundPath, rimPath, paperPath, frameSides, insetContent, paperOf, paperUnder, contrastOf, blockPlotInner, plotEvenSize, plotIsEven, insetBoxOn, isBoxed, joinBoxes, frameOut, itemPad, typeAir, LABEL_AIR, WORDS_EDGE, catchLine, barGeometry, mediaGeometry, labelGeometry, BOX_PAD_X, BOX_PAD_Y } from '../assets/js/plateparts.js';
+import { CYSTID_SHOWS, framePast } from '../assets/js/measurestats.js';
+import { tileMiddle, tileTextAt, tileWidth, besideMiddle, catchHeld, stayPut, styleShown, findShown, commonColour, rowEnd, creditOf, pictureCredit, rowCredit, creditGeometry, rowStrips, pictureLabel, rowLabel, blockName, valuesRows, countKeysOf, insetFrame, textFrame, pageMargin, PAGE_EDGES, kidEdges, cellCorners, boxCorners, cornersInside, roundPath, rimPath, paperPath, frameSides, insetContent, paperOf, paperUnder, contrastOf, blockPlotInner, plotEvenSize, plotIsEven, insetBoxOn, isBoxed, joinBoxes, frameOut, itemPad, typeAir, LABEL_AIR, WORDS_EDGE, catchLine, barGeometry, mediaGeometry, labelGeometry, BOX_PAD_X, BOX_PAD_Y } from '../assets/js/plateparts.js';
 
 let failed = 0;
 function check(b, what) {
@@ -221,6 +221,54 @@ console.log('\nWhat a page takes from the account\'s style (02.01.2027)');
     check(!same(noted, { plate: { text_pt: 12 } }) && same(noted, { plate: { text_pt: 12 } }, { notePt: 8 }), 'the writing\'s size only where the plate has none of its own');
     const set = (cell) => ({ ...photo, items: [{ kind: 'inset', cell }, { kind: 'values', layer: 'Asci' }] });
     check(!same(set(row), { spore_air: {} }) && !same(set(photo), { straight_length: ['Asci'] }), 'and what lies on a photo counts as well');
+}
+
+console.log('\nWhat a page shows of its find (02.01.2027)');
+{
+    const scale = { line: [[0, 0], [1000, 0]], um: 100, width: 1000, name: '40x', corner: 'br' };
+    const spore = (x, more = {}) => ({ type: 'rect', label: 'Sporen', width: 1000, points: [[x, 100], [x, 200], [x - 30, 150], [x + 30, 150]], ...more });
+    const find = (over = {}) => ({
+        pics: new Map([
+            ['a', { key: 'a', w: 1000, h: 800, scale, measures: [], title: 'Hauptmotiv', ...over.a }],
+            ['b', { key: 'b', w: 1000, h: 800, scale, measures: [spore(200), { type: 'text', label: 'Beschriftung', width: 1000, points: [[5, 5]], text: 'Apex' }], ...over.b }],
+            ['c', { key: 'c', w: 1000, h: 800, scale, measures: [], ...over.c }],
+        ]),
+        values: { species: 'Boletus edulis', note: 'nass', spore_print: 'ocker', spore_print_color: '#aa8800', keyings: [{ key_id: 7, book: 'Buch', key: 'A', path: '1a → 2b', remark: '' }], ...over.values }, style: {} });
+    const cell = (more) => ({ t: 'cell', items: [], ...more });
+    const says = (root, over) => JSON.stringify(findShown(root, find(over)).data), moved = (root, over) => says(root, over) !== says(root);
+    const photo = cell({ pic: 'a' }), row = cell({ block: { kind: 'row', layer: 'Sporen' } }), plot = cell({ block: { kind: 'plot', layer: 'Sporen' } });
+    const info = cell({ info: { fields: ['species', 'gap', 'spore_print'] } }), text = { ...photo, items: [{ kind: 'values', layer: 'Sporen', lines: ['range'] }] };
+
+    check(!moved(photo, { values: { note: 'trocken' }, b: { measures: [] }, c: { scale: null } }), 'a page with one photo cares for no note, and for no other photo\'s measures');
+    check(moved(photo, { a: { scale: { ...scale, um: 120 } } }) && !moved(photo, { a: { scale: { ...scale, name: '63x' } } }), 'its own photo\'s scale it does, not what the scale is called');
+    check(!moved(info, { values: { note: 'trocken' } }) && moved(info, { values: { species: 'Boletus' } }) && moved(info, { values: { spore_print_color: '#000000' } }), 'the details it names, the spore print\'s colour with it');
+    const keyed = { ...photo, items: [{ kind: 'keying', key_id: 7 }] };
+    check(moved(keyed, { values: { keyings: [] } }) && !moved(photo, { values: { keyings: [] } }), 'a keying way where it stands');
+    const more = { measures: [spore(200), spore(500)] };
+    check([row, plot, text, { ...photo, items: [{ kind: 'inset', cell: row }] }].every(root => moved(root, { c: { measures: [spore(300)] } }) && moved(root, { b: more })), 'one more spore in a row, a distribution, a values text — on whichever photo');
+    check([row, plot, text].every(root => !moved(root, { b: { measures: [spore(200), spore(500, { label: 'Asci' })] } })), 'another structure\'s is none of theirs');
+    const series = (mark) => cell({ block: { kind: 'row', layer: 'Sporen', mark } });
+    check(!moved(series(''), { b: { measures: [spore(200), spore(500, { mark: '=Große' })] } }) && moved(series('=Große'), { c: { measures: [spore(500, { mark: '=Große' })] } }), 'nor another series\'');
+    const pore = { type: 'line', label: 'Sporen', part: 'Keimporus', width: 1000, points: [[0, 0], [20, 0]] };
+    const named = { ...photo, items: [{ kind: 'values', layer: 'Sporen', mark: '=Große', lines: ['part:Keimporus'] }] };
+    check(moved(named, { c: { measures: [pore] } }), 'an unnamed part measure speaks for a named series too');
+    const noted = cell({ pic: 'b', notes: ['Beschriftung'] });
+    check(!moved(noted, { b: { measures: [find().pics.get('b').measures[1]] } }) && moved(noted, { b: { measures: [spore(200)] } }), 'on a photo only the layers ticked there');
+    const marked = cell({ pic: 'b', label: 'tl', labelMarks: ['=Große'] });
+    check(moved(marked, { b: { measures: [spore(200, { mark: '=Große' })] } }) && !moved(marked, { b: more }), 'the series written beside its name');
+    const hand = { measures: [spore(200.04, { mark: '', mirror: null, angle: 0 }), find().pics.get('b').measures[1]] };
+    check(!moved(row, { b: hand }) && moved(row, { b: { measures: [spore(200.1)] } }), 'a measure just drawn reads as it comes back from the server');
+    const seen = (root) => [...findShown(root, find()).photos].join();
+    check(seen(photo) === 'a' && seen(row) === 'b' && seen(plot) === '' && seen({ t: 'split', kids: [photo, row] }) === 'a,b', 'the photos one sees: a distribution shows none');
+}
+
+console.log('\nA tile past its picture\'s edge (framePast, 02.01.2027)');
+{
+    const img = { naturalWidth: 1000, naturalHeight: 800 }, past = (x, y, turn = 0, zoom = 1) => framePast(img, x, y, { W: 100, H: 200 }, zoom, turn);
+    check(!past(500, 400) && !past(52, 400) && past(50, 400) && past(40, 400), 'upright: half its width from the side');
+    check(past(52, 400, Math.PI / 2) && !past(102, 400, Math.PI / 2), 'lying: half its height');
+    check(!past(500, 102) && past(500, 99) && past(960, 400) && past(500, 720), 'every side is asked');
+    check(past(150, 400, 0, .25) && !past(150, 400, 0, .5), 'drawn smaller, it shows more of the picture');
 }
 
 console.log('\nThe frame inside its box (01.01.2027)');

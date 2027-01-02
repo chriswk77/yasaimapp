@@ -43,8 +43,9 @@ const FIELDS = 16;
 const SIGN_BYTES = FIELDS * FIELDS * 3;
 /** How far a field's mean may lie from the kept one, of 255. */
 const NEAR = 4;
-/** The most fills kept of one picture — what is used least recently goes; a measure moved about leaves its old places behind. */
-const SHELF_MAX = 48;
+/** The most fills kept of one picture — what is used least recently goes; a measure moved about leaves its old places behind.
+ *  A photo with fifty spores needs its preview's and its original's: too few here, and each drawing throws out what the next one asks for. */
+const SHELF_MAX = 96;
 const MAGIC = 'EDGE1';
 
 /** The sign of a square: the mean colour of each of its fields. `image` is ImageData, its side a multiple of 16. */

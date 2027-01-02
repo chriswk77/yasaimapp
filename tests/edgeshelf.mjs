@@ -79,10 +79,11 @@ check((await Promise.all(got.map((b, i) => holds(b, 100 + i, i)))).every(Boolean
 check(await holds(await third.shelfTake('photo:6/1', 'c', plain), 70, 3), 'the other page\'s fill too');
 
 console.log('What is no longer used goes');
-for (let i = 0; i < 60; i++) await shelfLay('photo:7/1', `${i}`, plain, png(10, 1));
+for (let i = 0; i < 110; i++) await shelfLay('photo:7/1', `${i}`, plain, png(10, 1));
 const fourth = await import('../assets/js/edgeshelf.js?visit=4');
-check(await fourth.shelfTake('photo:7/1', '0', plain) === null && await fourth.shelfTake('photo:7/1', '59', plain) !== null,
-    'of sixty fills of one picture the oldest are gone, the newest there');
+check(await fourth.shelfTake('photo:7/1', '0', plain) === null && await fourth.shelfTake('photo:7/1', '109', plain) !== null,
+    'of a hundred and ten fills of one picture the oldest are gone, the newest there');
+check(await fourth.shelfTake('photo:7/1', '20', plain) !== null, 'ninety are kept: fifty spores at the edge, of the preview and of the original');
 
 console.log('A parcel that cannot be read');
 entries.set('https://example.test/__originals/aside/photo:8/1', new Response(new Blob(['nonsense'])));

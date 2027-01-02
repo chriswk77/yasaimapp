@@ -17,9 +17,9 @@ import { iconHtml } from './icons.js';
 import { developEmpty, developRenderer, geoSet, geoView, aiPatchesFor } from './develop.js';
 import {
     measureRows, rowsMarked, valueLines, cystidStacked, cystidText, CYSTID_SHOWS, spreadText, plotSvg, plotPxPerUm, sporeDraw, sporeOrder, sporeAir, lengthStraight,
-    partRows, partLines, curveSvg, lineDraw, partAir, partDirection, cropNames, cropRows, cropBlock, CROP_LAYER, countRows, countLines, countDraw, measureLabel,
+    partRows, partLines, curveSvg, lineDraw, partAir, partDirection, cropNames, cropRows, cropBlock, CROP_LAYER, countRows, countLines, countDraw, measureLabel, measureMark,
 } from './measurestats.js';
-import { seriesIn, seriesKey, seriesName, seriesSplit, categoryOf, markWhole, markWord, nameWith } from './measureseries.js';
+import { seriesIn, seriesKey, seriesName, seriesSplit, seriesTicked, categoryOf, markWhole, markWord, nameWith } from './measureseries.js';
 
 /* THE DETAILS A FIELD CAN SHOW, in the order they stand — the twin of
    PLATE_DETAILS in includes/plates.php, which drops any key it does not
@@ -1537,6 +1537,72 @@ export function styleShown(root, layout, style) {
         }
     })(root);
     return out;
+}
+/* A MEASURE AND A SCALE AS THE SERVER KEEPS THEM, for the hash below. Just
+   drawn, a measure stands in the browser with every digit of the hand and
+   with empty fields; loaded again it comes back to a tenth and without
+   them. Taken as it stood, the page drawn right after measuring was old at
+   the next visit and was drawn a second time. The cut picture's measures
+   are read as they were drawn on the whole one (picView): turned and then
+   rounded is not rounded and then turned. */
+const kept = (v) => (typeof v === 'number' ? Math.round(v * 10) / 10 : Array.isArray(v) ? v.map(kept)
+    : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().filter(k => v[k] && v[k].length !== 0).map(k => [k, kept(v[k])])) : v);
+const measureKept = (m) => kept(viewOrigins.get(m)?.m ?? m);
+const scaleKept = (sc) => (sc?.line ? [kept(sc.line), Math.round(sc.um * 100) / 100, sc.width ?? null] : null);
+/**
+ * WHAT A PAGE SHOWS OF ITS FIND (02.01.2027: „nur noch zählt, was auf der
+ * Tafel steht") — for the kept page's hash (plates.js, pageHash), beside
+ * styleShown. All the find's details and every photo's measures stood there
+ * before, so a word in the note had a page drawn again that holds no note,
+ * and a spore measured on a photo no page shows did the same.
+ *
+ * `data`: the details its fields name, the keying ways as they read, the
+ * photos it shows with their scale and the measures drawn on them, and the
+ * measures its rows, distributions and values are made of. `photos`: the keys
+ * of the photos one SEES on it — a distribution shows none. Whoever lets the
+ * drawing read more of a find adds it here.
+ */
+export function findShown(root, { pics, values, style }) {
+    const data = [], photos = new Set();
+    const details = (d) => data.push((d.fields ?? []).filter(key => key !== DETAIL_GAP)
+        .map(key => [key, values?.[key] ?? '', ...(key === 'spore_print' ? [values?.spore_print_color ?? ''] : [])]));
+    const photo = (p) => data.push([p.key, p.w, p.h, scaleKept(p.scale)]);
+    const walk = (node) => {
+        if (!node) return;
+        if (node.t === 'split') { (node.kids ?? []).forEach(walk); return; }
+        if (node.info) details(node.info);
+        if (node.block) {
+            const rows = rowsFor(pics, node.block, style), of = new Set(rows.map(r => r.obj));
+            data.push(rows.map(r => [r.obj.key, measureKept(r.m)]));
+            of.forEach(photo);
+            if (node.block.kind === 'row') of.forEach(p => photos.add(p.key));
+        }
+        const p = node.pic ? pics.get(node.pic) : null;
+        if (p) {
+            photo(p);
+            photos.add(p.key);
+            const told = [...(node.notes ?? []), ...(node.measures ?? [])];
+            if (told.length > 0) data.push((p.measures ?? []).filter(m => seriesTicked(told, m)).map(measureKept));
+            // The series beside its name are read off its measures (pictureLabel).
+            const marks = node.labelMarks ?? [];
+            if (marks.length > 0) data.push([...new Set((p.measures ?? []).filter(m => marks.includes(measureMark(m).trim())).map(m => `${measureLabel(m)}\n${measureMark(m).trim()}`))]);
+        }
+        for (const item of node.items ?? []) {
+            if (item.kind === 'inset') walk(item.cell);
+            else if (item.kind === 'info') details(item);
+            else if (item.kind === 'keying') data.push((keyingRows(item, values?.keyings) ?? []).map(r => r.map(run => run.s).join('')));
+            else if (item.kind === 'values') {
+                // Its series' structures, parts and counts — an unnamed part measure speaks for every series (valueParts).
+                const own = (m) => measureLabel(m) === item.layer && (typeof item.mark !== 'string' || measureMark(m) === item.mark || (m.type === 'line' && measureMark(m) === ''));
+                for (const one of pics.values()) {
+                    const mine = (one.measures ?? []).filter(own);
+                    if (mine.length > 0) data.push([one.w, scaleKept(one.scale), mine.map(measureKept)]);
+                }
+            }
+        }
+    };
+    walk(root);
+    return { data, photos };
 }
 /** The bar's ink on a row's ground. */
 export const rowInk = (look) => (look.ground === '#000000' ? '#fff' : '#000');

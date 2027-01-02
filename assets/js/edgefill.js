@@ -204,12 +204,7 @@ export function edgePatch(img, cx, cy, reach, ready = null, missing = null) {
     const key = `${x},${y},${side}`;
     const there = mine.get(key);
     if (there?.canvas) return there;
-    /* `missing` ONLY WHERE THE TILE ITSELF REACHES PAST THE PICTURE. The
-       square above is rounded up to the next of SIDES and crosses the edge
-       long before the tile does; a question asked for it would come with
-       no white corner on the page to explain it. The tile's corners lie on
-       the circle of `reach` round its middle, so that circle is asked. */
-    if (missing && cx - reach >= 0 && cy - reach >= 0 && cx + reach <= nw && cy + reach <= nh) missing = null;
+    // That the TILE reaches past the picture, and not only this square, its caller has asked (measurestats.js, framePast).
     if (there?.none) {
         if (there.absent) missing?.();
         return null;

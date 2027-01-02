@@ -1163,7 +1163,8 @@ export function lineDraw(ctx, img, row, pxPerUm, frame = null, direction = 'righ
     const turn = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 }[direction] ?? 0;
     ctx.save();
     ctx.scale(mirror.includes('h') ? -1 : 1, mirror.includes('v') ? -1 : 1);
-    ctx.rotate(turn - Math.atan2(dy, dx));
+    const angle = turn - Math.atan2(dy, dx);
+    ctx.rotate(angle);
     ctx.scale(zoom, zoom);
     ctx.translate(-cx, -cy);
     let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
@@ -1173,7 +1174,7 @@ export function lineDraw(ctx, img, row, pxPerUm, frame = null, direction = 'righ
         sy = Math.max(0, Math.floor(cy - reach));
         sw = Math.min(img.naturalWidth, Math.ceil(cx + reach)) - sx;
         sh = Math.min(img.naturalHeight, Math.ceil(cy + reach)) - sy;
-        edgeDraw(ctx, img, cx, cy, reach, edge);
+        if (framePast(img, cx, cy, frame, zoom, angle)) edgeDraw(ctx, img, cx, cy, reach, edge);
     }
     if (sw > 0 && sh > 0) ctx.drawImage(img, sx, sy, sw, sh, sx, sy, sw, sh);
     ctx.restore();
@@ -1674,7 +1675,8 @@ export function sporeDraw(ctx, img, spore, pxPerUm, frame = null, edge = null) {
     ctx.save();
     ctx.scale(mirror.includes('h') ? -1 : 1, mirror.includes('v') ? -1 : 1);
     // π/2 minus the axis angle stands the axis upright (+y); a lying row lays it along +x.
-    ctx.rotate((spore.lying ? 0 : Math.PI / 2) - Math.atan2(ay, ax));
+    const angle = (spore.lying ? 0 : Math.PI / 2) - Math.atan2(ay, ax);
+    ctx.rotate(angle);
     ctx.scale(zoom, zoom);
     ctx.translate(-cx, -cy);
     /* ONLY THE SPORE'S NEIGHBOURHOOD with a frame to fill: the circle its
@@ -1688,12 +1690,27 @@ export function sporeDraw(ctx, img, spore, pxPerUm, frame = null, edge = null) {
         sy = Math.max(0, Math.floor(cy - reach));
         sw = Math.min(img.naturalWidth, Math.ceil(cx + reach)) - sx;
         sh = Math.min(img.naturalHeight, Math.ceil(cy + reach)) - sy;
-        edgeDraw(ctx, img, cx, cy, reach, edge);
+        if (framePast(img, cx, cy, frame, zoom, angle)) edgeDraw(ctx, img, cx, cy, reach, edge);
     }
     if (sw > 0 && sh > 0) ctx.drawImage(img, sx, sy, sw, sh, sx, sy, sw, sh);
     ctx.restore();
 }
 
+/**
+ * Whether a tile shows anything past its picture's edge: `frame`, turned by
+ * `angle` and drawn at `zoom`, stands on the picture round (cx, cy). THE TILE
+ * ITSELF IS ASKED, not the circle round it nor the square of the fill
+ * (02.01.2027: „den Eindruck, auch die KI-Füllung wird unnötig angestoßen,
+ * auch dann, wenn sich nichts geändert hat"). The square is rounded up to a
+ * few sizes and lay past the edge long before the tile did — of the fills
+ * computed for a snug row two in three were never seen.
+ */
+export function framePast(img, cx, cy, frame, zoom, angle) {
+    const c = Math.abs(Math.cos(angle)), s = Math.abs(Math.sin(angle)), w = frame.W / 2 / zoom, h = frame.H / 2 / zoom;
+    // A pixel more: the tile's own edge is smoothed.
+    const x = c * w + s * h + 1, y = s * w + c * h + 1;
+    return cx - x < 0 || cy - y < 0 || cx + x > img.naturalWidth || cy + y > img.naturalHeight;
+}
 /** THE PLATE'S FILL PAST THE PICTURE'S EDGE (edgefill.js, 22.11.2026):
  *  `edge(img, cx, cy, reach)` gives a patch — a square of filled pixels in
  *  the picture's own coordinates, empty where the picture is — or null.

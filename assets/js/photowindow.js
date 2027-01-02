@@ -12709,6 +12709,20 @@ export function mountPhotoWindow(host) {
         if (twin && twin !== ref.obj) twin.measures = ref.obj.measures;
     }
 
+    /* A MEASURE STANDS HERE AS THE SERVER KEEPS IT, to a tenth of a pixel
+       (photos.php, measure_points_clean; 02.01.2027). With every digit of the
+       hand it stood a hair elsewhere than after the next load, and what goes
+       by its place — the AI fill at a photo's edge (edgefill.js) — was
+       computed a second time for the same spore. In place: the list is shared. */
+    function measuresTenth(list) {
+        for (const m of (list ?? []).flatMap((x) => [x, ...(x.inner ?? [])])) {
+            for (const p of m.points ?? []) {
+                p[0] = Math.round(p[0] * 10) / 10;
+                p[1] = Math.round(p[1] * 10) / 10;
+            }
+        }
+    }
+
     function measureSaveFlush() {
         clearTimeout(measureSaveTimer);
         const ref = measureSavePending;
@@ -12732,6 +12746,7 @@ export function mountPhotoWindow(host) {
            tiles' mirror, „Umdrehen" and the renaming of cutouts write here
            directly — stored, but the plate, which reads the find's list,
            drew the old tile until the page was loaded again. */
+        measuresTenth(ref.obj.measures);
         measuresShare(ref);
         return (ref.kind === 'cloud'
             ? request(`cloud.php?id=${ref.pointId}&action=scale`, {
